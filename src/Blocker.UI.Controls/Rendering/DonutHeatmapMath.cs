@@ -76,13 +76,13 @@ internal static class HeatmapMath
     public static double Opacity(double intensity) =>
         intensity <= 0 ? 1 : MinFilledOpacity + ((1 - MinFilledOpacity) * Math.Clamp(intensity, 0, 1));
 
-    /// <summary>Interpolates from the olive accent (#5F6F2E) to sage (#BFD0B4).</summary>
+    /// <summary>Interpolates from dark grey (#3A3A40) to light grey (#C8C8CE).</summary>
     /// <param name="intensity">Intensity 0..1.</param>
     /// <returns>RGB bytes.</returns>
     public static (byte R, byte G, byte B) Blend(double intensity)
     {
         double t = Math.Clamp(intensity, 0, 1);
-        return (Lerp(0x5F, 0xBF, t), Lerp(0x6F, 0xD0, t), Lerp(0x2E, 0xB4, t));
+        return (Lerp(0x3A, 0xC8, t), Lerp(0x3A, 0xC8, t), Lerp(0x40, 0xCE, t));
     }
 
     /// <summary>Gets the largest finite value in the grid, or 0.</summary>

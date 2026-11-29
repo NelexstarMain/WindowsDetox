@@ -78,8 +78,8 @@ public sealed class DonutHeatmapMathTests
     [Fact]
     public void Heatmap_blend_runs_from_olive_to_sage()
     {
-        Assert.Equal((0x5F, 0x6F, 0x2E), HeatmapMath.Blend(0));
-        Assert.Equal((0xBF, 0xD0, 0xB4), HeatmapMath.Blend(1));
+        Assert.Equal((0x3A, 0x3A, 0x40), HeatmapMath.Blend(0));
+        Assert.Equal((0xC8, 0xC8, 0xCE), HeatmapMath.Blend(1));
         Assert.Equal(HeatmapMath.Blend(1), HeatmapMath.Blend(7));
     }
 

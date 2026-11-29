@@ -89,12 +89,12 @@
     </GeometryGroup>
 
     <!-- Chart series palette: accent first, then warm and cool tones that stay distinct on the dark surface. -->
-    <SolidColorBrush x:Key="Blocker.Chart.Series1" Color="#7C913D" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series2" Color="#F5A524" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series3" Color="#60A5FA" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series4" Color="#5EB5A6" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series5" Color="#F87171" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series1" Color="#9A9AA2" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series2" Color="#8E8E95" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series3" Color="#5C5C63" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series4" Color="#B0B0B6" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series5" Color="#6F6F76" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#3F3F46" />
 
     <!-- ============================== Typography ============================== -->
     <FontFamily x:Key="Blocker.Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
