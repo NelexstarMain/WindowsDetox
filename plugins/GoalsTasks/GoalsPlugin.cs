@@ -114,7 +114,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
         GoalsView view = Store.GetView();
         return ValueTask.FromResult(new UiPage(
             "Goals & Tasks",
-            "Pick a few focus tasks for today and tick them off.",
+            null,
             [Tiles(view), TasksCard(view), HistoryCard(view)]));
     }
 
@@ -150,68 +150,55 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
     }
 
     private static UiNode Tiles(GoalsView v) => Ui.Grid(
-        4,
-        Ui.Stat(
-            "Today",
-            string.Create(CultureInfo.InvariantCulture, $"{v.Done} / {v.Goal}"),
-            GoalsFormat.Remaining(v.Done, v.Goal),
-            v.GoalReached ? UiTone.Success : UiTone.Accent,
-            UiIcon.Target),
-        Ui.Stat("Done this week", v.DoneWeek.ToString(CultureInfo.InvariantCulture), "Last 7 days", UiTone.Success, UiIcon.Checkmark),
-        Ui.Stat(
-            "Streak",
-            v.Streak.ToString(CultureInfo.InvariantCulture) + (v.StreakCapped ? "+" : string.Empty),
-            "Days in a row",
-            v.Streak > 0 ? UiTone.Success : UiTone.Neutral,
-            UiIcon.Flame),
-        Ui.Stat("Open tasks", v.Open.ToString(CultureInfo.InvariantCulture), "Today", UiTone.Neutral, UiIcon.Clock));
+        3,
+        Ui.Stat("Today", string.Create(CultureInfo.InvariantCulture, $"{v.Done} / {v.Goal}"), GoalsFormat.Remaining(v.Done, v.Goal), UiTone.Neutral),
+        Ui.Stat("Week", v.DoneWeek.ToString(CultureInfo.InvariantCulture)),
+        Ui.Stat("Streak", v.Streak.ToString(CultureInfo.InvariantCulture) + (v.StreakCapped ? "+" : string.Empty), null, UiTone.Neutral));
 
-    private static UiCard TasksCard(GoalsView v)
+    private static UiNode TasksCard(GoalsView v)
     {
         List<UiNode> body = [];
         if (v.Tasks.Count < GoalsLimits.MaxTasksPerDay)
         {
-            body.Add(Ui.Form(AddFormId, "Add", new UiTextField(AddFieldId, "New task", string.Empty, "Add a task for today", GoalsLimits.MaxTaskLength)));
+            body.Add(Ui.Form(AddFormId, "Add", new UiTextField(AddFieldId, "New task", string.Empty, null, GoalsLimits.MaxTaskLength)));
         }
         else
         {
-            body.Add(Ui.Text($"Today's list is full ({GoalsLimits.MaxTasksPerDay} tasks). Remove or clear some to add more.", UiTextStyle.Caption));
+            body.Add(Ui.Text("List full", UiTextStyle.Caption));
         }
 
         if (v.Tasks.Count == 0)
         {
-            body.Add(Ui.Column(
-                Ui.Text("Nothing planned for today"),
-                Ui.Text("Add the one to three things that matter, then tick them off here.", UiTextStyle.Caption)));
+            body.Add(Ui.Text("Nothing planned", UiTextStyle.Caption));
         }
 
         foreach (TaskItem task in v.Tasks)
         {
-            body.Add(Ui.Row(DoneToggle(task), Ui.Button(DeleteIdPrefix + task.Id.ToString(CultureInfo.InvariantCulture), "Remove", UiButtonVariant.Subtle, UiIcon.Dismiss)));
+            body.Add(Ui.Row(DoneToggle(task), Ui.Button(DeleteIdPrefix + task.Id.ToString(CultureInfo.InvariantCulture), "Remove", UiButtonVariant.Subtle)));
         }
 
         if (v.Done > 0)
         {
-            body.Add(Ui.Button(ClearButtonId, "Clear completed", UiButtonVariant.Secondary, UiIcon.Checkmark));
+            body.Add(Ui.Button(ClearButtonId, "Clear completed", UiButtonVariant.Secondary));
         }
 
         // The inner row is the only child of the outer one, so it keeps its natural width and the buttons sit next to the label.
         body.Add(Ui.Row(Ui.Row(
-            Ui.Text($"Goal for today: {GoalsFormat.Count(v.Goal, "task")}", UiTextStyle.Caption),
+            Ui.Text($"Goal: {GoalsFormat.Count(v.Goal, "task")}", UiTextStyle.Caption),
             new UiButton(GoalDownId, "Goal -1", UiButtonVariant.Secondary, IsEnabled: v.Goal > GoalsLimits.MinGoal, ShortLabel: "\u2212"),
             new UiButton(GoalUpId, "Goal +1", UiButtonVariant.Secondary, IsEnabled: v.Goal < GoalsLimits.MaxGoal, ShortLabel: "+"))));
-        return new UiCard(body, "Today's tasks", v.Tasks.Count == 0 ? null : $"{v.Open} open, {v.Done} done");
+        return Ui.Column([.. body]);
     }
 
-    private static UiCard HistoryCard(GoalsView v)
+    private static UiNode HistoryCard(GoalsView v)
     {
         UiNode body = v.History.Any(count => count > 0)
             ? new UiBarChart(
                 [.. v.History.Select((count, i) => Ui.Point(i == v.History.Count - 1 ? "Today" : GoalsFormat.WeekdayLabel(v.Today - v.History.Count + 1 + i), count))],
                 null,
                 "done")
-            : Ui.Text("Completed tasks show up here.", UiTextStyle.Caption);
-        return new UiCard([body], "Completed per day", "Last 7 days");
+            : Ui.Text("No completed tasks yet", UiTextStyle.Caption);
+        return new UiCard([body], "Completed, 7 days");
     }
 }
 
@@ -229,7 +216,7 @@ public sealed class GoalsWidget(GoalsStore store) : GoalsContribution(store), ID
     {
         Remember(context);
         GoalsView v = Store.GetView();
-        UiTone tone = v.GoalReached ? UiTone.Success : UiTone.Accent;
+        UiTone tone = UiTone.Neutral;
         List<UiNode> body =
         [
             Ui.Stat("Today", GoalsFormat.Progress(v.Done, v.Goal), GoalsFormat.Remaining(v.Done, v.Goal), tone),
@@ -281,15 +268,13 @@ public sealed class GoalsSettings(GoalsStore store) : GoalsContribution(store), 
         Remember(context);
         int goal = Store.DefaultGoal;
         UiButton reset = IsArmed()
-            ? Ui.Button(ResetButtonId, "Reset today? Click again", UiButtonVariant.Warning, UiIcon.Warning)
-            : Ui.Button(ResetButtonId, "Reset today", UiButtonVariant.Secondary, UiIcon.Dismiss);
+            ? Ui.Button(ResetButtonId, "Reset today? Click again", UiButtonVariant.Warning)
+            : Ui.Button(ResetButtonId, "Reset today", UiButtonVariant.Secondary);
         return ValueTask.FromResult<UiNode>(Ui.Column(
             Ui.Row(
-                Ui.Text($"Default daily goal: {GoalsFormat.Count(goal, "task")}"),
+                Ui.Text($"Daily goal: {GoalsFormat.Count(goal, "task")}"),
                 new UiButton(DefaultDownId, "Default -1", UiButtonVariant.Secondary, IsEnabled: goal > GoalsLimits.MinGoal, ShortLabel: "\u2212"),
                 new UiButton(DefaultUpId, "Default +1", UiButtonVariant.Secondary, IsEnabled: goal < GoalsLimits.MaxGoal, ShortLabel: "+")),
-            Ui.Text("Used for every day without its own goal; change today's goal on the Goals page.", UiTextStyle.Caption),
-            Ui.Text("Reset today removes all of today's tasks and today's own goal.", UiTextStyle.Caption),
             reset));
     }
 

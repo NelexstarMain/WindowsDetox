@@ -1049,7 +1049,6 @@ public sealed class ForestTests
         Assert.Equal(ForestLimits.StartSize, view.Size);
         UiNode tree = await ctx.RenderAsync(settings, CancellationToken.None);
         Assert.Equal("Reset forest", Descendants(tree).OfType<UiButton>().Single().Label);
-        Assert.Contains(Descendants(tree).OfType<UiText>(), t => t.Text == "Your forest is empty.");
     }
 
     [Fact]

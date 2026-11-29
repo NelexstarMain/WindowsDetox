@@ -91,36 +91,9 @@ public static class ForestLayout
 {
     private const double ThumbnailHeight = 150;
     private const double SceneHeight = 600;
-    private const double PlantingThumbnailHeight = 88;
     private const double PreviewHeight = 340;
     private const double MiniSceneHeight = 120;
     private const int MiniSceneObjects = 40;
-
-    private static readonly IReadOnlyDictionary<string, string> Flavour = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["oak"] = "Sturdy and patient, like a good habit.",
-        ["pine"] = "Evergreen focus, all year round.",
-        ["birch"] = "Pale bark, light leaves.",
-        ["maple"] = "Turns the forest copper and gold.",
-        ["cherry"] = "A cloud of blossom for long sessions.",
-        ["spruce"] = "Snow stays on it all winter.",
-        ["willow"] = "Branches that sway when you slow down.",
-        ["palm"] = "A little holiday between sessions.",
-        ["apple"] = "Fruit for the focused.",
-        ["cypress"] = "Tall, quiet and straight.",
-        ["bush"] = "A tidy green companion.",
-        ["rose"] = "Thorny, but worth it.",
-        ["berry"] = "Small, round and blue.",
-        ["fern"] = "Loves the shade under the trees.",
-        ["rock"] = "Moss grows on whatever stays put.",
-        ["mushrooms"] = "They appear when you are not looking.",
-        ["flowers"] = "A splash of colour for the lawn.",
-        ["bench"] = "Somewhere to rest after a session.",
-        ["lantern"] = "Keeps the forest glowing at dusk.",
-        ["pond"] = "Still water, still mind.",
-        ["well"] = "Old stones, cold water.",
-        ["cabin"] = "Your own hideout in the woods.",
-    };
 
     /// <summary>Tiles, forest card, selection panel, planting choice, inventory and shop. With <paramref name="interactive"/> off (the example) nothing can be clicked.</summary>
     public static List<UiNode> Body(ForestView view, TimeZoneInfo zone, bool interactive, ShopCategory shop = ShopCategory.Trees, ForestUiState? state = null)
@@ -174,11 +147,10 @@ public static class ForestLayout
     private static bool IsPlant(ForestObject o) => ForestCatalog.Find(o.Species)?.Kind != ForestKind.Decoration;
 
     private static UiNode Tiles(ForestView v) => Ui.Grid(
-        4,
-        Ui.Stat("Coins", Short(v.Coins), "Earned by focusing", UiTone.Accent, UiIcon.Star),
-        Ui.Stat("Plants", Short(v.Objects.Count(IsPlant)), v.Objects.Any(o => o.Growing) ? "One is growing" : "Trees and bushes", UiTone.Success, UiIcon.Leaf),
-        Ui.Stat("Streak", Short(v.Streak), v.Streak == 1 ? "Day in a row" : "Days in a row", UiTone.Success, UiIcon.Flame),
-        Ui.Stat("Field", string.Create(CultureInfo.InvariantCulture, $"{v.Size}x{v.Size}"), "Grows as you plant", UiTone.Neutral, UiIcon.Target));
+        3,
+        Ui.Stat("Coins", Short(v.Coins), null, UiTone.Neutral),
+        Ui.Stat("Plants", Short(v.Objects.Count(IsPlant))),
+        Ui.Stat("Streak", Short(v.Streak)));
 
     private static string Short(int n) => n < 10_000
         ? n.ToString(CultureInfo.InvariantCulture)
@@ -190,18 +162,18 @@ public static class ForestLayout
     {
         bool allowPick = interactive && (moving || v.PlacingDecoration is not null);
         UiScene scene = ForestSceneBuilder.Build(v, ForestIds.Scene, SceneHeight, allowPick, SelectedItemId(v), zone);
-        int pinned = v.Objects.Count(o => o.Pinned);
         List<UiNode> children = [scene];
         if (interactive)
         {
-            children.Add(Hint(v, moving));
-            children.Add(ArrangeRow(pinned, state.ReleaseArmed));
+            if (Hint(v, moving) is { } hint)
+            {
+                children.Add(hint);
+            }
+
+            children.Add(ArrangeRow(v.Objects.Count(o => o.Pinned), state.ReleaseArmed));
         }
 
-        string subtitle = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{ForestFormat.Count(v.Objects.Count(IsPlant), "plant")} · {ForestFormat.Count(v.Objects.Count(o => !IsPlant(o)), "decoration")} · {pinned} pinned");
-        return new UiCard(children, "Your forest", subtitle, UiIcon.Leaf);
+        return Ui.Column([.. children]);
     }
 
     private static string? SelectedItemId(ForestView v) =>
@@ -209,38 +181,31 @@ public static class ForestLayout
 
     private static string NameOf(string speciesId) => ForestCatalog.Find(speciesId)?.Name ?? speciesId;
 
-    private static UiNode Hint(ForestView v, bool moving)
+    private static UiNode? Hint(ForestView v, bool moving)
     {
         if (moving && v.Objects.FirstOrDefault(o => o.Id == v.SelectedObject) is { } mover)
         {
             return Ui.Row(
-                Ui.Text($"Click an empty tile to move the {NameOf(mover.Species).ToLowerInvariant()}. It will stay pinned where you put it.", UiTextStyle.Body, UiTone.Accent),
-                Ui.Button(ForestIds.Cancel, "Cancel", UiButtonVariant.Secondary, UiIcon.Dismiss));
+                Ui.Text($"Pick a tile for the {NameOf(mover.Species).ToLowerInvariant()}", UiTextStyle.Body),
+                Ui.Button(ForestIds.Cancel, "Cancel", UiButtonVariant.Subtle));
         }
 
         if (v.PlacingDecoration is { } decoration)
         {
             return Ui.Row(
-                Ui.Text($"Click an empty tile to place the {NameOf(decoration).ToLowerInvariant()}.", UiTextStyle.Body, UiTone.Accent),
-                Ui.Button(ForestIds.Cancel, "Cancel", UiButtonVariant.Secondary, UiIcon.Dismiss));
+                Ui.Text($"Pick a tile for the {NameOf(decoration).ToLowerInvariant()}", UiTextStyle.Body),
+                Ui.Button(ForestIds.Cancel, "Cancel", UiButtonVariant.Subtle));
         }
 
-        return Ui.Text(
-            v.SelectedObject is null
-                ? "Click a tree, bush or decoration to select it. Turn the view with the buttons at the top right."
-                : "Choose Move, then click an empty tile. Pinned objects stay put when the world is arranged.",
-            UiTextStyle.Caption);
+        return null;
     }
 
     private static UiNode ArrangeRow(int pinned, bool releaseArmed)
     {
         UiButton release = releaseArmed
-            ? Ui.Button(ForestIds.Release, "Release all pins? Click again", UiButtonVariant.Warning, UiIcon.Warning)
-            : new UiButton(ForestIds.Release, "Release all pins and arrange", UiButtonVariant.Subtle, UiIcon.Unlock, pinned > 0);
-        return Ui.Row(
-            Ui.Text("Arrange tidies the world: paths and gaps are redrawn, pinned objects keep their tile.", UiTextStyle.Caption),
-            Ui.Button(ForestIds.Arrange, "Arrange world", UiButtonVariant.Secondary, UiIcon.Apps),
-            release);
+            ? Ui.Button(ForestIds.Release, "Release pins? Click again", UiButtonVariant.Warning)
+            : new UiButton(ForestIds.Release, "Release pins", UiButtonVariant.Subtle, null, pinned > 0);
+        return Ui.Row(Ui.Button(ForestIds.Arrange, "Arrange", UiButtonVariant.Secondary), release);
     }
 
     // ---- selection panel -------------------------------------------------------------------------------------------
@@ -251,65 +216,35 @@ public static class ForestLayout
         bool decoration = species?.Kind == ForestKind.Decoration;
         bool withered = o.StageValue == ForestStage.Withered;
         string name = (withered ? "Withered " : string.Empty) + NameOf(o.Species);
-        string day = ForestFormat.DayLabel(DayOf(o, zone));
 
-        List<UiNode> facts =
-        [
-            Fact("Stage", decoration ? "Decoration" : o.Growing ? "Growing" : o.StageValue.ToString()),
-            Fact(decoration ? "Placed" : "Planted", day),
-        ];
+        List<UiNode> facts = [Fact(decoration ? "Placed" : "Planted", ForestFormat.DayLabel(DayOf(o, zone)))];
         if (!decoration)
         {
-            facts.Add(Fact("Session", o.Growing ? "In progress" : string.Create(CultureInfo.InvariantCulture, $"{o.Minutes} min")));
+            facts.Add(Fact("Session", o.Growing ? "Growing" : string.Create(CultureInfo.InvariantCulture, $"{o.Minutes} min")));
         }
-
-        facts.Add(Fact("Position", o.Pinned ? "Pinned" : "Automatic"));
 
         List<UiNode> children = [Ui.Grid(facts.Count, [.. facts])];
-        if (o.Growing)
-        {
-            children.Add(Ui.Text("Growing — finishes when your session ends.", UiTextStyle.Body, UiTone.Accent));
-        }
-        else if (withered)
-        {
-            children.Add(Ui.Text("This session ended early. Removing the tree frees its tile.", UiTextStyle.Caption));
-        }
-
         List<UiNode> actions =
         [
             moving
-                ? new UiButton(ForestIds.Move, "Click a tile…", UiButtonVariant.Primary, UiIcon.Target, false)
-                : Ui.Button(ForestIds.Move, "Move", UiButtonVariant.Primary, UiIcon.Target),
-            o.Pinned
-                ? Ui.Button(ForestIds.Pin, "Unpin", UiButtonVariant.Secondary, UiIcon.Unlock)
-                : Ui.Button(ForestIds.Pin, "Pin", UiButtonVariant.Secondary, UiIcon.Lock),
+                ? new UiButton(ForestIds.Move, "Pick a tile", UiButtonVariant.Primary, null, false)
+                : Ui.Button(ForestIds.Move, "Move", UiButtonVariant.Primary),
+            Ui.Button(ForestIds.Pin, o.Pinned ? "Unpin" : "Pin", UiButtonVariant.Secondary),
         ];
         if (withered)
         {
             int fee = ForestLimits.WitheredRemovalFee;
-            actions.Add(new UiButton(ForestIds.Remove, string.Create(CultureInfo.InvariantCulture, $"Remove ({fee} coins)"), UiButtonVariant.Warning, UiIcon.Delete, v.Coins >= fee));
+            actions.Add(new UiButton(ForestIds.Remove, string.Create(CultureInfo.InvariantCulture, $"Remove ({fee} coins)"), UiButtonVariant.Warning, null, v.Coins >= fee));
         }
-        else if (ForestCatalog.Find(o.Species)?.Kind == ForestKind.Decoration)
+        else if (decoration)
         {
-            actions.Add(Ui.Button(ForestIds.Remove, "Back to inventory", UiButtonVariant.Secondary, UiIcon.Delete));
+            actions.Add(Ui.Button(ForestIds.Remove, "Put away", UiButtonVariant.Secondary));
         }
 
-        actions.Add(Ui.Button(ForestIds.Close, "Close", UiButtonVariant.Subtle, UiIcon.Dismiss));
+        actions.Add(Ui.Button(ForestIds.Close, "Close", UiButtonVariant.Subtle));
         children.Add(new UiStack(actions, UiOrientation.Horizontal));
-        if (withered && v.Coins < ForestLimits.WitheredRemovalFee)
-        {
-            children.Add(Ui.Text(string.Create(CultureInfo.InvariantCulture, $"Need {ForestLimits.WitheredRemovalFee - v.Coins} more coins to remove it."), UiTextStyle.Caption));
-        }
-
-        return new UiCard(children, name, SelectionSubtitle(o, species), UiIcon.Leaf);
+        return new UiCard(children, name);
     }
-
-    private static string SelectionSubtitle(ForestObject o, ForestSpecies? species) => species?.Kind switch
-    {
-        ForestKind.Decoration => "Decoration · " + Flavour.GetValueOrDefault(o.Species, "A piece of your forest"),
-        ForestKind.Bush => "Bush · " + (o.Pinned ? "pinned in place" : "placed automatically"),
-        _ => "Tree · " + (o.Pinned ? "pinned in place" : "placed automatically"),
-    };
 
     private static UiNode Fact(string label, string value) => Ui.Column(Ui.Text(label, UiTextStyle.Caption), Ui.Text(value, UiTextStyle.Subtitle));
 
@@ -318,17 +253,9 @@ public static class ForestLayout
     private static UiNode FirstRun(ForestView v)
     {
         UiScene preview = ForestSceneBuilder.Build(ForestSampleData.Preview(v), ForestIds.Preview, PreviewHeight, allowPick: false, selectedObjectId: null);
-        return new UiCard(
-            [
-                Ui.Text("Your forest is empty. Every focus session you finish plants a tree here."),
-                Ui.Text("Stay for the whole session and the tree grows: 25 minutes makes a young tree, 50 a mature one and 90 a majestic one. End it early and it withers.", UiTextStyle.Caption),
-                Ui.Text("You earn one coin per focused minute. Spend coins below on new trees, bushes and decorations, then click anything in the forest to move or pin it.", UiTextStyle.Caption),
-                preview with { AllowRotate = false },
-                Ui.Text("Preview: this is what a few sessions grow.", UiTextStyle.Caption),
-            ],
-            "Grow your forest",
-            "Start a focus session to plant your first tree",
-            UiIcon.Leaf);
+        return Ui.Column(
+            Ui.Text("Finish a session to plant your first tree."),
+            preview with { AllowRotate = false });
     }
 
     // ---- planting next ---------------------------------------------------------------------------------------------
@@ -344,15 +271,10 @@ public static class ForestLayout
                     ForestIds.ChipPrefix + s.Id,
                     s.Name,
                     s.Id == chosen.Id ? UiButtonVariant.Secondary : UiButtonVariant.Subtle,
-                    s.Id == chosen.Id ? UiIcon.Checkmark : null,
+                    null,
                     interactive)),
         ];
-        UiNode headline = Ui.Row(
-            Thumbnail(chosen, "forest-planting-thumb", PlantingThumbnailHeight),
-            Ui.Column(
-                Ui.Text(Flavour.GetValueOrDefault(chosen.Id, string.Empty)),
-                Ui.Text("The next finished session grows this " + (chosen.Kind == ForestKind.Bush ? "bush." : "tree."), UiTextStyle.Caption)));
-        return new UiCard([headline, Ui.Grid(5, chips)], $"Planting next: {chosen.Name}", "Pick one of your unlocked species", UiIcon.Leaf);
+        return Ui.Column(Ui.Text($"Planting next: {chosen.Name}", UiTextStyle.Subtitle), Ui.Grid(5, chips));
     }
 
     private static UiScene Thumbnail(ForestSpecies s, string id, double height)
@@ -373,10 +295,10 @@ public static class ForestLayout
                     ForestIds.PlacePrefix + s.Id,
                     string.Create(CultureInfo.InvariantCulture, $"Place {s.Name} ×{v.Inventory[s.Id]}"),
                     UiButtonVariant.Secondary,
-                    v.PlacingDecoration == s.Id ? UiIcon.Checkmark : null,
+                    null,
                     interactive)),
         ];
-        return new UiCard([Ui.Grid(4, buttons)], "Your decorations", "Choose a piece, then click an empty tile in your forest", UiIcon.Heart);
+        return Ui.Column(Ui.Text("Decorations", UiTextStyle.Subtitle), Ui.Grid(4, buttons));
     }
 
     private static UiNode Shop(ForestView v, bool interactive, ShopCategory category)
@@ -389,7 +311,7 @@ public static class ForestLayout
                 c == category ? UiButtonVariant.Secondary : UiButtonVariant.Subtle)),
         ];
         UiNode[] entries = [.. ForestCatalog.All.Where(s => CategoryOf(s) == category).Select(s => ShopEntry(s, v, interactive))];
-        return new UiCard([new UiStack(tabs, UiOrientation.Horizontal), Ui.Grid(4, entries)], "Shop", "Unlock trees and bushes to plant, or buy decorations for your forest", UiIcon.Star);
+        return Ui.Column(Ui.Text("Shop", UiTextStyle.Subtitle), new UiStack(tabs, UiOrientation.Horizontal), Ui.Grid(4, entries));
     }
 
     private static ShopCategory CategoryOf(ForestSpecies s) => s.Kind switch
@@ -403,13 +325,12 @@ public static class ForestLayout
     {
         UiButton button;
         string state;
-        UiTone stateTone = UiTone.Neutral;
         if (s.Kind == ForestKind.Decoration)
         {
             int owned = v.Inventory.GetValueOrDefault(s.Id);
             bool full = owned >= ForestLimits.MaxInventoryPerItem;
             bool affordable = v.Coins >= s.Price;
-            state = owned > 0 ? string.Create(CultureInfo.InvariantCulture, $"Owned ×{owned}") : "Not owned";
+            state = owned > 0 ? string.Create(CultureInfo.InvariantCulture, $"Owned ×{owned}") : string.Empty;
             if (full)
             {
                 state = "Inventory full";
@@ -419,36 +340,37 @@ public static class ForestLayout
                 state = Need(s.Price - v.Coins);
             }
 
-            button = new UiButton(ForestIds.BuyPrefix + s.Id, "Buy", UiButtonVariant.Secondary, UiIcon.Star, interactive && affordable && !full);
+            button = new UiButton(ForestIds.BuyPrefix + s.Id, "Buy", UiButtonVariant.Secondary, null, interactive && affordable && !full);
         }
         else if (!v.Unlocked.Contains(s.Id))
         {
             bool affordable = v.Coins >= s.Price;
-            state = affordable ? "Ready to unlock" : Need(s.Price - v.Coins);
-            button = new UiButton(ForestIds.UnlockPrefix + s.Id, "Unlock", UiButtonVariant.Secondary, UiIcon.Unlock, interactive && affordable);
+            state = affordable ? string.Empty : Need(s.Price - v.Coins);
+            button = new UiButton(ForestIds.UnlockPrefix + s.Id, "Unlock", UiButtonVariant.Secondary, null, interactive && affordable);
         }
         else
         {
             bool isChosen = v.Chosen == s.Id;
-            state = isChosen ? "Planting next" : "Unlocked";
-            stateTone = isChosen ? UiTone.Success : UiTone.Neutral;
+            state = string.Empty;
             button = new UiButton(
                 ForestIds.SelectPrefix + s.Id,
                 isChosen ? "Planting" : "Plant next",
                 UiButtonVariant.Secondary,
-                isChosen ? UiIcon.Checkmark : null,
+                null,
                 interactive && !isChosen);
         }
 
         UiText price = s.Price == 0
-            ? Ui.Text("Free", UiTextStyle.Mono, UiTone.Success)
-            : Ui.Text(string.Create(CultureInfo.InvariantCulture, $"{s.Price} coins"), UiTextStyle.Mono, UiTone.Accent);
-        return Ui.Column(
-            Thumbnail(s, ForestIds.Thumbnail(s.Id), ThumbnailHeight),
-            Ui.Row(Ui.Text(s.Name, UiTextStyle.Subtitle), price),
-            Ui.Text(Flavour.GetValueOrDefault(s.Id, string.Empty), UiTextStyle.Caption),
-            Ui.Text(state, UiTextStyle.Caption, stateTone),
-            button);
+            ? Ui.Text("Free", UiTextStyle.Mono, UiTone.Neutral)
+            : Ui.Text(string.Create(CultureInfo.InvariantCulture, $"{s.Price} coins"), UiTextStyle.Mono, UiTone.Neutral);
+        List<UiNode> entry = [Thumbnail(s, ForestIds.Thumbnail(s.Id), ThumbnailHeight), Ui.Row(Ui.Text(s.Name, UiTextStyle.Subtitle), price)];
+        if (state.Length > 0)
+        {
+            entry.Add(Ui.Text(state, UiTextStyle.Caption));
+        }
+
+        entry.Add(button);
+        return Ui.Column([.. entry]);
     }
 
     private static string Need(int missing) => string.Create(CultureInfo.InvariantCulture, $"Need {missing} more coin{(missing == 1 ? string.Empty : "s")}");

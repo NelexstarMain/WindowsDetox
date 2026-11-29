@@ -34,13 +34,12 @@ public sealed class ForestPlugin : IBlockerPlugin
     public ValueTask ShutdownAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
 }
 
-/// <summary>The plugin's own logo: a stepped pine on a trunk inside the open focus ring shared by the other plugins (0..100 box, even-odd safe, the tree does not touch the ring).</summary>
+/// <summary>The plugin's own logo: two chevron strokes and a trunk (0..100 box, even-odd safe, strokes disjoint).</summary>
 public static class ForestLogo
 {
     /// <summary>Path data using only M, A, L, H, V and Z.</summary>
     public const string PathData =
-        "M87.68 23.62 A46 46 0 1 1 54.01 4.17 L53.31 12.14 A38 38 0 1 0 81.13 28.2 Z " +
-        "M50 20 L64 38 H58 L70 54 H62 L74 70 H55 V80 H45 V70 H26 L38 54 H30 L42 38 H36 Z";
+        "M50 6 L74 36 L68 41 L50 18 L32 41 L26 36 Z M50 34 L80 70 L74 75 L50 46 L26 75 L20 70 Z M46 58 H54 V92 H46 Z";
 }
 
 /// <summary>Remembers the surface of a contribution and re-renders it whenever the forest changes.</summary>
@@ -90,7 +89,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         ForestView view = Store.GetView();
         var state = new ForestUiState(view.SelectedObject is { } id && id == Volatile.Read(ref _movingObject), ReleaseArmed());
         List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state);
-        return ValueTask.FromResult(new UiPage("Forest", "Every focus session grows your forest.", body));
+        return ValueTask.FromResult(new UiPage("Forest", null, body));
     }
 
     /// <inheritdoc/>
@@ -265,7 +264,7 @@ public sealed class ForestWidget(ForestStore store) : ForestContribution(store),
         Remember(context);
         ForestView view = Store.GetView();
         int plants = view.Objects.Count(o => ForestCatalog.Find(o.Species)?.Kind != ForestKind.Decoration);
-        List<UiNode> body = [Ui.Stat("Forest", ForestFormat.Count(plants, "plant"), ForestFormat.Count(view.Coins, "coin"), UiTone.Success)];
+        List<UiNode> body = [Ui.Stat("Forest", ForestFormat.Count(plants, "plant"), ForestFormat.Count(view.Coins, "coin"), UiTone.Neutral)];
         body.Add(plants == 0
             ? Ui.Text("Finish a session to plant your first tree.", UiTextStyle.Caption)
             : ForestLayout.MiniScene(view));
@@ -293,15 +292,10 @@ public sealed class ForestSettings(ForestStore store) : ForestContribution(store
     {
         Remember(context);
         ForestView view = Store.GetView();
-        string stored = view.Objects.Count == 0 && view.Coins == 0
-            ? "Your forest is empty."
-            : $"Your forest has {ForestFormat.Count(view.Objects.Count, "object")} and {ForestFormat.Count(view.Coins, "coin")}.";
         UiButton reset = IsArmed()
-            ? Ui.Button(ResetButtonId, "Reset forest? Click again", UiButtonVariant.Warning, UiIcon.Warning)
-            : Ui.Button(ResetButtonId, "Reset forest", UiButtonVariant.Secondary, UiIcon.Dismiss);
-        return ValueTask.FromResult<UiNode>(Ui.Column(
-            Ui.Text(stored, UiTextStyle.Caption),
-            reset));
+            ? Ui.Button(ResetButtonId, "Reset forest? Click again", UiButtonVariant.Warning)
+            : Ui.Button(ResetButtonId, "Reset forest", UiButtonVariant.Secondary);
+        return ValueTask.FromResult<UiNode>(reset);
     }
 
     /// <inheritdoc/>

@@ -142,7 +142,7 @@ public static class CalendarPopover
         }
 
         // Date only: a form cannot redraw a summary while Start, End or Repeat are edited, so those fields below stay the one source of the time.
-        fields.Add(new UiNoteField(CalendarForm.WhenId, "Date", CalTime.LongDate(draft.Day), Icon: UiIcon.Clock));
+        fields.Add(new UiNoteField(CalendarForm.WhenId, "Date", CalTime.LongDate(draft.Day)));
         fields.Add(new UiTextField(CalendarForm.TimeId, "Start", draft.Time, "09:00", 8) { Style = UiFieldStyle.Compact });
         fields.Add(new UiTextField(CalendarForm.ToId, "End", draft.To, "10:00", 8) { Style = UiFieldStyle.Compact });
         fields.Add(new UiSelectField(
@@ -165,16 +165,6 @@ public static class CalendarPopover
         {
             FooterAction = Ui.Button(CalendarIds.More, state.ShowMore ? "Fewer options" : "More options", UiButtonVariant.Subtle),
         });
-
-        // The hint is dropped once the extra fields are open: the card has no room to spare then.
-        if (!editing && !state.ShowMore)
-        {
-            body.Add(Ui.Text(
-                view.Settings.AutoStart
-                    ? "A focus session starts by itself when its time comes, unless another session is running, and cannot be shortened."
-                    : "Auto-start is off in the settings, so planned sessions will not start by themselves.",
-                UiTextStyle.Caption));
-        }
 
         return Ui.Column([.. body]);
     }
