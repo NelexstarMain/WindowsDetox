@@ -59,6 +59,9 @@ internal sealed partial class AppEntryViewModel : ObservableObject
     /// <summary>Gets the path to show under the name; Store apps show their package family.</summary>
     public string Subtitle => ExecutablePath ?? PackageFamilyName ?? string.Empty;
 
+    /// <summary>Gets the stable key under which the row's place in a user-ordered list is saved.</summary>
+    public string OrderKey => (Sha256 is { Length: > 0 } ? Sha256 : PackageFamilyName is { Length: > 0 } ? PackageFamilyName : ExecutablePath ?? DisplayName).ToLowerInvariant();
+
     /// <summary>Converts the row to its wire form.</summary>
     /// <returns>The allowlist entry.</returns>
     public AllowlistEntryDto ToEntry() => new(DisplayName, ExecutablePath, Sha256, PackageFamilyName);

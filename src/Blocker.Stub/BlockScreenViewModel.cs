@@ -22,7 +22,7 @@ internal sealed record BlockContribution(string PluginId, string ContributionId,
 internal sealed record BlockContributionAction(BlockContribution Contribution, UiAction Action);
 
 /// <summary>
-/// The block notice: a compact card naming the blocked app that closes itself after <see cref="CompactCloseDelay"/>; when expanded it shows
+/// The block notice: a small icon of the blocked app whose message tab slides out while the pointer is over it, and which closes itself after <see cref="CompactCloseDelay"/>; when expanded it shows
 /// why, the live session countdown, the emergency exit (inline confirmation, no dialog) and plugin content, and closes after
 /// <see cref="AutoCloseDelay"/> of no interaction. It never closes while the pointer is over it or the emergency exit is being confirmed,
 /// and after <see cref="UnreachableCloseDelay"/> when the service cannot be reached, which it then says neutrally.
@@ -74,9 +74,11 @@ internal sealed partial class BlockScreenViewModel : ObservableObject
     private bool _sessionIsRunning;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRevealed))]
     private bool _isExpanded;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRevealed))]
     private bool _isPointerOver;
 
     /// <summary>Creates the view model.</summary>
@@ -102,6 +104,9 @@ internal sealed partial class BlockScreenViewModel : ObservableObject
 
     /// <summary>Raised when the window should close.</summary>
     public event EventHandler? CloseRequested;
+
+    /// <summary>Gets whether the message tab is slid out: while the pointer is over the notice or its details are open.</summary>
+    public bool IsRevealed => IsPointerOver || IsExpanded;
 
     /// <summary>Gets the path of the blocked executable, if known.</summary>
     public string? BlockedPath => _arguments.BlockedPath;

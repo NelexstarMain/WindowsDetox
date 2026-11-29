@@ -43,6 +43,8 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     private readonly IDialogService _dialogs;
     private readonly TimeProvider _time;
+    private readonly IAppOrderStore _orderStore;
+    private List<string> _order;
     private readonly List<AppLimitItemViewModel> _allApps = [];
     private List<AppRuleDto> _rules = [];
     private List<AppRuleStatusDto> _statuses = [];
@@ -99,11 +101,14 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <param name="snackbar">Snackbars.</param>
     /// <param name="dialogs">Confirmation dialogs.</param>
     /// <param name="time">Time source.</param>
-    public AppLimitsViewModel(IServiceConnection connection, ISnackbarService snackbar, IDialogService dialogs, TimeProvider time)
+    /// <param name="orderStore">Saved order of the apps.</param>
+    public AppLimitsViewModel(IServiceConnection connection, ISnackbarService snackbar, IDialogService dialogs, TimeProvider time, IAppOrderStore orderStore)
         : base(connection, snackbar)
     {
         _dialogs = dialogs;
         _time = time;
+        _orderStore = orderStore;
+        _order = [.. orderStore.Load()];
         foreach (string day in DayNames)
         {
             WeekdayBudgets.Add(new WeekdayBudgetViewModel(day));
@@ -457,24 +462,30 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         string query = SearchText.Trim();
         List<AppLimitItemViewModel> next =
         [
-            .. _allApps
-                .Where(a => query.Length == 0 || a.App.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) || a.App.Subtitle.Contains(query, StringComparison.CurrentCultureIgnoreCase))
-                .OrderBy(a => a.HasRule ? 0 : 1)
-                .ThenBy(a => a.App.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            .. Ordered().Where(a => query.Length == 0 || a.App.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) || a.App.Subtitle.Contains(query, StringComparison.CurrentCultureIgnoreCase)),
         ];
         if (Items.SequenceEqual(next))
         {
             return;
         }
 
-        // Clearing the list makes the ListBox write null into SelectedItem; the editor keeps its app and its unsaved changes.
         _rebuildingList = true;
         try
         {
-            Items.Clear();
-            foreach (AppLimitItemViewModel item in next)
+            if (Items.Count == next.Count && Items.All(next.Contains))
             {
-                Items.Add(item);
+                for (int i = 0; i < next.Count; i++)
+                {
+                    Items.Move(Items.IndexOf(next[i]), i);
+                }
+            }
+            else
+            {
+                Items.Clear();
+                foreach (AppLimitItemViewModel item in next)
+                {
+                    Items.Add(item);
+                }
             }
         }
         finally
@@ -485,6 +496,47 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         SelectedItem = Editing is not null && Items.Contains(Editing) ? Editing : null;
         OnPropertyChanged(nameof(HasNoApps));
     }
+
+    /// <summary>Moves an app to the slot of another app of the same group and saves the new order.</summary>
+    /// <param name="dragged">The app being moved.</param>
+    /// <param name="target">The app whose slot it takes.</param>
+    public void MoveApp(AppLimitItemViewModel dragged, AppLimitItemViewModel target)
+    {
+        ArgumentNullException.ThrowIfNull(dragged);
+        ArgumentNullException.ThrowIfNull(target);
+        if (dragged == target || dragged.HasRule != target.HasRule)
+        {
+            return;
+        }
+
+        List<AppLimitItemViewModel> ordered = Ordered();
+        int to = ordered.IndexOf(target);
+        if (!ordered.Remove(dragged) || to < 0)
+        {
+            return;
+        }
+
+        ordered.Insert(to, dragged);
+        _order = [.. ordered.Select(a => a.App.OrderKey)];
+        try
+        {
+            _orderStore.Save(_order);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Snackbar.Show("Could not save the app order", ex.Message, NotificationSeverity.Error);
+        }
+
+        RebuildList();
+    }
+
+    private List<AppLimitItemViewModel> Ordered() =>
+    [
+        .. _allApps
+            .OrderBy(a => a.HasRule ? 0 : 1)
+            .ThenBy(a => _order.IndexOf(a.App.OrderKey) is var position and >= 0 ? position : int.MaxValue)
+            .ThenBy(a => a.App.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+    ];
 
     private void LoadEditor(AppLimitItemViewModel item)
     {

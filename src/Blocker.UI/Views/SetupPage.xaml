@@ -34,15 +34,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Margin="0,0,0,12" Padding="16,8" CornerRadius="6" BorderThickness="1"
-                        Background="{DynamicResource Blocker.Accent.Soft}" BorderBrush="{DynamicResource Blocker.Accent}"
-                        Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisible}}">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="LockClosed24" Foreground="{DynamicResource Blocker.Accent.Text}" Margin="0,0,8,0" />
-                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
-                                   Text="{Binding LockMessage}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
+                <TextBlock Grid.Row="0" Margin="0,0,0,12" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                           Text="{Binding LockMessage}" TextWrapping="Wrap"
+                           Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisible}}" />
 
                 <Grid Grid.Row="1" Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
@@ -142,7 +136,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:AppSetItemViewModel}">
                                         <Border x:Name="Chip" Height="30" Margin="0,0,8,8" Padding="4,0,2,0" CornerRadius="15" BorderThickness="1"
-                                                Background="#181A15" BorderBrush="Transparent" ToolTip="{Binding Summary}">
+                                                Background="Transparent" BorderBrush="{DynamicResource Blocker.Border.Subtle}" ToolTip="{Binding Summary}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Button x:Name="Apply" Style="{StaticResource App.ChipButton}" Padding="10,0" Content="{Binding Name}"
                                                         Command="{Binding DataContext.ApplySetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -156,7 +150,6 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
                                                 <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
                                                 <Setter TargetName="Apply" Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
                                             </DataTrigger>
@@ -225,7 +218,7 @@
                                             <ControlTemplate TargetType="ListBoxItem">
                                                 <Border x:Name="Tile" Width="80" Height="82" Padding="4,8,4,6" CornerRadius="{StaticResource Blocker.Radius.Card}"
                                                         BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Subtle}"
-                                                        Background="{DynamicResource Blocker.Bg.Card}" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
+                                                        Background="Transparent" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
                                                     <Border.RenderTransform>
                                                         <TranslateTransform />
                                                     </Border.RenderTransform>
@@ -264,7 +257,6 @@
                                                         </Trigger.ExitActions>
                                                     </Trigger>
                                                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
                                                         <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
                                                         <Setter TargetName="Check" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
@@ -403,7 +395,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Margin="0,0,0,6" Padding="14,2,4,2" CornerRadius="{StaticResource Blocker.Radius.Control}"
-                                                Background="{DynamicResource Blocker.Bg.Card}" BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="1">
+                                                Background="Transparent" BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="1">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />

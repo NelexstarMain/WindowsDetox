@@ -5,6 +5,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
+      xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       Title="App limits" Background="Transparent">
     <Page.Resources>
@@ -47,13 +48,10 @@
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
             <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
-            <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="15">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -61,7 +59,6 @@
         <Style x:Key="App.Step.Session" TargetType="ContentControl" BasedOn="{StaticResource App.Step}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Editing.State}" Value="SessionControlled">
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
                     <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -69,7 +66,6 @@
         <Style x:Key="App.Step.Block" TargetType="ContentControl" BasedOn="{StaticResource App.Step}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Editing.State}" Value="ScheduledBlock">
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
                     <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -77,7 +73,6 @@
         <Style x:Key="App.Step.Pool" TargetType="ContentControl" BasedOn="{StaticResource App.Step}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Editing.State}" Value="PoolExhausted">
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
                     <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -103,7 +98,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Apps: the ones with limits first; an icon on the right shows what decides about each right now. -->
+                <!-- Apps: the ones with limits first; drag a row to reorder; an icon on the right shows what decides about each right now. -->
                 <Grid Grid.Column="0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -112,7 +107,7 @@
                     <ui:TextBox Grid.Row="0" PlaceholderText="Search apps" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                 AutomationProperties.Name="Search apps" />
                     <Grid Grid.Row="1" Margin="0,12,0,0">
-                        <ListBox x:Name="AppList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                        <ListBox x:Name="AppList" bh:AppListReorder.ViewModel="{Binding}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
                                  Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="Apps">
                             <ListBox.GroupStyle>
@@ -283,14 +278,9 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Border Margin="0,16,0,0" Padding="16,10" CornerRadius="6" BorderThickness="1"
-                                    Background="{DynamicResource Blocker.Accent.Soft}" BorderBrush="{DynamicResource Blocker.Accent}"
-                                    Visibility="{Binding ErrorMessage, Converter={StaticResource HasTextToVisible}}">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Info24" Foreground="{DynamicResource Blocker.Accent.Text}" Margin="0,0,10,0" VerticalAlignment="Top" />
-                                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="{Binding ErrorMessage}" MaxWidth="560" />
-                                </StackPanel>
-                            </Border>
+                            <TextBlock Margin="0,16,0,0" Style="{DynamicResource Blocker.Text.Body}" Text="{Binding ErrorMessage}"
+                                       Foreground="{DynamicResource Blocker.Warning}" TextWrapping="Wrap"
+                                       Visibility="{Binding ErrorMessage, Converter={StaticResource HasTextToVisible}}" />
 
                             <!-- Scheduled block -->
                             <StackPanel Margin="0,16,0,0">

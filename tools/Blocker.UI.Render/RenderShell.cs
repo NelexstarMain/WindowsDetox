@@ -47,6 +47,7 @@ internal sealed class RenderShell
         services.AddSingleton<AllowlistViewModel>();
         services.AddSingleton<IAllowlistSelection>(sp => sp.GetRequiredService<AllowlistViewModel>());
         services.AddSingleton<IWidgetLayoutStore, DefaultWidgetLayout>();
+        services.AddSingleton<IAppOrderStore, DefaultAppOrder>();
         services.AddSingleton<WidgetBoardViewModel>();
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<AppSetsViewModel>();
@@ -105,6 +106,16 @@ internal sealed class DefaultWidgetLayout : IWidgetLayoutStore
     public IReadOnlyList<WidgetPlacement>? Load() => null;
 
     public void Save(IReadOnlyList<WidgetPlacement> layout)
+    {
+    }
+}
+
+/// <summary>No saved app order: apps are listed by name, as on first start.</summary>
+internal sealed class DefaultAppOrder : IAppOrderStore
+{
+    public IReadOnlyList<string> Load() => [];
+
+    public void Save(IReadOnlyList<string> keys)
     {
     }
 }
