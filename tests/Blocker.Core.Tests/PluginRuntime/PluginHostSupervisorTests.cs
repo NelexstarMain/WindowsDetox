@@ -337,6 +337,7 @@ public sealed class PluginHostSupervisorTests
         var time = new FakeTimeProvider();
         var loadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finishLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var interceptArrived = new SemaphoreSlim(0);
         var body = HostBodies.Scripted(
             client =>
             {
@@ -348,18 +349,22 @@ public sealed class PluginHostSupervisorTests
                 });
                 HostBodies.Answer<InterceptProcessRequest, InterceptResponse>(client, IpcMethods.HostInterceptProcess, async (_, ct) =>
                 {
+                    interceptArrived.Release();
                     await Hang.UntilCancelled(ct);
                     return InterceptResponse.Abstain;
                 });
             },
             (_, stop) => Hang.UntilCancelled(stop));
-        await using var h = new SupervisorHarness(body, time, o => o with { LoadTimeout = TimeSpan.FromDays(1) });
+        await using var h = new SupervisorHarness(body, time);
         h.Supervisor.Start();
         await Soon(loadStarted.Task);
 
         for (int i = 0; i < 8; i++)
         {
-            Assert.Equal(InterceptResponse.Abstain, await Spin.AdvanceUntilAsync(time, h.Supervisor.InterceptProcessAsync(Chrome, Ct).AsTask(), TimeSpan.FromMilliseconds(50)));
+            Task<InterceptResponse> intercept = h.Supervisor.InterceptProcessAsync(Chrome, Ct).AsTask();
+            await Soon(interceptArrived.WaitAsync(Ct));
+            time.Advance(TimeSpan.FromSeconds(1));
+            Assert.Equal(InterceptResponse.Abstain, await Soon(intercept));
         }
 
         Assert.False(h.Launcher.Processes[0].Killed);
