@@ -49,13 +49,13 @@
                         <ListBoxItem AutomationProperties.Name="Apps">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Apps" />
-                                <TextBlock Margin="8,0,0,0" Text="{Binding SelectedCount}" Foreground="{DynamicResource Blocker.Accent.Text}" />
+                                <TextBlock Margin="8,0,0,0" Text="{Binding SelectedCount}" Foreground="{DynamicResource Blocker.Text.Muted}" />
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem AutomationProperties.Name="Websites">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Websites" />
-                                <TextBlock Margin="8,0,0,0" Text="{Binding Domains.Count}" Foreground="{DynamicResource Blocker.Accent.Text}" />
+                                <TextBlock Margin="8,0,0,0" Text="{Binding Domains.Count}" Foreground="{DynamicResource Blocker.Text.Muted}" />
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>
@@ -150,8 +150,8 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
-                                                <Setter TargetName="Apply" Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+                                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
+                                                <Setter TargetName="Apply" Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -216,48 +216,24 @@
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="Tile" Width="80" Height="82" Padding="4,8,4,6" CornerRadius="{StaticResource Blocker.Radius.Card}"
-                                                        BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Subtle}"
-                                                        Background="Transparent" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
-                                                    <Border.RenderTransform>
-                                                        <TranslateTransform />
-                                                    </Border.RenderTransform>
+                                                <Border x:Name="Tile" Width="80" Height="82" Padding="4,8,4,6" CornerRadius="{StaticResource Blocker.Radius.Control}"
+                                                        Background="Transparent" SnapsToDevicePixels="True">
                                                     <Grid>
                                                         <ContentPresenter />
-                                                        <Border x:Name="Check" Width="16" Height="16" CornerRadius="8" Visibility="Hidden"
-                                                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-1,0"
-                                                                Background="{DynamicResource Blocker.Accent}">
-                                                            <ui:SymbolIcon Symbol="Checkmark12" FontSize="10" Foreground="{DynamicResource Blocker.Text.OnAccent}"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        </Border>
+                                                        <ui:SymbolIcon x:Name="Check" Symbol="Checkmark12" FontSize="11" Visibility="Hidden"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,0,0"
+                                                                       Foreground="{DynamicResource Blocker.Text.Primary}" />
                                                     </Grid>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsKeyboardFocused" Value="True">
-                                                        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Blocker.Logo.Brush}" />
+                                                        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
                                                     </Trigger>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
-                                                        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
-                                                        <Trigger.EnterActions>
-                                                            <BeginStoryboard>
-                                                                <Storyboard>
-                                                                    <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                                                                                     To="-2" Duration="0:0:0.12" />
-                                                                </Storyboard>
-                                                            </BeginStoryboard>
-                                                        </Trigger.EnterActions>
-                                                        <Trigger.ExitActions>
-                                                            <BeginStoryboard>
-                                                                <Storyboard>
-                                                                    <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                                                                                     To="0" Duration="0:0:0.12" />
-                                                                </Storyboard>
-                                                            </BeginStoryboard>
-                                                        </Trigger.ExitActions>
+                                                        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
                                                     </Trigger>
                                                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                                                        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
                                                         <Setter TargetName="Check" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
                                                     <Trigger Property="IsEnabled" Value="False">
@@ -296,7 +272,7 @@
                                             </ToolTip>
                                         </Grid.ToolTip>
                                         <Ellipse Width="6" Height="6" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,-2,0,0"
-                                                 Fill="{DynamicResource Blocker.Accent.Text}"
+                                                 Fill="{DynamicResource Blocker.Text.Secondary}"
                                                  Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisible}}" />
                                         <StackPanel HorizontalAlignment="Center">
                                             <Image Width="28" Height="28" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
@@ -365,7 +341,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ui:TextBox PlaceholderText="example.com or *.example.com" FontFamily="{DynamicResource Blocker.Font.Mono}"
+                        <ui:TextBox PlaceholderText="example.com or *.example.com" 
                                     Text="{Binding NewDomain, UpdateSourceTrigger=PropertyChanged}"
                                     IsEnabled="{Binding CanEditSelection}"
                                     AutomationProperties.Name="Domain to allow">
@@ -501,19 +477,16 @@
                         <WrapPanel Margin="0,12,0,0">
                             <Border Style="{StaticResource App.Chip}" Margin="0,0,6,0" Padding="9,4" ToolTip="{Binding AppsText}">
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Window24" FontSize="14" Margin="0,0,6,0" Foreground="{DynamicResource Blocker.Text.Secondary}" />
                                     <TextBlock Style="{StaticResource App.ChipText}" Text="{Binding DataContext.SelectedCount, ElementName=PickerHost}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource App.Chip}" Margin="0,0,6,0" Padding="9,4" ToolTip="{Binding DomainsText}">
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Earth24" FontSize="14" Margin="0,0,6,0" Foreground="{DynamicResource Blocker.Text.Secondary}" />
                                     <TextBlock Style="{StaticResource App.ChipText}" Text="{Binding DataContext.Domains.Count, ElementName=PickerHost}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource App.Chip}" Margin="0,0,6,0" Padding="9,4" ToolTip="{Binding PassesText}">
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Flash24" FontSize="14" Margin="0,0,6,0" Foreground="{DynamicResource Blocker.Text.Secondary}" />
                                     <TextBlock Style="{StaticResource App.ChipText}">
                                         <Run Text="{Binding PassesPerDayValue, Mode=OneWay}" /><Run Text=" &#215; " /><Run Text="{Binding PassMinutesValue, Mode=OneWay}" /><Run Text=" min" />
                                     </TextBlock>

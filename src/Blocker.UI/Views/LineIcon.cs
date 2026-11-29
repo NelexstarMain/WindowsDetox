@@ -26,7 +26,7 @@ internal sealed class LineIcon : IconElement
     {
         var path = new System.Windows.Shapes.Path
         {
-            StrokeThickness = 1.5,
+            StrokeThickness = 1.75,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
             StrokeLineJoin = PenLineJoin.Round,
