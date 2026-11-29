@@ -1,0 +1,79 @@
+name: deploy-issue-relay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/issue-relay/**"
+      - ".github/workflows/deploy-issue-relay.yml"
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: deploy-issue-relay
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/issue-relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test the relay
+        run: npm test
+      - name: Ensure the user-report label and the issue-assets branch exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$REPO/labels/user-report" > /dev/null 2>&1; then
+            gh api "repos/$REPO/labels" -f name=user-report -f color=6e7781 -f description="Reported from the app" > /dev/null
+            echo "created label user-report"
+          fi
+          if ! git ls-remote --exit-code --heads origin issue-assets > /dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch --orphan issue-assets
+            git commit --allow-empty -m "Start issue-assets branch for problem-report screenshots"
+            git push origin issue-assets
+            git checkout -q -
+            echo "created branch issue-assets"
+          fi
+      - name: Deploy the Worker
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: tools/issue-relay
+          command: deploy
+      - name: Store the GitHub token as the Worker secret GITHUB_TOKEN
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ISSUE_RELAY_GITHUB_TOKEN: ${{ secrets.ISSUE_RELAY_GITHUB_TOKEN }}
+        run: printf '%s' "$ISSUE_RELAY_GITHUB_TOKEN" | npx --yes wrangler@4 secret put GITHUB_TOKEN
+      - name: Smoke-test /report and print the Worker URL
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          set -euo pipefail
+          url="${DEPLOYMENT_URL%/}"
+          if [ -z "$url" ]; then
+            echo "::error::wrangler did not report a deployment URL"
+            exit 1
+          fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{}' "$url/report")
+          echo "POST $url/report with {} returned $status"
+          if [ "$status" != "400" ]; then
+            echo "::error::expected 400 from an empty report, got $status"
+            exit 1
+          fi
+          echo "Worker URL for IssueRelayDefaults.Url: $url/report"
+          echo "### Issue relay deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "IssueRelayDefaults.Url = \`$url/report\`" >> "$GITHUB_STEP_SUMMARY"

@@ -28,6 +28,10 @@ If `wrangler tail` shows "exceeded CPU" for big reports, lower `maxImageBytes` i
 
 ## Deploy (owner, once)
 
+The `deploy-issue-relay` GitHub Actions workflow does all of this from repository secrets `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID` and `ISSUE_RELAY_GITHUB_TOKEN` (run it from the Actions tab, or push to `tools/issue-relay/**` on main);
+it prints the URL for `IssueRelayDefaults.Url`. The manual steps below are the equivalent.
+
 You need a Cloudflare account (free) and Node.js 20 or newer. Run everything in `tools/issue-relay`.
 
 1. Create the GitHub token. GitHub, Settings, Developer settings, Fine-grained personal access tokens, Generate new token:
