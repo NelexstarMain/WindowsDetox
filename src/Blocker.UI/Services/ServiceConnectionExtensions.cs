@@ -103,6 +103,27 @@ internal static class ServiceConnectionExtensions
     public static ValueTask<OperationResponse> SetSettingsAsync(this IServiceConnection connection, SettingsDto settings, CancellationToken cancellationToken) =>
         connection.InvokeAsync<SettingsDto, OperationResponse>(IpcMethods.SettingsSet, settings, cancellationToken);
 
+    /// <summary>Reads the state of the update checker.</summary>
+    /// <param name="connection">Connection.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The state.</returns>
+    public static ValueTask<UpdateStatusDto> GetUpdateStatusAsync(this IServiceConnection connection, CancellationToken cancellationToken) =>
+        connection.InvokeAsync<UpdateStatusDto>(IpcMethods.UpdatesGetStatus, cancellationToken);
+
+    /// <summary>Looks for a newer release now.</summary>
+    /// <param name="connection">Connection.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The state after the check; a download of a found release continues in the service.</returns>
+    public static ValueTask<UpdateStatusDto> CheckForUpdatesAsync(this IServiceConnection connection, CancellationToken cancellationToken) =>
+        connection.InvokeAsync<UpdateStatusDto>(IpcMethods.UpdatesCheck, cancellationToken);
+
+    /// <summary>Starts the installer of the downloaded update.</summary>
+    /// <param name="connection">Connection.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The outcome; refused while a session or emergency pass runs.</returns>
+    public static ValueTask<OperationResponse> InstallUpdateAsync(this IServiceConnection connection, CancellationToken cancellationToken) =>
+        connection.InvokeAsync<OperationResponse>(IpcMethods.UpdatesInstall, cancellationToken);
+
     /// <summary>Lists installed plugins.</summary>
     /// <param name="connection">Connection.</param>
     /// <param name="cancellationToken">Cancellation.</param>

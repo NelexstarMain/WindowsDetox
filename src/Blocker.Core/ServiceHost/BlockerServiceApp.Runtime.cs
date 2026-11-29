@@ -79,6 +79,22 @@ public sealed partial class BlockerServiceApp
         }
     }
 
+    /// <summary>After an upgrade the installer has closed the user's agent; the new service starts it again in the signed-in user's session.</summary>
+    private void RelaunchAgent()
+    {
+        try
+        {
+            if (_ports.UserSessionLauncher.LaunchInActiveSession(_paths.UiExecutablePath, "--agent") is null)
+            {
+                LogAgentNotRelaunched(_logger);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogAgentRelaunchFailed(_logger, ex);
+        }
+    }
+
     private DateTimeOffset VerifiedOrSystemNow() => _verified.TryGetUtcNow(out DateTimeOffset utc) ? utc : _ports.Time.GetUtcNow();
 
     private async ValueTask SyncSupervisionAsync(SessionSnapshot snapshot, CancellationToken cancellationToken)
@@ -293,6 +309,12 @@ public sealed partial class BlockerServiceApp
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Installing bundled plugin {Package} failed (attempt {Attempt}); retrying.")]
     private static partial void LogBundledPluginRetry(ILogger logger, Exception exception, string package, int attempt);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "No user is signed in, so the agent was not started after the upgrade; it starts at the next sign-in.")]
+    private static partial void LogAgentNotRelaunched(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Starting the agent after the upgrade failed; it starts at the next sign-in.")]
+    private static partial void LogAgentRelaunchFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Background loop '{Name}' stopped.")]
     private static partial void LogLoopStopped(ILogger logger, string name);

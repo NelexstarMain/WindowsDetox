@@ -35,15 +35,49 @@
                        Foreground="{StaticResource Blocker.Nav.Muted}" Margin="10,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Border Grid.Column="1" Grid.Row="1" Padding="24,8" Background="{DynamicResource Blocker.Warning.Soft}"
-                BorderBrush="{DynamicResource Blocker.Warning}" BorderThickness="0,0,0,1"
-                Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisible}}">
-            <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon Symbol="PlugConnected24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
-                <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
-                           Text="{Binding DisconnectedMessage}" VerticalAlignment="Center" />
-            </StackPanel>
-        </Border>
+        <StackPanel Grid.Column="1" Grid.Row="1">
+            <Border Padding="24,8" Background="{DynamicResource Blocker.Warning.Soft}"
+                    BorderBrush="{DynamicResource Blocker.Warning}" BorderThickness="0,0,0,1"
+                    Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisible}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="PlugConnected24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
+                               Text="{Binding DisconnectedMessage}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Update banner: one calm line on the canvas, no fill and no border. Its data context is the update view model. -->
+            <Grid x:Name="UpdateBanner" Margin="24,10,24,2" Visibility="{Binding IsBannerVisible, Converter={StaticResource BoolToVisible}}"
+                  ToolTipService.IsEnabled="{Binding HasNotes}" ToolTipService.ShowDuration="30000">
+                <Grid.ToolTip>
+                    <ToolTip Style="{DynamicResource Blocker.InfoTip.ToolTip}" Content="{Binding Notes}"
+                             DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" />
+                </Grid.ToolTip>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Width="6" Height="6" HorizontalAlignment="Left" Fill="{DynamicResource Blocker.Accent.Text}" VerticalAlignment="Center"
+                         Visibility="{Binding ShowDot, Converter={StaticResource BoolToVisible}}" />
+                <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}" Text="{Binding Headline}" />
+                    <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Margin="10,0,0,0"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                               Visibility="{Binding Detail, Converter={StaticResource HasTextToVisible}}" />
+                </Grid>
+                <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.PrimaryPill}" Content="Install" Height="28" Margin="16,0,0,0"
+                        AutomationProperties.Name="Install update" Command="{Binding InstallCommand}" IsEnabled="{Binding CanInstall}"
+                        Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVisible}}" />
+                <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.SecondaryPill}" Content="Try again" Height="28" Margin="16,0,0,0"
+                        AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
+                        Visibility="{Binding ShowRetry, Converter={StaticResource BoolToVisible}}" />
+            </Grid>
+        </StackPanel>
 
         <ui:NavigationView x:Name="RootNavigation" Grid.Row="2" Grid.ColumnSpan="2"
                            PaneDisplayMode="Left" OpenPaneLength="214"

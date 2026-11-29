@@ -27,6 +27,7 @@ internal static class ExitCodes
 /// <param name="Installer">Installs, starts and removes the services.</param>
 /// <param name="PluginData">Creates and removes the plugin data directory.</param>
 /// <param name="Rollback">Rolls everything back while idle and returns an exit code.</param>
+/// <param name="CheckIdle">Returns <see cref="ExitCodes.Success"/> when no session runs and <see cref="ExitCodes.SessionActive"/> otherwise; changes nothing.</param>
 /// <param name="DevAbort">Asks the running service to abort its session (developer mode only) and returns an exit code.</param>
 /// <param name="IsAdministrator">Whether the caller is an elevated administrator.</param>
 /// <param name="ProtectDataRoot">Gives the data root its protected DACL; null skips it.</param>
@@ -34,11 +35,12 @@ internal sealed record ServiceCommandPorts(
     IServiceInstaller Installer,
     IPluginDataDirectory PluginData,
     Func<CancellationToken, Task<int>> Rollback,
+    Func<CancellationToken, Task<int>> CheckIdle,
     Func<CancellationToken, Task<int>> DevAbort,
     Func<bool> IsAdministrator,
     Action<BlockerPaths>? ProtectDataRoot = null);
 
-/// <summary>The one-shot commands <c>--install</c>, <c>--uninstall</c>, <c>--recover</c> and <c>--dev-abort</c>. All of them need an elevated administrator.</summary>
+/// <summary>The one-shot commands <c>--install</c>, <c>--uninstall</c>, <c>--recover</c>, <c>--dev-abort</c> and <c>--prepare-upgrade</c>. All of them need an elevated administrator.</summary>
 internal static class ServiceCommands
 {
     /// <summary>Runs a one-shot command against the real system.</summary>
@@ -57,6 +59,7 @@ internal static class ServiceCommands
                 new ScmServiceInstaller(),
                 new PluginDataDirectory(new FileSystem()),
                 ct => RollbackAsync(paths, loggers, ct),
+                ct => CheckIdleAsync(paths, ct),
                 ct => DevAbortAsync(loggers, ct),
                 IsElevatedAdministrator,
                 WindowsServicePorts.ProtectDataRoot),
@@ -85,6 +88,7 @@ internal static class ServiceCommands
                 ServiceCommandKind.DevAbort => await ports.DevAbort(cancellationToken).ConfigureAwait(false),
                 ServiceCommandKind.Uninstall => await UninstallAsync(paths, ports, cancellationToken).ConfigureAwait(false),
                 ServiceCommandKind.Recover => await RecoverAsync(ports, cancellationToken).ConfigureAwait(false),
+                ServiceCommandKind.PrepareUpgrade => await PrepareUpgradeAsync(ports, cancellationToken).ConfigureAwait(false),
                 _ => ExitCodes.BadArguments,
             };
         }
@@ -144,6 +148,26 @@ internal static class ServiceCommands
         return ExitCodes.Success;
     }
 
+    /// <summary>
+    /// The first step of an in-place upgrade: refuses while a session runs; otherwise stops the watchdog (it could restart the service it
+    /// supervises) and then the service so the installer can replace their files. Unlike <c>--uninstall</c> nothing is rolled back, unregistered
+    /// or deleted: the journal, the data directories and the service registrations stay exactly as they are.
+    /// </summary>
+    private static async Task<int> PrepareUpgradeAsync(ServiceCommandPorts ports, CancellationToken cancellationToken)
+    {
+        int code = await ports.CheckIdle(cancellationToken).ConfigureAwait(false);
+        if (code != ExitCodes.Success)
+        {
+            await Console.Error.WriteLineAsync("The services were not stopped.").ConfigureAwait(false);
+            return code;
+        }
+
+        ports.Installer.Stop(BlockerServiceNames.Watchdog);
+        ports.Installer.Stop(BlockerServiceNames.Service);
+        Console.WriteLine("Both services are stopped. Nothing was removed.");
+        return ExitCodes.Success;
+    }
+
     /// <summary>Offline rollback: the break-glass alternative for installations whose service cannot run, as long as no session is persisted.</summary>
     private static async Task<int> RecoverAsync(ServiceCommandPorts ports, CancellationToken cancellationToken)
     {
@@ -156,11 +180,24 @@ internal static class ServiceCommands
         return code;
     }
 
+    private static SecureFileStore CreateSecureStore(IFileSystem fileSystem, BlockerPaths paths)
+    {
+        var protector = new DpapiSecretProtector();
+        return new SecureFileStore(fileSystem, protector, new HmacKeyStore(fileSystem, protector, paths.HmacKeyPath));
+    }
+
+    private static async Task<int> CheckIdleAsync(BlockerPaths paths, CancellationToken cancellationToken)
+    {
+        SecureFileStore secure = CreateSecureStore(new FileSystem(), paths);
+        MaintenanceResult result = await ServiceMaintenance.CheckIdleForUpgradeAsync(new SecureSessionStore(secure, paths.SessionStorePath), cancellationToken).ConfigureAwait(false);
+        Console.WriteLine(result.Message);
+        return result.Outcome == MaintenanceOutcome.Done ? ExitCodes.Success : ExitCodes.SessionActive;
+    }
+
     private static async Task<int> RollbackAsync(BlockerPaths paths, ILoggerFactory loggers, CancellationToken cancellationToken)
     {
         var fileSystem = new FileSystem();
-        var protector = new DpapiSecretProtector();
-        var secure = new SecureFileStore(fileSystem, protector, new HmacKeyStore(fileSystem, protector, paths.HmacKeyPath));
+        SecureFileStore secure = CreateSecureStore(fileSystem, paths);
         string installId = InstallIdStore.LoadOrCreate(fileSystem, paths.InstallIdPath);
         var journal = new RollbackJournal(secure, paths.JournalPath, WindowsServicePorts.CreateChangeHandlers(installId, paths), installId, loggers.CreateLogger<RollbackJournal>());
         MaintenanceResult result = await ServiceMaintenance.RollbackWhenIdleAsync(new SecureSessionStore(secure, paths.SessionStorePath), journal, cancellationToken).ConfigureAwait(false);

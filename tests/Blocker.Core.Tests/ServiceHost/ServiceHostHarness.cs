@@ -202,6 +202,11 @@ internal sealed class FakeServiceInstaller : IServiceInstaller
             _started.Add(serviceName);
         }
     }
+
+    public void Stop(string serviceName)
+    {
+        // The service never stops itself while running.
+    }
 }
 
 internal sealed class FakeAppScanner(IReadOnlyList<InstalledApp> apps) : IAppInventoryScanner
@@ -223,6 +228,8 @@ internal sealed class ServiceHostHarness : IAsyncDisposable
     {
         _devMode = devMode;
         _anchorTick = Mono.TickCount64;
+        UpdateInstaller = new byte[512];
+        UpdateHttp.Respond = request => Updates.ReleaseJson.Serve(request, Updates.ReleaseJson.Release("v1.6.0", setupSize: UpdateInstaller.Length), UpdateInstaller);
         Paths = BlockerPaths.Create(MockUnixSupport.Path(@"C:\ProgramData"), MockUnixSupport.Path(@"C:\Program Files\Blocker"));
         Firewall = new FakeBrowserFirewall(Log);
     }
@@ -256,6 +263,12 @@ internal sealed class ServiceHostHarness : IAsyncDisposable
     public FakePluginHost Plugins { get; } = new();
 
     public FakeServiceInstaller Installer { get; } = new();
+
+    public Updates.StubHttpHandler UpdateHttp { get; } = new();
+
+    public byte[] UpdateInstaller { get; }
+
+    public Updates.FakeInstallerLauncher UpdateLauncher { get; } = new();
 
     public FakePartner Watchdog { get; } = new();
 
@@ -365,6 +378,7 @@ internal sealed class ServiceHostHarness : IAsyncDisposable
         BootMarker = static () => 5_000,
         Enforcement = OrchestrationHarness.Settings,
         PluginTemplate = static _ => ValueTask.FromResult<byte[]>([1, 2, 3, 4]),
+        Updates = new Blocker.Core.Updates.UpdatePorts { Http = new HttpClient(UpdateHttp), Launcher = UpdateLauncher, CurrentVersion = new Version(1, 5, 5, 0) },
         DevMode = _devMode,
         ServicePipeName = PipeName,
         BreakGlassIterations = 1_000,

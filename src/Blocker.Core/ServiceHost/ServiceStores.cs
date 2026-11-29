@@ -112,10 +112,14 @@ public static class ServiceSettingKeys
     /// <summary>Whether a blocked program brings up the block notice: <c>on</c> or <c>off</c>.</summary>
     public const string BlockNoticeShow = "blockNotice.show";
 
+    /// <summary>Whether the service looks for new releases on its own a few times a day: <c>on</c> or <c>off</c>.</summary>
+    public const string UpdatesAutoCheck = "updates.autoCheck";
+
     private static readonly IReadOnlyDictionary<string, string[]> Allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         [EffectsQuality] = ["high", "low", "off"],
         [BlockNoticeShow] = ["on", "off"],
+        [UpdatesAutoCheck] = ["on", "off"],
     };
 
     /// <summary>Gets the values a fresh installation has.</summary>
@@ -123,7 +127,17 @@ public static class ServiceSettingKeys
     {
         [EffectsQuality] = "high",
         [BlockNoticeShow] = "on",
+        [UpdatesAutoCheck] = "on",
     };
+
+    /// <summary>Reads <see cref="UpdatesAutoCheck"/> from a full set of settings.</summary>
+    /// <param name="values">Settings, defaults included.</param>
+    /// <returns>Whether the service checks for updates on its own.</returns>
+    public static bool ChecksForUpdates(IReadOnlyDictionary<string, string> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        return !values.TryGetValue(UpdatesAutoCheck, out string? value) || value != "off";
+    }
 
     /// <summary>Reads <see cref="BlockNoticeShow"/> from a full set of settings.</summary>
     /// <param name="values">Settings, defaults included.</param>

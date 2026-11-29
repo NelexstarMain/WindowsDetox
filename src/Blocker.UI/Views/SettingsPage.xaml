@@ -44,6 +44,31 @@
                 </StackPanel>
             </Border>
 
+            <Border x:Name="UpdatesSection" Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Updates" Margin="0,0,0,16" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
+                        <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
+                                         IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
+                    </Grid>
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                   Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.SecondaryPill}" Content="Check for updates"
+                                AutomationProperties.Name="Check for updates" Command="{Binding CheckCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <TextBlock Style="{DynamicResource Blocker.Text.MonoSmall}" Margin="0,8,0,0" Foreground="{DynamicResource Blocker.Text.Muted}" Text="{Binding VersionText}" />
         </StackPanel>
     </ScrollViewer>

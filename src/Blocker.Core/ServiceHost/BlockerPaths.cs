@@ -77,6 +77,12 @@ public sealed record BlockerPaths
     /// <summary>Gets the log directory.</summary>
     public string LogsDirectory => Combine(DataRoot, "logs");
 
+    /// <summary>Gets the directory downloaded installers are kept in; inside the protected data root, so only SYSTEM and administrators can place or swap a file there.</summary>
+    public string UpdatesDirectory => Combine(DataRoot, "updates");
+
+    /// <summary>Gets the path of <c>Blocker.UI.exe</c>.</summary>
+    public string UiExecutablePath => Combine(InstallDirectory, "Blocker.UI.exe");
+
     /// <summary>Gets the path of <c>Blocker.Service.exe</c>.</summary>
     public string ServiceExecutablePath => Combine(InstallDirectory, "Blocker.Service.exe");
 

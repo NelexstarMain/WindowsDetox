@@ -62,11 +62,37 @@ public sealed class IpcContractTests
         Assert.True(rule.AllowedDuringSession);
     }
 
+    [Fact]
+    public void Installing_an_update_is_rejected_during_a_session_while_looking_for_one_is_not()
+    {
+        Assert.True(IpcMethodPolicy.TryGet(IpcMethods.UpdatesInstall, out var install));
+        Assert.True(IpcMethodPolicy.TryGet(IpcMethods.UpdatesCheck, out var check));
+        Assert.True(IpcMethodPolicy.TryGet(IpcMethods.UpdatesGetStatus, out var status));
+
+        Assert.False(install.AllowedDuringSession);
+        Assert.True(check.AllowedDuringSession);
+        Assert.True(status.AllowedDuringSession);
+    }
+
+    [Theory]
+    [InlineData(IpcMethods.UpdatesGetStatus)]
+    [InlineData(IpcMethods.UpdatesCheck)]
+    [InlineData(IpcMethods.UpdatesInstall)]
+    public void Update_methods_are_for_people_not_for_the_agent_stub_or_plugin_host(string method)
+    {
+        Assert.True(IpcMethodPolicy.TryGet(method, out var rule));
+
+        Assert.True(rule.Allows(IpcCallerRole.User));
+        Assert.False(rule.Allows(IpcCallerRole.Agent | IpcCallerRole.Stub | IpcCallerRole.PluginHost));
+        Assert.Equal(IpcLimits.DefaultMaxPayloadBytes, rule.MaxPayloadBytes);
+    }
+
     [Theory]
     [InlineData(IpcMethods.AgentCloseProcess)]
     [InlineData(IpcMethods.AgentNotify)]
     [InlineData(IpcMethods.EventSessionChanged)]
     [InlineData(IpcMethods.EventNotification)]
+    [InlineData(IpcMethods.EventUpdateChanged)]
     public void Server_to_client_methods_cannot_be_called_by_any_role(string method)
     {
         Assert.True(IpcMethodPolicy.TryGet(method, out var rule));

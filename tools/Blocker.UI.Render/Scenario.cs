@@ -9,7 +9,8 @@ namespace Blocker.UI.Render;
 /// <param name="Session"><c>idle</c> (default), <c>active</c> or <c>pass</c>.</param>
 /// <param name="Steps">Interactions executed in order.</param>
 /// <param name="Animate">Also saves a frame before the first step, after every step and during clicks and drags (<c>anim/&lt;name&gt;/NNN.png</c>).</param>
-internal sealed record Scenario(string Name, string Target, int[]? Size, string? Session, IReadOnlyList<ScenarioStep>? Steps, bool Animate = false);
+/// <param name="Update">Update state the banner and the Updates section show: <c>none</c> (default), <c>downloading</c>, <c>ready</c>, <c>installing</c>, <c>failed</c> or <c>checkFailed</c>.</param>
+internal sealed record Scenario(string Name, string Target, int[]? Size, string? Session, IReadOnlyList<ScenarioStep>? Steps, bool Animate = false, string? Update = null);
 
 /// <summary>
 /// One interaction. Exactly one of <see cref="Action"/>, <see cref="Click"/>, <see cref="Drag"/>, <see cref="Move"/>, <see cref="Wheel"/> or <see cref="Wait"/> is set.

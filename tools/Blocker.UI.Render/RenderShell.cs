@@ -54,6 +54,7 @@ internal sealed class RenderShell
         services.AddSingleton<AppLimitsViewModel>();
         services.AddSingleton<PluginsViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<UpdatesViewModel>();
         services.AddSingleton<ShellViewModel>();
 
         services.AddSingleton<DashboardPage>();

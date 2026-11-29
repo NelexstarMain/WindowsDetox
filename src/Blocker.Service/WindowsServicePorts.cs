@@ -7,6 +7,7 @@ using Blocker.Core.Journal;
 using Blocker.Core.Orchestration;
 using Blocker.Core.Policy;
 using Blocker.Core.ServiceHost;
+using Blocker.Core.Updates;
 using Blocker.Platform.Windows.Changes;
 using Blocker.Platform.Windows.Ipc;
 using Blocker.Platform.Windows.Planning;
@@ -101,13 +102,19 @@ internal static class WindowsServicePorts
                 await PluginStarterTemplate.WriteZipAsync(buffer, ct).ConfigureAwait(false);
                 return buffer.ToArray();
             },
+            Updates = new UpdatePorts
+            {
+                Http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = Timeout.InfiniteTimeSpan },
+                Launcher = new ProcessInstallerLauncher(),
+                CurrentVersion = typeof(WindowsServicePorts).Assembly.GetName().Version ?? new Version(0, 0, 0),
+            },
             DevMode = devMode,
         };
     }
 
-    /// <summary>Gives the data root and the plugins directory their protected DACLs.</summary>
+    /// <summary>Gives the data root, the plugins directory and the updates directory their protected DACLs.</summary>
     /// <param name="paths">File locations.</param>
-    public static void ProtectDataRoot(BlockerPaths paths) => DataRootDirectory.Protect(paths.DataRoot, paths.PluginsDirectory);
+    public static void ProtectDataRoot(BlockerPaths paths) => DataRootDirectory.Protect(paths.DataRoot, paths.PluginsDirectory, paths.UpdatesDirectory);
 
     /// <summary>Creates the change handlers of the journal; also used by the offline commands.</summary>
     /// <param name="installId">Ownership marker of this installation.</param>
