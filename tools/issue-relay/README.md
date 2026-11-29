@@ -17,8 +17,8 @@ app  --POST /report (JSON)-->  Worker  --GitHub REST API (token)-->  issue + scr
   Refused reports get `429` with `Retry-After`. Invalid reports do not use up the quota.
 - Commits screenshots to `reports/<uuid>/<n>.png|jpg` on the `issue-assets` branch, then creates the issue with the label
   `user-report` and embeds the raw URLs of the screenshots.
-- The description is shown inside a code fence (longer than any backtick run in the text), so `@mentions`, links, images
-  and HTML in it stay inert. Control and direction-override characters are removed. Only our own screenshot URLs become images.
+- The description is shown as quoted plain text: Markdown and HTML are escaped and a word joiner breaks `@mentions`,
+  `#123` references and autolinks, so they stay inert. Control and direction-override characters are removed. Only our own screenshot URLs become images.
 - Answers `201 {"url": "<issue link>"}` or `{"error": "<message>"}`. GitHub error details are only logged, never returned.
 
 Limits to know about: the KV counters are eventually consistent, so the limit is a brake against abuse and not an exact
