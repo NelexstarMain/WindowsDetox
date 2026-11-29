@@ -40,7 +40,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
         List<UiNode> children = [];
         if (recovered)
         {
-            children.Add(Ui.Text("Saved calendar data could not be read, so the calendar started empty. The unreadable text was kept in the plugin's storage for a month.", UiTextStyle.Caption, UiTone.Warning));
+            children.Add(Ui.Text("Saved data could not be read; started empty.", UiTextStyle.Caption, UiTone.Warning));
         }
 
         if (view.ReadOnly)
@@ -50,7 +50,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
 
         children.Add(Tiles(view));
         children.Add(CalendarCard(view, state));
-        return new UiPage("Calendar", "Drag on the calendar to plan a focus session or a task. Sessions start by themselves when their time comes.", children);
+        return new UiPage("Calendar", null, children);
     }
 
     private static UiNode Tiles(CalendarView view)
@@ -59,29 +59,28 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
         UiNode nextTile;
         if (next is null)
         {
-            nextTile = Ui.Stat("Next session", "None", "Drag on the calendar", UiTone.Neutral, UiIcon.Clock);
+            nextTile = Ui.Stat("Next session", "None");
         }
         else if (next.InProgress)
         {
-            nextTile = Ui.Stat("Next session", "Now", Truncate($"{next.Occurrence.Title}, until {CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour)}", 40), UiTone.Success, UiIcon.Clock);
+            nextTile = Ui.Stat("Next session", "Now", Truncate($"{next.Occurrence.Title}, until {CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour)}", 40), UiTone.Neutral);
         }
         else
         {
-            nextTile = Ui.Stat("Next session", CalTime.Countdown(next.StartUtc - view.Now), Truncate($"{next.Occurrence.Title}, {StartText(view, next)}", 40), UiTone.Accent, UiIcon.Clock);
+            nextTile = Ui.Stat("Next session", CalTime.Countdown(next.StartUtc - view.Now), Truncate($"{next.Occurrence.Title}, {StartText(view, next)}", 40), UiTone.Neutral);
         }
 
         DayProgress today = view.ProgressOf(view.Today);
-        string todayCaption = today.Total == 0 ? "Nothing planned" : today.Done == today.Total ? "All done" : $"{today.Total - today.Done} to go";
-        UiTone todayTone = today.Total == 0 ? UiTone.Neutral : today.Done == today.Total ? UiTone.Success : UiTone.Accent;
+        UiTone todayTone = UiTone.Neutral;
         int weekMinutes = view.PlannedSessionMinutes(view.Today);
         string week = weekMinutes == 0 ? "0 h" : weekMinutes < 60 ? $"{weekMinutes} min" : $"{(weekMinutes / 60.0).ToString("0.#", CultureInfo.InvariantCulture)} h";
         int streak = view.Streak;
         return Ui.Grid(
             4,
             nextTile,
-            Ui.Stat("Today", $"{today.Done} / {today.Total}", todayCaption, todayTone, UiIcon.Checkmark),
-            Ui.Stat("This week", week, "Planned focus", UiTone.Neutral, UiIcon.Timer),
-            Ui.Stat("Streak", streak.ToString(CultureInfo.InvariantCulture), "Sessions kept", streak > 0 ? UiTone.Success : UiTone.Neutral, UiIcon.Flame));
+            Ui.Stat("Today", $"{today.Done} / {today.Total}", null, todayTone),
+            Ui.Stat("Week", week),
+            Ui.Stat("Streak", streak.ToString(CultureInfo.InvariantCulture), null, UiTone.Neutral));
     }
 
     private static string StartText(CalendarView view, NextSession next)
@@ -171,7 +170,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             return null;
         }
 
-        List<UiNode> rows = [Ui.Text("No time set", UiTextStyle.Caption)];
+        List<UiNode> rows = [Ui.Text("Untimed", UiTextStyle.Caption)];
         foreach (Occurrence occurrence in items.Take(MaxUntimedRows))
         {
             string label = mode == CalendarMode.Week ? $"{CalTime.ShortDate(occurrence.Day)}  {occurrence.Title}" : occurrence.Title;

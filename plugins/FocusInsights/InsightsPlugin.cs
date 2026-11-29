@@ -44,13 +44,12 @@ public sealed class InsightsPlugin : IBlockerPlugin
     }
 }
 
-/// <summary>The plugin's own logo: three ascending bars breaking out of an open focus ring (0..100 box, even-odd safe).</summary>
+/// <summary>The plugin's own logo: three ascending bar strokes (0..100 box, even-odd safe).</summary>
 public static class InsightsLogo
 {
     /// <summary>Path data using only M, A, L, H, V and Z.</summary>
     public const string PathData =
-        "M81.95 16.91 A46 46 0 1 1 56.4 4.45 L55.29 12.37 A38 38 0 1 0 76.4 22.67 Z " +
-        "M26 56 H38 V74 H26 Z M44 32 H56 V74 H44 Z M62 8 H74 V74 H62 Z";
+        "M20 56 H28 V88 H20 Z M46 30 H54 V88 H46 Z M72 10 H80 V88 H72 Z";
 
     /// <summary>Creates the glyph.</summary>
     public static UiGlyph Glyph(double size) => new(PathData, size, UiTone.Accent);
@@ -74,15 +73,12 @@ public static class InsightsLayout
 
     private static UiNode Tiles(InsightsView v) => Ui.Grid(
         4,
-        Ui.Stat("Focus time", InsightsFormat.Compact(v.FocusSeconds7d / 60), "Last 7 days", UiTone.Accent, UiIcon.Clock),
-        Ui.Stat("Sessions completed", v.Completed7d.ToString(System.Globalization.CultureInfo.InvariantCulture), "Last 7 days", UiTone.Neutral, UiIcon.Checkmark),
-        Ui.Stat("Blocked attempts", v.Blocked7d.ToString(System.Globalization.CultureInfo.InvariantCulture), "Last 7 days", UiTone.Neutral, UiIcon.Shield),
+        Ui.Stat("Focus time", InsightsFormat.Compact(v.FocusSeconds7d / 60), null, UiTone.Neutral),
+        Ui.Stat("Sessions", v.Completed7d.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        Ui.Stat("Blocked", v.Blocked7d.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         Ui.Stat(
-            "Current streak",
-            v.StreakCapped ? $"{v.Streak}+ days" : InsightsFormat.Count(v.Streak, "day"),
-            "Days with a completed session",
-            UiTone.Neutral,
-            UiIcon.Flame));
+            "Streak",
+            v.StreakCapped ? $"{v.Streak}+ days" : InsightsFormat.Count(v.Streak, "day")));
 
     private static UiNode FocusChart(InsightsView v)
     {
@@ -91,19 +87,15 @@ public static class InsightsLayout
             .. v.DailySeconds14.Select((seconds, i) => Ui.Point(InsightsFormat.DayLabel(v.Today - 13 + i), Math.Round(seconds / 60.0))),
         ];
         var chart = new UiLineChart([new UiSeries("Focus minutes", points)], null, "min");
-        return new UiCard([chart], "Focus minutes per day", "Last 14 days");
+        return new UiCard([chart], "Focus, 14 days");
     }
 
     private static UiNode TopApps(InsightsView v)
     {
         UiNode body = v.TopApps.Count > 0
             ? new UiBarChart([.. v.TopApps.Select(a => Ui.Point(a.App, a.Count))], null, null)
-            : Ui.Text(
-                v.Blocked30d > 0
-                    ? "No app names were recorded in this period. Recording can be turned on in settings."
-                    : "No blocked attempts in this period.",
-                UiTextStyle.Caption);
-        return new UiCard([body], "Most blocked apps", "Last 30 days");
+            : Ui.Text("No data", UiTextStyle.Caption);
+        return new UiCard([body], "Top blocked apps");
     }
 
     private static UiNode Outcomes(InsightsView v)
@@ -122,19 +114,19 @@ public static class InsightsLayout
         }
         else
         {
-            body.Add(Ui.Text("No sessions in this period.", UiTextStyle.Caption));
+            body.Add(Ui.Text("No data", UiTextStyle.Caption));
         }
 
         body.Add(Ui.Text($"Emergency passes used: {v.Passes30d}", UiTextStyle.Caption));
-        return new UiCard(body, "Session outcomes", "Last 30 days");
+        return new UiCard(body, "Outcomes");
     }
 
     private static UiNode Heatmap(InsightsView v)
     {
         UiNode body = v.Blocked30d > 0
             ? new UiHeatmap(Weekdays, HourLabels, v.Heatmap, null, "blocked")
-            : Ui.Text("No blocked attempts in this period.", UiTextStyle.Caption);
-        return new UiCard([body], "When distractions happen", "Blocked attempts by weekday and time of day (2-hour blocks), last 30 days");
+            : Ui.Text("No data", UiTextStyle.Caption);
+        return new UiCard([body], "When distractions happen");
     }
 
     private static UiNode RecentSessions(InsightsView v, TimeZoneInfo zone)
@@ -156,8 +148,8 @@ public static class InsightsLayout
                         InsightsFormat.Duration(s.Actual),
                     ])),
                 ])
-            : Ui.Text("No sessions recorded yet.", UiTextStyle.Caption);
-        return new UiCard([body], "Recent sessions", "Latest first");
+            : Ui.Text("No data", UiTextStyle.Caption);
+        return new UiCard([body], "Recent sessions");
     }
 }
 
@@ -197,7 +189,7 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
     public const string HideExampleButtonId = "insights-example-hide";
 
     /// <summary>Caption shown above the example data.</summary>
-    public const string ExampleCaption = "Example data — your own stats appear after your first session.";
+    public const string ExampleCaption = "Example data";
 
     private int _showExample;
     private ExampleCache? _example;
@@ -229,7 +221,7 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
             }
         }
 
-        return ValueTask.FromResult(new UiPage("Insights", "Your focus sessions and blocked distractions at a glance.", children));
+        return ValueTask.FromResult(new UiPage("Insights", null, children));
     }
 
     /// <inheritdoc/>
@@ -254,10 +246,8 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
         }
     }
 
-    private static UiCard EmptyState() => Ui.Card(
-        "No data yet",
-        Ui.Text("Statistics appear here after your first detox session: focus time, blocked attempts, streaks and when distractions happen."),
-        Ui.Text("Everything is recorded on this device only and can be cleared in settings.", UiTextStyle.Caption),
+    private static UiNode EmptyState() => Ui.Column(
+        Ui.Text("No data yet. Stats appear after your first session."),
         Ui.Button(ExampleButtonId, "Show example", UiButtonVariant.Secondary));
 
     // The example depends only on the current day and time zone, so it is built once per day.
@@ -290,7 +280,7 @@ public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(s
         Remember(context);
         InsightsView view = Store.GetView();
         string? week = view.HasData ? $"Last 7 days: {InsightsFormat.Minutes(view.FocusSeconds7d / 60)}" : null;
-        List<UiNode> body = [Ui.Stat("Focus today", InsightsFormat.Minutes(view.FocusSecondsToday / 60), week, UiTone.Accent)];
+        List<UiNode> body = [Ui.Stat("Focus today", InsightsFormat.Minutes(view.FocusSecondsToday / 60), week, UiTone.Neutral)];
         if (!view.HasData)
         {
             body.Add(Ui.Text("Stats appear after your first session.", UiTextStyle.Caption));
@@ -323,19 +313,14 @@ public sealed class InsightsSettings(InsightsStore store) : InsightsContribution
     {
         Remember(context);
         InsightsView view = Store.GetView();
-        string stored = view.StoredSessions + view.StoredBlocked == 0
-            ? "Nothing is recorded yet."
-            : $"Stored on this device: {InsightsFormat.Count(view.StoredSessions, "session")} and {InsightsFormat.Count(view.StoredBlocked, "blocked attempt")} from the last {InsightsLimits.RetentionDays} days.";
         UiButton clear = IsArmed()
-            ? Ui.Button(ClearButtonId, "Clear recorded data? Click again", UiButtonVariant.Warning, UiIcon.Warning)
-            : Ui.Button(ClearButtonId, "Clear recorded data", UiButtonVariant.Secondary, UiIcon.Dismiss);
+            ? Ui.Button(ClearButtonId, "Clear recorded data? Click again", UiButtonVariant.Warning)
+            : Ui.Button(ClearButtonId, "Clear recorded data", UiButtonVariant.Secondary);
         return ValueTask.FromResult<UiNode>(Ui.Column(
             Ui.Toggle(
                 RecordNamesToggleId,
                 "Record blocked app names",
-                Store.RecordNames,
-                "Lets Insights show which apps were blocked most. When off, attempts are still counted but app names are not stored."),
-            Ui.Text(stored, UiTextStyle.Caption),
+                Store.RecordNames),
             clear));
     }
 

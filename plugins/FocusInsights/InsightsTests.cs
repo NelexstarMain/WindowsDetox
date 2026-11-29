@@ -570,7 +570,7 @@ public sealed class InsightsTests
 
         UiPage page = await RenderPageAsync(ctx);
 
-        Assert.Contains(Descendants(page).OfType<UiCard>(), c => c.Title == "No data yet");
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text.StartsWith("No data yet", StringComparison.Ordinal));
         Assert.Contains(ctx.FakeLogger.Entries, e => e.Level == PluginLogLevel.Warning);
     }
 
@@ -760,7 +760,7 @@ public sealed class InsightsTests
         Assert.Equal(1, await StoredBlockedAsync(ctx));
         UiPage page = await RenderPageAsync(ctx);
         Assert.Empty(Descendants(page).OfType<UiBarChart>());
-        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text.StartsWith("No app names were recorded", StringComparison.Ordinal));
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "No data");
     }
 
     [Fact]
@@ -813,9 +813,8 @@ public sealed class InsightsTests
         Assert.Equal("false", await ctx.Storage.ReadAsync("record-names", CancellationToken.None));
         UiNode tree = await ctx.RenderAsync(settings, CancellationToken.None);
         Assert.Equal("Clear recorded data", Single<UiButton>(tree).Label);
-        Assert.Contains(Descendants(tree).OfType<UiText>(), t => t.Text == "Nothing is recorded yet.");
         UiPage page = await RenderPageAsync(ctx);
-        Assert.Contains(Descendants(page).OfType<UiCard>(), c => c.Title == "No data yet");
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text.StartsWith("No data yet", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -855,9 +854,9 @@ public sealed class InsightsTests
         Assert.Equal(4, tiles.Columns);
         UiStatTile[] stats = [.. tiles.Children.Cast<UiStatTile>()];
         Assert.Equal(("Focus time", "40 min"), (stats[0].Label, stats[0].Value));
-        Assert.Equal(("Sessions completed", "1"), (stats[1].Label, stats[1].Value));
-        Assert.Equal(("Blocked attempts", "3"), (stats[2].Label, stats[2].Value));
-        Assert.Equal(("Current streak", "1 day"), (stats[3].Label, stats[3].Value));
+        Assert.Equal(("Sessions", "1"), (stats[1].Label, stats[1].Value));
+        Assert.Equal(("Blocked", "3"), (stats[2].Label, stats[2].Value));
+        Assert.Equal(("Streak", "1 day"), (stats[3].Label, stats[3].Value));
 
         UiLineChart line = Single<UiLineChart>(page);
         UiSeries series = Assert.Single(line.Series);
@@ -913,7 +912,7 @@ public sealed class InsightsTests
         Assert.Empty(Descendants(page).OfType<UiBarChart>());
         Assert.Empty(Descendants(page).OfType<UiTable>());
         Assert.Single(Descendants(page).OfType<UiLineChart>());
-        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "No sessions in this period.");
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "No data");
     }
 
     [Fact]
@@ -925,9 +924,8 @@ public sealed class InsightsTests
 
         Assert.True(UiTreeValidator.Validate(page).IsValid);
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
-        UiCard card = Descendants(page).OfType<UiCard>().Single();
-        Assert.Equal("No data yet", card.Title);
-        Assert.Contains(card.Children.OfType<UiText>(), t => t.Text.Contains("after your first detox session", StringComparison.Ordinal));
+        Assert.Empty(Descendants(page).OfType<UiCard>());
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text.Contains("after your first session", StringComparison.Ordinal));
         Assert.Equal(new UiButton("insights-example", "Show example", UiButtonVariant.Secondary), Single<UiButton>(page));
         Assert.Empty(Descendants(page).OfType<UiLineChart>());
         Assert.Empty(Descendants(page).OfType<UiStatTile>());
@@ -946,7 +944,7 @@ public sealed class InsightsTests
         Assert.Equal(before + 1, ctx.RenderRequests);
         UiPage page = await RenderPageAsync(ctx);
         Assert.True(UiTreeValidator.Validate(page).IsValid);
-        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "Example data — your own stats appear after your first session.");
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "Example data");
         Assert.Equal(new UiButton("insights-example-hide", "Hide example", UiButtonVariant.Secondary), Single<UiButton>(page));
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
         Assert.Equal(4, Descendants(page).OfType<UiGrid>().First().Children.Count);
@@ -957,7 +955,7 @@ public sealed class InsightsTests
         Assert.Equal(7, Single<UiHeatmap>(page).Values.Count);
         Assert.Equal(8, Single<UiTable>(page).Rows.Count);
         Assert.Empty(await ctx.Storage.ListKeysAsync(null, CancellationToken.None));
-        Assert.DoesNotContain(Descendants(page).OfType<UiCard>(), c => c.Title == "No data yet");
+        Assert.DoesNotContain(Descendants(page).OfType<UiText>(), t => t.Text.StartsWith("No data yet", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -982,7 +980,7 @@ public sealed class InsightsTests
         await ctx.SendActionAsync(pagePlugin, UiAction.Click(InsightsPage.HideExampleButtonId), CancellationToken.None);
 
         UiPage page = await RenderPageAsync(ctx);
-        Assert.Contains(Descendants(page).OfType<UiCard>(), c => c.Title == "No data yet");
+        Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text.StartsWith("No data yet", StringComparison.Ordinal));
         Assert.Equal("Show example", Single<UiButton>(page).Label);
     }
 

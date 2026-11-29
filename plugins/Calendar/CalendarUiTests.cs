@@ -136,7 +136,7 @@ public class CalendarPageTests
         UiPage page = await rig.PageAsync();
 
         Assert.Equal("Calendar", page.Title);
-        Assert.False(string.IsNullOrWhiteSpace(page.Subtitle));
+        Assert.Null(page.Subtitle);
         Assert.Equal(4, Assert.IsType<UiGrid>(page.Children[0]).Columns);
         UiCard card = PageTree.CalendarCard(page);
         Assert.Null(card.Title);
@@ -272,11 +272,10 @@ public class CalendarPageTests
         UiStatTile[] tiles = Kit.Tiles(await rig.PageAsync());
 
         Assert.Equal(
-            [("Next session", "None", "Drag on the calendar"), ("Today", "0 / 0", "Nothing planned"), ("This week", "0 h", "Planned focus"), ("Streak", "0", "Sessions kept")],
+            [("Next session", "None", null), ("Today", "0 / 0", null), ("Week", "0 h", null), ("Streak", "0", null)],
             tiles.Select(t => (t.Label, t.Value, t.Caption)));
         Assert.All(tiles, t => Assert.True(t.Value.Length <= 6));
         Assert.All(tiles, t => Assert.True(t.Label.Split(' ').Length <= 2));
-        Assert.Equal([UiIcon.Clock, UiIcon.Checkmark, UiIcon.Timer, UiIcon.Flame], tiles.Select(t => t.Icon!.Value));
         Assert.All(tiles, t => Assert.Equal(UiTone.Neutral, t.Tone));
     }
 
@@ -290,7 +289,7 @@ public class CalendarPageTests
         UiStatTile[] tiles = Kit.Tiles(await rig.PageAsync());
 
         Assert.Equal(("60 min", "Deep work, today 10:00"), (tiles[0].Value, tiles[0].Caption));
-        Assert.Equal(("0 / 2", "2 to go", UiTone.Accent), (tiles[1].Value, tiles[1].Caption, tiles[1].Tone));
+        Assert.Equal(("0 / 2", null, UiTone.Neutral), (tiles[1].Value, tiles[1].Caption, tiles[1].Tone));
         Assert.Equal("1 h", tiles[2].Value);
     }
 
@@ -303,7 +302,7 @@ public class CalendarPageTests
 
         UiStatTile next = Kit.Tiles(await rig.PageAsync())[0];
 
-        Assert.Equal(("Now", UiTone.Success, "Deep work, until 11:00"), (next.Value, next.Tone, next.Caption));
+        Assert.Equal(("Now", UiTone.Neutral, "Deep work, until 11:00"), (next.Value, next.Tone, next.Caption));
     }
 
     [Fact]
@@ -315,7 +314,7 @@ public class CalendarPageTests
 
         UiStatTile tile = Kit.Tiles(await rig.PageAsync())[1];
 
-        Assert.Equal(("1 / 1", "All done", UiTone.Success), (tile.Value, tile.Caption, tile.Tone));
+        Assert.Equal(("1 / 1", null, UiTone.Neutral), (tile.Value, tile.Caption, tile.Tone));
     }
 
     [Fact]
@@ -328,7 +327,7 @@ public class CalendarPageTests
 
         UiStatTile tile = Kit.Tiles(await rig.PageAsync())[3];
 
-        Assert.Equal(("2", UiTone.Success), (tile.Value, tile.Tone));
+        Assert.Equal(("2", UiTone.Neutral), (tile.Value, tile.Tone));
     }
 
     [Fact]
@@ -557,7 +556,7 @@ public class CalendarGridBlockTests
         UiPage page = await rig.PageAsync();
 
         Assert.Empty(PageTree.Grid(page).Events);
-        Assert.True(Kit.HasText(page, "No time set"));
+        Assert.True(Kit.HasText(page, "Untimed"));
         UiToggle tick = Assert.Single(Kit.Descendants(page).OfType<UiToggle>());
         Assert.Equal((CalendarIds.Make(CalendarIds.DonePrefix, task.Id, Friday), "Fri 2 Jan  Buy milk", false), (tick.Id, tick.Label, tick.IsOn));
         await rig.Ctx.SendActionAsync(rig.Page, UiAction.Toggle(tick.Id, true));

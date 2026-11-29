@@ -120,12 +120,12 @@ public sealed class CalendarCompactWidget(CalendarStore store, CalendarUiState s
         if (next.InProgress)
         {
             string until = CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour);
-            return Ui.Stat("Next session", "Now", Fit(next.Occurrence.Title, $"until {until}"), UiTone.Success);
+            return Ui.Stat("Next session", "Now", Fit(next.Occurrence.Title, $"until {until}"), UiTone.Neutral);
         }
 
         string time = CalTime.Clock(next.Occurrence.StartMinute, view.Settings.Use24Hour);
         string when = next.Occurrence.Day == view.Today ? time : next.Occurrence.Day == view.Today + 1 ? "tomorrow " + time : CalTime.ShortDate(next.Occurrence.Day) + " " + time;
-        return Ui.Stat("Next session", CalTime.Countdown(next.StartUtc - view.Now), Fit(next.Occurrence.Title, when), UiTone.Accent);
+        return Ui.Stat("Next session", CalTime.Countdown(next.StartUtc - view.Now), Fit(next.Occurrence.Title, when), UiTone.Neutral);
     }
 
     // "title, suffix" in at most CaptionLength characters: the title gives way, the time stays.

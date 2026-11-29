@@ -139,7 +139,7 @@ public static class CalendarIds
 public sealed class CalendarController(CalendarStore store, CalendarUiState state)
 {
     /// <summary>Shown when the calendar cannot be changed because its data is newer than this version.</summary>
-    public const string ReadOnlyText = "This calendar was saved by a newer version of the plugin, so it is read-only here and nothing is overwritten.";
+    public const string ReadOnlyText = "Read-only: saved by a newer plugin version.";
 
     /// <summary>Handles an action of the page.</summary>
     public async ValueTask HandlePageAsync(UiAction action, CancellationToken cancellationToken)
