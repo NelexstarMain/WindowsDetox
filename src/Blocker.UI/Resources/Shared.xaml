@@ -144,7 +144,7 @@
     <!-- Thin usage bar: a rounded track and a rounded fill. -->
     <Style x:Key="App.Bar" TargetType="ProgressBar">
         <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Bar}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>

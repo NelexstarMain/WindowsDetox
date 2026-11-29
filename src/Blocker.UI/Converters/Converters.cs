@@ -73,18 +73,11 @@ internal sealed class PngBytesToImageConverter : IValueConverter
 }
 
 /// <summary>
-/// Redraws an app icon in the theme: desaturated, then tinted toward the olive accent, so every icon sits quietly in the same palette.
-/// <see cref="Active"/> icons (selected apps) are brighter and greener than the muted default. Transparency is kept.
+/// Redraws an app icon in the theme: desaturated to neutral grey so every icon sits quietly in the same palette.
+/// <see cref="Active"/> icons (selected apps) are brighter than the muted default. Transparency is kept.
 /// </summary>
 internal sealed class PngBytesToThemedIconConverter : IValueConverter
 {
-    private const double TintAmount = 0.62;
-
-    // The brand olive lifted for text (Blocker.Accent.Text).
-    private const double TintRed = 0x98;
-    private const double TintGreen = 0xAD;
-    private const double TintBlue = 0x4A;
-
     private static readonly PngBytesToImageConverter Decoder = new();
 
     /// <summary>Gets or sets whether the icon is drawn in the brighter, selected look.</summary>
@@ -108,10 +101,10 @@ internal sealed class PngBytesToThemedIconConverter : IValueConverter
         for (int i = 0; i < pixels.Length; i += 4)
         {
             double luma = (0.114 * pixels[i]) + (0.587 * pixels[i + 1]) + (0.299 * pixels[i + 2]);
-            double lift = 0.4 + (0.6 * luma / 255);
-            pixels[i] = Mix(luma, TintBlue * lift, brightness);
-            pixels[i + 1] = Mix(luma, TintGreen * lift, brightness);
-            pixels[i + 2] = Mix(luma, TintRed * lift, brightness);
+            byte gray = (byte)Math.Clamp(luma * brightness, 0, 255);
+            pixels[i] = gray;
+            pixels[i + 1] = gray;
+            pixels[i + 2] = gray;
         }
 
         BitmapSource themed = BitmapSource.Create(width, height, decoded.DpiX, decoded.DpiY, PixelFormats.Bgra32, null, pixels, stride);
@@ -121,7 +114,4 @@ internal sealed class PngBytesToThemedIconConverter : IValueConverter
 
     /// <inheritdoc />
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-
-    private static byte Mix(double gray, double tint, double brightness) =>
-        (byte)Math.Clamp(((1 - TintAmount) * gray + TintAmount * tint) * brightness, 0, 255);
 }

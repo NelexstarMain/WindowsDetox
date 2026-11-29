@@ -27,7 +27,7 @@ internal abstract class ChartElementBase : FrameworkElement
 
     protected Brush ThemeBrush(string key, Color fallback) => TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
 
-    protected Typeface MonoFace() => FaceFor("Blocker.Font.Mono", "Cascadia Mono, Consolas");
+    protected Typeface MonoFace() => FaceFor("Blocker.Font.Ui", "Segoe UI");
 
     protected Typeface UiFace() => FaceFor("Blocker.Font.Ui", "Segoe UI Variable Text, Segoe UI");
 

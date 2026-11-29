@@ -34,14 +34,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="App.Glyph.Allowed" TargetType="FrameworkElement">
-            <Setter Property="Visibility" Value="Collapsed" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding State}" Value="Allowed">
-                    <Setter Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
 
         <!-- One step of the precedence strip in the header: a circle, lit when it is the one deciding about the app right now; drag it to reorder. -->
         <Style x:Key="App.Step" TargetType="ContentControl">
@@ -62,7 +54,7 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsLit}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -148,14 +140,13 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsKeyboardFocused" Value="True">
-                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Blocker.Logo.Brush}" />
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="#40FFFFFF" />
                                                     </Trigger>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Bg.Card}" />
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -191,10 +182,9 @@
                                             </ProgressBar>
                                         </StackPanel>
                                         <Grid Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <ui:SymbolIcon Style="{StaticResource App.Glyph.ScheduledBlock}" Symbol="LockClosed24" FontSize="15" Foreground="{DynamicResource Blocker.Accent.Text}" />
-                                            <ui:SymbolIcon Style="{StaticResource App.Glyph.PoolExhausted}" Symbol="Hourglass24" FontSize="15" Foreground="{DynamicResource Blocker.Text.Primary}" />
+                                            <ui:SymbolIcon Style="{StaticResource App.Glyph.ScheduledBlock}" Symbol="LockClosed24" FontSize="15" Foreground="{DynamicResource Blocker.Text.Secondary}" />
+                                            <Ellipse Style="{StaticResource App.Glyph.PoolExhausted}" Width="7" Height="7" Fill="{DynamicResource Blocker.Accent.Text}" />
                                             <ui:SymbolIcon Style="{StaticResource App.Glyph.SessionControlled}" Symbol="ShieldLock24" FontSize="15" Foreground="{DynamicResource Blocker.Text.Secondary}" />
-                                            <Ellipse Style="{StaticResource App.Glyph.Allowed}" Width="7" Height="7" Fill="{DynamicResource Blocker.Accent.Text}" />
                                         </Grid>
                                     </Grid>
                                 </DataTemplate>

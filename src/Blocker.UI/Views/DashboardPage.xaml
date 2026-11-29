@@ -244,10 +244,21 @@
                                     </Style>
                                 </Grid.Style>
 
-                                <Border CornerRadius="12" Background="{DynamicResource Blocker.Glass.Surface}" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Glass.Edge}" />
+                                <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Glass.Border}" Background="Transparent" Visibility="Collapsed">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                </Border>
 
                                 <!-- Hover outline: fades in and out instead of switching. -->
-                                <Border CornerRadius="12" BorderThickness="1" BorderBrush="#40FFFFFF"
+                                <Border CornerRadius="12" Background="#0AFFFFFF"
                                         IsHitTestVisible="False" Opacity="0">
                                     <Border.Style>
                                         <Style TargetType="Border">
@@ -330,7 +341,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Grid.Style>
-                                    <Rectangle Stroke="{DynamicResource Blocker.Accent.Bar}" StrokeThickness="1" StrokeDashArray="4 3"
+                                    <Rectangle Stroke="#40FFFFFF" StrokeThickness="1" StrokeDashArray="4 3"
                                                RadiusX="12" RadiusY="12" Margin="0.5" IsHitTestVisible="False" />
                                     <Button Style="{StaticResource App.WidgetRemoveButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
                                             Command="{Binding DataContext.Board.RemoveCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -347,7 +358,7 @@
                                                 </Border>
                                             </ControlTemplate>
                                         </Button.Template>
-                                        <Path Data="M 0,10 L 10,0 M 4,10 L 10,4 M 8,10 L 10,8" Stroke="{DynamicResource Blocker.Accent.Bar}" StrokeThickness="1.5"
+                                        <Path Data="M 0,10 L 10,0 M 4,10 L 10,4 M 8,10 L 10,8" Stroke="#40FFFFFF" StrokeThickness="1.5"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="10" Height="10"
                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" IsHitTestVisible="False" />
                                     </Button>
@@ -502,7 +513,7 @@
             <!-- Flyout left of the rail, level with the item it belongs to: the plugin's widgets as live previews. Fades in with a short slide. -->
             <Border x:Name="PickerFlyout" Width="288" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,92,0" Padding="16,14,16,4"
                     CornerRadius="12" BorderThickness="1" Opacity="0" SnapsToDevicePixels="True"
-                    Background="#F0171719" BorderBrush="{DynamicResource Blocker.Glass.Edge}"
+                    Background="#F01C1C1F" BorderBrush="{DynamicResource Blocker.Glass.Border}"
                     MouseEnter="OnFlyoutEnter" MouseLeave="OnFlyoutLeave" SizeChanged="OnFlyoutSizeChanged">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.4" Color="Black" />

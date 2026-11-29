@@ -56,9 +56,9 @@
     <SolidColorBrush x:Key="Blocker.Success.Soft" Color="{StaticResource Blocker.Success.Soft.Color}" />
 
     <!-- Calendar blocks: solid fills with their own text colour. Accent is the lifted brand olive, Neutral a slate for everything else. -->
-    <Color x:Key="Blocker.Event.Accent.Color">#D4D4D8</Color>
+    <Color x:Key="Blocker.Event.Accent.Color">#2E2E33</Color>
     <Color x:Key="Blocker.Event.OnLight.Color">#0E0E10</Color>
-    <Color x:Key="Blocker.Event.Neutral.Color">#3A3A40</Color>
+    <Color x:Key="Blocker.Event.Neutral.Color">#232327</Color>
     <SolidColorBrush x:Key="Blocker.Event.Accent" Color="{StaticResource Blocker.Event.Accent.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.OnLight" Color="{StaticResource Blocker.Event.OnLight.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.Neutral" Color="{StaticResource Blocker.Event.Neutral.Color}" />
@@ -99,7 +99,7 @@
     <!-- ============================== Typography ============================== -->
     <FontFamily x:Key="Blocker.Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="Blocker.Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="Blocker.Font.Mono">Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="Blocker.Font.Mono">Segoe UI Variable Text, Segoe UI</FontFamily>
 
     <!-- ============================== Metrics ============================== -->
     <!-- Spacing steps are multiples of 8 (4 for tight pairs); sections sit 24 apart. -->
@@ -193,9 +193,9 @@
 
     <!-- ============================== Surfaces ============================== -->
     <Style x:Key="Blocker.CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Edge}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Card}" />
         <Setter Property="Padding" Value="24" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -204,8 +204,8 @@
     <!-- A tile nested inside a card: raised instead of a second card. -->
     <Style x:Key="Blocker.InsetBorder" TargetType="Border">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Border}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Control}" />
         <Setter Property="Padding" Value="16" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -255,7 +255,7 @@
     </Style>
 
     <Style x:Key="Blocker.Text.Mono" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Mono}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -278,7 +278,7 @@
     <!-- Display face so zeros stay open (0, not a slashed zero). -->
     <Style x:Key="Blocker.Text.Clock" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
-        <Setter Property="FontSize" Value="72" />
+        <Setter Property="FontSize" Value="56" />
         <Setter Property="FontWeight" Value="Light" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -609,10 +609,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="#F0171719"
-                            BorderBrush="{DynamicResource Blocker.Glass.Edge}"
+                    <Border Background="#F01C1C1F"
+                            BorderBrush="{DynamicResource Blocker.Glass.Border}"
                             BorderThickness="1"
-                            CornerRadius="8"
+                            CornerRadius="12"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>

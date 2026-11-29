@@ -173,7 +173,7 @@ internal sealed class TimeGridElement : Grid
     {
         var label = new TextBlock { Text = day.Label, HorizontalAlignment = HorizontalAlignment.Center, FontSize = 11, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         label.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Text.Caption");
-        label.SetResourceReference(TextBlock.ForegroundProperty, day.IsToday ? "Blocker.Accent.Text" : "Blocker.Text.Secondary");
+        label.SetResourceReference(TextBlock.ForegroundProperty, day.IsToday ? "Blocker.Text.Primary" : "Blocker.Text.Secondary");
 
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(label);
@@ -187,7 +187,7 @@ internal sealed class TimeGridElement : Grid
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            text.SetResourceReference(TextBlock.ForegroundProperty, day.IsToday ? "Blocker.Text.OnAccent" : "Blocker.Text.Primary");
+            text.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Primary");
             var badge = new Border
             {
                 Width = 34,
@@ -199,7 +199,8 @@ internal sealed class TimeGridElement : Grid
             };
             if (day.IsToday)
             {
-                badge.SetResourceReference(Border.BackgroundProperty, "Blocker.Accent");
+                badge.BorderThickness = new Thickness(1);
+                badge.SetResourceReference(Border.BorderBrushProperty, "Blocker.Accent.Text");
             }
 
             stack.Children.Add(badge);
