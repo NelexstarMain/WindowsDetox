@@ -1,7 +1,6 @@
 using Blocker.Contracts;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Sdk;
-using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
 using Microsoft.Extensions.Time.Testing;
 
@@ -18,7 +17,6 @@ public sealed class AppLimitsViewModelTests
     private readonly FakeServiceConnection _connection = new();
     private readonly FakeDialogService _dialogs = new();
     private readonly FakeSnackbarService _snackbar = new();
-    private readonly InMemoryAppOrderStore _order = new();
 
     // Monday 2026-11-23, 10:30 in the local zone.
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 23, 10, 30, 0, TimeSpan.Zero));
@@ -63,7 +61,7 @@ public sealed class AppLimitsViewModelTests
 
             return _setResponse;
         });
-        AppLimitsViewModel vm = new(_connection, _snackbar, _dialogs, _time, _order);
+        AppLimitsViewModel vm = new(_connection, _snackbar, _dialogs, _time);
         await vm.RefreshAsync(CancellationToken.None);
         return vm;
     }
@@ -437,76 +435,115 @@ public sealed class AppLimitsViewModelTests
         Assert.Equal("Blocked until 22:00", AppLimitItemViewModel.Describe(rule, status, now, TimeZoneInfo.Utc).Text);
     }
 
-    private static string[] Names(AppLimitsViewModel vm) => [.. vm.Items.Select(i => i.App.DisplayName)];
+    private static AppRuleKind[] Order(AppLimitsViewModel vm) => [.. vm.Precedence.Select(s => s.Kind)];
+
+    private static PrecedenceStepViewModel Step(AppLimitsViewModel vm, AppRuleKind kind) => vm.Precedence.First(s => s.Kind == kind);
 
     [Fact]
-    public async Task Apps_without_a_saved_order_are_listed_by_name_within_their_group()
+    public async Task An_app_without_a_stated_order_shows_session_then_block_then_pool()
     {
         AppLimitsViewModel vm = await CreateAsync();
 
-        Assert.Equal(["Discord", "Spotify", "Notepad"], Names(vm));
+        vm.SelectedItem = Item(vm, "Spotify");
+
+        Assert.Equal([AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool], Order(vm));
+        Assert.Equal([true, true, false], vm.Precedence.Select(s => s.ShowsArrow));
+        Assert.Null(vm.BuildRule()!.Precedence);
+        Assert.False(vm.IsDirty);
     }
 
     [Fact]
-    public async Task Moving_an_app_up_puts_it_in_the_target_slot()
+    public async Task Moving_a_step_takes_the_slot_of_the_target_and_makes_the_rule_dirty()
     {
         AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
 
-        vm.MoveApp(Item(vm, "Spotify"), Item(vm, "Discord"));
+        vm.MovePrecedence(Step(vm, AppRuleKind.TimePool), Step(vm, AppRuleKind.Session));
 
-        Assert.Equal(["Spotify", "Discord", "Notepad"], Names(vm));
+        Assert.Equal([AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock], Order(vm));
+        Assert.Equal([AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock], vm.BuildRule()!.Precedence);
+        Assert.True(vm.IsDirty);
+        Assert.True(vm.SaveCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task Moving_an_app_down_puts_it_in_the_target_slot()
+    public async Task Moving_a_step_back_to_the_stored_order_is_not_an_edit()
     {
         AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
 
-        vm.MoveApp(Item(vm, "Discord"), Item(vm, "Spotify"));
+        vm.MovePrecedence(Step(vm, AppRuleKind.TimePool), Step(vm, AppRuleKind.Session));
+        vm.MovePrecedence(Step(vm, AppRuleKind.Session), Step(vm, AppRuleKind.TimePool));
 
-        Assert.Equal(["Spotify", "Discord", "Notepad"], Names(vm));
+        Assert.False(vm.IsDirty);
+        Assert.Null(vm.BuildRule()!.Precedence);
     }
 
     [Fact]
-    public async Task Moving_an_app_into_the_other_group_changes_nothing()
+    public async Task Saving_sends_the_chosen_order_and_it_is_shown_again_after_reloading()
     {
         AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Discord");
+        vm.MovePrecedence(Step(vm, AppRuleKind.ScheduledBlock), Step(vm, AppRuleKind.Session));
 
-        vm.MoveApp(Item(vm, "Notepad"), Item(vm, "Discord"));
+        await vm.SaveCommand.ExecuteAsync(null);
 
-        Assert.Equal(["Discord", "Spotify", "Notepad"], Names(vm));
-        Assert.Equal(0, _order.SaveCount);
+        AppRuleDto sent = _savedRules.Single().Rules.Single(r => r.App.DisplayName == "Discord");
+        Assert.Equal([AppRuleKind.ScheduledBlock, AppRuleKind.Session, AppRuleKind.TimePool], sent.Precedence);
+        Assert.False(vm.IsDirty);
+        vm.SelectedItem = Item(vm, "Spotify");
+        vm.SelectedItem = Item(vm, "Discord");
+        Assert.Equal([AppRuleKind.ScheduledBlock, AppRuleKind.Session, AppRuleKind.TimePool], Order(vm));
     }
 
     [Fact]
-    public async Task Moving_an_app_saves_the_order()
+    public async Task A_stored_order_is_shown_when_the_app_is_opened()
     {
+        _rules[1] = _rules[1] with { Precedence = [AppRuleKind.TimePool, AppRuleKind.ScheduledBlock, AppRuleKind.Session] };
         AppLimitsViewModel vm = await CreateAsync();
 
-        vm.MoveApp(Item(vm, "Spotify"), Item(vm, "Discord"));
+        vm.SelectedItem = Item(vm, "Spotify");
 
-        Assert.Equal(["ss", "dd", "nn"], _order.Saved);
+        Assert.Equal([AppRuleKind.TimePool, AppRuleKind.ScheduledBlock, AppRuleKind.Session], Order(vm));
+        Assert.False(vm.IsDirty);
     }
 
     [Fact]
-    public async Task A_saved_order_is_applied_when_the_apps_load()
+    public async Task Reordering_an_app_without_limits_is_not_an_edit_because_nothing_would_be_stored()
     {
-        _order.Saved = ["ss", "dd"];
-
         AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Notepad");
 
-        Assert.Equal(["Spotify", "Discord", "Notepad"], Names(vm));
+        vm.MovePrecedence(Step(vm, AppRuleKind.TimePool), Step(vm, AppRuleKind.Session));
+
+        Assert.False(vm.IsDirty);
     }
 
     [Fact]
-    public async Task An_app_missing_from_the_saved_order_goes_after_the_ordered_ones()
+    public async Task The_step_that_decides_now_is_lit()
     {
-        _order.Saved = ["dd"];
-        _rules = [];
-
         AppLimitsViewModel vm = await CreateAsync();
 
-        Assert.Equal(["Discord", "Notepad", "Spotify"], Names(vm));
+        vm.SelectedItem = Item(vm, "Discord");
+        Assert.Equal([AppRuleKind.ScheduledBlock], vm.Precedence.Where(s => s.IsLit).Select(s => s.Kind));
+
+        vm.SelectedItem = Item(vm, "Spotify");
+        Assert.DoesNotContain(vm.Precedence, s => s.IsLit);
+
+        _statuses[1] = new AppRuleStatusDto(Spotify, AppRuleState.BudgetExhausted, 3600, 0, null);
+        await vm.PollStatusAsync();
+        Assert.Equal([AppRuleKind.TimePool], vm.Precedence.Where(s => s.IsLit).Select(s => s.Kind));
+    }
+
+    [Fact]
+    public async Task Moving_a_step_onto_itself_changes_nothing()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
+
+        vm.MovePrecedence(Step(vm, AppRuleKind.Session), Step(vm, AppRuleKind.Session));
+
+        Assert.False(vm.IsDirty);
     }
 
     [Fact]

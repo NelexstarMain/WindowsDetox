@@ -108,4 +108,14 @@ public sealed class AppRuleStoreTests
         Assert.Empty((await store.LoadAsync(Ct)).Entries);
         Assert.Contains(log.Entries, static e => e.Level == LogLevel.Warning && e.Message.Contains("usage", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Stored_rules_written_before_the_order_existed_still_load_with_the_default_precedence()
+    {
+        const string old = """{"Rules":{"Rules":[{"App":{"DisplayName":"Game","ExecutablePath":"C:\\Games\\game.exe","Sha256":null,"PackageFamilyName":null},"BlockedRanges":[],"Budget":{"Mode":"None","DailyMinutes":0,"PerWeekdayMinutes":null,"WeeklyMinutes":0}}]},"TimeZoneId":null}""";
+
+        StoredAppRules loaded = System.Text.Json.JsonSerializer.Deserialize(old, AppRuleJsonContext.Default.StoredAppRules)!;
+
+        Assert.Equal([AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool], AppRulePrecedence.Of(Assert.Single(loaded.Rules.Rules)));
+    }
 }

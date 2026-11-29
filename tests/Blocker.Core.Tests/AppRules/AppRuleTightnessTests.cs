@@ -77,4 +77,16 @@ public sealed class AppRuleTightnessTests
         Assert.False(NotLooser(Rule(Weekly(121)), Rule(Weekly(120))));
         Assert.False(NotLooser(Rule(Daily(1440)), Rule(Weekly(120))));
     }
+
+    [Fact]
+    public void Changing_the_order_is_not_a_tightening_but_restating_the_default_is_the_same_rule()
+    {
+        AppRuleDto previous = Rule(Daily(60), Range(0, 600, 720));
+        AppRuleKind[] swapped = [AppRuleKind.ScheduledBlock, AppRuleKind.Session, AppRuleKind.TimePool];
+
+        Assert.False(NotLooser(previous with { Precedence = swapped }, previous));
+        Assert.False(NotLooser(previous, previous with { Precedence = swapped }));
+        Assert.True(NotLooser(previous with { Precedence = swapped }, previous with { Precedence = swapped }));
+        Assert.True(NotLooser(previous with { Precedence = [AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool] }, previous));
+    }
 }

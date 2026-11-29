@@ -113,14 +113,53 @@ public enum AppBudgetMode
 /// <param name="WeeklyMinutes">Minutes per week for <see cref="AppBudgetMode.Weekly"/>.</param>
 public sealed record AppBudgetDto(AppBudgetMode Mode, int DailyMinutes, IReadOnlyList<int>? PerWeekdayMinutes, int WeeklyMinutes);
 
+/// <summary>A kind of rule that can decide about an app; the order of the kinds in a rule is its precedence.</summary>
+public enum AppRuleKind
+{
+    /// <summary>A running session (including an emergency pass).</summary>
+    Session,
+
+    /// <summary>A scheduled blocked range.</summary>
+    ScheduledBlock,
+
+    /// <summary>The usage-time pool.</summary>
+    TimePool,
+}
+
+/// <summary>The order in which the kinds of rule decide about an app.</summary>
+public static class AppRulePrecedence
+{
+    /// <summary>Gets the order of a rule that states none: a running session, then a scheduled block, then the pool.</summary>
+    public static IReadOnlyList<AppRuleKind> Default { get; } = [AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool];
+
+    /// <summary>Gets the order in which <paramref name="rule"/> decides.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>Its stated order, or <see cref="Default"/> when it states none.</returns>
+    public static IReadOnlyList<AppRuleKind> Of(AppRuleDto rule)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        return rule.Precedence ?? Default;
+    }
+
+    /// <summary>Gets whether <paramref name="order"/> names every kind of rule exactly once.</summary>
+    /// <param name="order">The order to check.</param>
+    /// <returns><see langword="true"/> when it is a permutation of all kinds.</returns>
+    public static bool IsComplete(IReadOnlyList<AppRuleKind> order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return order.Count == Default.Count && Default.All(order.Contains);
+    }
+}
+
 /// <summary>
-/// Rules for one app that apply outside sessions. Precedence: a running session decides first, then a scheduled
-/// block, then the usage pool.
+/// Rules for one app that apply outside sessions. The first kind in <see cref="Precedence"/> that applies decides; by default a running
+/// session decides first, then a scheduled block, then the usage pool.
 /// </summary>
 /// <param name="App">The app the rule applies to.</param>
 /// <param name="BlockedRanges">Weekly ranges during which the app is blocked.</param>
 /// <param name="Budget">Usage-time pool.</param>
-public sealed record AppRuleDto(AllowlistEntryDto App, IReadOnlyList<WeeklyRangeDto> BlockedRanges, AppBudgetDto Budget);
+/// <param name="Precedence">Every kind of rule once, strongest first; <see langword="null"/> means <see cref="AppRulePrecedence.Default"/>.</param>
+public sealed record AppRuleDto(AllowlistEntryDto App, IReadOnlyList<WeeklyRangeDto> BlockedRanges, AppBudgetDto Budget, IReadOnlyList<AppRuleKind>? Precedence = null);
 
 /// <summary>Every per-app rule.</summary>
 /// <param name="Rules">The rules, at most one per app.</param>

@@ -366,4 +366,32 @@ public sealed class AppRuleEngineTests
 
         Assert.Equal([GameKey], engine.Matcher.Match(GamePath, null, null));
     }
+
+    [Fact]
+    public async Task During_a_session_only_the_rules_that_outrank_the_session_block()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        var chat = new AllowlistEntryDto("Chat", ChatPath, null, null);
+        AppRuleDto outranking = Rule(null, Range(0, 9 * 60, 17 * 60)) with { Precedence = [AppRuleKind.ScheduledBlock, AppRuleKind.Session, AppRuleKind.TimePool] };
+        Assert.Empty(await SetAsync(engine, outranking, RuleFor(chat, null, Range(0, 9 * 60, 17 * 60))));
+        SetLocal(At(0, 10));
+
+        Assert.Equal([GameKey, AppRuleIdentity.LedgerKey(chat)], engine.CurrentBlocks().Select(static b => b.Key));
+        Assert.Equal([GameKey], engine.CurrentBlocks(sessionRunning: true).Select(static b => b.Key));
+    }
+
+    [Fact]
+    public async Task Only_a_rule_that_does_not_put_the_session_first_can_block_during_a_session()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+
+        Assert.Empty(await SetAsync(engine, Rule(null, Range(0, 0, 60))));
+        Assert.False(engine.CanBlockDuringSession);
+
+        Assert.Empty(await SetAsync(engine, Rule(null, Range(0, 0, 60)) with { Precedence = [AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock] }));
+        Assert.True(engine.CanBlockDuringSession);
+
+        Assert.Empty(await SetAsync(engine, Rule() with { Precedence = [AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock] }));
+        Assert.False(engine.CanBlockDuringSession);
+    }
 }
