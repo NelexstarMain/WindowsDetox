@@ -44,7 +44,8 @@ public readonly record struct TickOutcome(bool PassWarningDue, bool PassEnded, b
 /// <summary>
 /// The only authority over a session's lifetime: start, emergency passes, expiry and break-glass. A session cannot be shortened or
 /// cancelled any other way (developer abort exists only when enabled by a DEVMODE build). State is persisted on every tick. Thread-safe.
-/// Event timestamps use verified UTC, or <see cref="DateTimeOffset.UnixEpoch"/> while none is available; the wall clock is never read.
+/// Event timestamps use verified UTC, then the optional wall clock (only for the date shown in statistics, never for any decision), then
+/// <see cref="DateTimeOffset.UnixEpoch"/>.
 /// </summary>
 /// <param name="store">Durable session storage.</param>
 /// <param name="events">Event publisher.</param>
@@ -53,6 +54,7 @@ public readonly record struct TickOutcome(bool PassWarningDue, bool PassEnded, b
 /// <param name="bootMarker">Returns an identifier of the current boot (e.g. approximate boot time).</param>
 /// <param name="allowDeveloperAbort">Enables <see cref="TryDeveloperAbortAsync"/> (DEVMODE builds only).</param>
 /// <param name="breakGlassIterations">PBKDF2 iterations for the break-glass hash.</param>
+/// <param name="wallClock">Fallback for event timestamps while verified UTC is unavailable.</param>
 public sealed class SessionStateMachine(
     ISessionStore store,
     IEventPublisher events,
@@ -60,7 +62,8 @@ public sealed class SessionStateMachine(
     IVerifiedClock verified,
     Func<long> bootMarker,
     bool allowDeveloperAbort,
-    int breakGlassIterations = BreakGlassCode.DefaultIterations) : ISessionInfo
+    int breakGlassIterations = BreakGlassCode.DefaultIterations,
+    TimeProvider? wallClock = null) : ISessionInfo
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PersistedSession? _session;
@@ -307,5 +310,5 @@ public sealed class SessionStateMachine(
 
     private DateTimeOffset? Verified() => verified.TryGetUtcNow(out var utc) ? utc : null;
 
-    private DateTimeOffset EventTime() => Verified() ?? DateTimeOffset.UnixEpoch;
+    private DateTimeOffset EventTime() => Verified() ?? wallClock?.GetUtcNow() ?? DateTimeOffset.UnixEpoch;
 }

@@ -475,7 +475,7 @@ public sealed partial class EnforcementCoordinator(
             return;
         }
 
-        WebFilterProxy proxy = proxyFactory(new FuncWebFilterPolicy(runtime.Domains.IsAllowed), _settings.ProxyPort);
+        WebFilterProxy proxy = proxyFactory(new FuncWebFilterPolicy(host => session.Snapshot.Phase == SessionPhase.EmergencyPass || runtime.Domains.IsAllowed(host)), _settings.ProxyPort);
         try
         {
             _ = proxy.Start();

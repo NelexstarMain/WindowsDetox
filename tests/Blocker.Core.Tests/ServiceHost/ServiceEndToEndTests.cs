@@ -143,6 +143,23 @@ public sealed class ServiceEndToEndTests
     }
 
     [Fact]
+    public async Task A_session_that_runs_out_is_reported_to_the_plugins_as_started_and_expired_so_statistics_can_record_it()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        StartSessionResponse started = await client.InvokeAsync<StartSessionRequest, StartSessionResponse>(IpcMethods.SessionStart, ServiceHostHarness.Request(), Ct);
+        Assert.True(started.Success);
+
+        h.AdvanceSession(TimeSpan.FromHours(1));
+        await h.TickAsync();
+
+        IBlockerEvent ended = await h.Plugins.WaitForEventAsync(static e => e is SessionEnded);
+        Assert.Equal(new SessionEnded(started.SessionId!.Value, SessionEndReason.Expired, ended.OccurredAt), ended);
+        Assert.NotEqual(DateTimeOffset.UnixEpoch, ended.OccurredAt);
+        Assert.Contains(h.Plugins.Events, static e => e is SessionStarted);
+    }
+
+    [Fact]
     public async Task The_agent_closes_windows_gracefully_and_shows_the_toasts_of_the_coordinator()
     {
         await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();

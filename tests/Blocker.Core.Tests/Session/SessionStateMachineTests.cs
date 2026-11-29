@@ -545,6 +545,25 @@ public sealed partial class SessionStateMachineTests
     }
 
     [Fact]
+    public async Task EventTimestamps_FallBackToTheWallClockWhenTimeIsNotVerified_SoStatisticsKeepADate()
+    {
+        var h = new Harness();
+        h.Verified.Utc = null;
+        var wall = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(Noon.AddHours(5));
+        var machine = new SessionStateMachine(h.Store, h.Events, h.Mono, h.Verified, () => h.Boot, false, 1_000, wall);
+
+        var started = await machine.StartAsync(Config, Ct);
+        h.Mono.Advance(Hour);
+        wall.Advance(Hour);
+        _ = await machine.TickAsync(Ct);
+
+        var id = started.SessionId!.Value;
+        Assert.Equal(
+            [new SessionStarted(id, Hour, Noon.AddHours(5)), new SessionEnded(id, SessionEndReason.Expired, Noon.AddHours(6))],
+            h.Events.Events);
+    }
+
+    [Fact]
     public async Task DayRollover_RefillsOnlyWithVerifiedTime_InTheFrozenZone()
     {
         var h = new Harness(utc: new DateTimeOffset(2026, 11, 17, 23, 50, 0, TimeSpan.Zero));

@@ -2,6 +2,7 @@ using Blocker.Core.Orchestration;
 using Blocker.Sdk.Extensions;
 using Blocker.Core.Journal;
 using Blocker.Core.Session;
+using Blocker.Core.WebFilter;
 using Blocker.Sdk.Events;
 using Blocker.Sdk.Session;
 using static Blocker.Core.Tests.Orchestration.OrchestrationHarness;
@@ -34,6 +35,27 @@ public sealed class CoordinatorEmergencyPassTests
         Assert.True(await IsListeningAsync(port)); // the proxy keeps its port for the re-apply
         Assert.Equal(1, h.Monitor.StartCalls);
         Assert.Equal(2, h.Monitor.Handlers);
+    }
+
+    [Fact]
+    public async Task DuringAPass_TheProxyLetsEveryWebsiteThrough_AndBlocksAgainWhenThePassEnds()
+    {
+        await using var h = new OrchestrationHarness();
+        await h.StartAsync(["example.com"]);
+        IWebFilterPolicy policy = Assert.Single(h.ProxyPolicies);
+        Assert.False(policy.IsAllowed("distraction.test"));
+
+        await h.Coordinator.UseEmergencyPassAsync(Ct);
+
+        Assert.True(policy.IsAllowed("distraction.test"));
+        Assert.True(policy.IsAllowed("example.com"));
+
+        h.AdvanceSession(PassLength + TimeSpan.FromSeconds(1));
+        await h.TickAsync();
+
+        Assert.Equal(SessionPhase.Active, h.Coordinator.Snapshot.Phase);
+        Assert.False(policy.IsAllowed("distraction.test"));
+        Assert.True(policy.IsAllowed("example.com"));
     }
 
     [Fact]

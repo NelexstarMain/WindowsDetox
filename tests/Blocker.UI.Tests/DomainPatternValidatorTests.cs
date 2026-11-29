@@ -20,10 +20,10 @@ public sealed class DomainPatternValidatorTests
     }
 
     [Fact]
-    public void Wildcard_message_says_subdomains_are_included_and_exact_says_they_are_not()
+    public void Plain_and_wildcard_domains_both_say_subdomains_are_included()
     {
         Assert.Contains("every subdomain", DomainPatternValidator.Validate("*.example.com").Message);
-        Assert.Contains("not its subdomains", DomainPatternValidator.Validate("example.com").Message);
+        Assert.Contains("every subdomain", DomainPatternValidator.Validate("example.com").Message);
     }
 
     [Fact]

@@ -112,7 +112,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
         // The coordinator and the app rules both start and restart the one monitor; the wrapper keeps them from starting it twice.
         var monitor = new SharedProcessMonitor(ports.ProcessMonitor);
         var hasher = new FileHasher(ports.FileSystem);
-        Machine = new SessionStateMachine(_sessionStore, _forwarder, ports.Clock, _verified, ports.BootMarker, ports.DevMode, ports.BreakGlassIterations);
+        Machine = new SessionStateMachine(_sessionStore, _forwarder, ports.Clock, _verified, ports.BootMarker, ports.DevMode, ports.BreakGlassIterations, ports.Time);
         Coordinator = new EnforcementCoordinator(
             Machine,
             Journal,

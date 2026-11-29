@@ -56,7 +56,7 @@ public sealed class CoordinatorLifecycleTests
         Assert.True(policy.IsAllowed("example.com"));
         Assert.True(policy.IsAllowed("a.b.docs.example.com"));
         Assert.True(policy.IsAllowed("docs.example.com"));
-        Assert.False(policy.IsAllowed("www.example.com"));
+        Assert.True(policy.IsAllowed("www.example.com"));
         Assert.False(policy.IsAllowed("evil.com"));
     }
 

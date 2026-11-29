@@ -125,11 +125,42 @@ public sealed class EnforcementPolicyTests
     }
 
     [Fact]
-    public void Path_with_a_hash_entry_requires_the_hash()
+    public void Updated_binary_at_the_allowed_path_keeps_its_allow_even_when_the_hash_changed_or_is_unknown()
     {
-        Expect(Facts(IdePath, sha: new string('c', 64)), VerdictKind.Block, VerdictReason.NotAllowlisted);
-        Expect(Facts(IdePath, sha: null), VerdictKind.Block, VerdictReason.NotAllowlisted);
+        Expect(Facts(IdePath, sha: new string('c', 64)), VerdictKind.Allow, VerdictReason.AllowlistPath);
+        Expect(Facts(IdePath, sha: null), VerdictKind.Allow, VerdictReason.AllowlistPath);
         Expect(Facts(IdePath, sha: IdeHash), VerdictKind.Allow, VerdictReason.AllowlistHash);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Users\me\AppData\Local\Chat\app-1.0.9\chat.exe", @"C:\Users\me\AppData\Local\Chat\app-1.0.10\chat.exe")]
+    [InlineData(@"C:\Program Files\Ide\2024.1.3\bin\ide.exe", @"C:\Program Files\Ide\2025.2\bin\ide.exe")]
+    public void Updated_binary_in_a_new_version_directory_keeps_its_allow(string allowedPath, string updatedPath)
+    {
+        Allowlist allowlist = new([new AllowlistEntry("App", allowedPath, IdeHash)]);
+        var policy = new EnforcementPolicy(new CriticalProcesses(Win, Install), new BypassTools([CopiedCmdHash]), allowlist, Win);
+
+        Assert.Equal(new ProcessVerdict(VerdictKind.Allow, VerdictReason.AllowlistPath), policy.Decide(Facts(updatedPath, sha: new string('c', 64))));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Program Files\Ide\other.exe")]
+    [InlineData(@"C:\Program Files\Other\ide.exe")]
+    [InlineData(@"C:\Program Files\Ide\bin\ide.exe")]
+    public void Binary_with_another_hash_outside_the_install_identity_is_still_blocked(string path)
+    {
+        Expect(Facts(path, sha: new string('c', 64)), VerdictKind.Block, VerdictReason.NotAllowlisted);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Apps\Chat\app-1.0.9\chat.exe", @"c:/apps/chat/app-1.0.10/CHAT.exe", true)]
+    [InlineData(@"C:\Apps\Chat\chat.exe", @"C:\Apps\Chat\chat.exe", true)]
+    [InlineData(@"C:\Apps\Chat\chat.exe", @"C:\Apps\Other\chat.exe", false)]
+    [InlineData(@"C:\Apps\Chat\chat.exe", null, false)]
+    [InlineData(null, null, false)]
+    public void Install_identity_ignores_versions_case_and_separators(string? first, string? second, bool expected)
+    {
+        Assert.Equal(expected, Allowlist.IsSameInstall(first, second));
     }
 
     [Theory]

@@ -1,4 +1,5 @@
 using Blocker.Contracts;
+using Blocker.Core.Policy;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Blocker.UI.ViewModels;
@@ -63,15 +64,18 @@ internal sealed partial class AppEntryViewModel : ObservableObject
     /// <returns>The allowlist entry.</returns>
     public AllowlistEntryDto ToEntry() => new(DisplayName, ExecutablePath, Sha256, PackageFamilyName);
 
-    /// <summary>Returns whether this row stands for <paramref name="entry"/> (hash, package family or path, in that order of trust).</summary>
+    /// <summary>
+    /// Returns whether this row stands for <paramref name="entry"/>: same hash, same package family, or the same install path with version
+    /// directories ignored (so an updated app, whose hash changed, is still the stored one).
+    /// </summary>
     /// <param name="entry">Stored entry.</param>
     /// <returns><see langword="true"/> when they identify the same application.</returns>
     public bool Matches(AllowlistEntryDto entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        if (entry.Sha256 is { Length: > 0 } hash && Sha256 is { Length: > 0 } ownHash)
+        if (entry.Sha256 is { Length: > 0 } hash && Sha256 is { Length: > 0 } ownHash && string.Equals(hash, ownHash, StringComparison.OrdinalIgnoreCase))
         {
-            return string.Equals(hash, ownHash, StringComparison.OrdinalIgnoreCase);
+            return true;
         }
 
         if (entry.PackageFamilyName is { Length: > 0 } family && PackageFamilyName is { Length: > 0 } ownFamily)
@@ -79,9 +83,7 @@ internal sealed partial class AppEntryViewModel : ObservableObject
             return string.Equals(family, ownFamily, StringComparison.OrdinalIgnoreCase);
         }
 
-        return entry.ExecutablePath is { Length: > 0 } path
-            && ExecutablePath is { Length: > 0 } ownPath
-            && string.Equals(path, ownPath, StringComparison.OrdinalIgnoreCase);
+        return Allowlist.IsSameInstall(entry.ExecutablePath, ExecutablePath);
     }
 
     private static byte[]? DecodeIcon(string? base64)

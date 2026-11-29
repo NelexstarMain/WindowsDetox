@@ -594,6 +594,24 @@ public sealed class AppRuleEnforcerTests
     }
 
     [Fact]
+    public async Task Foreground_time_of_an_updated_app_still_counts_for_the_rule_picked_before_the_update()
+    {
+        await using var h = new AppRuleEnforcerHarness();
+        h.Fs.AddFile(Hashed, new MockFileData("the-app-after-its-update"u8.ToArray()));
+        var picked = new AllowlistEntryDto("Hashed", Hashed, Orchestration.OrchestrationHarness.Sha(HashedBytes), null);
+        await h.SetRulesAsync(RuleFor(picked, Daily(60)));
+        await h.Enforcer.StartAsync(Ct);
+        await h.Enforcer.OnForegroundAsync(Hashed, null, Ct);
+
+        for (int i = 0; i < 10; i++)
+        {
+            await h.TickAfterAsync(Second);
+        }
+
+        Assert.Equal(10, h.UsedSeconds());
+    }
+
+    [Fact]
     public async Task Metering_pauses_while_the_user_is_idle_and_resumes_afterwards()
     {
         await using var h = new AppRuleEnforcerHarness();

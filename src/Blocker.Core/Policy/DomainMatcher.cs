@@ -5,7 +5,7 @@ namespace Blocker.Core.Policy;
 
 /// <summary>
 /// A normalized domain rule: lower-case, IDN converted to punycode, one trailing dot removed.
-/// <c>example.com</c> matches only that host. <c>*.example.com</c> matches every subdomain at any depth <b>and the apex</b> <c>example.com</c>.
+/// <c>example.com</c> and <c>*.example.com</c> both match the apex and every subdomain at any depth; only a single-label host (<c>localhost</c>) matches itself alone.
 /// IP literals, spaces, empty labels, names above 253 characters and wildcards over a single label (<c>*.com</c>) are rejected.
 /// </summary>
 public sealed record DomainPattern
@@ -19,7 +19,7 @@ public sealed record DomainPattern
     /// <summary>Normalized host (the part after <c>*.</c> for wildcards).</summary>
     public string Host { get; }
 
-    /// <summary>True for <c>*.</c> patterns.</summary>
+    /// <summary>True for <c>*.</c> patterns (written explicitly; a multi-label host without it covers its subdomains too).</summary>
     public bool IncludesSubdomains { get; }
 
     /// <summary>Parses <paramref name="text"/>; false when invalid.</summary>
@@ -45,7 +45,7 @@ public sealed record DomainPattern
     public override string ToString() => IncludesSubdomains ? "*." + Host : Host;
 }
 
-/// <summary>Allocation-light domain allowlist lookup: exact hash lookup, then a suffix walk over the labels (O(labels)).</summary>
+/// <summary>Allocation-light domain allowlist lookup: exact hash lookup for single-label hosts, a suffix walk over the labels (O(labels)) for the rest.</summary>
 public sealed class DomainMatcher
 {
     private readonly FrozenSet<string> _exact;
@@ -59,7 +59,7 @@ public sealed class DomainMatcher
         var wildcards = new HashSet<string>(StringComparer.Ordinal);
         foreach (DomainPattern pattern in patterns)
         {
-            (pattern.IncludesSubdomains ? wildcards : exact).Add(pattern.Host);
+            (pattern.IncludesSubdomains || pattern.Host.Contains('.', StringComparison.Ordinal) ? wildcards : exact).Add(pattern.Host);
         }
 
         _exact = exact.ToFrozenSet(StringComparer.Ordinal);
