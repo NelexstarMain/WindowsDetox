@@ -473,7 +473,7 @@ public sealed class AppLimitsViewModelTests
         vm.SelectedItem = Item(vm, "Spotify");
 
         vm.MovePrecedence(Step(vm, AppRuleKind.TimePool), Step(vm, AppRuleKind.Session));
-        vm.MovePrecedence(Step(vm, AppRuleKind.Session), Step(vm, AppRuleKind.TimePool));
+        vm.MovePrecedence(Step(vm, AppRuleKind.TimePool), Step(vm, AppRuleKind.ScheduledBlock));
 
         Assert.False(vm.IsDirty);
         Assert.Null(vm.BuildRule()!.Precedence);
