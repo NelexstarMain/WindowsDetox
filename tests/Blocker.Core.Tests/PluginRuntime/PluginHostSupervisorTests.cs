@@ -353,7 +353,7 @@ public sealed class PluginHostSupervisorTests
                 });
             },
             (_, stop) => Hang.UntilCancelled(stop));
-        await using var h = new SupervisorHarness(body, time);
+        await using var h = new SupervisorHarness(body, time, o => o with { LoadTimeout = TimeSpan.FromDays(1) });
         h.Supervisor.Start();
         await Soon(loadStarted.Task);
 
