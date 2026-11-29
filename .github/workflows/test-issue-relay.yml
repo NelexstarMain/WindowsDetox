@@ -1,0 +1,47 @@
+name: test-issue-relay
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send a sample problem report with two screenshots
+        env:
+          RELAY_URL: https://windowsdetox-issue-relay.kbartlewski3.workers.dev/report
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import base64, json, struct, zlib
+
+          def png(width, height, rgb):
+              def chunk(kind, data):
+                  return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+              row = b"\x00" + bytes(rgb) * width
+              raw = row * height
+              return (b"\x89PNG\r\n\x1a\n"
+                      + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                      + chunk(b"IDAT", zlib.compress(raw))
+                      + chunk(b"IEND", b""))
+
+          payload = {
+              "title": "Sample report from the relay test workflow",
+              "description": "Automated check that the issue relay creates an issue with screenshots. Safe to close.",
+              "appVersion": "test",
+              "osVersion": "GitHub Actions ubuntu-latest",
+              "screenshots": [base64.b64encode(png(320, 200, (28, 28, 31))).decode(),
+                              base64.b64encode(png(320, 200, (124, 145, 61))).decode()],
+          }
+          open("payload.json", "w").write(json.dumps(payload))
+          EOF
+          status=$(curl -s -o response.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data @payload.json "$RELAY_URL")
+          echo "status $status"
+          cat response.json; echo
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::the relay did not accept the sample report"
+            exit 1
+          fi
+          url=$(python3 -c "import json;print(json.load(open('response.json'))['url'])")
+          echo "Created issue: $url"
+          echo "Created issue: $url" >> "$GITHUB_STEP_SUMMARY"
