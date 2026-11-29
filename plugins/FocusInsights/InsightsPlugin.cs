@@ -49,7 +49,7 @@ public static class InsightsLogo
 {
     /// <summary>Path data using only M, A, L, H, V and Z.</summary>
     public const string PathData =
-        "M28 82 L28 60 A4 4 0 0 0 20 60 L20 82 A4 4 0 0 0 28 82 Z M54 82 L54 39 A4 4 0 0 0 46 39 L46 82 A4 4 0 0 0 54 82 Z M80 82 L80 18 A4 4 0 0 0 72 18 L72 82 A4 4 0 0 0 80 82 Z";
+        "M81.07 15.28 L57.71 40.43 L44.63 28.99 A4 4 0 0 0 39.17 29.17 L13.17 55.17 A4 4 0 0 0 12 58 L12 84 A4 4 0 0 0 16 88 L84 88 A4 4 0 0 0 84 80 L20 80 L20 59.66 L42.18 37.47 L55.37 49.01 A4 4 0 0 0 60.93 48.72 L86.93 20.72 A4 4 0 0 0 81.07 15.28 Z";
 
     /// <summary>Creates the glyph.</summary>
     public static UiGlyph Glyph(double size) => new(PathData, size, UiTone.Accent);

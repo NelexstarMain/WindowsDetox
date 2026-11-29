@@ -6,7 +6,7 @@
   "description": "Every finished detox session earns coins and plants a tree in your own isometric forest; spend coins on new trees, bushes and decorations.",
   "sdkVersion": "1.0",
   "entryType": "FocusForest.ForestPlugin",
-  "icon": "M40 62 L34 62 A17 17 0 0 1 28.09 29.06 A22 22 0 0 1 71.91 29.06 A17 17 0 0 1 66 62 L60 62 A4 4 0 0 1 60 54 L66 54 A9 9 0 0 0 67.36 36.1 A4 4 0 0 1 63.97 31.89 A14 14 0 1 0 36.03 31.89 A4 4 0 0 1 32.64 36.1 A9 9 0 0 0 34 54 L40 54 A4 4 0 0 1 40 62 Z M54 87 L54 56 A4 4 0 0 0 46 56 L46 87 A4 4 0 0 0 54 87 Z",
+  "icon": "M54 88 L54 58 A4 4 0 0 0 50 54 L34 54 A9 9 0 0 1 32.64 36.1 A4 4 0 0 0 36.03 31.89 A14 14 0 1 1 63.97 31.89 A4 4 0 0 0 67.36 36.1 A9 9 0 0 1 66 54 L62 54 A4 4 0 0 0 62 62 L66 62 A17 17 0 0 0 71.91 29.06 A22 22 0 0 0 28.09 29.06 A17 17 0 0 0 34 62 L46 62 L46 88 A4 4 0 0 0 54 88 Z",
   "capabilities": [
     "events.session",
     "ui.page",
