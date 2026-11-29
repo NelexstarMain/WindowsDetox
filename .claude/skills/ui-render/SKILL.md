@@ -1,40 +1,31 @@
 ---
 name: ui-render
-description: Render the real WPF UI (main window pages, plugin pages and widgets, with fake data) to PNG files on Linux under Wine and look at them. Use to check a UI or plugin layout change visually, or when asked for a screenshot or "how does it look".
+description: >-
+  Render the real WindowsDetox WPF UI (main window pages, plugin pages, widgets,
+  and gallery views with fake data) to PNGs on Linux under Wine. Use to inspect
+  layout, theme, clipping, or animation strips after UI or plugin changes.
 ---
 
-# UI render harness (Linux, Wine)
+# UI Render Harness (`eng/render.sh`, Linux + Wine)
 
-`tools/Blocker.UI.Render` builds the real `MainWindow`, pages and view models on a stub service connection, runs the bundled
-plugins (Calendar, Goals & Tasks, Focus Insights, Focus Forest) in-process with seeded data and a frozen clock (Monday 2026-11-23 10:30), and
-renders each scenario with `RenderTargetBitmap` at 96 DPI. One process renders all shots.
+`tools/Blocker.UI.Render` runs the real `MainWindow`, pages, and view models on `StubServiceConnection` with the 4 bundled plugins (`Calendar`, `FocusForest`, `FocusInsights`, `GoalsTasks`) and a frozen clock (`Monday 2026-11-23 10:30`), rendering scenarios at 96 DPI via `RenderTargetBitmap`.
 
-## Run
+## 1. Run
 ```bash
-eng/render.sh                          # all shots -> artifacts/renders/<name>.png (about 8 s once published)
+eng/render.sh                           # all shots -> artifacts/renders/<name>.png (~8 s warm)
 eng/render.sh --only calendar-week,goals
 eng/render.sh --out /tmp/shots
 ```
-The first run publishes the harness, creates the Wine prefix, installs fonts (Inter stands in for Segoe UI) and starts Xvfb :99
-and a warm wineserver; later runs republish only when sources under `src/`, `plugins/` or the harness changed. Wine always runs
-under `env -i` (a large environment crashes it). The per-shot timing and `render.log` end up in the output folder.
+- Wine always runs under `env -i` inside `eng/render.sh` (a large environment crashes Wine).
+- Open generated PNGs (downscale if large to save context) to verify theme, contrast, alignment, and absence of clipping. For `"animate": true`, review `anim/<name>-strip.png` (numbered filmstrip) rather than `.gif`.
 
-## Look
-Open the PNGs with the Read tool (`artifacts/renders/dashboard-idle.png`, ...). Check that the theme is applied, text is drawn,
-nothing is blank or clipped. Fonts differ from Windows, so judge layout and colour, not exact text width.
-
-## Add a shot
-Edit `tools/Blocker.UI.Render/scenarios.json` (no republish needed):
+## 2. Add or Edit Scenarios (`tools/Blocker.UI.Render/scenarios.json`)
+No republish is needed when editing `scenarios.json`:
 ```json
-{ "name": "calendar-week", "target": "plugin:calendar", "size": [1280, 1700], "session": "active",
+{ "name": "calendar-week", "target": "plugin:calendar", "size": [1280, 1500], "session": "active",
   "steps": [ { "action": "cal-view-week" } ] }
 ```
-- `target`: `main:dashboard|allowlist|setup|plugins|settings` or `plugin:calendar|goals|insights`; `session`: `idle|active|pass`.
-- Steps: `{"action": "<UiAction id>", "args": {form fields}}` (runs the view's command, like a click; `args` makes it a submit,
-  `"kind": "toggle", "value": "false"` a toggle), `{"click": [x, y]}`, `{"drag": [[x1, y1], [x2, y2]]}` (real injected mouse
-  input at window coordinates), `{"move": [x, y]}` (hover without pressing), `{"wheel": [x, y, delta]}` (real `MOUSEEVENTF_WHEEL` at window
-  coordinates; 120 = one notch up, -120 = one notch down, so use negative values to scroll the page down), `{"wait": ms}`. Every shot starts from fresh plugin state.
-- `"animate": true` also saves a frame before the first step, after every step, while a click is held and after every drag
-  move: `anim/<name>/NNN.png`, plus `anim/<name>.gif` (for people) and `anim/<name>-strip.png` (numbered filmstrip; Read it, a GIF
-  shows only its first frame). Use it to catch interaction bugs: jumps, flicker, wrong pending/selected states, lost focus.
-- Seed data lives in `tools/Blocker.UI.Render/PluginSeeds.cs`, canned service answers in `StubServiceConnection.cs`.
+- **`target`:** `main:dashboard|allowlist|setup|appLimits|plugins|settings`, `plugin:calendar|goals|insights|forest`, or `gallery:forest:...`.
+- **`session`:** `idle` (default) | `active` | `pass`.
+- **`steps`:** `{"action": "<UiAction id>", "kind": "click|toggle", "value": "...", "args": {...}}`, `{"click": [x, y]}`, `{"drag": [[x1, y1], [x2, y2]]}`, `{"move": [x, y]}`, `{"wheel": [x, y, delta]}` (`120` = notch up, `-120` = notch down), `{"wait": ms}`.
+- Seeded data lives in `tools/Blocker.UI.Render/PluginSeeds.cs`; canned IPC replies live in `StubServiceConnection.cs`.

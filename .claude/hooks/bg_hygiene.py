@@ -149,8 +149,8 @@ def run_haiku_cli(
     allowed_tools: str = "Read,Glob,Grep,Edit",
 ) -> tuple[int, str]:
     cli_bin = os.environ.get("CLAUDE_HYGIENE_CLI", "claude")
-    cmd = [
-        cli_bin,
+    cli_prefix = [sys.executable, cli_bin] if cli_bin.endswith(".py") else [cli_bin]
+    cmd = cli_prefix + [
         "-p",
         "--model",
         "haiku",

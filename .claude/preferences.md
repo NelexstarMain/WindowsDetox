@@ -18,5 +18,5 @@
 ## 4. Context & Hygiene Habits
 - Keep `~/.claude/rules/` ultra-compact and `CLAUDE.md` concise.
 - Use subagents to isolate noisy file searches and test output from the main context window.
-- When context reaches 50%, finish the active step, run `/core-wrapup`, and reset with `/clear`.
+- When context reaches 50%, finish the active step, run `/workflow` (`memory-and-wrapup`), and reset with `/clear`.
 - Never auto-delete repository files in background tasks; log hygiene findings to `.claude/hygiene-report.md`.

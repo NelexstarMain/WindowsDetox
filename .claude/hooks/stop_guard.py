@@ -15,25 +15,7 @@ import lib_hygiene as lh  # noqa: E402
 
 
 def spawn_bg_hygiene(mode: str, project_root: Path | None = None) -> None:
-    bg_script = Path(__file__).resolve().parent / "bg_hygiene.py"
-    if not bg_script.exists():
-        return
-    cmd = [sys.executable, str(bg_script), "--mode", mode]
-    if project_root is not None:
-        cmd.extend(["--project-dir", str(project_root)])
-    env = os.environ.copy()
-    env["HYGIENE_BG"] = "1"
-    try:
-        subprocess.Popen(
-            cmd,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-    except Exception:
-        pass
+    lh.spawn_bg_hygiene(mode, project_root)
 
 
 def main() -> None:
@@ -88,6 +70,11 @@ def main() -> None:
             }
             return state
 
+        # Close orphaned tool intervals (e.g. denied permission) at permission/last_work timestamp
+        # so they neither block crediting nor count user wait time.
+        orphan_ts = min(now_ts, float(state.get("pending_permission_ts") or state.get("last_work_ts") or now_ts))
+        lh.busy_close_prefix(state, "tool", orphan_ts)
+
         # Compute turn duration exactly once per turn
         start_ts = state.get("turn_start_ts")
         if state.get("turn_active") and not state.get("turn_counted") and isinstance(start_ts, (int, float)):
@@ -95,7 +82,9 @@ def main() -> None:
             should_count_time = True
             state["turn_counted"] = True
             state["turn_active"] = False
-            lh.busy_close(state, "turn", "main", now_ts)
+        lh.busy_close(state, "turn", "main", now_ts)
+        state["waiting_for_user"] = False
+        state.pop("pending_permission_ts", None)
         busy_s = lh.take_busy_seconds(state)
         return state
 
@@ -110,8 +99,9 @@ def main() -> None:
     turn_errors = list(sess_state.get("turn_errors") or [])
     last_test_status = str(sess_state.get("last_test_status") or "none")
 
+    effective_duration_s = max(turn_duration_s, busy_s)
     triggers: list[str] = []
-    if turn_duration_s >= lh.LONG_TURN_SECONDS and (files_touched or turn_errors):
+    if effective_duration_s >= lh.LONG_TURN_SECONDS and (files_touched or turn_errors):
         triggers.append("long_turn_with_changes")
     if turn_errors and last_test_status == "pass":
         triggers.append("error_recovered")
@@ -121,13 +111,13 @@ def main() -> None:
     proj_dir = lh.project_state_dir(project_root)
     queue_path = proj_dir / "queue.jsonl"
 
-    if should_count_time and triggers:
+    if (should_count_time or busy_s > 0) and triggers:
         tail = " ".join(last_msg.splitlines())[-220:] if last_msg else ""
         entry = {
             "ts": lh.utc_iso_now(),
             "trigger": triggers[0],
             "all_triggers": triggers,
-            "duration_s": turn_duration_s,
+            "duration_s": effective_duration_s,
             "intent": str(sess_state.get("prompt_head") or "")[:160],
             "files": files_touched[:20],
             "errors": turn_errors[:5],
@@ -138,49 +128,7 @@ def main() -> None:
 
     # Accumulate busy time (turns, commands, subagents; overlaps counted once) and evaluate the project / global
     # triggers with retry cooldown. Runs on every Stop, also for turns a notification started.
-    if busy_s > 0:
-        proj_meta_path = proj_dir / "project_meta.json"
-        trigger_project_bg = False
-
-        def _acc_proj(meta: dict) -> dict:
-            nonlocal trigger_project_bg
-            meta["project_root"] = str(project_root)
-            acc = int(meta.get("accumulated_s") or 0) + busy_s
-            meta["accumulated_s"] = acc
-            last_try = float(meta.get("last_bg_attempt_ts") or 0.0)
-            if (
-                acc >= lh.PROJECT_HYGIENE_MINUTES * 60
-                and queue_path.exists()
-                and queue_path.stat().st_size > 0
-                and (now_ts - last_try) >= lh.BG_RETRY_COOLDOWN_SECONDS
-            ):
-                meta["last_bg_attempt_ts"] = now_ts
-                trigger_project_bg = True
-            return meta
-
-        lh.locked_update_json(proj_meta_path, _acc_proj)
-        if trigger_project_bg:
-            spawn_bg_hygiene("project", project_root)
-
-        global_path = lh.global_counters_path()
-        trigger_global_bg = False
-
-        def _acc_global(g: dict) -> dict:
-            nonlocal trigger_global_bg
-            acc = int(g.get("accumulated_s") or 0) + busy_s
-            g["accumulated_s"] = acc
-            last_try = float(g.get("last_bg_attempt_ts") or 0.0)
-            if (
-                acc >= lh.GLOBAL_CONSOLIDATION_HOURS * 3600
-                and (now_ts - last_try) >= lh.BG_RETRY_COOLDOWN_SECONDS
-            ):
-                g["last_bg_attempt_ts"] = now_ts
-                trigger_global_bg = True
-            return g
-
-        lh.locked_update_json(global_path, _acc_global)
-        if trigger_global_bg:
-            spawn_bg_hygiene("global", project_root)
+    lh.flush_busy_to_counters(project_root, busy_s, now_ts)
 
     # Context Window 50% Alert via zero-token systemMessage
     used_pct = lh.extract_context_pct(
@@ -190,7 +138,7 @@ def main() -> None:
         msg = {
             "systemMessage": (
                 f"[Hygiene] Context window at {used_pct:.0f}% (>= {lh.ALERT_CONTEXT_PCT:.0f}%). "
-                "Finish your current milestone, run /core-wrapup, and reset with /clear."
+                "Finish your current milestone, run /workflow (wrap-up), and reset with /clear."
             )
         }
         print(json.dumps(msg, ensure_ascii=False))

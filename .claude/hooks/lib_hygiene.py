@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import fnmatch
 import hashlib
 import json
@@ -15,6 +14,12 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Callable
+
+try:
+    import fcntl  # type: ignore[import-not-found]
+except ImportError:  # Windows has no fcntl; fall back to msvcrt file locking.
+    fcntl = None  # type: ignore[assignment]
+    import msvcrt
 
 # Configured thresholds & policy constants
 WARN_CONTEXT_PCT = 30.0
@@ -30,6 +35,9 @@ BG_RETRY_COOLDOWN_SECONDS = 600
 # Longest plausible run per kind of work. An interval whose end event never arrives (denied tool call,
 # killed session) is dropped after this long instead of counting forever.
 BUSY_TTL_SECONDS = {"turn": 3600, "tool": 1800, "subagent": 4 * 3600}
+
+# Tool calls where execution is purely blocked waiting for user input/approval.
+USER_WAIT_TOOLS = frozenset({"AskUserQuestion", "ExitPlanMode"})
 
 IGNORED_PATH_PATTERNS = (
     "*.md",
@@ -146,11 +154,24 @@ def global_counters_path() -> Path:
 def file_lock(lock_path: Path):
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path, "a+", encoding="utf-8") as fh:
-        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        if fcntl is not None:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        else:
+            fh.seek(0, os.SEEK_END)
+            if fh.tell() == 0:
+                fh.write("\0")
+                fh.flush()
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 def read_json_safe(path: Path, default: Any = None) -> Any:
@@ -417,13 +438,21 @@ def _drop_expired_busy(state: dict[str, Any], now: float) -> None:
         key: ts for key, ts in open_entries.items()
         if now - float(ts) > BUSY_TTL_SECONDS.get(key.split(":", 1)[0], BUSY_TTL_SECONDS["tool"])
     }
+    if not expired:
+        return
     for key in expired:
         del open_entries[key]
-    if expired and not open_entries:
-        _credit_busy(state, max(
-            float(ts) + BUSY_TTL_SECONDS.get(key.split(":", 1)[0], BUSY_TTL_SECONDS["tool"])
-            for key, ts in expired.items()
-        ))
+    max_expired_end = max(
+        float(ts) + BUSY_TTL_SECONDS.get(key.split(":", 1)[0], BUSY_TTL_SECONDS["tool"])
+        for key, ts in expired.items()
+    )
+    if not open_entries:
+        _credit_busy(state, max_expired_end)
+    else:
+        min_remaining = min(float(ts) for ts in open_entries.values())
+        if max_expired_end < min_remaining:
+            _credit_busy(state, max_expired_end)
+            state["busy_since_ts"] = min_remaining
 
 
 def busy_open(state: dict[str, Any], kind: str, key: str, now: float) -> None:
@@ -441,11 +470,107 @@ def busy_close(state: dict[str, Any], kind: str, key: str, now: float) -> None:
         _credit_busy(state, now)
 
 
+def busy_close_prefix(state: dict[str, Any], prefix: str, now: float) -> None:
+    """Close every open interval matching '<prefix>:' (e.g. orphaned tool calls on Stop)."""
+    open_entries = state.get("busy_open") or {}
+    matching = [k for k in list(open_entries) if k.startswith(f"{prefix}:")]
+    for k in matching:
+        del open_entries[k]
+    if matching and not open_entries:
+        _credit_busy(state, now)
+
+
+def current_busy_seconds(state: dict[str, Any], now: float) -> int:
+    """Read-only estimate of unflushed + active busy seconds (capped by TTL)."""
+    total = int(state.get("unflushed_busy_s") or 0)
+    open_entries = state.get("busy_open") or {}
+    if open_entries:
+        since = float(state.get("busy_since_ts") or min(float(ts) for ts in open_entries.values()))
+        max_end = max(
+            min(now, float(ts) + BUSY_TTL_SECONDS.get(key.split(":", 1)[0], BUSY_TTL_SECONDS["tool"]))
+            for key, ts in open_entries.items()
+        )
+        total += int(max(0.0, max_end - since))
+    return total
+
+
 def take_busy_seconds(state: dict[str, Any]) -> int:
     """Return the busy seconds credited since the last call and reset the counter."""
     seconds = int(state.get("unflushed_busy_s") or 0)
     state["unflushed_busy_s"] = 0
     return seconds
+
+
+def spawn_bg_hygiene(mode: str, project_root: Path | None = None) -> None:
+    bg_script = Path(__file__).resolve().parent / "bg_hygiene.py"
+    if not bg_script.exists():
+        return
+    cmd = [sys.executable, str(bg_script), "--mode", mode]
+    if project_root is not None:
+        cmd.extend(["--project-dir", str(project_root)])
+    env = os.environ.copy()
+    env["HYGIENE_BG"] = "1"
+    try:
+        subprocess.Popen(
+            cmd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except Exception:
+        pass
+
+
+def flush_busy_to_counters(project_root: Path, busy_s: int, now_ts: float) -> None:
+    """Credit busy_s to project and global work counters and spawn background hygiene when due."""
+    if busy_s <= 0:
+        return
+    proj_dir = project_state_dir(project_root)
+    queue_path = proj_dir / "queue.jsonl"
+    proj_meta_path = proj_dir / "project_meta.json"
+    trigger_project_bg = False
+
+    def _acc_proj(meta: dict) -> dict:
+        nonlocal trigger_project_bg
+        meta["project_root"] = str(project_root)
+        acc = int(meta.get("accumulated_s") or 0) + busy_s
+        meta["accumulated_s"] = acc
+        last_try = float(meta.get("last_bg_attempt_ts") or 0.0)
+        if (
+            acc >= PROJECT_HYGIENE_MINUTES * 60
+            and queue_path.exists()
+            and queue_path.stat().st_size > 0
+            and (now_ts - last_try) >= BG_RETRY_COOLDOWN_SECONDS
+        ):
+            meta["last_bg_attempt_ts"] = now_ts
+            trigger_project_bg = True
+        return meta
+
+    locked_update_json(proj_meta_path, _acc_proj)
+    if trigger_project_bg:
+        spawn_bg_hygiene("project", project_root)
+
+    global_path = global_counters_path()
+    trigger_global_bg = False
+
+    def _acc_global(g: dict) -> dict:
+        nonlocal trigger_global_bg
+        acc = int(g.get("accumulated_s") or 0) + busy_s
+        g["accumulated_s"] = acc
+        last_try = float(g.get("last_bg_attempt_ts") or 0.0)
+        if (
+            acc >= GLOBAL_CONSOLIDATION_HOURS * 3600
+            and (now_ts - last_try) >= BG_RETRY_COOLDOWN_SECONDS
+        ):
+            g["last_bg_attempt_ts"] = now_ts
+            trigger_global_bg = True
+        return g
+
+    locked_update_json(global_path, _acc_global)
+    if trigger_global_bg:
+        spawn_bg_hygiene("global", project_root)
 
 
 def utc_iso_now() -> str:

@@ -176,7 +176,7 @@ class HygieneHooksTest(unittest.TestCase):
         sl_res = run_hook("statusline.py", sl_payload, self.claude_home)
         self.assertEqual(sl_res.returncode, 0)
         self.assertIn("52%", sl_res.stdout)
-        self.assertIn("/core-wrapup -> /clear", sl_res.stdout)
+        self.assertIn("/workflow -> /clear", sl_res.stdout)
         self.assertIn("$0.42", sl_res.stdout)
 
         stop_res = run_hook(
@@ -426,6 +426,151 @@ class HygieneHooksTest(unittest.TestCase):
         state = json.loads((self.claude_home / "state" / "sessions" / f"{sid}.json").read_text(encoding="utf-8")) \
             if (self.claude_home / "state" / "sessions" / f"{sid}.json").exists() else {}
         self.assertEqual(state.get("busy_open", {}), {})
+
+    def test_ask_user_question_pauses_clock_while_waiting_for_user(self) -> None:
+        import time
+
+        sid = "ask-user-wait"
+        t0 = time.time() - 3600
+        self._seed_session(sid, {
+            "turn_active": True,
+            "turn_counted": False,
+            "turn_start_ts": t0,
+            "last_work_ts": t0 + 15,
+            "busy_open": {"turn:main": t0},
+            "busy_since_ts": t0,
+        })
+        base = {"session_id": sid, "cwd": str(self.project_dir)}
+        # Model calls AskUserQuestion after 15s (simulated by advancing busy_open start vs now, so we test
+        # that PreToolUse closes turn:main and PostToolUse reopens without counting the long user wait).
+        run_hook(
+            "busy_track.py",
+            {**base, "tool_use_id": "ask1", "tool_name": "AskUserQuestion"},
+            self.claude_home,
+            args=["--event", "begin"],
+        )
+        state_after_begin = json.loads((self.claude_home / "state" / "sessions" / f"{sid}.json").read_text(encoding="utf-8"))
+        self.assertTrue(state_after_begin.get("waiting_for_user"))
+        self.assertEqual(state_after_begin.get("busy_open", {}), {})
+
+        # Simulate 30 minutes spent waiting for the user before PostToolUse arrives
+        state_after_begin["unflushed_busy_s"] = 15
+        self._seed_session(sid, state_after_begin)
+        run_hook(
+            "busy_track.py",
+            {**base, "tool_use_id": "ask1", "tool_name": "AskUserQuestion"},
+            self.claude_home,
+            args=["--event", "end"],
+        )
+        run_hook("stop_guard.py", base, self.claude_home)
+
+        project, _ = self._accumulated()
+        self.assertTrue(15 <= project <= 25, project)
+
+    def test_interrupted_turn_does_not_bridge_user_idle_gap_into_next_prompt(self) -> None:
+        import time
+
+        sid = "ctrl-c-gap"
+        t0 = time.time() - 1800
+        self._seed_session(sid, {
+            "turn_active": True,
+            "turn_counted": False,
+            "turn_start_ts": t0,
+            "last_work_ts": t0 + 12,
+            "busy_open": {"turn:main": t0, "tool:t1": t0 + 5},
+            "busy_since_ts": t0,
+        })
+        base = {"session_id": sid, "cwd": str(self.project_dir)}
+        # User returns 30 min later and submits a new prompt, then stops quickly.
+        run_hook("prompt_submit.py", {**base, "prompt": "Continue"}, self.claude_home)
+        run_hook("stop_guard.py", base, self.claude_home)
+
+        project, _ = self._accumulated()
+        self.assertTrue(12 <= project <= 25, project)
+
+    def test_denied_permission_prompt_does_not_count_wait_or_stay_open(self) -> None:
+        import time
+
+        sid = "perm-denied"
+        t0 = time.time() - 900
+        self._seed_session(sid, {
+            "turn_active": True,
+            "turn_counted": False,
+            "turn_start_ts": t0,
+            "last_work_ts": t0 + 10,
+            "pending_permission_ts": t0 + 10,
+            "busy_open": {"turn:main": t0, "tool:t1": t0 + 9},
+            "busy_since_ts": t0,
+        })
+        base = {"session_id": sid, "cwd": str(self.project_dir)}
+        run_hook("stop_guard.py", base, self.claude_home)
+
+        state = json.loads((self.claude_home / "state" / "sessions" / f"{sid}.json").read_text(encoding="utf-8"))
+        self.assertEqual(state.get("busy_open", {}), {})
+
+    def test_notification_woken_turn_counts_command_and_post_tool_model_work(self) -> None:
+        import time
+
+        sid = "notify-turn"
+        base = {"session_id": sid, "cwd": str(self.project_dir)}
+        run_hook("busy_track.py", {**base, "tool_use_id": "cmd1", "tool_name": "Bash"}, self.claude_home, args=["--event", "begin"])
+        state = json.loads((self.claude_home / "state" / "sessions" / f"{sid}.json").read_text(encoding="utf-8"))
+        self.assertIn("tool:cmd1", state["busy_open"])
+        self.assertIn("turn:main", state["busy_open"])
+
+        # Backdate open intervals by 40s to simulate command + post-command model thinking
+        back = time.time() - 40
+        state["busy_open"] = {"tool:cmd1": back, "turn:main": back}
+        state["busy_since_ts"] = back
+        self._seed_session(sid, state)
+
+        run_hook("busy_track.py", {**base, "tool_use_id": "cmd1", "tool_name": "Bash"}, self.claude_home, args=["--event", "end"])
+        run_hook("stop_guard.py", base, self.claude_home)
+
+        project, _ = self._accumulated()
+        self.assertGreaterEqual(project, 39)
+
+    def test_session_end_and_notification_idle_flush_work_without_stop(self) -> None:
+        import time
+
+        sid = "session-end-flush"
+        base = {"session_id": sid, "cwd": str(self.project_dir)}
+        t0 = time.time() - 120
+        self._seed_session(sid, {
+            "turn_active": True,
+            "last_work_ts": t0 + 90,
+            "busy_open": {"turn:main": t0},
+            "busy_since_ts": t0,
+        })
+        run_hook("busy_track.py", base, self.claude_home, args=["--event", "session_end"])
+
+        project, glob = self._accumulated()
+        self.assertTrue(89 <= project <= 95, project)
+        self.assertEqual(project, glob)
+
+    def test_statusline_shows_live_unflushed_work_before_stop(self) -> None:
+        import time
+
+        sid = "live-status"
+        t0 = time.time() - 300
+        self._seed_session(sid, {
+            "turn_active": True,
+            "busy_open": {"turn:main": t0},
+            "busy_since_ts": t0,
+        })
+        sl_res = run_hook(
+            "statusline.py",
+            {
+                "session_id": sid,
+                "cwd": str(self.project_dir),
+                "model": {"display_name": "Opus 5.5"},
+                "context_window": {"used_percentage": 12.0},
+                "cost": {"total_cost_usd": 0.10},
+            },
+            self.claude_home,
+        )
+        self.assertEqual(sl_res.returncode, 0)
+        self.assertIn("HYG:5/40m", sl_res.stdout)
 
 
 if __name__ == "__main__":

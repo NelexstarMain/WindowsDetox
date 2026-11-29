@@ -83,10 +83,11 @@ def main() -> None:
 
     sess_state = lh.locked_update_json(sess_path, _update_cache)
 
-    # Read project 40-min hygiene timer
+    # Read project 40-min hygiene timer (persisted + active session elapsed busy seconds)
     proj_meta_path = lh.project_state_dir(project_root) / "project_meta.json"
     proj_meta = lh.read_json_safe(proj_meta_path, default={})
-    acc_min = int(round(float(proj_meta.get("accumulated_s", 0)) / 60.0))
+    live_s = float(proj_meta.get("accumulated_s", 0)) + lh.current_busy_seconds(sess_state, time.time())
+    acc_min = int(round(live_s / 60.0))
 
     # Determine test/dirty status widget
     if sess_state.get("code_dirty"):
@@ -102,7 +103,7 @@ def main() -> None:
     bar = render_bar(used_pct)
     ctx_segment = colorize(f"CTX [{bar}] {used_pct:.0f}%", used_pct)
     if used_pct >= lh.ALERT_CONTEXT_PCT:
-        ctx_segment += " (/core-wrapup -> /clear)"
+        ctx_segment += " (/workflow -> /clear)"
 
     parts = [
         f"[{model_name}]",

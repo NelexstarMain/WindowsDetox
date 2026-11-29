@@ -1,6 +1,6 @@
 ---
 name: repo-recon
-description: Fast read-only codebase scout on Haiku. Use during /core-kickoff or when mapping unfamiliar repositories, .sln/.csproj files, test runners, and existing .claude/ configuration without polluting the main context.
+description: Fast read-only codebase scout on Haiku. Use during /workflow kickoff or when mapping unfamiliar repositories, .sln/.csproj files, test runners, and existing .claude/ configuration without polluting the main context.
 model: haiku
 tools: Read, Glob, Grep
 disallowedTools: Edit, Write, NotebookEdit, Bash, Agent, WebFetch, WebSearch, AskUserQuestion

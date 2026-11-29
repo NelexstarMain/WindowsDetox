@@ -29,6 +29,7 @@ def main() -> None:
     sess_path = lh.session_state_path(session_id)
 
     def _update(state: dict) -> dict:
+        state["last_work_ts"] = now
         if args.event == "start":
             state["subagents_started"] = int(state.get("subagents_started") or 0) + 1
             active = list(state.get("active_subagents") or [])

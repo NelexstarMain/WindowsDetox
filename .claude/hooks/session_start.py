@@ -25,8 +25,18 @@ def main() -> None:
     # Reset per-session transient turn/dirty tracking on fresh start or /clear
     if source in ("startup", "clear"):
         sess_path = lh.session_state_path(session_id)
+        now_ts = time.time()
+        flushed_s = 0
 
         def _reset(state: dict) -> dict:
+            nonlocal flushed_s
+            close_ts = min(now_ts, float(state.get("pending_permission_ts") or state.get("last_work_ts") or now_ts))
+            lh.busy_close(state, "turn", "main", close_ts)
+            lh.busy_close_prefix(state, "tool", close_ts)
+            if source == "startup":
+                lh.busy_close_prefix(state, "subagent", close_ts)
+            flushed_s = lh.take_busy_seconds(state)
+
             state["session_id"] = session_id
             state["project_root"] = str(project_root)
             state["code_dirty"] = False
@@ -34,6 +44,8 @@ def main() -> None:
             state["stop_retry_count"] = 0
             state["turn_active"] = False
             state["turn_start_ts"] = None
+            state["waiting_for_user"] = False
+            state.pop("pending_permission_ts", None)
             state["files_touched"] = []
             state["turn_errors"] = []
             if source == "clear":
@@ -41,6 +53,8 @@ def main() -> None:
             return state
 
         lh.locked_update_json(sess_path, _reset)
+        if flushed_s > 0:
+            lh.flush_busy_to_counters(project_root, flushed_s, now_ts)
 
     if source not in ("clear", "startup"):
         sys.exit(0)

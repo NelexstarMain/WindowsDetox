@@ -19,14 +19,24 @@ def main() -> None:
     session_id = str(payload.get("session_id") or "default")
     prompt_text = str(payload.get("prompt") or "").strip().replace("\n", " ")
     project_root = lh.resolve_project_root(payload.get("cwd"))
+    now = time.time()
 
     sess_path = lh.session_state_path(session_id)
 
     def _on_prompt(state: dict) -> dict:
+        # Close any interrupted previous turn/tool at its last active timestamp so idle time waiting
+        # for the user never bridges into the new turn. Keep background subagents running.
+        stale_ts = min(now, float(state.get("pending_permission_ts") or state.get("last_work_ts") or now))
+        lh.busy_close(state, "turn", "main", stale_ts)
+        lh.busy_close_prefix(state, "tool", stale_ts)
+
         state["session_id"] = session_id
         state["project_root"] = str(project_root)
-        state["turn_start_ts"] = time.time()
-        lh.busy_open(state, "turn", "main", state["turn_start_ts"])
+        state["turn_start_ts"] = now
+        state["last_work_ts"] = now
+        state["waiting_for_user"] = False
+        state.pop("pending_permission_ts", None)
+        lh.busy_open(state, "turn", "main", now)
         state["turn_active"] = True
         state["turn_counted"] = False
         state["stop_retry_count"] = 0
