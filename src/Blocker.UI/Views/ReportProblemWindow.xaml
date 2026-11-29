@@ -1,0 +1,109 @@
+<ui:FluentWindow x:Class="Blocker.UI.Views.ReportProblemWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Report a problem" Width="560" Height="760" MinWidth="480" MinHeight="560"
+                 Icon="pack://application:,,,/Assets/app.ico"
+                 WindowStartupLocation="CenterOwner"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 WindowCornerPreference="Round"
+                 Background="{DynamicResource Blocker.Canvas.Gradient}"
+                 Foreground="{DynamicResource Blocker.Text.Primary}">
+    <Grid Background="{DynamicResource Blocker.Canvas.Gradient}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="" Height="36" VerticalAlignment="Top" Background="Transparent"
+                     ShowMinimize="False" ShowMaximize="False" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="32,8,32,24">
+                <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Report a problem" />
+
+                <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
+                           Text="{Binding NotConfiguredText}"
+                           Visibility="{Binding IsConfigured, Converter={StaticResource BoolToCollapsed}}" />
+
+                <StackPanel Margin="0,24,0,0" Visibility="{Binding ShowForm, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Title" Margin="0,0,0,8" />
+                    <ui:TextBox PlaceholderText="Short summary" MaxLength="{Binding TitleMaxLength}"
+                                Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{Binding CanEdit}"
+                                AutomationProperties.Name="Title" />
+
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Description" Margin="0,24,0,8" />
+                    <ui:TextBox PlaceholderText="What happened, and what did you expect?" MaxLength="{Binding DescriptionMaxLength}"
+                                Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                                AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="220"
+                                VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                IsEnabled="{Binding CanEdit}"
+                                AutomationProperties.Name="Description" />
+
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Screenshots" Margin="0,24,0,8" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="Add screenshot"
+                                Command="{Binding AddScreenshotCommand}" />
+                        <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="Capture this window"
+                                Command="{Binding CaptureWindowCommand}" />
+                    </StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding AttachmentHint}" />
+
+                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Attachments}"
+                                  Visibility="{Binding HasAttachments, Converter={StaticResource BoolToVisible}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center"
+                                               Margin="16,0,8,0" Text="{Binding SizeText}" />
+                                    <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Remove"
+                                            Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,24,0,0" TextWrapping="Wrap"
+                               Text="{Binding DisclosureText}" />
+
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Blocker.Danger}" Text="{Binding ErrorMessage}"
+                               Visibility="{Binding HasError, Converter={StaticResource BoolToVisible}}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                        <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Send report" MinWidth="120"
+                                Command="{Binding SendCommand}" />
+                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" Margin="16,0,0,0" Text="Sending..."
+                                   Visibility="{Binding IsSending, Converter={StaticResource BoolToVisible}}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Margin="0,24,0,0" Visibility="{Binding IsSent, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" TextWrapping="Wrap"
+                               Text="Thank you. Your report was sent as a GitHub issue." />
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="{Binding IssueUrl}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                        <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Open issue" Command="{Binding OpenIssueCommand}" />
+                        <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Secondary}" Content="Report another"
+                                Command="{Binding NewReportCommand}" />
+                    </StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Blocker.Danger}" Text="{Binding ErrorMessage}"
+                               Visibility="{Binding HasError, Converter={StaticResource BoolToVisible}}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</ui:FluentWindow>

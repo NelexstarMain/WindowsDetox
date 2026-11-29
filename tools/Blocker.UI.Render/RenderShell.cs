@@ -1,3 +1,5 @@
+using System.Net.Http;
+using Blocker.Core.Feedback;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
@@ -43,6 +45,11 @@ internal sealed class RenderShell
         services.AddSingleton<Blocker.UI.Controls.Services.ISnackbarService>(sp => new BlockerSnackbarService(sp.GetRequiredService<Wpf.Ui.ISnackbarService>()));
         services.AddSingleton<IAppDialogs, AppDialogs>();
         services.AddSingleton<INavigationViewPageProvider, DiPageProvider>();
+        services.AddSingleton<IIssueRelay>(_ => new IssueRelayClient(new HttpClient(), ReportProblemShot.RelayUrl, TimeSpan.FromSeconds(1)));
+        services.AddSingleton<IWindowCapture, NoWindowCapture>();
+        services.AddSingleton(ReportProblemShot.SampleEnvironment);
+        services.AddSingleton<ReportProblemViewModel>();
+        services.AddSingleton<IReportProblemWindow, ReportProblemWindowHost>();
 
         services.AddSingleton<AllowlistViewModel>();
         services.AddSingleton<IAllowlistSelection>(sp => sp.GetRequiredService<AllowlistViewModel>());
@@ -97,6 +104,12 @@ internal sealed class NoFileDialogs : IFileDialogs
     public string? PickSavePath(string suggestedFileName, string filter) => null;
 
     public string? PickOpenPath(string filter) => null;
+}
+
+/// <summary>A render never captures the window.</summary>
+internal sealed class NoWindowCapture : IWindowCapture
+{
+    public byte[]? CapturePng() => null;
 }
 
 /// <summary>No saved dashboard layout: every widget the plugins offer is shown with its default size, as on first start.</summary>

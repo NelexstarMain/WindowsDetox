@@ -1,10 +1,13 @@
+using System.Net.Http;
 using Blocker.Contracts;
+using Blocker.Core.Feedback;
 using Blocker.Core.Ipc;
 using Blocker.UI.Agent;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
 using Blocker.UI.Views;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -43,6 +46,11 @@ internal static class AppHost
         return builder.Build();
     }
 
+    private static string ConfiguredRelayUrl(IServiceProvider services) =>
+        services.GetRequiredService<IConfiguration>()[IssueRelayDefaults.ConfigurationKey] is { Length: > 0 } configured
+            ? configured
+            : IssueRelayDefaults.Url;
+
     private static void AddAgent(IServiceCollection services)
     {
         services.AddSingleton<IToastPresenter, ToastPresenter>();
@@ -66,6 +74,12 @@ internal static class AppHost
         services.AddSingleton<Blocker.UI.Controls.Services.ISnackbarService>(sp => new BlockerSnackbarService(sp.GetRequiredService<Wpf.Ui.ISnackbarService>()));
         services.AddSingleton<IAppDialogs, AppDialogs>();
         services.AddSingleton<INavigationViewPageProvider, DiPageProvider>();
+
+        services.AddSingleton<IIssueRelay>(sp => new IssueRelayClient(new HttpClient(), ConfiguredRelayUrl(sp), IssueRelayDefaults.Timeout));
+        services.AddSingleton<IWindowCapture, WindowCapture>();
+        services.AddSingleton(_ => ReportEnvironment.Detect());
+        services.AddSingleton<ReportProblemViewModel>();
+        services.AddSingleton<IReportProblemWindow, ReportProblemWindowHost>();
 
         services.AddSingleton<AllowlistViewModel>();
         services.AddSingleton<IAllowlistSelection>(sp => sp.GetRequiredService<AllowlistViewModel>());

@@ -3,7 +3,9 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Blocker.Core.Feedback;
 using Blocker.UI.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Blocker.UI.Render;
@@ -59,6 +61,13 @@ internal sealed class ScenarioRunner
                 if (shot.Target == BlockNoticeShot.Target)
                 {
                     await RenderBlockNoticeAsync(shot);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (ReportProblemShot.TryParse(shot.Target, out string reportVariant))
+                {
+                    await RenderReportProblemAsync(shell, shot, reportVariant);
                     log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
                     continue;
                 }
@@ -120,6 +129,15 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(gallery);
         Save(gallery, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
         gallery.Close();
+    }
+
+    private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)
+    {
+        Window report = ReportProblemShot.Create(shell.Services.GetRequiredService<IIssueRelay>(), variant);
+        report.Show();
+        await Interaction.SettleAsync(report);
+        Save(report, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        report.Close();
     }
 
     private async Task RenderBlockNoticeAsync(Scenario shot)

@@ -44,6 +44,22 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Report a problem" Margin="0,0,0,16" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0"
+                                   Text="{Binding ReportProblemHint}" />
+                        <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.Secondary}" Content="Report a problem"
+                                Command="{Binding OpenReportProblemCommand}" AutomationProperties.Name="Report a problem" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <TextBlock Style="{DynamicResource Blocker.Text.MonoSmall}" Margin="0,8,0,0" Foreground="{DynamicResource Blocker.Text.Muted}" Text="{Binding VersionText}" />
         </StackPanel>
     </ScrollViewer>

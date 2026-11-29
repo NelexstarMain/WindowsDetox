@@ -1,0 +1,16 @@
+name = "windowsdetox-issue-relay"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[vars]
+GITHUB_REPO = "NelexstarMain/WindowsDetox"
+ASSETS_BRANCH = "issue-assets"
+ISSUE_LABEL = "user-report"
+HOURLY_LIMIT = "5"
+DAILY_LIMIT = "20"
+GLOBAL_DAILY_LIMIT = "200"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
