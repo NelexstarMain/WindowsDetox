@@ -22,6 +22,9 @@ internal sealed partial class SetupEngine(IProgress<string> progress)
     private static string DataDirectory { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WindowsDetox");
 
+    private static string PluginDataDirectory { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WindowsDetox.PluginData");
+
     private static string ShortcutPath { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), ProductName + ".lnk");
 
@@ -87,18 +90,80 @@ internal sealed partial class SetupEngine(IProgress<string> progress)
 
     private const string RelocatedFlag = "--relocated";
 
+    /// <summary>Installs, or upgrades in place when an installation exists.</summary>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when the installation is current.</returns>
     public async Task InstallAsync(CancellationToken ct)
     {
         if (IsInstalled)
         {
-            progress.Report("Removing the previous version...");
+            await UpgradeAsync(ct).ConfigureAwait(false);
+            return;
+        }
+
+        StopOwnProcesses();
+        await CopyRegisterAndShortcutAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Replaces the program files of an existing installation without uninstalling it: no rollback, and no removal of services, data, settings,
+    /// the rollback journal or any registry value except the ones this installer owns. Refused while a detox session runs. The new service tells
+    /// a finished upgrade from an interrupted one by the marker written before the services stop, and starts the user's agent again.
+    /// </summary>
+    private async Task UpgradeAsync(CancellationToken ct)
+    {
+        progress.Report("Preparing the update...");
+        int prepared = await RunServiceCommandAsync("--prepare-upgrade", ct).ConfigureAwait(false);
+        if (ServiceUpgradeCheck.IsLegacyService(prepared))
+        {
+            await ReplaceLegacyInstallationAsync(ct).ConfigureAwait(false);
+            return;
+        }
+
+        ServiceUpgradeCheck.EnsureSucceeded(prepared);
+        StopOwnProcesses();
+        WriteUpgradeMarker();
+        try
+        {
+            await CopyRegisterAndShortcutAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is SetupException or IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
+        {
+            await TryRestartServicesAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// An installation whose service predates <c>--prepare-upgrade</c> can only be replaced through its <c>--uninstall</c>, which also deletes the
+    /// plugin data directory; that directory is copied aside first and copied back into the fresh one.
+    /// </summary>
+    private async Task ReplaceLegacyInstallationAsync(CancellationToken ct)
+    {
+        progress.Report("Removing the previous version...");
+        string backup = PluginDataDirectory + ".upgrade-backup";
+        CopyDirectory(PluginDataDirectory, backup);
+        try
+        {
             ServiceUninstallCheck.EnsureSucceeded(
                 await RunServiceCommandAsync("--uninstall", ct).ConfigureAwait(false),
                 "A detox session is running. Update after it ends.",
                 "The previous version could not undo all of its changes. Restart Windows and try again.");
         }
+        catch (SetupException)
+        {
+            _ = DeleteTree(backup);
+            throw;
+        }
 
         StopOwnProcesses();
+        await CopyRegisterAndShortcutAsync(ct).ConfigureAwait(false);
+        CopyDirectory(backup, PluginDataDirectory);
+        _ = DeleteTree(backup);
+    }
+
+    private async Task CopyRegisterAndShortcutAsync(CancellationToken ct)
+    {
         progress.Report("Copying files...");
         await Task.Run(ExtractPayload, ct).ConfigureAwait(false);
 
@@ -118,6 +183,41 @@ internal sealed partial class SetupEngine(IProgress<string> progress)
         Shortcut.Create(ShortcutPath, UiExe, InstallDirectory, "Distraction blocker with detox sessions");
         WriteUninstallEntry();
         progress.Report("Done.");
+    }
+
+    private void WriteUpgradeMarker()
+    {
+        string updates = Path.Combine(DataDirectory, "updates");
+        _ = Directory.CreateDirectory(updates);
+        File.WriteAllText(Path.Combine(updates, UpgradeMarker.FileName), UpgradeMarker.Format(Version));
+    }
+
+    private async Task TryRestartServicesAsync()
+    {
+        progress.Report("The update failed; restarting the services.");
+        try
+        {
+            _ = await RunServiceCommandAsync("--install", CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is SetupException or IOException or Win32Exception or InvalidOperationException)
+        {
+            progress.Report($"The services could not be restarted: {ex.Message}");
+        }
+    }
+
+    private static void CopyDirectory(string source, string target)
+    {
+        if (!Directory.Exists(source))
+        {
+            return;
+        }
+
+        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string destination = Path.Combine(target, Path.GetRelativePath(source, file));
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination, overwrite: true);
+        }
     }
 
     /// <summary>Uninstalls. Returns <see langword="true"/> when some files are left for removal at the next restart.</summary>

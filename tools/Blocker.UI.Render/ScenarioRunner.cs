@@ -57,6 +57,7 @@ internal sealed class ScenarioRunner
             {
                 _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
                 connection.SetSession(shot.Session ?? "idle");
+                connection.SetUpdate(shot.Update ?? "none");
                 await shell.RefreshPluginsAsync();
                 if (shot.Target == BlockNoticeShot.Target)
                 {

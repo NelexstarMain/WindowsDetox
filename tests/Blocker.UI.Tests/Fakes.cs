@@ -24,9 +24,13 @@ internal sealed class FakeServiceConnection : IServiceConnection
 
     public event EventHandler<NotificationEventArgs>? NotificationReceived;
 
+    public event EventHandler? UpdateChanged;
+
     public bool IsConnected { get; private set; } = true;
 
     public SessionSnapshot Session { get; private set; } = SessionSnapshot.Idle;
+
+    public UpdateStatusDto Update { get; private set; } = new(UpdateState.Idle, "1.5.5");
 
     public List<(string Method, object? Request)> Calls { get; } = [];
 
@@ -48,6 +52,12 @@ internal sealed class FakeServiceConnection : IServiceConnection
     {
         Session = snapshot;
         SessionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void PushUpdate(UpdateStatusDto status)
+    {
+        Update = status;
+        UpdateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Notify(NotificationDto notification) => NotificationReceived?.Invoke(this, new NotificationEventArgs(notification));

@@ -1,7 +1,40 @@
 namespace Blocker.Setup;
 
-/// <summary>A setup failure with a message meant for the user.</summary>
-internal sealed class SetupException(string message) : Exception(message);
+/// <summary>A setup failure with a message meant for the user; <see cref="ExitCode"/> is what a <c>--quiet</c> run exits with.</summary>
+internal sealed class SetupException(string message, int exitCode = 1) : Exception(message)
+{
+    /// <summary>Gets the process exit code of a quiet run that ends with this failure.</summary>
+    public int ExitCode { get; } = exitCode;
+}
+
+/// <summary>
+/// Reads the exit code of <c>Blocker.Service.exe --prepare-upgrade</c>. Unlike <c>--uninstall</c> it removes nothing, so a failure leaves the
+/// installation as it was. Exit code 2 (unknown argument) means the installed service predates the command.
+/// </summary>
+internal static class ServiceUpgradeCheck
+{
+    public const int SessionActiveExitCode = 4;
+
+    private const int UnknownArguments = 2;
+    private const int SessionActive = 3;
+
+    public static bool IsLegacyService(int exitCode) => exitCode == UnknownArguments;
+
+    /// <exception cref="SetupException">The exit code is not 0.</exception>
+    public static void EnsureSucceeded(int exitCode)
+    {
+        switch (exitCode)
+        {
+            case 0:
+                return;
+            case SessionActive:
+                throw new SetupException("A detox session is running. Update after it ends.", SessionActiveExitCode);
+            default:
+                throw new SetupException(
+                    $"Preparing the update failed (code {exitCode}). Nothing was changed. Restart Windows and try again.");
+        }
+    }
+}
 
 /// <summary>
 /// Reads the exit code of <c>Blocker.Service.exe --uninstall</c> (see <c>ExitCodes</c> in <c>src/Blocker.Service/ServiceCommands.cs</c>).

@@ -55,6 +55,34 @@ public sealed class ServiceCommandsTests
     }
 
     [Fact]
+    public async Task Prepare_upgrade_stops_the_watchdog_and_then_the_service_and_removes_or_rolls_back_nothing()
+    {
+        int code = await RunAsync(ServiceCommandKind.PrepareUpgrade);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Equal(["checkidle", $"stop {BlockerServiceNames.Watchdog}", $"stop {BlockerServiceNames.Service}"], _log);
+        Assert.DoesNotContain(_log, entry => entry is "rollback" || entry.StartsWith("uninstall", StringComparison.Ordinal) || entry.StartsWith("remove", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Prepare_upgrade_stops_nothing_while_a_session_is_active()
+    {
+        int code = await RunAsync(ServiceCommandKind.PrepareUpgrade, idleCode: ExitCodes.SessionActive);
+
+        Assert.Equal(ExitCodes.SessionActive, code);
+        Assert.Equal(["checkidle"], _log);
+    }
+
+    [Fact]
+    public async Task Prepare_upgrade_needs_administrator_rights()
+    {
+        int code = await RunAsync(ServiceCommandKind.PrepareUpgrade, administrator: false);
+
+        Assert.Equal(ExitCodes.NotAdministrator, code);
+        Assert.Empty(_log);
+    }
+
+    [Fact]
     public async Task Recover_leaves_plugin_data_alone()
     {
         int code = await RunAsync(ServiceCommandKind.Recover);
@@ -101,7 +129,7 @@ public sealed class ServiceCommandsTests
         Assert.Equal(["devabort"], _log);
     }
 
-    private Task<int> RunAsync(ServiceCommandKind kind, int rollbackCode = ExitCodes.Success, bool provisionFails = false, bool administrator = true, bool devMode = false)
+    private Task<int> RunAsync(ServiceCommandKind kind, int rollbackCode = ExitCodes.Success, bool provisionFails = false, bool administrator = true, bool devMode = false, int idleCode = ExitCodes.Success)
     {
         var ports = new ServiceCommandPorts(
             new FakeInstaller(_log, _serviceArguments),
@@ -110,6 +138,11 @@ public sealed class ServiceCommandsTests
             {
                 _log.Add("rollback");
                 return Task.FromResult(rollbackCode);
+            },
+            _ =>
+            {
+                _log.Add("checkidle");
+                return Task.FromResult(idleCode);
             },
             _ =>
             {
@@ -132,6 +165,8 @@ public sealed class ServiceCommandsTests
         public void Uninstall(string serviceName) => log.Add($"uninstall {serviceName}");
 
         public void EnsureStarted(string serviceName) => log.Add($"start {serviceName}");
+
+        public void Stop(string serviceName) => log.Add($"stop {serviceName}");
     }
 
     private sealed class FakePluginData(List<string> log, bool provisionFails) : IPluginDataDirectory

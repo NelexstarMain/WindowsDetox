@@ -95,6 +95,33 @@ jobs:
           $pipes
           if (-not ($pipes -like '*WindowsDetox.Service')) { throw 'service pipe is not listening (see the service log above)' }
           if (Select-String -Path "$env:ProgramData\WindowsDetox\logs\*" -Pattern '\[Critical\]' -Quiet) { throw 'the service logged a critical error' }
+      - name: Upgrade in place (quiet) and check that user data survives
+        # The installer the service starts for an update: --upgrade --quiet over the installation made above. Nothing may be uninstalled or
+        # rolled back, so the plugin data, the install id and the sealed key stay byte for byte, and the services run again afterwards.
+        shell: pwsh
+        run: |
+          $data = "$env:ProgramData\WindowsDetox"
+          $pluginData = "$env:ProgramData\WindowsDetox.PluginData"
+          Set-Content "$pluginData\upgrade-sentinel.txt" 'kept'
+          $installId = Get-Content "$data\install.id" -Raw
+          $keyPath = "$data\hmac.key"
+          $keyHash = if (Test-Path $keyPath) { (Get-FileHash $keyPath).Hash }
+          $p = Start-Process out\WindowsDetox-Setup.exe -ArgumentList '--upgrade', '--quiet' -Wait -PassThru -RedirectStandardOutput upgrade.log -RedirectStandardError upgrade.err
+          Get-Content upgrade.log, upgrade.err
+          if ($p.ExitCode -ne 0) { throw "upgrade exit code $($p.ExitCode)" }
+          Start-Sleep -Seconds 10
+          Get-Content "$data\logs\setup.log" -Tail 20
+          foreach ($name in 'WindowsDetoxService', 'WindowsDetoxWatchdog') {
+            $svc = Get-Service $name
+            "$name $($svc.Status)"
+            if ($svc.Status -ne 'Running') { throw "$name is not running after the upgrade" }
+          }
+          if ((Get-Content "$pluginData\upgrade-sentinel.txt" -Raw).Trim() -ne 'kept') { throw 'plugin data was lost' }
+          if ((Get-Content "$data\install.id" -Raw) -ne $installId) { throw 'the install id changed' }
+          if ($keyHash -and (Get-FileHash $keyPath).Hash -ne $keyHash) { throw 'the sealed key changed' }
+          if (Test-Path "$data\updates\upgrade-pending.txt") { throw 'the service did not settle the upgrade marker' }
+          if (-not (([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like '*WindowsDetox.Service' }))) { throw 'service pipe is not listening after the upgrade' }
+          if (Select-String -Path "$data\logs\*" -Pattern '\[Critical\]' -Quiet) { throw 'the service logged a critical error after the upgrade' }
       - name: End-to-end smoke test (session)
         # Starts a real session on the installed service (tools/Blocker.SmokeTest), checks the enforcement, ends it and checks the rollback.
         # The runner's user is an elevated administrator. The step runs in bash on purpose: while the session is active the service kills
