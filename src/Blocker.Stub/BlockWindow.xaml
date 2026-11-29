@@ -10,13 +10,13 @@
         ShowInTaskbar="False" Topmost="True" ShowActivated="False" Opacity="0"
         Foreground="{DynamicResource Blocker.Text.Primary}">
     <!--
-        A strip in the bottom-left corner that never takes focus: a blocked launch must not interrupt what the user was doing. By default only
-        the blocked app's icon in a thin round frame shows; while the pointer is over it a tab slides out to the right with the message.
+        A strip in the bottom-right corner that never takes focus: a blocked launch must not interrupt what the user was doing. By default only
+        the blocked app's icon in a thin round frame shows; while the pointer is over it a tab slides out to the left with the message.
         Clicking it expands the details above the strip. The window keeps one size and the strip sits at its bottom, so nothing moves
         or resizes (no flicker); the empty transparent part lets clicks through.
     -->
-    <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Left" Background="Transparent">
-        <Border Margin="0,0,0,10" Padding="16,14" Width="372" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Card}"
+    <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent">
+        <Border Margin="0,0,0,10" Padding="16,14" Width="372" HorizontalAlignment="Right" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Card}"
                 BorderBrush="{DynamicResource Blocker.Border.Subtle}" Background="{DynamicResource Blocker.Bg.Canvas}"
                 Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
             <Grid>
@@ -84,23 +84,14 @@
             </Grid>
         </Border>
 
-        <StackPanel Orientation="Horizontal" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="OnHeaderClicked"
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="OnHeaderClicked"
                     AutomationProperties.Name="Show details">
-            <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1.5" Panel.ZIndex="1"
-                    BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="{DynamicResource Blocker.Bg.Canvas}">
-                <Grid>
-                    <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.4"
-                          Width="18" Height="18" Stretch="Uniform" />
-                    <Image Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
-                </Grid>
-            </Border>
-            <Border x:Name="TabClip" Width="0" Height="44" ClipToBounds="True" Margin="-22,0,0,0">
-                <Border x:Name="Tab" Width="300" Padding="34,0,12,0" BorderThickness="1" CornerRadius="0,22,22,0"
+            <Border x:Name="TabClip" Width="0" Height="44" ClipToBounds="True" Margin="0,0,-22,0">
+                <Border x:Name="Tab" Width="300" Padding="12,0,34,0" BorderThickness="1" CornerRadius="22,0,0,22"
                         BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="{DynamicResource Blocker.Bg.Canvas}"
-                        HorizontalAlignment="Left" RenderTransformOrigin="0,0.5">
+                        HorizontalAlignment="Right" RenderTransformOrigin="1,0.5">
                     <Border.RenderTransform>
-                        <TranslateTransform X="-300" />
+                        <TranslateTransform X="300" />
                     </Border.RenderTransform>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -120,6 +111,15 @@
                                 Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
                     </Grid>
                 </Border>
+            </Border>
+            <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1.5" Panel.ZIndex="1"
+                    BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="{DynamicResource Blocker.Bg.Canvas}">
+                <Grid>
+                    <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.4"
+                          Width="18" Height="18" Stretch="Uniform" />
+                    <Image Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
+                           Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
+                </Grid>
             </Border>
         </StackPanel>
     </StackPanel>

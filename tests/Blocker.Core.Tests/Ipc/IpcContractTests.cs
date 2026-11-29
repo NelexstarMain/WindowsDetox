@@ -247,4 +247,31 @@ public sealed class IpcContractTests
 
         Assert.Equal("hi", Assert.IsType<UiText>(UiJson.Deserialize(back.Items[0].Json)).Text);
     }
+
+    private const string OldRuleJson = """{"rules":[{"app":{"displayName":"Game","executablePath":"C:\\Games\\game.exe"},"blockedRanges":[],"budget":{"mode":"None","dailyMinutes":0,"weeklyMinutes":0}}]}""";
+
+    [Fact]
+    public void An_app_rule_sent_without_an_order_deserializes_with_the_default_precedence()
+    {
+        AppRulesDto rules = IpcJson.FromElement<AppRulesDto>(JsonDocument.Parse(OldRuleJson).RootElement);
+
+        AppRuleDto rule = Assert.Single(rules.Rules);
+        Assert.Null(rule.Precedence);
+        Assert.Equal([AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool], AppRulePrecedence.Of(rule));
+    }
+
+    [Fact]
+    public void An_app_rule_order_round_trips_and_a_default_rule_omits_it()
+    {
+        AppRuleKind[] order = [AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock];
+        var app = new AllowlistEntryDto("Game", @"C:\Games\game.exe", null, null);
+        var budget = new AppBudgetDto(AppBudgetMode.None, 0, null, 0);
+
+        JsonElement ordered = IpcJson.ToElement(new AppRulesDto([new AppRuleDto(app, [], budget, order)]));
+        JsonElement plain = IpcJson.ToElement(new AppRulesDto([new AppRuleDto(app, [], budget)]));
+
+        Assert.Equal(order, IpcJson.FromElement<AppRulesDto>(ordered).Rules[0].Precedence);
+        Assert.Contains("\"TimePool\"", ordered.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("precedence", plain.GetRawText(), StringComparison.Ordinal);
+    }
 }

@@ -77,6 +77,11 @@ public static class AppRuleValidator
 
             IReadOnlyList<WeeklyRangeDto> ranges = NormalizeRanges(label, rule.BlockedRanges, errors);
             AppBudgetDto budget = NormalizeBudget(label, rule.Budget, errors);
+            if (rule.Precedence is { } precedence && !AppRulePrecedence.IsComplete(precedence))
+            {
+                errors.Add($"The order of the rules of '{label}' must name the session, the scheduled block and the time pool once each.");
+            }
+
             if (errors.Count > errorsBefore)
             {
                 continue;
@@ -91,7 +96,7 @@ public static class AppRuleValidator
                 }
             }
 
-            normalized.Add(new AppRuleDto(app, ranges, budget));
+            normalized.Add(new AppRuleDto(app, ranges, budget, rule.Precedence is { } kept ? [.. kept] : null));
         }
 
         return errors.Count == 0

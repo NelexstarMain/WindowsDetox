@@ -34,7 +34,7 @@ internal sealed partial class BlockWindow : Window
     private void PlaceInCorner()
     {
         Rect area = SystemParameters.WorkArea;
-        Left = area.Left + ScreenMargin;
+        Left = area.Right - Width - ScreenMargin;
         Top = area.Bottom - Height - ScreenMargin;
     }
 
@@ -50,7 +50,7 @@ internal sealed partial class BlockWindow : Window
     {
         IEasingFunction ease = new CubicEase { EasingMode = revealed > 0 ? EasingMode.EaseOut : EasingMode.EaseIn };
         TabClip.BeginAnimation(WidthProperty, new DoubleAnimation(revealed, SlideDuration) { EasingFunction = ease });
-        ((TranslateTransform)Tab.RenderTransform).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(revealed - TabWidth, SlideDuration) { EasingFunction = ease });
+        ((TranslateTransform)Tab.RenderTransform).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(TabWidth - revealed, SlideDuration) { EasingFunction = ease });
     }
 
     private void OnHeaderClicked(object sender, MouseButtonEventArgs e)

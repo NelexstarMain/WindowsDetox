@@ -229,4 +229,38 @@ public sealed class AppRuleValidatorTests
         Assert.True(result.Errors.Count <= AppRuleValidator.MaxErrors);
         Assert.DoesNotContain(result.Errors, e => e.Contains('\n', StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_rule_without_a_stated_order_stays_valid_and_keeps_no_order()
+    {
+        AppRulesValidation result = Validate(Rule(Daily(10)));
+
+        Assert.True(result.IsValid);
+        Assert.Null(Assert.Single(result.Rules!.Rules).Precedence);
+    }
+
+    [Fact]
+    public void A_full_order_of_the_three_kinds_is_kept()
+    {
+        AppRuleKind[] order = [AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock];
+
+        AppRulesValidation result = Validate(Rule(Daily(10)) with { Precedence = order });
+
+        Assert.True(result.IsValid);
+        Assert.Equal(order, Assert.Single(result.Rules!.Rules).Precedence);
+    }
+
+    [Theory]
+    [InlineData(new[] { AppRuleKind.Session, AppRuleKind.Session, AppRuleKind.TimePool })]
+    [InlineData(new[] { AppRuleKind.Session, AppRuleKind.ScheduledBlock })]
+    [InlineData(new AppRuleKind[0])]
+    [InlineData(new[] { AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool, AppRuleKind.Session })]
+    [InlineData(new[] { AppRuleKind.Session, AppRuleKind.ScheduledBlock, (AppRuleKind)99 })]
+    public void An_order_that_is_not_each_kind_exactly_once_is_rejected(AppRuleKind[] order)
+    {
+        AppRulesValidation result = Validate(Rule(Daily(10)) with { Precedence = order });
+
+        Assert.False(result.IsValid);
+        Assert.Contains("Game", Assert.Single(result.Errors), StringComparison.Ordinal);
+    }
 }

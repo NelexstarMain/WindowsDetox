@@ -9,7 +9,7 @@ namespace Blocker.Core.AppRules;
 public readonly record struct AppRuleEvaluation(AppRuleState State, DateTime? BlockedUntil, long? RemainingSeconds);
 
 /// <summary>
-/// Pure decision of one rule at one local wall-clock time. Precedence: a running session decides first, then a scheduled block, then the pool.
+/// Pure decision of one rule at one local wall-clock time. The first kind of the rule's precedence that applies decides (by default a running session, then a scheduled block, then the pool).
 /// The rule must be normalized (<see cref="AppRuleValidator"/>).
 /// </summary>
 public static class AppRuleEvaluator
@@ -32,20 +32,18 @@ public static class AppRuleEvaluator
         long used = Math.Max(0, usedSeconds);
         long? budget = BudgetSeconds(rule.Budget, localNow);
         long? remaining = budget is { } pool ? Math.Max(0, pool - used) : null;
-        if (sessionRunning)
+        foreach (AppRuleKind kind in AppRulePrecedence.Of(rule))
         {
-            return new AppRuleEvaluation(AppRuleState.SessionControlled, null, remaining);
-        }
-
-        if (ScheduledBlockEnd(rule.BlockedRanges, localNow) is { } scheduledEnd)
-        {
-            return new AppRuleEvaluation(AppRuleState.ScheduledBlock, scheduledEnd, remaining);
-        }
-
-        if (remaining == 0)
-        {
-            DateTime end = UsesWeeklyPeriod(rule.Budget) ? localNow.Date.AddDays(7 - DayIndex(localNow)) : localNow.Date.AddDays(1);
-            return new AppRuleEvaluation(AppRuleState.BudgetExhausted, end, 0);
+            switch (kind)
+            {
+                case AppRuleKind.Session when sessionRunning:
+                    return new AppRuleEvaluation(AppRuleState.SessionControlled, null, remaining);
+                case AppRuleKind.ScheduledBlock when ScheduledBlockEnd(rule.BlockedRanges, localNow) is { } scheduledEnd:
+                    return new AppRuleEvaluation(AppRuleState.ScheduledBlock, scheduledEnd, remaining);
+                case AppRuleKind.TimePool when remaining == 0:
+                    DateTime end = UsesWeeklyPeriod(rule.Budget) ? localNow.Date.AddDays(7 - DayIndex(localNow)) : localNow.Date.AddDays(1);
+                    return new AppRuleEvaluation(AppRuleState.BudgetExhausted, end, 0);
+            }
         }
 
         return new AppRuleEvaluation(AppRuleState.Allowed, null, remaining);
@@ -117,7 +115,8 @@ public static class AppRuleEvaluator
 public static class AppRuleTightness
 {
     /// <summary>
-    /// True when <paramref name="next"/> blocks at least what <paramref name="previous"/> blocks (every old range lies inside one new range of the
+    /// True when <paramref name="next"/> keeps the precedence of <paramref name="previous"/> (a reorder can let a running session override a
+    /// block), blocks at least what <paramref name="previous"/> blocks (every old range lies inside one new range of the
     /// same day) and its pool is no larger: a rule without a pool may gain any pool, otherwise the mode must stay and no minutes may grow.
     /// Both rules must be normalized.
     /// </summary>
@@ -128,7 +127,8 @@ public static class AppRuleTightness
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(previous);
-        return previous.BlockedRanges.All(old => next.BlockedRanges.Any(r => r.Day == old.Day && r.StartMinute <= old.StartMinute && r.EndMinute >= old.EndMinute))
+        return AppRulePrecedence.Of(next).SequenceEqual(AppRulePrecedence.Of(previous))
+            && previous.BlockedRanges.All(old => next.BlockedRanges.Any(r => r.Day == old.Day && r.StartMinute <= old.StartMinute && r.EndMinute >= old.EndMinute))
             && IsPoolNotLarger(next.Budget, previous.Budget);
     }
 

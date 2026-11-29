@@ -20,8 +20,8 @@ internal sealed partial class WeekdayBudgetViewModel(string label) : ObservableO
 }
 
 /// <summary>
-/// App limits page: pick an app, draw when it is blocked in a week grid, give it a daily or weekly time pool, and save. A running
-/// session decides first, then a scheduled block, then the pool; the service enforces that and rejects loosening a rule while its app is blocked.
+/// App limits page: pick an app, draw when it is blocked in a week grid, give it a daily or weekly time pool, order which of session,
+/// block and pool decides first, and save. The service enforces the rule and rejects loosening it while its app is blocked.
 /// </summary>
 internal sealed partial class AppLimitsViewModel : ServiceViewModel
 {
@@ -43,8 +43,6 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     private readonly IDialogService _dialogs;
     private readonly TimeProvider _time;
-    private readonly IAppOrderStore _orderStore;
-    private List<string> _order;
     private readonly List<AppLimitItemViewModel> _allApps = [];
     private List<AppRuleDto> _rules = [];
     private List<AppRuleStatusDto> _statuses = [];
@@ -101,14 +99,11 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <param name="snackbar">Snackbars.</param>
     /// <param name="dialogs">Confirmation dialogs.</param>
     /// <param name="time">Time source.</param>
-    /// <param name="orderStore">Saved order of the apps.</param>
-    public AppLimitsViewModel(IServiceConnection connection, ISnackbarService snackbar, IDialogService dialogs, TimeProvider time, IAppOrderStore orderStore)
+    public AppLimitsViewModel(IServiceConnection connection, ISnackbarService snackbar, IDialogService dialogs, TimeProvider time)
         : base(connection, snackbar)
     {
         _dialogs = dialogs;
         _time = time;
-        _orderStore = orderStore;
-        _order = [.. orderStore.Load()];
         foreach (string day in DayNames)
         {
             WeekdayBudgets.Add(new WeekdayBudgetViewModel(day));
@@ -120,8 +115,12 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         connection.ConnectionChanged += (_, _) => _ = RefreshAsync(CancellationToken.None);
+        ResetPrecedence(AppRulePrecedence.Default);
         BuildGrid();
     }
+
+    /// <summary>Gets the precedence strip of the open app: the kinds of rule, the one that decides first on the left.</summary>
+    public ObservableCollection<PrecedenceStepViewModel> Precedence { get; } = [];
 
     /// <summary>Gets the apps that match the search, rule holders first.</summary>
     public ObservableCollection<AppLimitItemViewModel> Items { get; } = [];
@@ -182,7 +181,26 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <summary>Builds the rule the editor currently describes for the open app.</summary>
     /// <returns>The rule, or <see langword="null"/> when no app is open.</returns>
     public AppRuleDto? BuildRule() =>
-        Editing is { } item ? new AppRuleDto(item.Rule?.App ?? item.App.ToEntry(), _schedule.Ranges, BuildBudget()) : null;
+        Editing is { } item ? new AppRuleDto(item.Rule?.App ?? item.App.ToEntry(), _schedule.Ranges, BuildBudget(), BuildPrecedence()) : null;
+
+    /// <summary>Moves a step of the precedence strip into the slot of another one.</summary>
+    /// <param name="dragged">The step being moved.</param>
+    /// <param name="target">The step whose slot it takes.</param>
+    public void MovePrecedence(PrecedenceStepViewModel dragged, PrecedenceStepViewModel target)
+    {
+        ArgumentNullException.ThrowIfNull(dragged);
+        ArgumentNullException.ThrowIfNull(target);
+        int from = Precedence.IndexOf(dragged);
+        int to = Precedence.IndexOf(target);
+        if (from < 0 || to < 0 || from == to)
+        {
+            return;
+        }
+
+        Precedence.Move(from, to);
+        UpdateArrows();
+        OnEditorChanged();
+    }
 
     /// <summary>Applies something the user did in the week grid: drawing, moving, resizing or clicking a block.</summary>
     /// <param name="action">The grid's action.</param>
@@ -272,7 +290,11 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     partial void OnIsDirtyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
 
-    partial void OnEditingChanged(AppLimitItemViewModel? value) => RemoveRuleCommand.NotifyCanExecuteChanged();
+    partial void OnEditingChanged(AppLimitItemViewModel? value)
+    {
+        RemoveRuleCommand.NotifyCanExecuteChanged();
+        UpdateLitStep();
+    }
 
     /// <summary>Scans installed apps (once) and reads the rules and their status.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
@@ -450,6 +472,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         RebuildList();
+        UpdateLitStep();
         OnPropertyChanged(nameof(UsageText));
         OnPropertyChanged(nameof(UsageFraction));
         OnPropertyChanged(nameof(HasUsage));
@@ -462,30 +485,24 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         string query = SearchText.Trim();
         List<AppLimitItemViewModel> next =
         [
-            .. Ordered().Where(a => query.Length == 0 || a.App.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) || a.App.Subtitle.Contains(query, StringComparison.CurrentCultureIgnoreCase)),
+            .. _allApps
+                .Where(a => query.Length == 0 || a.App.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) || a.App.Subtitle.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+                .OrderBy(a => a.HasRule ? 0 : 1)
+                .ThenBy(a => a.App.DisplayName, StringComparer.CurrentCultureIgnoreCase),
         ];
         if (Items.SequenceEqual(next))
         {
             return;
         }
 
+        // Clearing the list makes the ListBox write null into SelectedItem; the editor keeps its app and its unsaved changes.
         _rebuildingList = true;
         try
         {
-            if (Items.Count == next.Count && Items.All(next.Contains))
+            Items.Clear();
+            foreach (AppLimitItemViewModel item in next)
             {
-                for (int i = 0; i < next.Count; i++)
-                {
-                    Items.Move(Items.IndexOf(next[i]), i);
-                }
-            }
-            else
-            {
-                Items.Clear();
-                foreach (AppLimitItemViewModel item in next)
-                {
-                    Items.Add(item);
-                }
+                Items.Add(item);
             }
         }
         finally
@@ -497,47 +514,6 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         OnPropertyChanged(nameof(HasNoApps));
     }
 
-    /// <summary>Moves an app to the slot of another app of the same group and saves the new order.</summary>
-    /// <param name="dragged">The app being moved.</param>
-    /// <param name="target">The app whose slot it takes.</param>
-    public void MoveApp(AppLimitItemViewModel dragged, AppLimitItemViewModel target)
-    {
-        ArgumentNullException.ThrowIfNull(dragged);
-        ArgumentNullException.ThrowIfNull(target);
-        if (dragged == target || dragged.HasRule != target.HasRule)
-        {
-            return;
-        }
-
-        List<AppLimitItemViewModel> ordered = Ordered();
-        int to = ordered.IndexOf(target);
-        if (!ordered.Remove(dragged) || to < 0)
-        {
-            return;
-        }
-
-        ordered.Insert(to, dragged);
-        _order = [.. ordered.Select(a => a.App.OrderKey)];
-        try
-        {
-            _orderStore.Save(_order);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Snackbar.Show("Could not save the app order", ex.Message, NotificationSeverity.Error);
-        }
-
-        RebuildList();
-    }
-
-    private List<AppLimitItemViewModel> Ordered() =>
-    [
-        .. _allApps
-            .OrderBy(a => a.HasRule ? 0 : 1)
-            .ThenBy(a => _order.IndexOf(a.App.OrderKey) is var position and >= 0 ? position : int.MaxValue)
-            .ThenBy(a => a.App.DisplayName, StringComparer.CurrentCultureIgnoreCase),
-    ];
-
     private void LoadEditor(AppLimitItemViewModel item)
     {
         _loadingEditor = true;
@@ -545,6 +521,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         {
             AppRuleDto? rule = item.Rule;
             _schedule = new WeeklyBlockSchedule(rule?.BlockedRanges ?? []);
+            ResetPrecedence(rule is null ? AppRulePrecedence.Default : AppRulePrecedence.Of(rule));
             SelectedRange = null;
             AppBudgetDto budget = rule?.Budget ?? NoBudget;
             BudgetModeIndex = (int)budget.Mode;
@@ -588,10 +565,54 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         AppRuleDto? saved = item.Rule;
+        AppBudgetDto budget = BuildBudget();
+        bool storesNothing = _schedule.Ranges.Count == 0 && budget.Mode == AppBudgetMode.None;
         bool same = new WeeklyBlockSchedule(saved?.BlockedRanges ?? []).Ranges.SequenceEqual(_schedule.Ranges)
-            && BudgetEquals(saved?.Budget ?? NoBudget, BuildBudget());
+            && BudgetEquals(saved?.Budget ?? NoBudget, budget)
+            && (storesNothing || (saved is null ? AppRulePrecedence.Default : AppRulePrecedence.Of(saved)).SequenceEqual(Precedence.Select(s => s.Kind)));
         IsDirty = !same;
         SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private IReadOnlyList<AppRuleKind>? BuildPrecedence()
+    {
+        AppRuleKind[] order = [.. Precedence.Select(s => s.Kind)];
+        return AppRulePrecedence.Default.SequenceEqual(order) ? null : order;
+    }
+
+    private void ResetPrecedence(IReadOnlyList<AppRuleKind> order)
+    {
+        Precedence.Clear();
+        foreach (AppRuleKind kind in order)
+        {
+            Precedence.Add(new PrecedenceStepViewModel(kind));
+        }
+
+        UpdateArrows();
+        UpdateLitStep();
+    }
+
+    private void UpdateArrows()
+    {
+        for (int i = 0; i < Precedence.Count; i++)
+        {
+            Precedence[i].ShowsArrow = i < Precedence.Count - 1;
+        }
+    }
+
+    private void UpdateLitStep()
+    {
+        AppRuleKind? deciding = Editing?.State switch
+        {
+            LimitState.SessionControlled => AppRuleKind.Session,
+            LimitState.ScheduledBlock => AppRuleKind.ScheduledBlock,
+            LimitState.PoolExhausted => AppRuleKind.TimePool,
+            _ => null,
+        };
+        foreach (PrecedenceStepViewModel step in Precedence)
+        {
+            step.IsLit = step.Kind == deciding;
+        }
     }
 
     private static AppBudgetDto NoBudget { get; } = new(AppBudgetMode.None, 0, null, 0);
