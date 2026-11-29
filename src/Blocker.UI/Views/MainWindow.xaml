@@ -10,7 +10,7 @@
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
                  WindowCornerPreference="Round"
-                 Background="{DynamicResource Blocker.Bg.Canvas}"
+                 Background="{DynamicResource Blocker.Canvas.Gradient}"
                  Foreground="{DynamicResource Blocker.Text.Primary}">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -23,16 +23,16 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Full-height sidebar surface; the navigation pane sits on top of it. -->
-        <Border Grid.Column="0" Grid.RowSpan="3" Background="{DynamicResource Blocker.Bg.Canvas}"
-                BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="0,0,1,0" />
-
         <!-- Workspace canvas with a faint logo watermark. -->
-        <Grid Grid.Column="1" Grid.RowSpan="3" Background="{DynamicResource Blocker.Bg.Canvas}" ClipToBounds="True">
-            <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.025"
+        <Grid Grid.ColumnSpan="2" Grid.RowSpan="3" Background="{DynamicResource Blocker.Canvas.Gradient}" ClipToBounds="True">
+            <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.02"
                   Width="430" Height="430" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                   Margin="0,0,-50,-70" IsHitTestVisible="False" />
         </Grid>
+
+        <!-- Full-height sidebar: a translucent glass surface over the canvas with a hairline edge. -->
+        <Border Grid.Column="0" Grid.RowSpan="3" Background="{DynamicResource Blocker.Glass.Surface}"
+                BorderBrush="{DynamicResource Blocker.Glass.Border}" BorderThickness="0,0,1,0" />
 
         <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,4,12,0">
             <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{StaticResource Blocker.Nav.Muted}"
@@ -59,12 +59,12 @@
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Session" TargetPageType="{x:Type views:DashboardPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M12 3.4 A8.6 8.6 0 1 1 3.4 12 M13.2 12 A1.2 1.2 0 1 1 10.8 12 A1.2 1.2 0 1 1 13.2 12 Z" />
+                        <views:LineIcon Data="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M12 7.5 V12 L15 13.8" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Session setup" TargetPageType="{x:Type views:SetupPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M12 3.2 L19 6 V11.6 C19 15.9 16 19.2 12 20.8 C8 19.2 5 15.9 5 11.6 V6 Z" />
+                        <views:LineIcon Data="M5 7 H19 M5 12 H15 M5 17 H11" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="App limits" TargetPageType="{x:Type views:AppLimitsPage}">
@@ -74,7 +74,7 @@
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Plugins" TargetPageType="{x:Type views:PluginsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M4.5 4.5 H12 V12 H4.5 Z M20 15.5 A4.5 4.5 0 1 1 11 15.5 A4.5 4.5 0 1 1 20 15.5 Z" />
+                        <views:LineIcon Data="M9 4 H15 V9 H20 V15 H15 V20 H9 V15 H4 V9 H9 Z" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
