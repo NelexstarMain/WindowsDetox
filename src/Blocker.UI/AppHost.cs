@@ -74,6 +74,7 @@ internal static class AppHost
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<AppSetsViewModel>();
         services.AddSingleton<SetupViewModel>();
+        services.AddSingleton<IAppOrderStore>(_ => new AppOrderStore(AppOrderStore.DefaultPath));
         services.AddSingleton<AppLimitsViewModel>();
         services.AddSingleton<PluginsViewModel>();
         services.AddSingleton<SettingsViewModel>();

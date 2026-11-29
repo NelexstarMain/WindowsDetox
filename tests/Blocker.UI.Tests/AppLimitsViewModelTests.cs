@@ -1,6 +1,7 @@
 using Blocker.Contracts;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Sdk;
+using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
 using Microsoft.Extensions.Time.Testing;
 
@@ -17,6 +18,7 @@ public sealed class AppLimitsViewModelTests
     private readonly FakeServiceConnection _connection = new();
     private readonly FakeDialogService _dialogs = new();
     private readonly FakeSnackbarService _snackbar = new();
+    private readonly InMemoryAppOrderStore _order = new();
 
     // Monday 2026-11-23, 10:30 in the local zone.
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 23, 10, 30, 0, TimeSpan.Zero));
@@ -61,7 +63,7 @@ public sealed class AppLimitsViewModelTests
 
             return _setResponse;
         });
-        AppLimitsViewModel vm = new(_connection, _snackbar, _dialogs, _time);
+        AppLimitsViewModel vm = new(_connection, _snackbar, _dialogs, _time, _order);
         await vm.RefreshAsync(CancellationToken.None);
         return vm;
     }
@@ -433,6 +435,78 @@ public sealed class AppLimitsViewModelTests
 
         Assert.Equal("Blocked until tomorrow 00:00", AppLimitItemViewModel.Describe(rule, status, now, plusTwo).Text);
         Assert.Equal("Blocked until 22:00", AppLimitItemViewModel.Describe(rule, status, now, TimeZoneInfo.Utc).Text);
+    }
+
+    private static string[] Names(AppLimitsViewModel vm) => [.. vm.Items.Select(i => i.App.DisplayName)];
+
+    [Fact]
+    public async Task Apps_without_a_saved_order_are_listed_by_name_within_their_group()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+
+        Assert.Equal(["Discord", "Spotify", "Notepad"], Names(vm));
+    }
+
+    [Fact]
+    public async Task Moving_an_app_up_puts_it_in_the_target_slot()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+
+        vm.MoveApp(Item(vm, "Spotify"), Item(vm, "Discord"));
+
+        Assert.Equal(["Spotify", "Discord", "Notepad"], Names(vm));
+    }
+
+    [Fact]
+    public async Task Moving_an_app_down_puts_it_in_the_target_slot()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+
+        vm.MoveApp(Item(vm, "Discord"), Item(vm, "Spotify"));
+
+        Assert.Equal(["Spotify", "Discord", "Notepad"], Names(vm));
+    }
+
+    [Fact]
+    public async Task Moving_an_app_into_the_other_group_changes_nothing()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+
+        vm.MoveApp(Item(vm, "Notepad"), Item(vm, "Discord"));
+
+        Assert.Equal(["Discord", "Spotify", "Notepad"], Names(vm));
+        Assert.Equal(0, _order.SaveCount);
+    }
+
+    [Fact]
+    public async Task Moving_an_app_saves_the_order()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+
+        vm.MoveApp(Item(vm, "Spotify"), Item(vm, "Discord"));
+
+        Assert.Equal(["ss", "dd", "nn"], _order.Saved);
+    }
+
+    [Fact]
+    public async Task A_saved_order_is_applied_when_the_apps_load()
+    {
+        _order.Saved = ["ss", "dd"];
+
+        AppLimitsViewModel vm = await CreateAsync();
+
+        Assert.Equal(["Spotify", "Discord", "Notepad"], Names(vm));
+    }
+
+    [Fact]
+    public async Task An_app_missing_from_the_saved_order_goes_after_the_ordered_ones()
+    {
+        _order.Saved = ["dd"];
+        _rules = [];
+
+        AppLimitsViewModel vm = await CreateAsync();
+
+        Assert.Equal(["Discord", "Notepad", "Spotify"], Names(vm));
     }
 
     [Fact]

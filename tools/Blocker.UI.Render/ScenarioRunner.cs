@@ -56,6 +56,13 @@ internal sealed class ScenarioRunner
                 _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
                 connection.SetSession(shot.Session ?? "idle");
                 await shell.RefreshPluginsAsync();
+                if (shot.Target == BlockNoticeShot.Target)
+                {
+                    await RenderBlockNoticeAsync(shot);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ForestGallery.TryParse(shot.Target, out int galleryTurns, out double galleryHeight, out int galleryColumns, out string[] galleryIds))
                 {
                     await RenderForestGalleryAsync(shot, galleryTurns, galleryHeight, galleryColumns, galleryIds);
@@ -113,6 +120,26 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(gallery);
         Save(gallery, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
         gallery.Close();
+    }
+
+    private async Task RenderBlockNoticeAsync(Scenario shot)
+    {
+        Window notice = BlockNoticeShot.Create();
+        notice.Show();
+        await Interaction.SettleAsync(notice);
+        notice.BeginAnimation(UIElement.OpacityProperty, null);
+        notice.Opacity = 1;
+        Func<Task>? frame = shot.Animate ? StartFrames(notice, shot.Name) : null;
+        await (frame?.Invoke() ?? Task.CompletedTask);
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(notice, step, frame);
+            await (frame?.Invoke() ?? Task.CompletedTask);
+        }
+
+        await Interaction.SettleAsync(notice);
+        Save(notice, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        notice.Close();
     }
 
     private async Task NavigateAsync(RenderShell shell, string target)
