@@ -43,7 +43,7 @@ public sealed record PluginRuntimeOptions
     public CircuitBreakerOptions Breaker { get; init; } = new();
 
     /// <summary>Gets the factor applied to the callback budget for <see cref="IBlockerPlugin.InitializeAsync"/>.</summary>
-    public int InitializeBudgetFactor { get; init; } = 20;
+    public int InitializeBudgetFactor { get; init; } = 100;
 
     /// <summary>Gets how long <see cref="IBlockerPlugin.ShutdownAsync"/> may take per plugin.</summary>
     public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(2);
@@ -203,7 +203,7 @@ public sealed partial class PluginHostRuntime : IAsyncDisposable
 
             foreach (StoredPlugin stored in wanted)
             {
-                await EnsureLoadedAsync(stored.Id, cancellationToken).ConfigureAwait(false);
+                await EnsureLoadedIsolatedAsync(stored.Id, cancellationToken).ConfigureAwait(false);
             }
 
             return Statuses;
@@ -509,6 +509,19 @@ public sealed partial class PluginHostRuntime : IAsyncDisposable
             : new UiContributionDto(pluginId.Value, contributionId, title, json, icon);
     }
 
+    // Reading, compiling and loading one plugin touches the disk and untrusted code: whatever goes wrong must not keep the plugins after it from starting.
+    private async Task EnsureLoadedIsolatedAsync(PluginId id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await EnsureLoadedAsync(id, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            RecordFailure(id, null, $"The plugin could not be loaded: {ex.GetType().Name}: {PluginText.Printable(ex.Message, 300)}");
+        }
+    }
+
     private async Task EnsureLoadedAsync(PluginId id, CancellationToken cancellationToken)
     {
         byte[]? package = await _store.ReadPackageAsync(id, cancellationToken).ConfigureAwait(false);
@@ -635,7 +648,7 @@ public sealed partial class PluginHostRuntime : IAsyncDisposable
         return new PluginRuntimeStatus(id, info, PluginRuntimeState.Failed, error);
     }
 
-    // The plugin's constructor and InitializeAsync run on a pool thread under a budget of 20 callbacks; failing here is not a fault, it is a failed load.
+    // The plugin's constructor and InitializeAsync run on a pool thread under a budget of 100 callbacks; failing here is not a fault, it is a failed load.
     private async Task<string?> InitializeAsync(LoadedPlugin plugin, PluginManifest manifest, byte[] image, PluginHostContext context, CancellationToken cancellationToken)
     {
         try

@@ -244,4 +244,160 @@ public sealed class PluginHostSupervisorTests
         HostPluginStatusDto plugin = Assert.Single(h.Supervisor.Plugins);
         Assert.Equal((HostPluginState.Faulted, "too slow"), (plugin.State, plugin.Error));
     }
+
+    private static PluginHostSupervisorOptions Unhurried(PluginHostSupervisorOptions options) => options with
+    {
+        RegisterTimeout = TimeSpan.FromDays(1),
+        LoadTimeout = TimeSpan.FromDays(1),
+    };
+
+    private static HostPluginStatusDto Plugin(HostPluginState state) => new("com.test.p", "P", "1.0.0", state, state == HostPluginState.Running ? null : "Initialization did not finish within 1000 ms.");
+
+    [Fact]
+    public async Task A_load_the_host_could_not_answer_is_retried_so_plugins_still_appear()
+    {
+        var time = new FakeTimeProvider();
+        int loads = 0;
+        var body = HostBodies.Scripted(
+            client => HostBodies.Answer<LoadPluginsRequest, LoadPluginsResponse>(client, IpcMethods.HostLoadPlugins, (_, _) =>
+                Interlocked.Increment(ref loads) == 1
+                    ? throw new IpcException(IpcErrorCode.Internal, "The store was busy.")
+                    : Task.FromResult(new LoadPluginsResponse([Plugin(HostPluginState.Running)]))),
+            (_, stop) => Hang.UntilCancelled(stop));
+        await using var h = new SupervisorHarness(body, time, Unhurried);
+
+        h.Supervisor.Start();
+        await Soon(h.Supervisor.WaitForStateAsync(PluginHostState.Running, Ct));
+        await Spin.UntilAsync(() =>
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            return h.Supervisor.Plugins.Count == 1;
+        });
+
+        Assert.Equal(HostPluginState.Running, Assert.Single(h.Supervisor.Plugins).State);
+        Assert.Single(h.Launcher.Processes);
+    }
+
+    [Fact]
+    public async Task Plugins_that_failed_to_load_are_retried_while_the_host_keeps_running()
+    {
+        var time = new FakeTimeProvider();
+        int loads = 0;
+        var body = HostBodies.Scripted(
+            client => HostBodies.Answer<LoadPluginsRequest, LoadPluginsResponse>(client, IpcMethods.HostLoadPlugins, (_, _) =>
+                Task.FromResult(new LoadPluginsResponse([Plugin(Interlocked.Increment(ref loads) == 1 ? HostPluginState.Failed : HostPluginState.Running)]))),
+            (_, stop) => Hang.UntilCancelled(stop));
+        await using var h = new SupervisorHarness(body, time, Unhurried);
+
+        h.Supervisor.Start();
+        await Soon(h.Supervisor.WaitForStateAsync(PluginHostState.Running, Ct));
+        await Spin.UntilAsync(() =>
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            return h.Supervisor.Plugins is [{ State: HostPluginState.Running }];
+        });
+
+        Assert.Equal(2, Volatile.Read(ref loads));
+        Assert.Single(h.Launcher.Processes);
+    }
+
+    [Fact]
+    public async Task Retries_stop_after_a_few_attempts_when_a_plugin_keeps_failing()
+    {
+        var time = new FakeTimeProvider();
+        int loads = 0;
+        var body = HostBodies.Scripted(
+            client => HostBodies.Answer<LoadPluginsRequest, LoadPluginsResponse>(client, IpcMethods.HostLoadPlugins, (_, _) =>
+            {
+                Interlocked.Increment(ref loads);
+                return Task.FromResult(new LoadPluginsResponse([Plugin(HostPluginState.Failed)]));
+            }),
+            (_, stop) => Hang.UntilCancelled(stop));
+        await using var h = new SupervisorHarness(body, time, o => Unhurried(o) with { LoadRetries = 2 });
+
+        h.Supervisor.Start();
+        await Soon(h.Supervisor.WaitForStateAsync(PluginHostState.Running, Ct));
+        await Spin.UntilAsync(() =>
+        {
+            time.Advance(TimeSpan.FromMinutes(1));
+            return Volatile.Read(ref loads) >= 3;
+        });
+        for (int i = 0; i < 20; i++)
+        {
+            time.Advance(TimeSpan.FromMinutes(1));
+            await Task.Yield();
+        }
+
+        Assert.Equal(3, Volatile.Read(ref loads));
+    }
+
+    [Fact]
+    public async Task A_host_that_is_still_loading_plugins_is_not_killed_for_slow_interceptor_answers()
+    {
+        var time = new FakeTimeProvider();
+        var loadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var body = HostBodies.Scripted(
+            client =>
+            {
+                HostBodies.Answer<LoadPluginsRequest, LoadPluginsResponse>(client, IpcMethods.HostLoadPlugins, async (_, ct) =>
+                {
+                    loadStarted.TrySetResult();
+                    await finishLoad.Task.WaitAsync(ct);
+                    return new LoadPluginsResponse([Plugin(HostPluginState.Running)]);
+                });
+                HostBodies.Answer<InterceptProcessRequest, InterceptResponse>(client, IpcMethods.HostInterceptProcess, async (_, ct) =>
+                {
+                    await Hang.UntilCancelled(ct);
+                    return InterceptResponse.Abstain;
+                });
+            },
+            (_, stop) => Hang.UntilCancelled(stop));
+        await using var h = new SupervisorHarness(body, time);
+        h.Supervisor.Start();
+        await Soon(loadStarted.Task);
+
+        for (int i = 0; i < 8; i++)
+        {
+            Assert.Equal(InterceptResponse.Abstain, await Spin.AdvanceUntilAsync(time, h.Supervisor.InterceptProcessAsync(Chrome, Ct).AsTask(), TimeSpan.FromMilliseconds(50)));
+        }
+
+        Assert.False(h.Launcher.Processes[0].Killed);
+        finishLoad.SetResult();
+        await Soon(h.Supervisor.WaitForStateAsync(PluginHostState.Running, Ct));
+        Assert.Single(h.Launcher.Processes);
+        Assert.False(h.Launcher.Processes[0].Killed);
+    }
+
+    [Fact]
+    public async Task Unavailable_plugins_get_another_chance_after_a_cool_down()
+    {
+        var time = new FakeTimeProvider();
+        int launches = 0;
+        var body = HostBodies.Scripted(
+            client => HostBodies.Answer<LoadPluginsRequest, LoadPluginsResponse>(client, IpcMethods.HostLoadPlugins, (_, _) =>
+                Task.FromResult(new LoadPluginsResponse([Plugin(HostPluginState.Running)]))),
+            (_, stop) => Volatile.Read(ref launches) <= 6 ? Task.CompletedTask : Hang.UntilCancelled(stop));
+        await using var h = new SupervisorHarness(
+            launch =>
+            {
+                Interlocked.Increment(ref launches);
+                return body(launch);
+            },
+            time, o => Unhurried(o) with { RestartWindow = TimeSpan.FromDays(365), UnavailableRetryDelay = TimeSpan.FromMinutes(10) });
+
+        h.Supervisor.Start();
+        await Spin.AdvanceUntilAsync(time, h.Supervisor.WaitForStateAsync(PluginHostState.Unavailable, Ct), TimeSpan.FromSeconds(1));
+        Assert.Equal(6, h.Launcher.Processes.Count);
+
+        await Spin.UntilAsync(() =>
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            return h.Launcher.Processes.Count == 7;
+        });
+        await Soon(h.Supervisor.WaitForStateAsync(PluginHostState.Running, Ct));
+
+        Assert.Equal(7, h.Launcher.Processes.Count);
+        Assert.Equal(HostPluginState.Running, Assert.Single(h.Supervisor.Plugins).State);
+    }
 }

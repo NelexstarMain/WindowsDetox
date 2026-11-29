@@ -26,7 +26,7 @@ public enum PluginHostState
     /// <summary>The host ended unexpectedly and is being relaunched.</summary>
     Restarting,
 
-    /// <summary>The host kept crashing; plugins are unavailable until the service restarts. Every call falls back safely.</summary>
+    /// <summary>The host kept crashing; plugins are unavailable until the cool-down ends and the host is launched again. Every call falls back safely.</summary>
     Unavailable,
 }
 
@@ -46,7 +46,7 @@ public sealed record PluginHostSupervisorOptions
     public required string DataDirectory { get; init; }
 
     /// <summary>Gets how long a launched host may take to register.</summary>
-    public TimeSpan RegisterTimeout { get; init; } = TimeSpan.FromSeconds(10);
+    public TimeSpan RegisterTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Gets the total time one interceptor round trip may take; the verdict is abstain when exceeded.</summary>
     public TimeSpan InterceptTimeout { get; init; } = TimeSpan.FromMilliseconds(100);
@@ -86,12 +86,21 @@ public sealed record PluginHostSupervisorOptions
 
     /// <summary>Gets the number of consecutive timed-out calls after which the host is considered hung and killed.</summary>
     public int ConsecutiveTimeoutsToKill { get; init; } = 5;
+
+    /// <summary>Gets how many times the supervisor asks a running host to load plugins again after a load that failed or left plugins failed.</summary>
+    public int LoadRetries { get; init; } = 3;
+
+    /// <summary>Gets the delay before the first reload; it doubles per attempt.</summary>
+    public TimeSpan LoadRetryDelay { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Gets how long the supervisor waits in <see cref="PluginHostState.Unavailable"/> before it launches the host again.</summary>
+    public TimeSpan UnavailableRetryDelay { get; init; } = TimeSpan.FromMinutes(2);
 }
 
 /// <summary>
 /// Service-side owner of the plugin host process. Launches it restricted, accepts its registration on the plugin-host pipe, restarts it
 /// with back-off when it dies (at most <see cref="PluginHostSupervisorOptions.MaxRestarts"/> within the window, then plugins are
-/// unavailable), kills it when it stops answering, and exposes typed calls for the <c>host.*</c> methods. Callers never need to handle
+/// unavailable until a cool-down ends), asks it again to load plugins that failed to start, kills it when it stops answering, and exposes typed calls for the <c>host.*</c> methods. Callers never need to handle
 /// host failures: every call that feeds enforcement falls back to the safe answer (abstain, allow, nothing). Package evaluation runs in
 /// a separate short-lived host that is killed afterwards.
 /// </summary>
@@ -219,10 +228,9 @@ public sealed partial class PluginHostSupervisor : IAsyncDisposable
     /// <returns>The plugins as reported by the host; the previous list when the host does not answer.</returns>
     public async ValueTask<IReadOnlyList<HostPluginStatusDto>> LoadPluginsAsync(CancellationToken cancellationToken)
     {
-        SessionChangedRequest session = Volatile.Read(ref _lastSession);
         LoadPluginsResponse response = await TryCallAsync(
             IpcMethods.HostLoadPlugins,
-            new LoadPluginsRequest(session.Status, session.VerifiedUtcNow),
+            CreateLoadRequest(),
             _options.LoadTimeout,
             new LoadPluginsResponse(Plugins),
             cancellationToken).ConfigureAwait(false);
@@ -454,9 +462,13 @@ public sealed partial class PluginHostSupervisor : IAsyncDisposable
             {
                 Volatile.Write(ref _current, host);
                 Interlocked.Exchange(ref _consecutiveTimeouts, 0);
-                await LoadAfterLaunchAsync(stop).ConfigureAwait(false);
+                using CancellationTokenSource hostEnded = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                bool loaded = await LoadAfterLaunchAsync(stop).ConfigureAwait(false);
                 SetState(PluginHostState.Running);
+                Task reloads = loaded ? Task.CompletedTask : ReloadFailedPluginsAsync(hostEnded.Token);
                 await Task.WhenAny(host.Process.WaitForExitAsync(stop), host.Peer.Disconnected).ConfigureAwait(false);
+                await hostEnded.CancelAsync().ConfigureAwait(false);
+                await reloads.ConfigureAwait(false);
                 Volatile.Write(ref _current, null);
                 SetPlugins([]);
                 StopProcess(host.Process);
@@ -470,25 +482,40 @@ public sealed partial class PluginHostSupervisor : IAsyncDisposable
             int crashes = RecordCrash();
             if (crashes > _options.MaxRestarts)
             {
-                LogUnavailable(_logger, crashes, _options.RestartWindow);
+                LogUnavailable(_logger, crashes, _options.RestartWindow, _options.UnavailableRetryDelay);
                 SetState(PluginHostState.Unavailable);
-                return;
+                if (!await TryDelayAsync(_options.UnavailableRetryDelay, stop).ConfigureAwait(false))
+                {
+                    break;
+                }
+
+                _crashes.Clear();
+                continue;
             }
 
             TimeSpan delay = TimeSpan.FromTicks(Math.Min(_options.RestartDelayMin.Ticks << (crashes - 1), _options.RestartDelayMax.Ticks));
             LogRestarting(_logger, crashes, delay);
             SetState(PluginHostState.Restarting);
-            try
-            {
-                await Task.Delay(delay, _time, stop).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            if (!await TryDelayAsync(delay, stop).ConfigureAwait(false))
             {
                 break;
             }
         }
 
         SetState(PluginHostState.Stopped);
+    }
+
+    private async ValueTask<bool> TryDelayAsync(TimeSpan delay, CancellationToken stop)
+    {
+        try
+        {
+            await Task.Delay(delay, _time, stop).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     private async ValueTask<RunningHost?> TryLaunchAsync(CancellationToken stop)
@@ -550,13 +577,58 @@ public sealed partial class PluginHostSupervisor : IAsyncDisposable
         }
     }
 
-    private async Task LoadAfterLaunchAsync(CancellationToken stop)
+    private LoadPluginsRequest CreateLoadRequest()
+    {
+        SessionChangedRequest session = Volatile.Read(ref _lastSession);
+        return new LoadPluginsRequest(session.Status, session.VerifiedUtcNow);
+    }
+
+    private async Task<bool> LoadAfterLaunchAsync(CancellationToken stop)
     {
         try
         {
-            _ = await LoadPluginsAsync(stop).ConfigureAwait(false);
+            return await TryLoadAsync(stop).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            return true;
+        }
+    }
+
+    private async Task<bool> TryLoadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            LoadPluginsResponse response = await CallAsync<LoadPluginsRequest, LoadPluginsResponse>(
+                IpcMethods.HostLoadPlugins, CreateLoadRequest(), _options.LoadTimeout, cancellationToken).ConfigureAwait(false);
+            SetPlugins(response.Plugins);
+            return response.Plugins.All(p => p.State != HostPluginState.Failed);
+        }
+        catch (Exception ex) when (ex is TimeoutException or IOException or ObjectDisposedException or IpcException or PluginHostUnavailableException)
+        {
+            LogCallFailed(_logger, IpcMethods.HostLoadPlugins, ex.GetType().Name);
+            return false;
+        }
+    }
+
+    private async Task ReloadFailedPluginsAsync(CancellationToken hostEnded)
+    {
+        TimeSpan delay = _options.LoadRetryDelay;
+        try
+        {
+            for (int attempt = 1; attempt <= _options.LoadRetries; attempt++)
+            {
+                await Task.Delay(delay, _time, hostEnded).ConfigureAwait(false);
+                LogReloadingPlugins(_logger, attempt, _options.LoadRetries);
+                if (await TryLoadAsync(hostEnded).ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                delay += delay;
+            }
+        }
+        catch (OperationCanceledException) when (hostEnded.IsCancellationRequested)
         {
             return;
         }
@@ -624,7 +696,7 @@ public sealed partial class PluginHostSupervisor : IAsyncDisposable
         }
         catch (TimeoutException)
         {
-            if (Interlocked.Increment(ref _consecutiveTimeouts) >= _options.ConsecutiveTimeoutsToKill)
+            if (State == PluginHostState.Running && Interlocked.Increment(ref _consecutiveTimeouts) >= _options.ConsecutiveTimeoutsToKill)
             {
                 LogHung(_logger, _options.ConsecutiveTimeoutsToKill);
                 Interlocked.Exchange(ref _consecutiveTimeouts, 0);
@@ -701,8 +773,11 @@ public sealed partial class PluginHostSupervisor : IAsyncDisposable
     [LoggerMessage(Level = LogLevel.Warning, Message = "Plugin host ended ({Crashes} within the window); relaunching in {Delay}.")]
     private static partial void LogRestarting(ILogger logger, int crashes, TimeSpan delay);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Plugin host ended {Crashes} times within {Window}; plugins are unavailable.")]
-    private static partial void LogUnavailable(ILogger logger, int crashes, TimeSpan window);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Plugin host ended {Crashes} times within {Window}; plugins are unavailable for {CoolDown}.")]
+    private static partial void LogUnavailable(ILogger logger, int crashes, TimeSpan window, TimeSpan coolDown);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Some plugins did not start; asking the host to load them again (attempt {Attempt} of {Attempts}).")]
+    private static partial void LogReloadingPlugins(ILogger logger, int attempt, int attempts);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Plugin host call {Method} failed ({Reason}).")]
     private static partial void LogCallFailed(ILogger logger, string method, string reason);
