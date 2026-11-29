@@ -114,8 +114,8 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
         GoalsView view = Store.GetView();
         return ValueTask.FromResult(new UiPage(
             "Goals & Tasks",
-            null,
-            [Tiles(view), TasksCard(view), HistoryCard(view)]));
+            GoalsFormat.Summary(view),
+            [TasksSection(view), HistorySection(view)]));
     }
 
     /// <inheritdoc/>
@@ -149,13 +149,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
         }
     }
 
-    private static UiNode Tiles(GoalsView v) => Ui.Grid(
-        3,
-        Ui.Stat("Today", string.Create(CultureInfo.InvariantCulture, $"{v.Done} / {v.Goal}"), GoalsFormat.Remaining(v.Done, v.Goal), UiTone.Neutral),
-        Ui.Stat("Week", v.DoneWeek.ToString(CultureInfo.InvariantCulture)),
-        Ui.Stat("Streak", v.Streak.ToString(CultureInfo.InvariantCulture) + (v.StreakCapped ? "+" : string.Empty), null, UiTone.Neutral));
-
-    private static UiNode TasksCard(GoalsView v)
+    private static UiNode TasksSection(GoalsView v)
     {
         List<UiNode> body = [];
         if (v.Tasks.Count < GoalsLimits.MaxTasksPerDay)
@@ -174,7 +168,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
 
         foreach (TaskItem task in v.Tasks)
         {
-            body.Add(Ui.Row(DoneToggle(task), Ui.Button(DeleteIdPrefix + task.Id.ToString(CultureInfo.InvariantCulture), "Remove", UiButtonVariant.Subtle)));
+            body.Add(Ui.Row(DoneToggle(task), new UiButton(DeleteIdPrefix + task.Id.ToString(CultureInfo.InvariantCulture), "Remove", UiButtonVariant.Subtle, UiIcon.Dismiss) { IconOnly = true }));
         }
 
         if (v.Done > 0)
@@ -190,7 +184,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
         return Ui.Column([.. body]);
     }
 
-    private static UiNode HistoryCard(GoalsView v)
+    private static UiNode HistorySection(GoalsView v)
     {
         UiNode body = v.History.Any(count => count > 0)
             ? new UiBarChart(
@@ -198,7 +192,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
                 null,
                 "done")
             : Ui.Text("No completed tasks yet", UiTextStyle.Caption);
-        return new UiCard([body], "Completed, 7 days");
+        return Ui.Column(Ui.Text("Completed, 7 days", UiTextStyle.Subtitle), body);
     }
 }
 

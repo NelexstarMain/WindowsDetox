@@ -6,7 +6,7 @@
   "description": "Plan a few focus tasks for today, set a daily goal and tick them off. Everything stays on this device.",
   "sdkVersion": "1.0",
   "entryType": "GoalsTasks.GoalsPlugin",
-  "icon": "M18 52 L24 46 L42 64 L76 22 L83 28 L42 78 Z M18 86 H82 V93 H18 Z",
+  "icon": "M88.97 41 A40 40 0 1 1 73.51 17.64 A4 4 0 0 1 68.81 24.11 A32 32 0 1 0 81.18 42.8 A4 4 0 0 1 88.97 41 Z M28.17 52.83 L42.17 66.83 A4 4 0 0 0 47.83 66.83 L83.83 30.83 A4 4 0 0 0 78.17 25.17 L45 58.34 L33.83 47.17 A4 4 0 0 0 28.17 52.83 Z",
   "capabilities": [
     "ui.page",
     "ui.dashboard",

@@ -91,8 +91,6 @@ public static class Kit
 
     public static bool HasTextContaining(UiNode root, string text) => Descendants(root).OfType<UiText>().Any(t => t.Text.Contains(text, StringComparison.Ordinal));
 
-    public static UiStatTile[] Tiles(UiPage page) => [.. Assert.IsType<UiGrid>(page.Children.OfType<UiGrid>().First()).Children.Cast<UiStatTile>()];
-
     public static SessionSnapshot Running() =>
         new(SessionPhase.Active, Guid.NewGuid(), TimeSpan.FromHours(1), null, 2, 2, TimeSpan.FromMinutes(10));
 

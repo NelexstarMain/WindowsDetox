@@ -850,13 +850,9 @@ public sealed class InsightsTests
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
         Assert.DoesNotContain(Descendants(page).OfType<UiText>(), t => t.Text == "Focus Insights");
 
-        UiGrid tiles = Descendants(page).OfType<UiGrid>().First();
-        Assert.Equal(4, tiles.Columns);
-        UiStatTile[] stats = [.. tiles.Children.Cast<UiStatTile>()];
-        Assert.Equal(("Focus time", "40 min"), (stats[0].Label, stats[0].Value));
-        Assert.Equal(("Sessions", "1"), (stats[1].Label, stats[1].Value));
-        Assert.Equal(("Blocked", "3"), (stats[2].Label, stats[2].Value));
-        Assert.Equal(("Streak", "1 day"), (stats[3].Label, stats[3].Value));
+        Assert.Empty(Descendants(page).OfType<UiStatTile>());
+        Assert.Empty(Descendants(page).OfType<UiCard>());
+        Assert.Equal("40 min focus in 7 days, 1 day streak", page.Subtitle);
 
         UiLineChart line = Single<UiLineChart>(page);
         UiSeries series = Assert.Single(line.Series);
@@ -947,8 +943,8 @@ public sealed class InsightsTests
         Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "Example data");
         Assert.Equal(new UiButton("insights-example-hide", "Hide example", UiButtonVariant.Secondary), Single<UiButton>(page));
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
-        Assert.Equal(4, Descendants(page).OfType<UiGrid>().First().Children.Count);
-        Assert.All(Descendants(page).OfType<UiGrid>().First().Children.Cast<UiStatTile>(), t => Assert.True(t.Value.Length <= 7, t.Value));
+        Assert.Empty(Descendants(page).OfType<UiStatTile>());
+        Assert.Empty(Descendants(page).OfType<UiCard>());
         Assert.Equal(14, Assert.Single(Single<UiLineChart>(page).Series).Points.Count);
         Assert.NotEmpty(Single<UiBarChart>(page).Points);
         Assert.NotEmpty(Single<UiDonutChart>(page).Slices);
@@ -1005,7 +1001,7 @@ public sealed class InsightsTests
         UiPage page = await RenderPageAsync(ctx);
 
         Assert.DoesNotContain(Descendants(page).OfType<UiButton>(), b => b.Label == "Show example");
-        Assert.Equal("30 min", Descendants(page).OfType<UiStatTile>().First().Value);
+        Assert.StartsWith("30 min focus", page.Subtitle, StringComparison.Ordinal);
     }
 
     [Fact]
