@@ -6,7 +6,7 @@
   "description": "Your own calendar on this PC: plan focus sessions and tasks, repeat them, and let planned sessions start by themselves. Nothing leaves this device.",
   "sdkVersion": "1.0",
   "entryType": "CalendarPlanner.CalendarPlugin",
-  "icon": "M18 24 H82 V84 H18 Z M26 32 V76 H74 V32 Z M26 44 H74 V50 H26 Z",
+  "icon": "M28 26 H72 A14 14 0 0 1 86 40 V76 A14 14 0 0 1 72 90 H28 A14 14 0 0 1 14 76 V40 A14 14 0 0 1 28 26 Z M28 34 H72 A6 6 0 0 1 78 40 V76 A6 6 0 0 1 72 82 H28 A6 6 0 0 1 22 76 V40 A6 6 0 0 1 28 34 Z M32 14 A4 4 0 0 1 40 14 V18 A4 4 0 0 1 32 18 Z M60 14 A4 4 0 0 1 68 14 V18 A4 4 0 0 1 60 18 Z M34 54 L66 54 A4 4 0 0 0 66 46 L34 46 A4 4 0 0 0 34 54 Z",
   "capabilities": [
     "ui.page",
     "ui.dashboard",

@@ -1,4 +1,4 @@
-// The Calendar page, built like the Insights page: four stat tiles and one calendar card. The card has a single header row (Today,
+// The Calendar page, built like the Insights page: one calendar surface with a one-line summary. The card has a single header row (Today,
 // arrows, period, Day/Week/Month) and either the host-drawn time grid (Day, Week: drag to create, move and resize, click to select,
 // a popover that exists only while something is picked) or the month grid (click a day to open it). Nothing else is always visible.
 
@@ -48,39 +48,21 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             children.Add(Ui.Text(CalendarController.ReadOnlyText, UiTextStyle.Caption, UiTone.Warning));
         }
 
-        children.Add(Tiles(view));
         children.Add(CalendarCard(view, state));
-        return new UiPage("Calendar", null, children);
+        return new UiPage("Calendar", Summary(view), children);
     }
 
-    private static UiNode Tiles(CalendarView view)
+    private static string Summary(CalendarView view)
     {
         NextSession? next = view.NextSession();
-        UiNode nextTile;
         if (next is null)
         {
-            nextTile = Ui.Stat("Next session", "None");
-        }
-        else if (next.InProgress)
-        {
-            nextTile = Ui.Stat("Next session", "Now", Truncate($"{next.Occurrence.Title}, until {CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour)}", 40), UiTone.Neutral);
-        }
-        else
-        {
-            nextTile = Ui.Stat("Next session", CalTime.Countdown(next.StartUtc - view.Now), Truncate($"{next.Occurrence.Title}, {StartText(view, next)}", 40), UiTone.Neutral);
+            return "No session planned";
         }
 
-        DayProgress today = view.ProgressOf(view.Today);
-        UiTone todayTone = UiTone.Neutral;
-        int weekMinutes = view.PlannedSessionMinutes(view.Today);
-        string week = weekMinutes == 0 ? "0 h" : weekMinutes < 60 ? $"{weekMinutes} min" : $"{(weekMinutes / 60.0).ToString("0.#", CultureInfo.InvariantCulture)} h";
-        int streak = view.Streak;
-        return Ui.Grid(
-            4,
-            nextTile,
-            Ui.Stat("Today", $"{today.Done} / {today.Total}", null, todayTone),
-            Ui.Stat("Week", week),
-            Ui.Stat("Streak", streak.ToString(CultureInfo.InvariantCulture), null, UiTone.Neutral));
+        return next.InProgress
+            ? Truncate($"Now: {next.Occurrence.Title}, until {CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour)}", 60)
+            : Truncate($"Next: {next.Occurrence.Title}, {StartText(view, next)}", 60);
     }
 
     private static string StartText(CalendarView view, NextSession next)
@@ -91,7 +73,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
 
     private static string Truncate(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + ".";
 
-    private static UiCard CalendarCard(CalendarView view, CalendarUiState state)
+    private static UiStack CalendarCard(CalendarView view, CalendarUiState state)
     {
         CalendarMode mode = state.Mode;
         int anchor = state.Anchor ?? view.Today;
@@ -107,7 +89,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
         {
             AddMessage(body, state);
             body.Add(MonthGrid(view, anchor, state.Anchor ?? view.Today, CalendarIds.DayPrefix, compact: false, trim: false, title: null, previousId: null, nextId: null, chips: true));
-            return new UiCard(body);
+            return new UiStack(body);
         }
 
         int[] columns = CalendarGrid.Columns(mode, anchor, sunday);
@@ -130,7 +112,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             body.Add(panel);
         }
 
-        return new UiCard(body);
+        return new UiStack(body);
     }
 
     private static void AddMessage(List<UiNode> body, CalendarUiState state)

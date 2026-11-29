@@ -454,7 +454,6 @@ public class CalendarSettingsTests
         await rig.Click(rig.Settings, CalendarIds.SetClear);
 
         Assert.Empty(rig.Store.Entries);
-        Assert.Equal("1", Kit.Tiles(await rig.PageAsync())[3].Value);
     }
 
     [Fact]

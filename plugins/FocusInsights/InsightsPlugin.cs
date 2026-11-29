@@ -49,7 +49,7 @@ public static class InsightsLogo
 {
     /// <summary>Path data using only M, A, L, H, V and Z.</summary>
     public const string PathData =
-        "M20 56 H28 V88 H20 Z M46 30 H54 V88 H46 Z M72 10 H80 V88 H72 Z";
+        "M28 82 L28 60 A4 4 0 0 0 20 60 L20 82 A4 4 0 0 0 28 82 Z M54 82 L54 39 A4 4 0 0 0 46 39 L46 82 A4 4 0 0 0 54 82 Z M80 82 L80 18 A4 4 0 0 0 72 18 L72 82 A4 4 0 0 0 80 82 Z";
 
     /// <summary>Creates the glyph.</summary>
     public static UiGlyph Glyph(double size) => new(PathData, size, UiTone.Accent);
@@ -61,24 +61,21 @@ public static class InsightsLayout
     private static readonly string[] Weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     private static readonly string[] HourLabels = ["0", string.Empty, "4", string.Empty, "8", string.Empty, "12", string.Empty, "16", string.Empty, "20", string.Empty];
 
-    /// <summary>Stat tiles, charts, heatmap and table, in page order.</summary>
+    /// <summary>Charts, heatmap and table, in page order.</summary>
     public static List<UiNode> Body(InsightsView view, TimeZoneInfo zone) =>
     [
-        Tiles(view),
         FocusChart(view),
         Ui.Grid(2, TopApps(view), Outcomes(view)),
         Heatmap(view),
         RecentSessions(view, zone),
     ];
 
-    private static UiNode Tiles(InsightsView v) => Ui.Grid(
-        4,
-        Ui.Stat("Focus time", InsightsFormat.Compact(v.FocusSeconds7d / 60), null, UiTone.Neutral),
-        Ui.Stat("Sessions", v.Completed7d.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        Ui.Stat("Blocked", v.Blocked7d.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        Ui.Stat(
-            "Streak",
-            v.StreakCapped ? $"{v.Streak}+ days" : InsightsFormat.Count(v.Streak, "day")));
+    /// <summary>One calm line with the key numbers of the last 7 days.</summary>
+    public static string Summary(InsightsView v) =>
+        $"{InsightsFormat.Compact(v.FocusSeconds7d / 60)} focus in 7 days, "
+        + (v.StreakCapped ? $"{v.Streak}+ days streak" : $"{InsightsFormat.Count(v.Streak, "day")} streak");
+
+    private static UiNode Section(string title, UiNode body) => Ui.Column(Ui.Text(title, UiTextStyle.Subtitle), body);
 
     private static UiNode FocusChart(InsightsView v)
     {
@@ -87,7 +84,7 @@ public static class InsightsLayout
             .. v.DailySeconds14.Select((seconds, i) => Ui.Point(InsightsFormat.DayLabel(v.Today - 13 + i), Math.Round(seconds / 60.0))),
         ];
         var chart = new UiLineChart([new UiSeries("Focus minutes", points)], null, "min");
-        return new UiCard([chart], "Focus, 14 days");
+        return Section("Focus, 14 days", chart);
     }
 
     private static UiNode TopApps(InsightsView v)
@@ -95,7 +92,7 @@ public static class InsightsLayout
         UiNode body = v.TopApps.Count > 0
             ? new UiBarChart([.. v.TopApps.Select(a => Ui.Point(a.App, a.Count))], null, null)
             : Ui.Text("No data", UiTextStyle.Caption);
-        return new UiCard([body], "Top blocked apps");
+        return Section("Top blocked apps", body);
     }
 
     private static UiNode Outcomes(InsightsView v)
@@ -118,7 +115,7 @@ public static class InsightsLayout
         }
 
         body.Add(Ui.Text($"Emergency passes used: {v.Passes30d}", UiTextStyle.Caption));
-        return new UiCard(body, "Outcomes");
+        return Section("Outcomes", Ui.Column([.. body]));
     }
 
     private static UiNode Heatmap(InsightsView v)
@@ -126,7 +123,7 @@ public static class InsightsLayout
         UiNode body = v.Blocked30d > 0
             ? new UiHeatmap(Weekdays, HourLabels, v.Heatmap, null, "blocked")
             : Ui.Text("No data", UiTextStyle.Caption);
-        return new UiCard([body], "When distractions happen");
+        return Section("When distractions happen", body);
     }
 
     private static UiNode RecentSessions(InsightsView v, TimeZoneInfo zone)
@@ -149,7 +146,7 @@ public static class InsightsLayout
                     ])),
                 ])
             : Ui.Text("No data", UiTextStyle.Caption);
-        return new UiCard([body], "Recent sessions");
+        return Section("Recent sessions", body);
     }
 }
 
@@ -203,16 +200,20 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
         Remember(context);
         bool example = Volatile.Read(ref _showExample) == 1;
         List<UiNode> children = [];
+        string? subtitle = null;
         if (example)
         {
             children.Add(Ui.Row(Ui.Text(ExampleCaption, UiTextStyle.Caption), Ui.Button(HideExampleButtonId, "Hide example", UiButtonVariant.Secondary)));
-            children.AddRange(InsightsLayout.Body(ExampleView(), Store.LocalTimeZone));
+            InsightsView sample = ExampleView();
+            subtitle = InsightsLayout.Summary(sample);
+            children.AddRange(InsightsLayout.Body(sample, Store.LocalTimeZone));
         }
         else
         {
             InsightsView view = Store.GetView();
             if (view.HasData)
             {
+                subtitle = InsightsLayout.Summary(view);
                 children.AddRange(InsightsLayout.Body(view, Store.LocalTimeZone));
             }
             else
@@ -221,7 +222,7 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
             }
         }
 
-        return ValueTask.FromResult(new UiPage("Insights", null, children));
+        return ValueTask.FromResult(new UiPage("Insights", subtitle, children));
     }
 
     /// <inheritdoc/>

@@ -110,8 +110,6 @@ public sealed class GoalsTests
     private static T Single<T>(UiNode root)
         where T : UiNode => Descendants(root).OfType<T>().Single();
 
-    private static UiStatTile[] Tiles(UiPage page) => [.. Assert.IsType<UiGrid>(page.Children[0]).Children.Cast<UiStatTile>()];
-
     private static UiButton Button(UiNode root, string id) => Descendants(root).OfType<UiButton>().Single(b => b.Id == id);
 
     private static bool HasText(UiNode root, string text) => Descendants(root).OfType<UiText>().Any(t => t.Text == text);
@@ -502,17 +500,13 @@ public sealed class GoalsTests
 
         Assert.True(UiTreeValidator.Validate(page).IsValid);
         Assert.Equal("Goals & Tasks", page.Title);
-        Assert.Null(page.Subtitle);
+        Assert.Equal("0 / 3 tasks today", page.Subtitle);
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
         Assert.DoesNotContain(Descendants(page).OfType<UiText>(), t => t.Text == "Goals & Tasks");
-        Assert.Equal(["Completed, 7 days"], page.Children.OfType<UiCard>().Select(c => c.Title));
-        Assert.Equal(3, Assert.IsType<UiGrid>(page.Children[0]).Columns);
-        Assert.Equal(
-            [("Today", "0 / 3", "3 to go"), ("Week", "0", null), ("Streak", "0", null)],
-            Tiles(page).Select(t => (t.Label, t.Value, t.Caption)));
-        Assert.All(Tiles(page), t => Assert.True(t.Value.Length <= 6));
+        Assert.True(HasText(page, "Completed, 7 days"));
+        Assert.Empty(Descendants(page).OfType<UiStatTile>());
+        Assert.Empty(Descendants(page).OfType<UiCard>());
         Assert.Empty(Descendants(page).OfType<UiProgress>());
-        Assert.Empty(page.Children.OfType<UiCard>().SelectMany(c => c.Children).OfType<UiStatTile>());
         UiTextField field = Assert.IsType<UiTextField>(Assert.Single(Single<UiForm>(page).Fields));
         Assert.Equal((GoalsPage.AddFieldId, GoalsLimits.MaxTaskLength), (field.Id, field.MaxLength));
         Assert.Equal("Add", Single<UiForm>(page).SubmitLabel);
@@ -540,7 +534,8 @@ public sealed class GoalsTests
             toggles);
         Assert.Equal(["goals-del-1", "goals-del-2"], Descendants(page).OfType<UiButton>().Where(b => b.Id.StartsWith("goals-del-", StringComparison.Ordinal)).Select(b => b.Id));
         Assert.Equal("Clear completed", Button(page, GoalsPage.ClearButtonId).Label);
-        Assert.Equal(["1 / 3", "1", "0"], Tiles(page).Select(t => t.Value));
+        Assert.Equal("1 / 3 tasks today", page.Subtitle);
+        Assert.All(Descendants(page).OfType<UiButton>().Where(b => b.Id.StartsWith("goals-del-", StringComparison.Ordinal)), b => Assert.True(b.IconOnly));
     }
 
     [Fact]
@@ -558,10 +553,7 @@ public sealed class GoalsTests
 
         UiPage rendered = await RenderPageAsync(ctx);
 
-        UiStatTile stat = Tiles(rendered)[0];
-        Assert.Equal(("3 / 1", "Goal reached", UiTone.Neutral), (stat.Value, stat.Caption, stat.Tone));
-        UiStatTile streak = Tiles(rendered)[2];
-        Assert.Equal(("1", UiTone.Neutral), (streak.Value, streak.Tone));
+        Assert.Equal("3 / 1 tasks today, 1-day streak", rendered.Subtitle);
     }
 
     [Fact]
@@ -646,7 +638,7 @@ public sealed class GoalsTests
 
         await ctx.SendActionAsync(page, UiAction.Click(GoalsPage.GoalUpId), CancellationToken.None);
 
-        Assert.Equal("0 / 4", Tiles(await RenderPageAsync(ctx))[0].Value);
+        Assert.Equal("0 / 4 tasks today", (await RenderPageAsync(ctx)).Subtitle);
 
         for (int i = 0; i < 30; i++)
         {
@@ -654,7 +646,7 @@ public sealed class GoalsTests
         }
 
         UiPage top = await RenderPageAsync(ctx);
-        Assert.Equal("0 / 20", Tiles(top)[0].Value);
+        Assert.Equal("0 / 20 tasks today", top.Subtitle);
         Assert.False(Button(top, GoalsPage.GoalUpId).IsEnabled);
         Assert.True(Button(top, GoalsPage.GoalDownId).IsEnabled);
 
@@ -664,7 +656,7 @@ public sealed class GoalsTests
         }
 
         UiPage bottom = await RenderPageAsync(ctx);
-        Assert.Equal("0 / 1", Tiles(bottom)[0].Value);
+        Assert.Equal("0 / 1 tasks today", bottom.Subtitle);
         Assert.False(Button(bottom, GoalsPage.GoalDownId).IsEnabled);
     }
 
@@ -712,8 +704,7 @@ public sealed class GoalsTests
             [new UiDataPoint("Sat", 0), new UiDataPoint("Sun", 0), new UiDataPoint("Mon", 0), new UiDataPoint("Tue", 0), new UiDataPoint("Wed", 0), new UiDataPoint("Thu", 1), new UiDataPoint("Today", 2)],
             chart.Points);
         Assert.Equal("done", chart.ValueSuffix);
-        Assert.Equal("Completed, 7 days", Descendants(rendered).OfType<UiCard>().Single(c => c.Children.Contains(chart)).Title);
-        Assert.Equal("3", Tiles(rendered)[1].Value);
+        Assert.True(HasText(rendered, "Completed, 7 days"));
     }
 
     [Fact]
@@ -737,19 +728,19 @@ public sealed class GoalsTests
         await ctx.SendActionAsync(page, UiAction.Click(GoalsPage.GoalDownId), CancellationToken.None);   // goal 1 today
         await AddViaPageAsync(ctx, "a");
         await ctx.SendActionAsync(page, UiAction.Toggle("goals-done-1", true), CancellationToken.None);
-        Assert.Equal("1", Tiles(await RenderPageAsync(ctx))[2].Value);
+        Assert.Equal("1 / 1 tasks today, 1-day streak", (await RenderPageAsync(ctx)).Subtitle);
 
         ctx.FakeTime.Advance(TimeSpan.FromDays(1));   // the default goal of 3 applies, yesterday's own goal 1 was reached
-        Assert.Equal("1", Tiles(await RenderPageAsync(ctx))[2].Value);   // today still open: streak ends yesterday
+        Assert.Equal("0 / 3 tasks today, 1-day streak", (await RenderPageAsync(ctx)).Subtitle);   // today still open: streak ends yesterday
 
         await ctx.SendActionAsync(page, UiAction.Click(GoalsPage.GoalDownId), CancellationToken.None);
         await ctx.SendActionAsync(page, UiAction.Click(GoalsPage.GoalDownId), CancellationToken.None);
         await AddViaPageAsync(ctx, "b");
         await ctx.SendActionAsync(page, UiAction.Toggle("goals-done-2", true), CancellationToken.None);
-        Assert.Equal("2", Tiles(await RenderPageAsync(ctx))[2].Value);
+        Assert.Equal("1 / 1 tasks today, 2-day streak", (await RenderPageAsync(ctx)).Subtitle);
 
         ctx.FakeTime.Advance(TimeSpan.FromDays(2));   // a day without reaching the goal breaks the streak
-        Assert.Equal("0", Tiles(await RenderPageAsync(ctx))[2].Value);
+        Assert.Equal("0 / 3 tasks today", (await RenderPageAsync(ctx)).Subtitle);
     }
 
     [Fact]
@@ -771,7 +762,7 @@ public sealed class GoalsTests
         await AddViaPageAsync(ctx, "last");
         await ctx.SendActionAsync(page, UiAction.Toggle("goals-done-10", true), CancellationToken.None);
 
-        Assert.Equal("7+", Tiles(await RenderPageAsync(ctx))[2].Value);
+        Assert.Equal("1 / 1 tasks today, 7+-day streak", (await RenderPageAsync(ctx)).Subtitle);
     }
 
     // ---- widget ---------------------------------------------------------------------------------------------------
@@ -865,7 +856,7 @@ public sealed class GoalsTests
 
         Assert.True(HasText(await RenderSettingsAsync(ctx), "Daily goal: 5 tasks"));
         Assert.Equal("5", await ctx.Storage.ReadAsync("default-goal", CancellationToken.None));
-        Assert.Equal("0 / 5", Tiles(await RenderPageAsync(ctx))[0].Value);
+        Assert.Equal("0 / 5 tasks today", (await RenderPageAsync(ctx)).Subtitle);
 
         await ctx.SendActionAsync(settings, UiAction.Click(GoalsSettings.DefaultDownId), CancellationToken.None);
 

@@ -84,7 +84,8 @@ public sealed class ForestUiTests
 
     private static bool HasText(UiPage page, string text) => Descendants(page).OfType<UiText>().Any(t => t.Text == text);
 
-    private static UiCard? CardTitled(UiPage page, string title) => Descendants(page).OfType<UiCard>().FirstOrDefault(c => c.Title == title);
+    private static UiStack? CardTitled(UiPage page, string title) =>
+        Descendants(page).OfType<UiStack>().FirstOrDefault(c => c.Children.Count == 2 && c.Children[0] is UiText { Style: UiTextStyle.Subtitle } t && t.Text == title);
 
     private static UiAction Pick(int column, int row) =>
         new(ForestIds.Scene, UiActionKind.Pick, null, new Dictionary<string, string> { ["column"] = column.ToString(CultureInfo.InvariantCulture), ["row"] = row.ToString(CultureInfo.InvariantCulture) });
@@ -120,7 +121,7 @@ public sealed class ForestUiTests
     // ---- layout --------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_page_leads_with_the_stat_strip_the_big_scene_and_the_planting_choice()
+    public async Task The_page_leads_with_the_big_scene_and_the_planting_choice_without_stat_tiles()
     {
         (FakePluginContext ctx, _) = await PlantedAsync();
 
@@ -128,7 +129,8 @@ public sealed class ForestUiTests
 
         Assert.True(UiTreeValidator.Validate(page).IsValid);
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
-        Assert.Equal(["Coins", "Plants", "Streak"], Descendants(page).OfType<UiStatTile>().Select(t => t.Label));
+        Assert.Empty(Descendants(page).OfType<UiStatTile>());
+        Assert.Matches("^[0-9]+ plants?, [0-9]+ coins?, [0-9]+-day streak$", page.Subtitle);
         UiScene garden = Garden(page);
         Assert.InRange(garden.Height, 560, 640);
         Assert.False(garden.AllowPick);
@@ -196,7 +198,7 @@ public sealed class ForestUiTests
         await ctx.SendActionAsync(page, UiAction.Click(objectId), CancellationToken.None);
         UiPage selected = await RenderPageAsync(ctx);
 
-        UiCard panel = Assert.IsType<UiCard>(CardTitled(selected, "Oak"));
+        UiStack panel = Assert.IsType<UiStack>(CardTitled(selected, "Oak"));
         Assert.True(Assert.Single(Garden(selected).Items, i => i.Id == objectId).IsSelected);
         string[] texts = [.. Descendants(panel).OfType<UiText>().Select(t => t.Text)];
         Assert.Contains("Jan 1", texts);
@@ -448,30 +450,37 @@ public sealed class ForestUiTests
     // ---- shop ----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_shop_shows_a_state_a_price_and_a_thumbnail_for_every_entry()
+    public async Task The_shop_lists_entries_as_rows_and_shows_one_detail_with_one_action_for_the_selection()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(160);
 
         UiPage trees = await RenderPageAsync(ctx);
 
-        UiScene[] thumbnails = [.. Descendants(trees).OfType<UiScene>().Where(s => s.Id.StartsWith("forest-thumb-", StringComparison.Ordinal))];
-        Assert.Equal(ForestCatalog.All.Count(s => s.Kind == ForestKind.Tree), thumbnails.Length);
-        Assert.All(thumbnails, t => Assert.Equal((1, 1, false, false, 150d), (t.Columns, t.Rows, t.ShowGround, t.AllowRotate, t.Height)));
-        string[] texts = [.. Descendants(trees).OfType<UiText>().Select(t => t.Text)];
-        Assert.Contains("Free", texts);
-        Assert.Contains("150 coins", texts);
-        Assert.Contains("Need 90 more coins", texts);  // maple, 250 coins
+        UiScene thumbnail = Assert.Single(Descendants(trees).OfType<UiScene>(), s => s.Id.StartsWith("forest-thumb-", StringComparison.Ordinal));
+        Assert.Equal(("forest-thumb-oak", 1, 1, false, false, 150d), (thumbnail.Id, thumbnail.Columns, thumbnail.Rows, thumbnail.ShowGround, thumbnail.AllowRotate, thumbnail.Height));
+        Assert.Equal(ForestCatalog.All.Count(s => s.Kind == ForestKind.Tree), Descendants(trees).OfType<UiButton>().Count(b => b.Id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal)));
+        Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(trees, ForestIds.ItemPrefix + "oak").Variant);
         Assert.Equal("Planting", ButtonWithId(trees, ForestIds.SelectPrefix + "oak").Label);
         Assert.False(ButtonWithId(trees, ForestIds.SelectPrefix + "oak").IsEnabled);
-        Assert.True(ButtonWithId(trees, ForestIds.SelectPrefix + "pine").IsEnabled);
-        Assert.True(ButtonWithId(trees, ForestIds.UnlockPrefix + "birch").IsEnabled);
-        Assert.False(ButtonWithId(trees, ForestIds.UnlockPrefix + "maple").IsEnabled);
+        Assert.Single(Descendants(trees).OfType<UiButton>(), b => b.Id.StartsWith(ForestIds.SelectPrefix, StringComparison.Ordinal) || b.Id.StartsWith(ForestIds.UnlockPrefix, StringComparison.Ordinal) || b.Id.StartsWith(ForestIds.BuyPrefix, StringComparison.Ordinal));
+        Assert.True(HasText(trees, "Oak, Free"));
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "pine"), CancellationToken.None);
+        UiPage pine = await RenderPageAsync(ctx);
+        Assert.True(ButtonWithId(pine, ForestIds.SelectPrefix + "pine").IsEnabled);
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "birch"), CancellationToken.None);
+        Assert.True(ButtonWithId(await RenderPageAsync(ctx), ForestIds.UnlockPrefix + "birch").IsEnabled);
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "maple"), CancellationToken.None);
+        UiPage maple = await RenderPageAsync(ctx);
+        Assert.False(ButtonWithId(maple, ForestIds.UnlockPrefix + "maple").IsEnabled);
+        Assert.True(HasText(maple, "Need 90 more coins"));
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.UnlockPrefix + "birch"), CancellationToken.None);
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.SelectPrefix + "birch"), CancellationToken.None);
 
         UiPage after = await RenderPageAsync(ctx);
-        Assert.Equal("Planting", ButtonWithId(after, ForestIds.SelectPrefix + "birch").Label);
         Assert.True(HasText(after, "Planting next: Birch"));
     }
 
@@ -482,13 +491,14 @@ public sealed class ForestUiTests
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(ShopCategory.Decorations)), CancellationToken.None);
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "rock"), CancellationToken.None);
 
-        UiPage page2 = await RenderPageAsync(ctx);
-
-        Assert.Equal(ForestCatalog.All.Count(s => s.Kind == ForestKind.Decoration), Descendants(page2).OfType<UiScene>().Count(s => s.Id.StartsWith("forest-thumb-", StringComparison.Ordinal)));
-        Assert.True(HasText(page2, "Owned ×1"));
-        Assert.True(HasText(page2, "Need 740 more coins"));
-        Assert.False(ButtonWithId(page2, ForestIds.BuyPrefix + "cabin").IsEnabled);
-        Assert.True(ButtonWithId(page2, ForestIds.BuyPrefix + "bench").IsEnabled);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "rock"), CancellationToken.None);
+        Assert.True(HasText(await RenderPageAsync(ctx), "Owned ×1"));
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "cabin"), CancellationToken.None);
+        UiPage cabin = await RenderPageAsync(ctx);
+        Assert.True(HasText(cabin, "Need 740 more coins"));
+        Assert.False(ButtonWithId(cabin, ForestIds.BuyPrefix + "cabin").IsEnabled);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "bench"), CancellationToken.None);
+        Assert.True(ButtonWithId(await RenderPageAsync(ctx), ForestIds.BuyPrefix + "bench").IsEnabled);
     }
 
     [Fact]
@@ -501,7 +511,7 @@ public sealed class ForestUiTests
 
             UiPage shown = await RenderPageAsync(ctx);
 
-            Assert.Contains(Descendants(shown).OfType<UiScene>(), s => s.Id == "forest-thumb-" + id);
+            Assert.Contains(Descendants(shown).OfType<UiButton>(), b => b.Id == ForestIds.ItemPrefix + id);
             Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(shown, ForestIds.ShopTab(category)).Variant);
         }
     }

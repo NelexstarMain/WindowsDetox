@@ -39,7 +39,7 @@ public static class ForestLogo
 {
     /// <summary>Path data using only M, A, L, H, V and Z.</summary>
     public const string PathData =
-        "M50 6 L74 36 L68 41 L50 18 L32 41 L26 36 Z M50 34 L80 70 L74 75 L50 46 L26 75 L20 70 Z M46 58 H54 V92 H46 Z";
+        "M40 62 L34 62 A17 17 0 0 1 28.09 29.06 A22 22 0 0 1 71.91 29.06 A17 17 0 0 1 66 62 L60 62 A4 4 0 0 1 60 54 L66 54 A9 9 0 0 0 67.36 36.1 A4 4 0 0 1 63.97 31.89 A14 14 0 1 0 36.03 31.89 A4 4 0 0 1 32.64 36.1 A9 9 0 0 0 34 54 L40 54 A4 4 0 0 1 40 62 Z M54 87 L54 56 A4 4 0 0 0 46 56 L46 87 A4 4 0 0 0 54 87 Z";
 }
 
 /// <summary>Remembers the surface of a contribution and re-renders it whenever the forest changes.</summary>
@@ -75,6 +75,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(10);
 
     private int _shopCategory;
+    private string? _shopItem;
     private int _movingObject;   // id of the object waiting for a tile, 0 = none (ids start at 1)
     private long _releaseArmedAt;
     private int _releaseArmed;
@@ -88,8 +89,8 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         Remember(context);
         ForestView view = Store.GetView();
         var state = new ForestUiState(view.SelectedObject is { } id && id == Volatile.Read(ref _movingObject), ReleaseArmed());
-        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state);
-        return ValueTask.FromResult(new UiPage("Forest", null, body));
+        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state, Volatile.Read(ref _shopItem));
+        return ValueTask.FromResult(new UiPage("Forest", ForestLayout.Summary(view), body));
     }
 
     /// <inheritdoc/>
@@ -117,10 +118,18 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
                 if (id == ForestIds.ShopTab(category))
                 {
                     Volatile.Write(ref _shopCategory, (int)category);
+                    Volatile.Write(ref _shopItem, null);
                     context.Surface.RequestRender();
                 }
             }
 
+            return;
+        }
+
+        if (id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal))
+        {
+            Volatile.Write(ref _shopItem, id[ForestIds.ItemPrefix.Length..]);
+            context.Surface.RequestRender();
             return;
         }
 

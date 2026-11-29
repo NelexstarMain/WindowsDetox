@@ -21,6 +21,9 @@ public static class ForestIds
     /// <summary>Prefix of a path tile of the scene, followed by column and row; clicking one counts as clicking that tile.</summary>
     public const string PathPrefix = "path-";
 
+    /// <summary>Prefix of a shop row that selects an entry, followed by a catalogue id.</summary>
+    public const string ItemPrefix = "forest-item-";
+
     /// <summary>Prefix of "Unlock", followed by a catalogue id.</summary>
     public const string UnlockPrefix = "forest-unlock-";
 
@@ -95,13 +98,13 @@ public static class ForestLayout
     private const double MiniSceneHeight = 120;
     private const int MiniSceneObjects = 40;
 
-    /// <summary>Tiles, forest card, selection panel, planting choice, inventory and shop. With <paramref name="interactive"/> off (the example) nothing can be clicked.</summary>
-    public static List<UiNode> Body(ForestView view, TimeZoneInfo zone, bool interactive, ShopCategory shop = ShopCategory.Trees, ForestUiState? state = null)
+    /// <summary>Selection panel, forest scene, planting choice, inventory and shop. With <paramref name="interactive"/> off (the example) nothing can be clicked.</summary>
+    public static List<UiNode> Body(ForestView view, TimeZoneInfo zone, bool interactive, ShopCategory shop = ShopCategory.Trees, ForestUiState? state = null, string? shopItem = null)
     {
         state ??= new ForestUiState();
         bool empty = view.Objects.Count == 0;
         bool moving = interactive && view.SelectedObject is not null && state.Moving;
-        List<UiNode> body = [Tiles(view)];
+        List<UiNode> body = [];
         // The panel sits above the scene so that it is on screen when an object far down the page is clicked.
         if (interactive && !empty && view.SelectedObject is { } id && view.Objects.FirstOrDefault(o => o.Id == id) is { } selected)
         {
@@ -116,7 +119,7 @@ public static class ForestLayout
             body.Add(Inventory(view, interactive));
         }
 
-        body.Add(Shop(view, interactive, shop));
+        body.Add(Shop(view, interactive, shop, shopItem));
         return body;
     }
 
@@ -146,11 +149,9 @@ public static class ForestLayout
 
     private static bool IsPlant(ForestObject o) => ForestCatalog.Find(o.Species)?.Kind != ForestKind.Decoration;
 
-    private static UiNode Tiles(ForestView v) => Ui.Grid(
-        3,
-        Ui.Stat("Coins", Short(v.Coins), null, UiTone.Neutral),
-        Ui.Stat("Plants", Short(v.Objects.Count(IsPlant))),
-        Ui.Stat("Streak", Short(v.Streak)));
+    /// <summary>One calm line with the key numbers.</summary>
+    public static string Summary(ForestView v) =>
+        string.Create(CultureInfo.InvariantCulture, $"{ForestFormat.Count(v.Objects.Count(IsPlant), "plant")}, {ForestFormat.Count(v.Coins, "coin")}, {Short(v.Streak)}-day streak");
 
     private static string Short(int n) => n < 10_000
         ? n.ToString(CultureInfo.InvariantCulture)
@@ -243,7 +244,7 @@ public static class ForestLayout
 
         actions.Add(Ui.Button(ForestIds.Close, "Close", UiButtonVariant.Subtle));
         children.Add(new UiStack(actions, UiOrientation.Horizontal));
-        return new UiCard(children, name);
+        return Ui.Column(Ui.Text(name, UiTextStyle.Subtitle), Ui.Column([.. children]));
     }
 
     private static UiNode Fact(string label, string value) => Ui.Column(Ui.Text(label, UiTextStyle.Caption), Ui.Text(value, UiTextStyle.Subtitle));
@@ -301,7 +302,7 @@ public static class ForestLayout
         return Ui.Column(Ui.Text("Decorations", UiTextStyle.Subtitle), Ui.Grid(4, buttons));
     }
 
-    private static UiNode Shop(ForestView v, bool interactive, ShopCategory category)
+    private static UiNode Shop(ForestView v, bool interactive, ShopCategory category, string? itemId)
     {
         UiNode[] tabs =
         [
@@ -310,8 +311,22 @@ public static class ForestLayout
                 c.ToString(),
                 c == category ? UiButtonVariant.Secondary : UiButtonVariant.Subtle)),
         ];
-        UiNode[] entries = [.. ForestCatalog.All.Where(s => CategoryOf(s) == category).Select(s => ShopEntry(s, v, interactive))];
-        return Ui.Column(Ui.Text("Shop", UiTextStyle.Subtitle), new UiStack(tabs, UiOrientation.Horizontal), Ui.Grid(4, entries));
+        ForestSpecies[] items = [.. ForestCatalog.All.Where(s => CategoryOf(s) == category)];
+        ForestSpecies selected = items.FirstOrDefault(s => s.Id == itemId) ?? items.FirstOrDefault(s => s.Id == v.Chosen) ?? items[0];
+        UiNode[] rows =
+        [
+            .. items.Select(s => (UiNode)new UiButton(
+                ForestIds.ItemPrefix + s.Id,
+                s.Price == 0 ? s.Name : string.Create(CultureInfo.InvariantCulture, $"{s.Name}, {s.Price} coins"),
+                s.Id == selected.Id ? UiButtonVariant.Secondary : UiButtonVariant.Subtle,
+                null,
+                interactive)),
+        ];
+        return Ui.Column(
+            Ui.Text("Shop", UiTextStyle.Subtitle),
+            new UiStack(tabs, UiOrientation.Horizontal),
+            Ui.Grid(4, rows),
+            ShopDetail(selected, v, interactive));
     }
 
     private static ShopCategory CategoryOf(ForestSpecies s) => s.Kind switch
@@ -321,7 +336,7 @@ public static class ForestLayout
         _ => ShopCategory.Decorations,
     };
 
-    private static UiNode ShopEntry(ForestSpecies s, ForestView v, bool interactive)
+    private static UiNode ShopDetail(ForestSpecies s, ForestView v, bool interactive)
     {
         UiButton button;
         string state;
@@ -360,10 +375,8 @@ public static class ForestLayout
                 interactive && !isChosen);
         }
 
-        UiText price = s.Price == 0
-            ? Ui.Text("Free", UiTextStyle.Mono, UiTone.Neutral)
-            : Ui.Text(string.Create(CultureInfo.InvariantCulture, $"{s.Price} coins"), UiTextStyle.Mono, UiTone.Neutral);
-        List<UiNode> entry = [Thumbnail(s, ForestIds.Thumbnail(s.Id), ThumbnailHeight), Ui.Row(Ui.Text(s.Name, UiTextStyle.Subtitle), price)];
+        string price = s.Price == 0 ? "Free" : string.Create(CultureInfo.InvariantCulture, $"{s.Price} coins");
+        List<UiNode> entry = [Thumbnail(s, ForestIds.Thumbnail(s.Id), ThumbnailHeight), Ui.Text($"{s.Name}, {price}", UiTextStyle.Subtitle)];
         if (state.Length > 0)
         {
             entry.Add(Ui.Text(state, UiTextStyle.Caption));
