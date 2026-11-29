@@ -204,12 +204,13 @@ internal sealed partial class SmokeScenario
     private void PrintProbeLogLines(params ProbeWatch[] probes)
     {
         string[] names = [.. probes.Select(static p => p.ImageName)];
+        string[] consoleHosts = ["OpenConsole", "WindowsTerminal", "conhost"];
         int[] pids = [.. probes.SelectMany(static p => p.Pids)];
         Regex pidPattern = new(@"\bpid " + (pids.Length == 0 ? "-1" : "(?:" + string.Join('|', pids) + ")") + @"\b", RegexOptions.CultureInvariant);
         try
         {
             string[] lines = [.. SystemState.ReadNewestLog(_paths.LogsDirectory).Lines.Skip(_logLinesAtStart)
-                .Where(l => names.Any(n => l.Contains(n, StringComparison.OrdinalIgnoreCase)) || pidPattern.IsMatch(l))];
+                .Where(l => names.Concat(consoleHosts).Any(n => l.Contains(n, StringComparison.OrdinalIgnoreCase)) || pidPattern.IsMatch(l))];
             _report.Info($"service log lines about the probes (names {string.Join(", ", names)}; pids {string.Join(", ", pids)}): {lines.Length}");
             foreach (string line in lines.Take(60))
             {
