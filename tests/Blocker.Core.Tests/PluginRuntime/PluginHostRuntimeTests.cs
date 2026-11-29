@@ -98,6 +98,23 @@ public sealed class PluginHostRuntimeTests
     }
 
     [Fact]
+    public async Task A_package_that_cannot_be_read_fails_alone_and_the_other_plugins_still_load()
+    {
+        await using var h = new RuntimeHarness();
+        await h.InstallAsync(RuntimePlugins.StarterId, await RuntimePlugins.StarterZipAsync());
+        await h.InstallAsync("com.test.boom", RuntimePlugins.Zip("com.test.boom", ["ui.dashboard"], RuntimePlugins.ThrowingWidget));
+        h.Fs.GetFile("/plugins/com.example.focus-counter/package.zip").AllowedFileShare = FileShare.None;
+
+        IReadOnlyList<PluginRuntimeStatus> statuses = await h.Runtime.LoadAsync(Ct);
+
+        Assert.Equal(2, statuses.Count);
+        Assert.Equal(PluginRuntimeState.Running, statuses.Single(s => s.Id.Value == "com.test.boom").State);
+        PluginRuntimeStatus unreadable = statuses.Single(s => s.Id.Value == RuntimePlugins.StarterId);
+        Assert.Equal(PluginRuntimeState.Failed, unreadable.State);
+        Assert.False(string.IsNullOrWhiteSpace(unreadable.Error));
+    }
+
+    [Fact]
     public async Task The_production_context_refuses_what_static_analysis_could_not_see()
     {
         await using var h = new RuntimeHarness();
