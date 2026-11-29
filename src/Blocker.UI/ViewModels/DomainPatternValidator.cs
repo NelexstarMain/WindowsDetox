@@ -12,7 +12,7 @@ internal sealed record DomainValidation(bool IsValid, string Normalized, string?
 internal static class DomainPatternValidator
 {
     /// <summary>Text shown while the input is empty.</summary>
-    public const string ExampleHint = "Use example.com for one site or *.example.com for the site and all its subdomains.";
+    public const string ExampleHint = "Use example.com to allow the site with all its pages and subdomains.";
 
     /// <summary>Validates <paramref name="input"/>.</summary>
     /// <param name="input">Raw text from the input box.</param>
@@ -50,9 +50,9 @@ internal static class DomainPatternValidator
         }
 
         string normalized = pattern.ToString();
-        string note = pattern.IncludesSubdomains
+        string note = pattern.IncludesSubdomains || pattern.Host.Contains('.', StringComparison.Ordinal)
             ? $"Allows {pattern.Host} and every subdomain."
-            : $"Allows only {pattern.Host}, not its subdomains.";
+            : $"Allows only {pattern.Host}.";
         return new DomainValidation(true, normalized, note);
     }
 }

@@ -29,8 +29,17 @@ public sealed class AppRuleMatcherTests
         AppRuleMatcher matcher = Matcher(withHash);
 
         Assert.Equal([KeyOf(withHash)], matcher.Match(@"D:\renamed.exe", Hash.ToUpperInvariant(), null));
-        Assert.Empty(matcher.Match(@"C:\Tools\tool.exe", new string('d', 64), null)); // a replaced binary at the old path does not match
-        Assert.Empty(matcher.Match(@"C:\Tools\tool.exe", null, null)); // unreadable image: no hash, no match
+        Assert.Empty(matcher.Match(@"D:\Tools\tool.exe", new string('d', 64), null));
+    }
+
+    [Fact]
+    public void An_updated_binary_at_the_path_of_a_hash_entry_still_matches()
+    {
+        var withHash = new AllowlistEntryDto("Tool", @"C:\Tools\app-1.0.9\tool.exe", Hash, null);
+        AppRuleMatcher matcher = Matcher(withHash);
+
+        Assert.Equal([KeyOf(withHash)], matcher.Match(@"C:\Tools\app-1.0.10\tool.exe", new string('d', 64), null));
+        Assert.Equal([KeyOf(withHash)], matcher.Match(@"C:\Tools\app-1.0.9\tool.exe", null, null));
     }
 
     [Fact]
