@@ -37,6 +37,7 @@ internal sealed partial class SmokeScenario
     private readonly string _probeUnscanned = Path.Combine(Path.GetTempPath(), "smoke-unscanned.exe");
     private readonly string _probeLocked = Path.Combine(Path.GetTempPath(), LockedIfeoKey.ImageName);
     private readonly LockedIfeoKey _lockedKey = new();
+    private readonly ClassicConsoleHost _consoleHost = new();
     private List<AllowlistEntryDto> _apps = [];
     private bool _connected;
     private bool _probesReady;
@@ -118,6 +119,7 @@ internal sealed partial class SmokeScenario
         }
 
         RemoveLockedIfeoKey();
+        RestoreConsoleHost();
 
         await _client.DisposeAsync();
     }
@@ -148,6 +150,18 @@ internal sealed partial class SmokeScenario
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or InvalidOperationException)
         {
             _report.Fail("locked-ifeo-key-cleanup", $"could not remove the write-protected IFEO key {LockedIfeoKey.ImageName}: {ex.Message}");
+        }
+    }
+
+    private void RestoreConsoleHost()
+    {
+        try
+        {
+            _consoleHost.Restore();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            _report.Fail("console-host-cleanup", $"could not restore the default terminal setting: {ex.Message}");
         }
     }
 
@@ -242,12 +256,13 @@ internal sealed partial class SmokeScenario
             File.Copy(Path.Combine(system, "ping.exe"), probe, overwrite: true);
         }
 
+        _consoleHost.Apply();
         _launcher.Register("allowed", _probeAllowed, AllowedProbeArguments);
         _launcher.Register("scanned", _probeScanned, ProbeArguments);
         _launcher.Register("unscanned", _probeUnscanned, ProbeArguments);
         _launcher.Register("locked", _probeLocked, ProbeArguments);
         _probesReady = true;
-        _report.Pass("probe-setup", $"copy of waitfor.exe at {_probeAllowed} (allowed) and copies of ping.exe at {_probeScanned}, {_probeUnscanned}, {_probeLocked} (blocked), so no two probes share a hash; four Task Scheduler tasks registered to start them outside this tool's process tree");
+        _report.Pass("probe-setup", $"copy of waitfor.exe at {_probeAllowed} (allowed) and copies of ping.exe at {_probeScanned}, {_probeUnscanned}, {_probeLocked} (blocked), so no two probes share a hash; four Task Scheduler tasks registered to start them outside this tool's process tree; the default terminal is pinned to the classic console host so no probe is hosted by Windows Terminal");
     }
 
     private void CreateLockedIfeoKey()
