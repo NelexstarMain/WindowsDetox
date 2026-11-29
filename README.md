@@ -6,6 +6,14 @@ Emergency passes (X minutes, Y per day) pause blocking briefly.
 
 Website: <https://nelexstarmain.github.io/WindowsDetox/>
 
+| Session | Session setup |
+| --- | --- |
+| ![Session](docs/screenshots/19-session-widgets-in-use.png) | ![Session setup](docs/screenshots/04-session-setup.png) |
+| **Insights** | **Focus Forest** |
+| ![Insights](docs/screenshots/09-insights.png) | ![Focus Forest](docs/screenshots/23-forest.png) |
+
+Screenshots are taken from the real installed app by CI and refreshed on every commit.
+
 ## Install
 1. Download [`WindowsDetox-Setup.exe`](https://github.com/NelexstarMain/WindowsDetox/releases/download/latest-build/WindowsDetox-Setup.exe)
    from the [latest-build release](https://github.com/NelexstarMain/WindowsDetox/releases/tag/latest-build) (CI publishes it after the

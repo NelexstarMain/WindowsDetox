@@ -594,6 +594,24 @@ public sealed class AppRuleEnforcerTests
     }
 
     [Fact]
+    public async Task Foreground_time_of_an_updated_app_still_counts_for_the_rule_picked_before_the_update()
+    {
+        await using var h = new AppRuleEnforcerHarness();
+        h.Fs.AddFile(Hashed, new MockFileData("the-app-after-its-update"u8.ToArray()));
+        var picked = new AllowlistEntryDto("Hashed", Hashed, Orchestration.OrchestrationHarness.Sha(HashedBytes), null);
+        await h.SetRulesAsync(RuleFor(picked, Daily(60)));
+        await h.Enforcer.StartAsync(Ct);
+        await h.Enforcer.OnForegroundAsync(Hashed, null, Ct);
+
+        for (int i = 0; i < 10; i++)
+        {
+            await h.TickAfterAsync(Second);
+        }
+
+        Assert.Equal(10, h.UsedSeconds());
+    }
+
+    [Fact]
     public async Task Metering_pauses_while_the_user_is_idle_and_resumes_afterwards()
     {
         await using var h = new AppRuleEnforcerHarness();
@@ -724,5 +742,54 @@ public sealed class AppRuleEnforcerTests
 
         AppUsageState saved = await h.LoadUsageAsync();
         Assert.Equal(32, new AppUsageLedger(saved).DaySeconds(AppRuleIdentity.LedgerKey(Game), h.Time.GetUtcNow().UtcDateTime));
+    }
+
+    [Fact]
+    public async Task A_block_that_outranks_the_session_is_enforced_while_a_session_runs()
+    {
+        await using var h = new AppRuleEnforcerHarness();
+        await h.SetRulesAsync(AllWeekBlock() with { Precedence = [AppRuleKind.ScheduledBlock, AppRuleKind.Session, AppRuleKind.TimePool] });
+        await h.Enforcer.StartAsync(Ct);
+        h.SessionRunning = true;
+
+        await h.SpawnAsync(P(20, GamePath));
+        h.Monitor.SpawnUnreported(P(21, GamePath));
+        await h.TickAfterAsync(ReconcileInterval);
+
+        Assert.Equal([(20, 20_000L), (21, 21_000L)], h.Controller.Terminated.Order());
+        Assert.NotEmpty(h.Launcher.Launches);
+    }
+
+    [Fact]
+    public async Task An_empty_pool_that_outranks_the_session_is_enforced_while_a_session_runs()
+    {
+        await using var h = new AppRuleEnforcerHarness();
+        await h.SetRulesAsync(Rule(Daily(1)) with { Precedence = [AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock] });
+        h.Monitor.Running.Add(P(20, GamePath));
+        await h.Enforcer.StartAsync(Ct);
+        await h.Enforcer.OnForegroundAsync(GamePath, null, Ct);
+        h.SessionRunning = true;
+
+        for (int i = 0; i < 70; i++)
+        {
+            await h.TickAfterAsync(Second);
+        }
+
+        await h.TickAfterAsync(ReconcileInterval);
+        Assert.Single(h.Controller.Terminated);
+    }
+
+    [Fact]
+    public async Task A_block_that_ranks_below_the_session_is_not_enforced_while_a_session_runs()
+    {
+        await using var h = new AppRuleEnforcerHarness();
+        await h.SetRulesAsync(AllWeekBlock() with { Precedence = [AppRuleKind.Session, AppRuleKind.TimePool, AppRuleKind.ScheduledBlock] });
+        await h.Enforcer.StartAsync(Ct);
+        h.SessionRunning = true;
+
+        await h.SpawnAsync(P(20, GamePath));
+        await h.TickAfterAsync(ReconcileInterval);
+
+        Assert.Empty(h.Controller.Terminated);
     }
 }

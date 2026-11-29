@@ -54,6 +54,15 @@ public static class IpcMethods
     /// <summary>Replaces settings values; rejected while a session runs.</summary>
     public const string SettingsSet = "settings.set";
 
+    /// <summary>Returns the <see cref="UpdateStatusDto"/> of the update checker.</summary>
+    public const string UpdatesGetStatus = "updates.getStatus";
+
+    /// <summary>Looks for a newer release now and returns the resulting <see cref="UpdateStatusDto"/>; a download of a found release continues in the service.</summary>
+    public const string UpdatesCheck = "updates.check";
+
+    /// <summary>Starts the installer of the verified, downloaded update (<see cref="OperationResponse"/>); refused while a session or emergency pass runs.</summary>
+    public const string UpdatesInstall = "updates.install";
+
     /// <summary>Lists installed plugins.</summary>
     public const string PluginsList = "plugins.list";
 
@@ -149,6 +158,9 @@ public static class IpcMethods
 
     /// <summary>Server push: a <see cref="NotificationDto"/>.</summary>
     public const string EventNotification = "events.notification";
+
+    /// <summary>Server push: an <see cref="UpdateStatusDto"/> after every change of the update state.</summary>
+    public const string EventUpdateChanged = "events.updateChanged";
 
     /// <summary>Longest accepted method name.</summary>
     public const int MaxMethodLength = 192;

@@ -7,6 +7,7 @@ public sealed class SettingsViewModelTests
 {
     private readonly FakeServiceConnection _connection = new();
     private readonly FakeSnackbarService _snackbar = new();
+    private readonly FakeReportProblemWindow _reportWindow = new();
     private readonly List<IReadOnlyDictionary<string, string>> _saved = [];
     private string _stored = "off";
     private bool _acceptSave = true;
@@ -24,7 +25,36 @@ public sealed class SettingsViewModelTests
             _saved.Add(settings.Values);
             return new OperationResponse(true, []);
         });
-        return new SettingsViewModel(_connection, _snackbar);
+        return new SettingsViewModel(_connection, _snackbar, _reportWindow);
+    }
+
+    [Fact]
+    public void Report_a_problem_opens_the_report_window()
+    {
+        SettingsViewModel vm = Create();
+
+        vm.OpenReportProblemCommand.Execute(null);
+
+        Assert.Equal(1, _reportWindow.OpenCount);
+    }
+
+    [Fact]
+    public void Report_a_problem_is_disabled_and_explained_when_reporting_is_not_configured()
+    {
+        _reportWindow.IsAvailable = false;
+        SettingsViewModel vm = Create();
+
+        Assert.False(vm.OpenReportProblemCommand.CanExecute(null));
+        Assert.Contains("not configured", vm.ReportProblemHint, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Report_a_problem_explains_that_no_github_account_is_needed_when_configured()
+    {
+        SettingsViewModel vm = Create();
+
+        Assert.True(vm.OpenReportProblemCommand.CanExecute(null));
+        Assert.Contains("GitHub", vm.ReportProblemHint, StringComparison.Ordinal);
     }
 
     [Fact]

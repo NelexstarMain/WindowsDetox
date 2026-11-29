@@ -70,21 +70,16 @@
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
-                <StackPanel Margin="0,0,0,8">
-                    <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Session" />
-                    <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Margin="0,4,0,0"
-                               Text="Only allowlisted apps and websites stay open until the timer reaches zero." />
-                </StackPanel>
+                <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Session" />
 
-                <!-- The hero: the clock and the session controls on one surface, so the widgets below read as a second tier. -->
-                <Border Style="{DynamicResource Blocker.CardBorder}" Padding="24,32" Margin="0,16,0,0">
-                <Grid>
+                <!-- The hero: the clock and the session controls drawn straight on the canvas. -->
+                <Grid Margin="0,56,0,40">
                 <!-- Idle: one action, one shortcut. -->
                 <StackPanel HorizontalAlignment="Center"
                             Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}">
                     <!-- No session: a muted zero clock that keeps the layout of the running state (the dashes of the placeholder text get spaced out by the tabular digits). -->
                     <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="00:00:00" Foreground="{DynamicResource Blocker.Text.Muted}"
-                               HorizontalAlignment="Center" Margin="0,0,0,24" AutomationProperties.Name="No session running" />
+                               HorizontalAlignment="Center" Margin="0,0,0,32" AutomationProperties.Name="No session running" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Button Style="{DynamicResource Blocker.Button.Primary}" Command="{Binding StartSessionCommand}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -102,19 +97,19 @@
                             Visibility="{Binding IsSessionRunning, Converter={StaticResource BoolToVisible}}">
                     <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="{Binding ClockText}" HorizontalAlignment="Center"
                                AutomationProperties.Name="Time remaining in session" />
-                    <ProgressBar Width="460" Height="4" Margin="0,20,0,28" Minimum="0" Maximum="1"
+                    <ProgressBar Width="360" Height="2" Margin="0,24,0,32" Minimum="0" Maximum="1"
                                  Value="{Binding ProgressRatio, Mode=OneWay}" Background="{DynamicResource Blocker.Bg.Raised}"
                                  Foreground="{DynamicResource Blocker.Accent.Bar}" BorderThickness="0" />
 
-                    <Border Margin="0,0,0,24" Padding="14,10" CornerRadius="6" BorderThickness="1" HorizontalAlignment="Center"
+                    <Border Margin="0,0,0,24" Padding="16,10" CornerRadius="12" BorderThickness="1" HorizontalAlignment="Center"
                             Visibility="{Binding IsPassActive, Converter={StaticResource BoolToVisible}}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
+                                <Setter Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Edge}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsPassWarning}" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource Blocker.Warning.Soft}" />
+                                        <Setter Property="Background" Value="Transparent" />
                                         <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -161,15 +156,14 @@
                 </StackPanel>
 
                 </Grid>
-                </Border>
 
                 <!-- Plugin widgets the user chose. -->
-                <Grid Margin="0,24,0,16" Visibility="{Binding Board.HasAvailable, Converter={StaticResource BoolToVisible}}">
+                <Grid Margin="0,8,0,16" Visibility="{Binding Board.HasAvailable, Converter={StaticResource BoolToVisible}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Widgets" VerticalAlignment="Center" />
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Muted}" Text="Widgets" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Style="{DynamicResource Blocker.Button.Subtle}" Padding="10,0" MinWidth="40"
                                 Command="{Binding Board.Picker.OpenCommand}" ToolTip="Add widgets"
@@ -180,18 +174,6 @@
                                 Command="{Binding Board.ToggleEditCommand}" ToolTip="Rearrange or remove widgets"
                                 AutomationProperties.Name="Edit widgets">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Margin="0,0,8,0">
-                                    <ui:SymbolIcon.Style>
-                                        <Style TargetType="ui:SymbolIcon">
-                                            <Setter Property="Symbol" Value="Edit24" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Board.IsEditing}" Value="True">
-                                                    <Setter Property="Symbol" Value="Checkmark24" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ui:SymbolIcon.Style>
-                                </ui:SymbolIcon>
                                 <TextBlock VerticalAlignment="Center">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -262,10 +244,21 @@
                                     </Style>
                                 </Grid.Style>
 
-                                <Border CornerRadius="8" Background="{DynamicResource Blocker.Bg.Card}" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Subtle}" />
+                                <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Glass.Border}" Background="Transparent" Visibility="Collapsed">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                </Border>
 
                                 <!-- Hover outline: fades in and out instead of switching. -->
-                                <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}"
+                                <Border CornerRadius="12" Background="#0AFFFFFF"
                                         IsHitTestVisible="False" Opacity="0">
                                     <Border.Style>
                                         <Style TargetType="Border">
@@ -348,7 +341,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Grid.Style>
-                                    <Rectangle Stroke="{DynamicResource Blocker.Accent.Bar}" StrokeThickness="1" StrokeDashArray="4 3"
+                                    <Rectangle Stroke="#40FFFFFF" StrokeThickness="1" StrokeDashArray="4 3"
                                                RadiusX="12" RadiusY="12" Margin="0.5" IsHitTestVisible="False" />
                                     <Button Style="{StaticResource App.WidgetRemoveButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
                                             Command="{Binding DataContext.Board.RemoveCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -365,7 +358,7 @@
                                                 </Border>
                                             </ControlTemplate>
                                         </Button.Template>
-                                        <Path Data="M 0,10 L 10,0 M 4,10 L 10,4 M 8,10 L 10,8" Stroke="{DynamicResource Blocker.Accent.Bar}" StrokeThickness="1.5"
+                                        <Path Data="M 0,10 L 10,0 M 4,10 L 10,4 M 8,10 L 10,8" Stroke="#40FFFFFF" StrokeThickness="1.5"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="10" Height="10"
                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" IsHitTestVisible="False" />
                                     </Button>
@@ -519,8 +512,8 @@
 
             <!-- Flyout left of the rail, level with the item it belongs to: the plugin's widgets as live previews. Fades in with a short slide. -->
             <Border x:Name="PickerFlyout" Width="288" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,92,0" Padding="16,14,16,4"
-                    CornerRadius="8" BorderThickness="1" Opacity="0" SnapsToDevicePixels="True"
-                    Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Border.Subtle}"
+                    CornerRadius="12" BorderThickness="1" Opacity="0" SnapsToDevicePixels="True"
+                    Background="#F01C1C1F" BorderBrush="{DynamicResource Blocker.Glass.Border}"
                     MouseEnter="OnFlyoutEnter" MouseLeave="OnFlyoutLeave" SizeChanged="OnFlyoutSizeChanged">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.4" Color="Black" />

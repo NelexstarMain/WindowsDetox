@@ -30,6 +30,7 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
     private readonly ILogger<ServiceConnection> _logger;
     private readonly TimeProvider _time;
     private volatile SessionSnapshot _session = SessionSnapshot.Idle;
+    private volatile UpdateStatusDto _update = new(UpdateState.Idle, string.Empty);
     private volatile bool _isConnected;
 
     /// <summary>Creates the connection; it connects when the host starts.</summary>
@@ -63,10 +64,16 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
     public event EventHandler<NotificationEventArgs>? NotificationReceived;
 
     /// <inheritdoc />
+    public event EventHandler? UpdateChanged;
+
+    /// <inheritdoc />
     public bool IsConnected => _isConnected;
 
     /// <inheritdoc />
     public SessionSnapshot Session => _session;
+
+    /// <inheritdoc />
+    public UpdateStatusDto Update => _update;
 
     /// <summary>Gets the underlying client, for callers that register server-to-client handlers (agent mode).</summary>
     public IpcClient Client { get; }
@@ -94,6 +101,7 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
     {
         SubscribeResponse subscription = await Client.InvokeAsync<SubscribeResponse>(IpcMethods.EventsSubscribe, cancellationToken).ConfigureAwait(false);
         ApplyStatus(subscription.Status);
+        await LoadUpdateStatusAsync(cancellationToken).ConfigureAwait(false);
         foreach (IConnectionInitializer initializer in _initializers)
         {
             await initializer.OnConnectedAsync(Client, cancellationToken).ConfigureAwait(false);
@@ -114,6 +122,18 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
         }
     }
 
+    private async Task LoadUpdateStatusAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            ApplyUpdate(await Client.InvokeAsync<UpdateStatusDto>(IpcMethods.UpdatesGetStatus, cancellationToken).ConfigureAwait(false));
+        }
+        catch (IpcException ex)
+        {
+            LogUpdateStatusUnavailable(_logger, ex);
+        }
+    }
+
     private void SetConnected(bool value)
     {
         if (_isConnected == value)
@@ -131,6 +151,12 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
         _dispatcher.Post(() => SessionChanged?.Invoke(this, EventArgs.Empty));
     }
 
+    private void ApplyUpdate(UpdateStatusDto status)
+    {
+        _update = status;
+        _dispatcher.Post(() => UpdateChanged?.Invoke(this, EventArgs.Empty));
+    }
+
     private void OnNotificationReceived(object? sender, IpcNotificationEventArgs e)
     {
         try
@@ -139,6 +165,9 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
             {
                 case IpcMethods.EventSessionChanged:
                     ApplyStatus(IpcJson.FromElement<SessionStatusDto>(e.Parameters));
+                    break;
+                case IpcMethods.EventUpdateChanged:
+                    ApplyUpdate(IpcJson.FromElement<UpdateStatusDto>(e.Parameters));
                     break;
                 case IpcMethods.EventNotification:
                     NotificationDto notification = IpcJson.FromElement<NotificationDto>(e.Parameters);
@@ -154,6 +183,9 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
             LogBadNotification(_logger, ex, e.Method);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The service did not report an update state.")]
+    private static partial void LogUpdateStatusUnavailable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Ignoring unknown notification {Method}.")]
     private static partial void LogUnknownNotification(ILogger logger, string method);

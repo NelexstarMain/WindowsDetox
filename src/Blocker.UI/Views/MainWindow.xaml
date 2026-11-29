@@ -10,7 +10,7 @@
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
                  WindowCornerPreference="Round"
-                 Background="{DynamicResource Blocker.Bg.Canvas}"
+                 Background="{DynamicResource Blocker.Canvas.Gradient}"
                  Foreground="{DynamicResource Blocker.Text.Primary}">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -22,17 +22,11 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid Grid.ColumnSpan="2" Grid.RowSpan="3" Background="{DynamicResource Blocker.Canvas.Gradient}" />
 
-        <!-- Full-height sidebar surface; the navigation pane sits on top of it. -->
-        <Border Grid.Column="0" Grid.RowSpan="3" Background="{DynamicResource Blocker.Bg.Canvas}"
-                BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="0,0,1,0" />
-
-        <!-- Workspace canvas with a faint logo watermark. -->
-        <Grid Grid.Column="1" Grid.RowSpan="3" Background="{DynamicResource Blocker.Bg.Canvas}" ClipToBounds="True">
-            <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.025"
-                  Width="430" Height="430" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                  Margin="0,0,-50,-70" IsHitTestVisible="False" />
-        </Grid>
+        <!-- Full-height sidebar: a translucent glass surface over the canvas with a hairline edge. -->
+        <Border Grid.Column="0" Grid.RowSpan="3" Background="{DynamicResource Blocker.Glass.Surface}"
+                BorderBrush="{DynamicResource Blocker.Glass.Border}" BorderThickness="0,0,1,0" />
 
         <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,4,12,0">
             <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{StaticResource Blocker.Nav.Muted}"
@@ -41,15 +35,49 @@
                        Foreground="{StaticResource Blocker.Nav.Muted}" Margin="10,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Border Grid.Column="1" Grid.Row="1" Padding="24,8" Background="{DynamicResource Blocker.Warning.Soft}"
-                BorderBrush="{DynamicResource Blocker.Warning}" BorderThickness="0,0,0,1"
-                Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisible}}">
-            <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon Symbol="PlugConnected24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
-                <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
-                           Text="{Binding DisconnectedMessage}" VerticalAlignment="Center" />
-            </StackPanel>
-        </Border>
+        <StackPanel Grid.Column="1" Grid.Row="1">
+            <Border Padding="24,8" Background="{DynamicResource Blocker.Warning.Soft}"
+                    BorderBrush="{DynamicResource Blocker.Warning}" BorderThickness="0,0,0,1"
+                    Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisible}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="PlugConnected24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
+                               Text="{Binding DisconnectedMessage}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Update banner: one calm line on the canvas, no fill and no border. Its data context is the update view model. -->
+            <Grid x:Name="UpdateBanner" Margin="24,10,24,2" Visibility="{Binding IsBannerVisible, Converter={StaticResource BoolToVisible}}"
+                  ToolTipService.IsEnabled="{Binding HasNotes}" ToolTipService.ShowDuration="30000">
+                <Grid.ToolTip>
+                    <ToolTip Style="{DynamicResource Blocker.InfoTip.ToolTip}" Content="{Binding Notes}"
+                             DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" />
+                </Grid.ToolTip>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Width="6" Height="6" HorizontalAlignment="Left" Fill="{DynamicResource Blocker.Accent.Text}" VerticalAlignment="Center"
+                         Visibility="{Binding ShowDot, Converter={StaticResource BoolToVisible}}" />
+                <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}" Text="{Binding Headline}" />
+                    <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Margin="10,0,0,0"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                               Visibility="{Binding Detail, Converter={StaticResource HasTextToVisible}}" />
+                </Grid>
+                <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.PrimaryPill}" Content="Install" Height="28" Margin="16,0,0,0"
+                        AutomationProperties.Name="Install update" Command="{Binding InstallCommand}" IsEnabled="{Binding CanInstall}"
+                        Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVisible}}" />
+                <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.SecondaryPill}" Content="Try again" Height="28" Margin="16,0,0,0"
+                        AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
+                        Visibility="{Binding ShowRetry, Converter={StaticResource BoolToVisible}}" />
+            </Grid>
+        </StackPanel>
 
         <ui:NavigationView x:Name="RootNavigation" Grid.Row="2" Grid.ColumnSpan="2"
                            PaneDisplayMode="Left" OpenPaneLength="214"
@@ -59,29 +87,29 @@
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Session" TargetPageType="{x:Type views:DashboardPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M12 3.4 A8.6 8.6 0 1 1 3.4 12 M13.2 12 A1.2 1.2 0 1 1 10.8 12 A1.2 1.2 0 1 1 13.2 12 Z" />
+                        <views:LineIcon Data="M12 12.5 L15.75 6 A7.5 7.5 0 1 0 19.39 11.2" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Session setup" TargetPageType="{x:Type views:SetupPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M12 3.2 L19 6 V11.6 C19 15.9 16 19.2 12 20.8 C8 19.2 5 15.9 5 11.6 V6 Z" />
+                        <views:LineIcon Data="M12 3.5 L19 6.5 V11.5 C19 15.5 16 18.8 12 20.5 C8 18.8 5 15.5 5 11.5 V6.5 Z" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="App limits" TargetPageType="{x:Type views:AppLimitsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M5.5 4 H18.5 M5.5 20 H18.5 M7 4 C7 9 10.2 10.4 12 12 C13.8 10.4 17 9 17 4 M7 20 C7 15 10.2 13.6 12 12 C13.8 13.6 17 15 17 20" />
+                        <views:LineIcon Data="M7 4 H17 C17 9 13 10.5 13 12 C13 13.5 17 15 17 20 H7 C7 15 11 13.5 11 12 C11 10.5 7 9 7 4 Z" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Plugins" TargetPageType="{x:Type views:PluginsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M4.5 4.5 H12 V12 H4.5 Z M20 15.5 A4.5 4.5 0 1 1 11 15.5 A4.5 4.5 0 1 1 20 15.5 Z" />
+                        <views:LineIcon Data="M5.5 7.5 H8.25 A2.5 2.5 0 1 1 12.25 7.5 H14.5 A2 2 0 0 1 16.5 9.5 V12 A2.5 2.5 0 1 1 16.5 16 V18.5 A2 2 0 0 1 14.5 20.5 H5.5 A2 2 0 0 1 3.5 18.5 V9.5 A2 2 0 0 1 5.5 7.5 Z" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
             <ui:NavigationView.FooterMenuItems>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Settings" TargetPageType="{x:Type views:SettingsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Data="M12 3.3 L19.5 7.6 V16.4 L12 20.7 L4.5 16.4 V7.6 Z M14.6 12 A2.6 2.6 0 1 1 9.4 12 A2.6 2.6 0 1 1 14.6 12 Z" />
+                        <views:LineIcon Data="M12.97 13.57 L6.77 19.77 A1.8 1.8 0 0 1 4.23 17.23 L10.43 11.03 A5 5 0 0 1 17.22 4.52 L14.58 7.16 A1.6 1.6 0 0 0 16.84 9.42 L19.48 6.78 A5 5 0 0 1 12.97 13.57 Z" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.FooterMenuItems>

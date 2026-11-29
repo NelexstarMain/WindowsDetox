@@ -5,6 +5,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
+      xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       Title="App limits" Background="Transparent">
     <Page.Resources>
@@ -33,19 +34,12 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="App.Glyph.Allowed" TargetType="FrameworkElement">
-            <Setter Property="Visibility" Value="Collapsed" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding State}" Value="Allowed">
-                    <Setter Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
 
-        <!-- One step of the precedence strip in the header: lit when it is the one deciding about the app right now. -->
+        <!-- One step of the precedence strip in the header: a circle, lit when it is the one deciding about the app right now; drag it to reorder. -->
         <Style x:Key="App.Step" TargetType="ContentControl">
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
+            <Setter Property="Cursor" Value="SizeWE" />
             <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
             <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
             <Setter Property="Template">
@@ -57,28 +51,34 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>
-        <Style x:Key="App.Step.Session" TargetType="ContentControl" BasedOn="{StaticResource App.Step}">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Editing.State}" Value="SessionControlled">
+                <DataTrigger Binding="{Binding IsLit}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="App.Step.Block" TargetType="ContentControl" BasedOn="{StaticResource App.Step}">
+        <Style x:Key="App.Step.Glyph.Session" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Editing.State}" Value="ScheduledBlock">
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+                <DataTrigger Binding="{Binding Kind}" Value="Session">
+                    <Setter Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="App.Step.Pool" TargetType="ContentControl" BasedOn="{StaticResource App.Step}">
+        <Style x:Key="App.Step.Glyph.Block" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Editing.State}" Value="PoolExhausted">
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+                <DataTrigger Binding="{Binding Kind}" Value="ScheduledBlock">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="App.Step.Glyph.Pool" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="TimePool">
+                    <Setter Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -140,14 +140,13 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsKeyboardFocused" Value="True">
-                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Blocker.Logo.Brush}" />
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="#40FFFFFF" />
                                                     </Trigger>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Bg.Card}" />
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -183,10 +182,9 @@
                                             </ProgressBar>
                                         </StackPanel>
                                         <Grid Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <ui:SymbolIcon Style="{StaticResource App.Glyph.ScheduledBlock}" Symbol="LockClosed24" FontSize="15" Foreground="{DynamicResource Blocker.Accent.Text}" />
-                                            <ui:SymbolIcon Style="{StaticResource App.Glyph.PoolExhausted}" Symbol="Hourglass24" FontSize="15" Foreground="{DynamicResource Blocker.Text.Primary}" />
+                                            <ui:SymbolIcon Style="{StaticResource App.Glyph.ScheduledBlock}" Symbol="LockClosed24" FontSize="15" Foreground="{DynamicResource Blocker.Text.Secondary}" />
+                                            <Ellipse Style="{StaticResource App.Glyph.PoolExhausted}" Width="7" Height="7" Fill="{DynamicResource Blocker.Accent.Text}" />
                                             <ui:SymbolIcon Style="{StaticResource App.Glyph.SessionControlled}" Symbol="ShieldLock24" FontSize="15" Foreground="{DynamicResource Blocker.Text.Secondary}" />
-                                            <Ellipse Style="{StaticResource App.Glyph.Allowed}" Width="7" Height="7" Fill="{DynamicResource Blocker.Accent.Text}" />
                                         </Grid>
                                     </Grid>
                                 </DataTemplate>
@@ -227,20 +225,31 @@
                                        Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
                                 <TextBlock Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.CardTitle}" FontSize="20"
                                            Text="{Binding Editing.App.DisplayName}" ToolTip="{Binding Editing.StatusText}" />
-                                <!-- What decides, in order: a running session, then the scheduled block, then the time pool. The one deciding right now is lit. -->
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding Editing.StatusText}">
-                                    <ContentControl Style="{StaticResource App.Step.Session}">
-                                        <ui:SymbolIcon Symbol="ShieldLock24" FontSize="15" />
-                                    </ContentControl>
-                                    <ui:SymbolIcon Symbol="ChevronRight12" Margin="4,0" FontSize="10" Foreground="{DynamicResource Blocker.Text.Muted}" />
-                                    <ContentControl Style="{StaticResource App.Step.Block}">
-                                        <ui:SymbolIcon Symbol="LockClosed24" FontSize="15" />
-                                    </ContentControl>
-                                    <ui:SymbolIcon Symbol="ChevronRight12" Margin="4,0" FontSize="10" Foreground="{DynamicResource Blocker.Text.Muted}" />
-                                    <ContentControl Style="{StaticResource App.Step.Pool}">
-                                        <ui:SymbolIcon Symbol="Hourglass24" FontSize="15" />
-                                    </ContentControl>
-                                </StackPanel>
+                                <!-- What decides, in order; the one deciding right now is lit. Drag a step to change the order for this app. -->
+                                <ItemsControl Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Precedence}"
+                                              bh:PrecedenceStripReorder.ViewModel="{Binding}" AutomationProperties.Name="Rule precedence"
+                                              ToolTip="{Binding Editing.StatusText}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Background="Transparent">
+                                                <ContentControl Style="{StaticResource App.Step}" ToolTip="{Binding Hint}">
+                                                    <Grid>
+                                                        <ui:SymbolIcon Symbol="ShieldLock24" FontSize="15" Style="{StaticResource App.Step.Glyph.Session}" />
+                                                        <ui:SymbolIcon Symbol="LockClosed24" FontSize="15" Style="{StaticResource App.Step.Glyph.Block}" />
+                                                        <ui:SymbolIcon Symbol="Hourglass24" FontSize="15" Style="{StaticResource App.Step.Glyph.Pool}" />
+                                                    </Grid>
+                                                </ContentControl>
+                                                <ui:SymbolIcon Symbol="ChevronRight12" Margin="4,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource Blocker.Text.Muted}"
+                                                               Visibility="{Binding ShowsArrow, Converter={StaticResource BoolToVisible}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </Grid>
 
                             <Grid Margin="0,16,0,0">
@@ -283,14 +292,9 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Border Margin="0,16,0,0" Padding="16,10" CornerRadius="6" BorderThickness="1"
-                                    Background="{DynamicResource Blocker.Accent.Soft}" BorderBrush="{DynamicResource Blocker.Accent}"
-                                    Visibility="{Binding ErrorMessage, Converter={StaticResource HasTextToVisible}}">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Info24" Foreground="{DynamicResource Blocker.Accent.Text}" Margin="0,0,10,0" VerticalAlignment="Top" />
-                                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="{Binding ErrorMessage}" MaxWidth="560" />
-                                </StackPanel>
-                            </Border>
+                            <TextBlock Margin="0,16,0,0" Style="{DynamicResource Blocker.Text.Body}" Text="{Binding ErrorMessage}"
+                                       Foreground="{DynamicResource Blocker.Warning}" TextWrapping="Wrap"
+                                       Visibility="{Binding ErrorMessage, Converter={StaticResource HasTextToVisible}}" />
 
                             <!-- Scheduled block -->
                             <StackPanel Margin="0,16,0,0">

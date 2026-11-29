@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Blocker.UI\Blocker.UI.csproj" />
+    <ProjectReference Include="..\..\src\Blocker.Stub\Blocker.Stub.csproj" />
     <ProjectReference Include="..\..\src\Blocker.UI.Controls\Blocker.UI.Controls.csproj" />
     <ProjectReference Include="..\..\src\Blocker.Plugin.Testing\Blocker.Plugin.Testing.csproj" />
     <ProjectReference Include="..\..\src\Blocker.Contracts\Blocker.Contracts.csproj" />

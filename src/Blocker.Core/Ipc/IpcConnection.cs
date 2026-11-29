@@ -164,7 +164,7 @@ public sealed partial class IpcConnection : IAsyncDisposable
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await FrameCodec.WriteFrameAsync(_stream, bytes, IpcLimits.MaxMessageBytes, cancellationToken).ConfigureAwait(false);
+            await FrameCodec.WriteFrameAsync(_stream, bytes, IpcLimits.MaxMessageBytes, _stop.Token).ConfigureAwait(false);
         }
         finally
         {

@@ -59,6 +59,7 @@ public static class IpcJson
 [JsonSerializable(typeof(AppRulesStatusResponse))]
 [JsonSerializable(typeof(ScanAppsResponse))]
 [JsonSerializable(typeof(SettingsDto))]
+[JsonSerializable(typeof(UpdateStatusDto))]
 [JsonSerializable(typeof(ListPluginsResponse))]
 [JsonSerializable(typeof(InstallPluginRequest))]
 [JsonSerializable(typeof(InstallPluginResponse))]

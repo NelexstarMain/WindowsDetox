@@ -23,9 +23,12 @@ public enum ServiceCommandKind
 
     /// <summary>Ask the running service to end the session at once (works only when the service runs in developer mode).</summary>
     DevAbort,
+
+    /// <summary>Refuse while a session runs; otherwise stop the watchdog and the service so their files can be replaced. Nothing is rolled back or removed.</summary>
+    PrepareUpgrade,
 }
 
-/// <summary>Command line of <c>Blocker.Service.exe</c>: <c>[--console] [--dev-mode] | --install [--dev-mode] | --uninstall | --recover | --dev-abort</c>.</summary>
+/// <summary>Command line of <c>Blocker.Service.exe</c>: <c>[--console] [--dev-mode] | --install [--dev-mode] | --uninstall | --recover | --dev-abort | --prepare-upgrade</c>.</summary>
 /// <param name="Command">The command.</param>
 /// <param name="Console">Run interactively with console logging instead of through the service control manager.</param>
 /// <param name="DevMode">Enable developer abort (honoured only by DEVMODE builds with the dev key file present).</param>
@@ -51,13 +54,14 @@ public sealed record ServiceArguments(ServiceCommandKind Command, bool Console, 
                 "--uninstall" => ServiceCommandKind.Uninstall,
                 "--recover" => ServiceCommandKind.Recover,
                 "--dev-abort" => ServiceCommandKind.DevAbort,
+                "--prepare-upgrade" => ServiceCommandKind.PrepareUpgrade,
                 _ => null,
             };
             if (requested is { } value)
             {
                 if (commandGiven)
                 {
-                    (arguments, error) = (null, "Only one of --install, --uninstall, --recover and --dev-abort may be given.");
+                    (arguments, error) = (null, "Only one of --install, --uninstall, --recover, --dev-abort and --prepare-upgrade may be given.");
                     return false;
                 }
 
@@ -102,9 +106,35 @@ public enum MaintenanceOutcome
 /// <param name="Message">Short English text for the console.</param>
 public sealed record MaintenanceResult(MaintenanceOutcome Outcome, string Message);
 
-/// <summary>Offline operations on the journal for <c>--uninstall</c> and <c>--recover</c>; they never run while a session does.</summary>
+/// <summary>Offline operations on the journal for <c>--uninstall</c> and <c>--recover</c>, and the session check of <c>--prepare-upgrade</c>; none of them runs while a session does.</summary>
 public static class ServiceMaintenance
 {
+    /// <summary>
+    /// The check behind <c>--prepare-upgrade</c>: refuses while a session is persisted and otherwise changes nothing, so the journal, every
+    /// system change and every state file stay exactly as they are. A session file that fails verification does not block an upgrade; the
+    /// service discards it at its next start, as it always does.
+    /// </summary>
+    /// <param name="sessions">The session store.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns><see cref="MaintenanceOutcome.SessionActive"/> or <see cref="MaintenanceOutcome.Done"/>.</returns>
+    public static async ValueTask<MaintenanceResult> CheckIdleForUpgradeAsync(ISessionStore sessions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        try
+        {
+            if (await sessions.LoadAsync(cancellationToken).ConfigureAwait(false) is not null)
+            {
+                return new MaintenanceResult(MaintenanceOutcome.SessionActive, "A session is running. Update after it ends.");
+            }
+        }
+        catch (Exception ex) when (ex is TamperDetectedException or JsonException)
+        {
+            return new MaintenanceResult(MaintenanceOutcome.Done, "The session file cannot be verified; the service discards it when it starts again.");
+        }
+
+        return new MaintenanceResult(MaintenanceOutcome.Done, "No session is running.");
+    }
+
     /// <summary>
     /// Refuses while a session is persisted; otherwise replays the journal in reverse and then sweeps every artifact that carries the
     /// installation marker. A session file that cannot be verified is discarded (the service does the same at start-up), because it

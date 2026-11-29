@@ -10,7 +10,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Settings" />
-            <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Margin="0,4,0,24" Text="Preferences for the app and its plugins." />
+            <Border Height="24" />
 
             <ItemsControl ItemsSource="{Binding Sections}">
                 <ItemsControl.ItemTemplate>
@@ -37,7 +37,6 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Show when an app is blocked" />
-                            <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="A small card in the corner that closes by itself" />
                         </StackPanel>
                         <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
                                          IsChecked="{Binding ShowBlockNotice, Mode=TwoWay}" IsEnabled="{Binding CanChangeBlockNotice}" />
@@ -45,8 +44,47 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Style="{DynamicResource Blocker.Text.Caption}"
-                       Text="Blocking is decided by the Blocker service. This app only shows state and sends your requests." />
+            <Border x:Name="UpdatesSection" Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Updates" Margin="0,0,0,16" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
+                        <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
+                                         IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
+                    </Grid>
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                   Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.SecondaryPill}" Content="Check for updates"
+                                AutomationProperties.Name="Check for updates" Command="{Binding CheckCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+                <StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Report a problem" Margin="0,0,0,16" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0"
+                                   Text="{Binding ReportProblemHint}" />
+                        <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.Secondary}" Content="Report a problem"
+                                Command="{Binding OpenReportProblemCommand}" AutomationProperties.Name="Report a problem" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <TextBlock Style="{DynamicResource Blocker.Text.MonoSmall}" Margin="0,8,0,0" Foreground="{DynamicResource Blocker.Text.Muted}" Text="{Binding VersionText}" />
         </StackPanel>
     </ScrollViewer>

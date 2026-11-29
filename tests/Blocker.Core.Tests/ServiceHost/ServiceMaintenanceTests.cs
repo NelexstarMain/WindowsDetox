@@ -87,6 +87,45 @@ public sealed class ServiceMaintenanceTests
         Assert.Contains("could not be reverted", result.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Preparing_an_upgrade_refuses_while_a_session_is_persisted_and_touches_nothing()
+    {
+        await JournalWithChangesAsync();
+        var sessions = new InMemorySessionStore();
+        await sessions.SaveAsync(Session(), Ct);
+
+        MaintenanceResult result = await ServiceMaintenance.CheckIdleForUpgradeAsync(sessions, Ct);
+
+        Assert.Equal(MaintenanceOutcome.SessionActive, result.Outcome);
+        Assert.Equal(2, _h.System.Values.Count);
+        Assert.NotNull(await sessions.LoadAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Preparing_an_upgrade_without_a_session_leaves_the_journal_and_every_change_in_place()
+    {
+        await JournalWithChangesAsync();
+
+        MaintenanceResult result = await ServiceMaintenance.CheckIdleForUpgradeAsync(new InMemorySessionStore(), Ct);
+
+        Assert.Equal(MaintenanceOutcome.Done, result.Outcome);
+        Assert.Equal(2, _h.System.Values.Count);
+        Assert.Empty(_h.System.RestoreLog);
+    }
+
+    [Fact]
+    public async Task Preparing_an_upgrade_does_not_discard_a_session_file_that_fails_verification()
+    {
+        var path = _h.Fs.Path.Combine(_h.Fs.Path.GetDirectoryName(_h.JournalPath)!, "session.bin");
+        var sessions = new SecureSessionStore(_h.Store, path);
+        _h.Fs.File.WriteAllBytes(path, [1, 2, 3]);
+
+        MaintenanceResult result = await ServiceMaintenance.CheckIdleForUpgradeAsync(sessions, Ct);
+
+        Assert.Equal(MaintenanceOutcome.Done, result.Outcome);
+        Assert.True(_h.Fs.File.Exists(path));
+    }
+
     [Theory]
     [InlineData(new string[0], ServiceCommandKind.Run, false, false)]
     [InlineData(new[] { "--console" }, ServiceCommandKind.Run, true, false)]
@@ -95,6 +134,7 @@ public sealed class ServiceMaintenanceTests
     [InlineData(new[] { "--uninstall" }, ServiceCommandKind.Uninstall, false, false)]
     [InlineData(new[] { "--recover" }, ServiceCommandKind.Recover, false, false)]
     [InlineData(new[] { "--dev-abort" }, ServiceCommandKind.DevAbort, false, false)]
+    [InlineData(new[] { "--prepare-upgrade" }, ServiceCommandKind.PrepareUpgrade, false, false)]
     [InlineData(new[] { "--install", "--dev-mode" }, ServiceCommandKind.Install, false, true)]
     public void The_command_line_selects_the_command_and_flags(string[] args, ServiceCommandKind command, bool console, bool devMode)
     {
@@ -107,6 +147,7 @@ public sealed class ServiceMaintenanceTests
     [InlineData("--install", "--uninstall")]
     [InlineData("--recover", "--install")]
     [InlineData("--dev-abort", "--recover")]
+    [InlineData("--prepare-upgrade", "--uninstall")]
     [InlineData("--bogus", "--console")]
     public void Conflicting_or_unknown_arguments_are_refused(string first, string second)
     {

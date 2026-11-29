@@ -338,7 +338,7 @@ internal sealed class UiVisualBuilder
 
         if (card.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 20, "Blocker.Accent.Text");
+            SymbolIcon symbol = Icon(icon, 20, "Blocker.Text.Secondary");
             symbol.Margin = new Thickness(0, 1, 12, 0);
             symbol.VerticalAlignment = VerticalAlignment.Top;
             header.Children.Add(symbol);
@@ -396,9 +396,8 @@ internal sealed class UiVisualBuilder
         value.FontSize = 28;
         value.TextTrimming = TextTrimming.CharacterEllipsis;
 
-        // A word such as "Now" or "None" is a state, not a measurement: it keeps the normal weight and colour.
         bool numeric = tile.Value.Any(char.IsDigit);
-        value.FontWeight = numeric ? FontWeights.SemiBold : FontWeights.Normal;
+        value.FontWeight = FontWeights.Normal;
         if (numeric && tile.Tone != UiTone.Neutral)
         {
             value.SetResourceReference(TextBlock.ForegroundProperty, ToneMap.ForegroundKey(tile.Tone));
@@ -538,7 +537,7 @@ internal sealed class UiVisualBuilder
         {
             TextBlock big = Styled(new TextBlock { Text = centerValue, TextAlignment = TextAlignment.Center }, "Blocker.Text.Mono");
             big.FontSize = total <= 0 ? 12 : 26;
-            big.FontWeight = FontWeights.SemiBold;
+            big.FontWeight = FontWeights.Normal;
             big.SetResourceReference(TextBlock.ForegroundProperty, total <= 0 ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
             center.Children.Add(big);
         }
@@ -858,14 +857,15 @@ internal sealed class UiVisualBuilder
             Text = cell.Day.ToString(CultureInfo.InvariantCulture),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            FontWeight = cell.IsToday ? FontWeights.SemiBold : FontWeights.Normal,
+            FontWeight = FontWeights.Normal,
         };
-        number.SetResourceReference(TextBlock.ForegroundProperty, cell.IsToday ? "Blocker.Text.OnAccent" : cell.IsOutside ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
+        number.SetResourceReference(TextBlock.ForegroundProperty, cell.IsOutside ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
         FrameworkElement face = number;
         if (cell.IsToday)
         {
             var circle = new Border { Width = badge, Height = badge, CornerRadius = new CornerRadius(badge / 2), Child = number, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            circle.SetResourceReference(Border.BackgroundProperty, "Blocker.Accent");
+            circle.BorderThickness = new Thickness(1);
+            circle.SetResourceReference(Border.BorderBrushProperty, "Blocker.Accent.Text");
             face = circle;
         }
 

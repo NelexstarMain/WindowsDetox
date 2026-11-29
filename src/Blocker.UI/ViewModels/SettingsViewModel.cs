@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Reflection;
 using Blocker.Contracts;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Sdk;
@@ -14,6 +13,8 @@ internal sealed partial class SettingsViewModel : ServiceViewModel
 {
     private const string BlockNoticeKey = "blockNotice.show";
 
+    private readonly IReportProblemWindow _reportWindow;
+
     private bool _applyingStored;
 
     [ObservableProperty]
@@ -22,9 +23,11 @@ internal sealed partial class SettingsViewModel : ServiceViewModel
     /// <summary>Creates the view model.</summary>
     /// <param name="connection">Service connection.</param>
     /// <param name="snackbar">Snackbars.</param>
-    public SettingsViewModel(IServiceConnection connection, ISnackbarService snackbar)
+    /// <param name="reportWindow">The problem report window.</param>
+    public SettingsViewModel(IServiceConnection connection, ISnackbarService snackbar, IReportProblemWindow reportWindow)
         : base(connection, snackbar)
     {
+        _reportWindow = reportWindow;
         connection.ConnectionChanged += OnConnectionChanged;
         connection.SessionChanged += (_, _) =>
         {
@@ -44,7 +47,17 @@ internal sealed partial class SettingsViewModel : ServiceViewModel
     public bool CanChangeBlockNotice => Connection.IsConnected && !Connection.Session.IsSessionRunning;
 
     /// <summary>Gets the application name and version.</summary>
-    public string VersionText { get; } = DescribeVersion();
+    public string VersionText { get; } = $"WindowsDetox {ApplicationVersion.Current}";
+
+    /// <summary>Gets what the report entry offers, or why it is unavailable.</summary>
+    public string ReportProblemHint => _reportWindow.IsAvailable
+        ? "Send a bug report or an idea to the developer. It becomes a public GitHub issue and needs no GitHub account."
+        : "Problem reports are not configured in this build.";
+
+    private bool IsReportAvailable => _reportWindow.IsAvailable;
+
+    [RelayCommand(CanExecute = nameof(IsReportAvailable))]
+    private void OpenReportProblem() => _reportWindow.Open();
 
     /// <summary>Reloads the plugin settings sections.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
@@ -123,14 +136,6 @@ internal sealed partial class SettingsViewModel : ServiceViewModel
         _applyingStored = true;
         ShowBlockNotice = show;
         _applyingStored = false;
-    }
-
-    private static string DescribeVersion()
-    {
-        Assembly assembly = typeof(SettingsViewModel).Assembly;
-        string? informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        string version = informational?.Split('+')[0] ?? assembly.GetName().Version?.ToString(3) ?? "unknown";
-        return $"WindowsDetox {version}";
     }
 
     private void OnConnectionChanged(object? sender, EventArgs e)

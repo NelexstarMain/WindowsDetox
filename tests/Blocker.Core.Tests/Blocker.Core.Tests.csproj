@@ -11,6 +11,7 @@
   <ItemGroup>
     <!-- Blocker.Setup is a Windows-only WPF exe; its pure exit-code decision is compiled in so it is tested on Linux too. -->
     <Compile Include="..\..\src\Blocker.Setup\ServiceUninstallCheck.cs" Link="Setup\ServiceUninstallCheck.cs" />
+    <Compile Include="..\..\src\Blocker.Setup\UpgradeMarker.cs" Link="Setup\UpgradeMarker.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

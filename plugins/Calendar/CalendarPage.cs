@@ -1,4 +1,4 @@
-// The Calendar page, built like the Insights page: four stat tiles and one calendar card. The card has a single header row (Today,
+// The Calendar page, built like the Insights page: one calendar surface with a one-line summary. The card has a single header row (Today,
 // arrows, period, Day/Week/Month) and either the host-drawn time grid (Day, Week: drag to create, move and resize, click to select,
 // a popover that exists only while something is picked) or the month grid (click a day to open it). Nothing else is always visible.
 
@@ -40,7 +40,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
         List<UiNode> children = [];
         if (recovered)
         {
-            children.Add(Ui.Text("Saved calendar data could not be read, so the calendar started empty. The unreadable text was kept in the plugin's storage for a month.", UiTextStyle.Caption, UiTone.Warning));
+            children.Add(Ui.Text("Saved data could not be read; started empty.", UiTextStyle.Caption, UiTone.Warning));
         }
 
         if (view.ReadOnly)
@@ -48,40 +48,21 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             children.Add(Ui.Text(CalendarController.ReadOnlyText, UiTextStyle.Caption, UiTone.Warning));
         }
 
-        children.Add(Tiles(view));
         children.Add(CalendarCard(view, state));
-        return new UiPage("Calendar", "Drag on the calendar to plan a focus session or a task. Sessions start by themselves when their time comes.", children);
+        return new UiPage("Calendar", Summary(view), children);
     }
 
-    private static UiNode Tiles(CalendarView view)
+    private static string Summary(CalendarView view)
     {
         NextSession? next = view.NextSession();
-        UiNode nextTile;
         if (next is null)
         {
-            nextTile = Ui.Stat("Next session", "None", "Drag on the calendar", UiTone.Neutral, UiIcon.Clock);
-        }
-        else if (next.InProgress)
-        {
-            nextTile = Ui.Stat("Next session", "Now", Truncate($"{next.Occurrence.Title}, until {CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour)}", 40), UiTone.Success, UiIcon.Clock);
-        }
-        else
-        {
-            nextTile = Ui.Stat("Next session", CalTime.Countdown(next.StartUtc - view.Now), Truncate($"{next.Occurrence.Title}, {StartText(view, next)}", 40), UiTone.Accent, UiIcon.Clock);
+            return "No session planned";
         }
 
-        DayProgress today = view.ProgressOf(view.Today);
-        string todayCaption = today.Total == 0 ? "Nothing planned" : today.Done == today.Total ? "All done" : $"{today.Total - today.Done} to go";
-        UiTone todayTone = today.Total == 0 ? UiTone.Neutral : today.Done == today.Total ? UiTone.Success : UiTone.Accent;
-        int weekMinutes = view.PlannedSessionMinutes(view.Today);
-        string week = weekMinutes == 0 ? "0 h" : weekMinutes < 60 ? $"{weekMinutes} min" : $"{(weekMinutes / 60.0).ToString("0.#", CultureInfo.InvariantCulture)} h";
-        int streak = view.Streak;
-        return Ui.Grid(
-            4,
-            nextTile,
-            Ui.Stat("Today", $"{today.Done} / {today.Total}", todayCaption, todayTone, UiIcon.Checkmark),
-            Ui.Stat("This week", week, "Planned focus", UiTone.Neutral, UiIcon.Timer),
-            Ui.Stat("Streak", streak.ToString(CultureInfo.InvariantCulture), "Sessions kept", streak > 0 ? UiTone.Success : UiTone.Neutral, UiIcon.Flame));
+        return next.InProgress
+            ? Truncate($"Now: {next.Occurrence.Title}, until {CalTime.Clock(CalTime.MinuteOf(next.EndUtc, view.Zone), view.Settings.Use24Hour)}", 60)
+            : Truncate($"Next: {next.Occurrence.Title}, {StartText(view, next)}", 60);
     }
 
     private static string StartText(CalendarView view, NextSession next)
@@ -92,7 +73,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
 
     private static string Truncate(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + ".";
 
-    private static UiCard CalendarCard(CalendarView view, CalendarUiState state)
+    private static UiStack CalendarCard(CalendarView view, CalendarUiState state)
     {
         CalendarMode mode = state.Mode;
         int anchor = state.Anchor ?? view.Today;
@@ -108,7 +89,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
         {
             AddMessage(body, state);
             body.Add(MonthGrid(view, anchor, state.Anchor ?? view.Today, CalendarIds.DayPrefix, compact: false, trim: false, title: null, previousId: null, nextId: null, chips: true));
-            return new UiCard(body);
+            return new UiStack(body);
         }
 
         int[] columns = CalendarGrid.Columns(mode, anchor, sunday);
@@ -131,7 +112,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             body.Add(panel);
         }
 
-        return new UiCard(body);
+        return new UiStack(body);
     }
 
     private static void AddMessage(List<UiNode> body, CalendarUiState state)
@@ -171,7 +152,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             return null;
         }
 
-        List<UiNode> rows = [Ui.Text("No time set", UiTextStyle.Caption)];
+        List<UiNode> rows = [Ui.Text("Untimed", UiTextStyle.Caption)];
         foreach (Occurrence occurrence in items.Take(MaxUntimedRows))
         {
             string label = mode == CalendarMode.Week ? $"{CalTime.ShortDate(occurrence.Day)}  {occurrence.Title}" : occurrence.Title;

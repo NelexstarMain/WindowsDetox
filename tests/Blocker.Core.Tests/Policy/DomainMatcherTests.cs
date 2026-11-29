@@ -10,7 +10,13 @@ public sealed class DomainMatcherTests
     [InlineData("example.com", "example.com", true)]
     [InlineData("example.com", "EXAMPLE.Com", true)]
     [InlineData("example.com", "example.com.", true)]
-    [InlineData("example.com", "sub.example.com", false)]
+    [InlineData("example.com", "sub.example.com", true)]
+    [InlineData("example.com", "www.example.com", true)]
+    [InlineData("example.com", "a.b.c.example.com", true)]
+    [InlineData("example.com", "notexample.com", false)]
+    [InlineData("example.com", "example.com.evil.com", false)]
+    [InlineData("localhost", "localhost", true)]
+    [InlineData("localhost", "app.localhost", false)]
     [InlineData("example.com", "example.org", false)]
     [InlineData("*.example.com", "sub.example.com", true)]
     [InlineData("*.example.com", "a.b.c.example.com", true)]
@@ -59,7 +65,7 @@ public sealed class DomainMatcherTests
         Assert.True(matcher.IsAllowed("docs.rs"));
         Assert.True(matcher.IsAllowed("gist.github.com"));
         Assert.True(matcher.IsAllowed("github.io"));
-        Assert.False(matcher.IsAllowed("me.github.io"));
+        Assert.True(matcher.IsAllowed("me.github.io"));
         Assert.False(matcher.IsAllowed("crates.io"));
         Assert.False(new DomainMatcher([]).IsAllowed("docs.rs"));
     }

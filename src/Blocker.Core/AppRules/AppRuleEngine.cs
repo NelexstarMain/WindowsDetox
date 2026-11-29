@@ -40,6 +40,9 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
     /// <summary>Gets whether any rule can ever block (a scheduled range or a pool).</summary>
     public bool CanBlock => Volatile.Read(ref _snapshot).CanBlock;
 
+    /// <summary>Gets whether any rule can block while a session runs (a rule that does not put the session first and has something to block with).</summary>
+    public bool CanBlockDuringSession => Volatile.Read(ref _snapshot).CanBlockDuringSession;
+
     /// <summary>Gets a matcher over every rule.</summary>
     public AppRuleMatcher Matcher => Volatile.Read(ref _snapshot).Matcher;
 
@@ -133,9 +136,10 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         return new AppRulesStatusResponse(items);
     }
 
-    /// <summary>Returns the rules that block their app right now, whether or not a session runs (the caller decides what a session means).</summary>
+    /// <summary>Returns the rules that block their app right now.</summary>
+    /// <param name="sessionRunning">Whether a session (including an emergency pass) runs: it decides about the rules that rank it first, so only the others still block.</param>
     /// <returns>The blocking rules, in rule order.</returns>
-    public IReadOnlyList<BlockingRule> CurrentBlocks()
+    public IReadOnlyList<BlockingRule> CurrentBlocks(bool sessionRunning = false)
     {
         Snapshot snapshot = Volatile.Read(ref _snapshot);
         if (!snapshot.CanBlock)
@@ -146,7 +150,7 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         DateTime local = ToLocal(utcNow(), snapshot.Zone);
         lock (_ledgerGate)
         {
-            return [.. BlocksOf(snapshot, local)];
+            return [.. BlocksOf(snapshot, local, sessionRunning)];
         }
     }
 
@@ -213,15 +217,15 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
 
     private static DateTime ToLocal(DateTimeOffset utc, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(utc, zone).DateTime;
 
-    private AppRuleEvaluation Evaluate(AppRuleDto rule, string key, DateTime local) =>
-        AppRuleEvaluator.Evaluate(rule, local, _ledger.Used(key, rule.Budget.Mode, local), sessionRunning: false);
+    private AppRuleEvaluation Evaluate(AppRuleDto rule, string key, DateTime local, bool sessionRunning = false) =>
+        AppRuleEvaluator.Evaluate(rule, local, _ledger.Used(key, rule.Budget.Mode, local), sessionRunning);
 
-    private IEnumerable<BlockingRule> BlocksOf(Snapshot snapshot, DateTime local)
+    private IEnumerable<BlockingRule> BlocksOf(Snapshot snapshot, DateTime local, bool sessionRunning)
     {
         foreach (AppRuleDto rule in snapshot.Rules.Rules)
         {
             string key = AppRuleIdentity.LedgerKey(rule.App);
-            AppRuleEvaluation result = Evaluate(rule, key, local);
+            AppRuleEvaluation result = Evaluate(rule, key, local, sessionRunning);
             if (IsBlocking(result))
             {
                 yield return new BlockingRule(key, rule, result.State);
@@ -268,12 +272,15 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         return (refused, anyBlocked, moves);
     }
 
-    private sealed record Snapshot(AppRulesDto Rules, TimeZoneInfo Zone, AppRuleMatcher Matcher, bool CanBlock)
+    private sealed record Snapshot(AppRulesDto Rules, TimeZoneInfo Zone, AppRuleMatcher Matcher, bool CanBlock, bool CanBlockDuringSession)
     {
         public static Snapshot Create(AppRulesDto rules, TimeZoneInfo zone) => new(
             rules,
             zone,
             new AppRuleMatcher(rules.Rules),
-            rules.Rules.Any(static r => r.BlockedRanges.Count > 0 || r.Budget.Mode != AppBudgetMode.None));
+            rules.Rules.Any(CanEverBlock),
+            rules.Rules.Any(static r => CanEverBlock(r) && AppRulePrecedence.Of(r)[0] != AppRuleKind.Session));
+
+        private static bool CanEverBlock(AppRuleDto rule) => rule.BlockedRanges.Count > 0 || rule.Budget.Mode != AppBudgetMode.None;
     }
 }

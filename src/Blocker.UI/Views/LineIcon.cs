@@ -7,7 +7,7 @@ using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Views;
 
-/// <summary>A thin single-stroke navigation icon drawn on a 24×24 grid, stroked with the inherited foreground so item states apply.</summary>
+/// <summary>A thin minimal one-to-three-stroke navigation icon drawn on a 24×24 grid, stroked with the inherited foreground so item states apply.</summary>
 internal sealed class LineIcon : IconElement
 {
     /// <summary>Identifies the <see cref="Data"/> property.</summary>
@@ -26,7 +26,7 @@ internal sealed class LineIcon : IconElement
     {
         var path = new System.Windows.Shapes.Path
         {
-            StrokeThickness = 1.6,
+            StrokeThickness = 1.75,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
             StrokeLineJoin = PenLineJoin.Round,

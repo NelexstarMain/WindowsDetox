@@ -8,9 +8,11 @@ internal sealed partial class SettingsPage : Page
 {
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Its view model.</param>
-    public SettingsPage(SettingsViewModel viewModel)
+    /// <param name="updates">View model of the Updates section.</param>
+    public SettingsPage(SettingsViewModel viewModel, UpdatesViewModel updates)
     {
         DataContext = viewModel;
         InitializeComponent();
+        UpdatesSection.DataContext = updates;
     }
 }

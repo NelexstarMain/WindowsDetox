@@ -523,7 +523,7 @@ internal sealed class TimeGridSurface : Panel
             IsHitTestVisible = false;
             CornerRadius = new CornerRadius(6);
             SetResourceReference(BackgroundProperty, EventFillKey(ev.Tone));
-            string textKey = ev.Tone == UiTone.Neutral ? "Blocker.Text.Primary" : "Blocker.Event.OnLight";
+            string textKey = ev.Tone is UiTone.Neutral or UiTone.Accent ? "Blocker.Text.Primary" : "Blocker.Event.OnLight";
 
             _title = CreateLabel(ev.Title, 12, FontWeights.SemiBold, textKey);
             _detail = CreateLabel(_time, 11, FontWeights.Normal, textKey);
@@ -639,9 +639,9 @@ internal sealed class TimeGridSurface : Panel
             fill.SetResourceReference(Border.BackgroundProperty, "Blocker.Event.Accent");
             Children.Add(fill);
 
-            _title = CreateLabel(NoTitle, 12, FontWeights.SemiBold, "Blocker.Event.OnLight");
-            _detail = CreateLabel(string.Empty, 11, FontWeights.Normal, "Blocker.Event.OnLight");
-            _oneLine = CreateLabel(string.Empty, 12, FontWeights.SemiBold, "Blocker.Event.OnLight");
+            _title = CreateLabel(NoTitle, 12, FontWeights.SemiBold, "Blocker.Text.Primary");
+            _detail = CreateLabel(string.Empty, 11, FontWeights.Normal, "Blocker.Text.Primary");
+            _oneLine = CreateLabel(string.Empty, 12, FontWeights.SemiBold, "Blocker.Text.Primary");
             _oneLine.Inlines.Add(new Run(NoTitle));
             _oneLine.Inlines.Add(_oneLineTime);
             _oneLine.Visibility = Visibility.Collapsed;

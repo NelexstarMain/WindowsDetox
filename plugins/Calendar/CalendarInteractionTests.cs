@@ -31,7 +31,7 @@ public class CalendarCreateTests
             form.Fields.Select(f => f.Style));
         Assert.Equal("Add title", PageTree.Field<UiTextField>(popover, CalendarForm.TitleId).Placeholder);
         Assert.Equal(CalendarIds.More, form.FooterAction?.Id);
-        Assert.Equal(new UiNoteField(CalendarForm.WhenId, "Date", "Friday 2 January", Icon: UiIcon.Clock), PageTree.Field<UiNoteField>(popover, CalendarForm.WhenId));
+        Assert.Equal(new UiNoteField(CalendarForm.WhenId, "Date", "Friday 2 January"), PageTree.Field<UiNoteField>(popover, CalendarForm.WhenId));
         Assert.Equal("Focus session", PageTree.Field<UiTextField>(popover, CalendarForm.TitleId).Value);
         UiSelectField kind = PageTree.Field<UiSelectField>(popover, CalendarForm.KindId);
         Assert.Equal(["session", "task"], kind.Options.Select(o => o.Value));
@@ -320,7 +320,7 @@ public class CalendarSelectTests
         CalendarEntry task = Kit.Task("Call", Friday, 600);
         task.Color = 3;
         task = await rig.AddAsync(task);
-        Assert.Equal(UiTone.Warning, PageTree.Grid(await rig.PageAsync()).Events.Single().Tone);
+        Assert.Equal(UiTone.Neutral, PageTree.Grid(await rig.PageAsync()).Events.Single().Tone);
         await rig.Click(Rig.BlockId(task, Friday));
 
         UiToggle tick = Assert.Single(Kit.Descendants(PageTree.Popover(await rig.PageAsync())).OfType<UiToggle>());
@@ -329,7 +329,7 @@ public class CalendarSelectTests
         await rig.Ctx.SendActionAsync(rig.Page, UiAction.Toggle(tick.Id, true));
 
         Assert.Contains(Friday, rig.Store.Find(task.Id)!.DoneDays);
-        Assert.Equal(UiTone.Success, PageTree.Grid(await rig.PageAsync()).Events.Single().Tone);
+        Assert.Equal(UiTone.Neutral, PageTree.Grid(await rig.PageAsync()).Events.Single().Tone);
     }
 
     [Fact]

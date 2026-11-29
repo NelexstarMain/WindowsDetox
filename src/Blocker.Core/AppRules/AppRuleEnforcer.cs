@@ -15,8 +15,8 @@ namespace Blocker.Core.AppRules;
 /// the agent is matched to its rule (hash, path or package, like the allowlist) and counted once a second while the agent is connected and the
 /// user is not idle. Enforcement: a process that starts, and every process found by a reconcile pass every few seconds, is terminated and replaced
 /// by the block screen when its rule blocks it right now (scheduled block or used-up pool); session 0, critical Windows processes, programs in
-/// the Windows directory and Blocker's own processes are never touched. While a session runs nothing is enforced (the session decides) but usage
-/// still counts. The system is not changed in any way (no IFEO, ACL or policy), so there is nothing to journal or roll back.
+/// the Windows directory and Blocker's own processes are never touched. While a session runs only the rules that do not rank the session first
+/// are enforced (the session decides about the others) and usage still counts. The system is not changed in any way (no IFEO, ACL or policy), so there is nothing to journal or roll back.
 /// </summary>
 /// <param name="engine">Rules, ledger and decisions.</param>
 /// <param name="monitor">Process monitor shared with the coordinator.</param>
@@ -245,7 +245,7 @@ internal sealed partial class AppRuleEnforcer(
     {
         // Runs on the monitor's thread, shared with the session pipeline: keep it cheap and never block it. A start that does not fit the queue
         // is not lost, the next reconcile pass finds the process.
-        if (!engine.CanBlock || sessionRunning())
+        if (!engine.CanBlock || (sessionRunning() && !engine.CanBlockDuringSession))
         {
             return;
         }
@@ -293,12 +293,7 @@ internal sealed partial class AppRuleEnforcer(
 
     private async ValueTask JudgeStartedAsync(ProcessInfo process, CancellationToken cancellationToken)
     {
-        if (sessionRunning())
-        {
-            return;
-        }
-
-        IReadOnlyList<BlockingRule> blocks = engine.CurrentBlocks();
+        IReadOnlyList<BlockingRule> blocks = engine.CurrentBlocks(sessionRunning());
         if (blocks.Count > 0)
         {
             await JudgeAsync(process, blocks, new AppRuleMatcher(blocks.Select(static b => b.Rule)), cancellationToken).ConfigureAwait(false);
@@ -356,12 +351,7 @@ internal sealed partial class AppRuleEnforcer(
     private async ValueTask ReconcileCoreAsync(CancellationToken cancellationToken)
     {
         await EnsureMonitorAsync(cancellationToken).ConfigureAwait(false);
-        if (sessionRunning())
-        {
-            return;
-        }
-
-        IReadOnlyList<BlockingRule> blocks = engine.CurrentBlocks();
+        IReadOnlyList<BlockingRule> blocks = engine.CurrentBlocks(sessionRunning());
         if (blocks.Count == 0)
         {
             return;
@@ -429,17 +419,17 @@ internal sealed partial class AppRuleEnforcer(
         if (keys.Count > 0)
         {
             BlockingRule rule = blocks.First(b => keys.Contains(b.Key));
-            await BlockAsync(process, rule.State, sha256, package, cancellationToken).ConfigureAwait(false);
+            await BlockAsync(process, rule, sha256, package, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async ValueTask BlockAsync(ProcessInfo process, AppRuleState state, string? sha256, string? package, CancellationToken cancellationToken)
+    private async ValueTask BlockAsync(ProcessInfo process, BlockingRule rule, string? sha256, string? package, CancellationToken cancellationToken)
     {
-        // Looked at again right before acting: a session that just started decides on its own. A process is attacked by one thread at a time,
+        // Looked at again right before acting: a session that just started decides on its own about a rule that ranks it first. A process is attacked by one thread at a time,
         // and it is finished once it was terminated or after a few failed attempts (a transient failure is retried by the next reconcile pass;
         // a process that is already gone is not in the snapshot any more). Only then does the block screen replace it.
         ProcessKey key = ProcessKey.Of(process);
-        if (sessionRunning() || !TryBeginAttempt(key))
+        if ((sessionRunning() && !engine.CurrentBlocks(sessionRunning: true).Any(b => b.Key == rule.Key)) || !TryBeginAttempt(key))
         {
             return;
         }
@@ -461,7 +451,7 @@ internal sealed partial class AppRuleEnforcer(
             return;
         }
 
-        VerdictReason reason = state == AppRuleState.ScheduledBlock ? VerdictReason.AppScheduledBlock : VerdictReason.AppBudgetExhausted;
+        VerdictReason reason = rule.State == AppRuleState.ScheduledBlock ? VerdictReason.AppScheduledBlock : VerdictReason.AppBudgetExhausted;
         LogBlocked(logger, descriptor.ImageName, process.ProcessId, reason, terminated);
         LaunchStub(process.ImagePath, reason);
         try

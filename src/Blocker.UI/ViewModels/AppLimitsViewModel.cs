@@ -20,8 +20,8 @@ internal sealed partial class WeekdayBudgetViewModel(string label) : ObservableO
 }
 
 /// <summary>
-/// App limits page: pick an app, draw when it is blocked in a week grid, give it a daily or weekly time pool, and save. A running
-/// session decides first, then a scheduled block, then the pool; the service enforces that and rejects loosening a rule while its app is blocked.
+/// App limits page: pick an app, draw when it is blocked in a week grid, give it a daily or weekly time pool, order which of session,
+/// block and pool decides first, and save. The service enforces the rule and rejects loosening it while its app is blocked.
 /// </summary>
 internal sealed partial class AppLimitsViewModel : ServiceViewModel
 {
@@ -115,8 +115,12 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         connection.ConnectionChanged += (_, _) => _ = RefreshAsync(CancellationToken.None);
+        ResetPrecedence(AppRulePrecedence.Default);
         BuildGrid();
     }
+
+    /// <summary>Gets the precedence strip of the open app: the kinds of rule, the one that decides first on the left.</summary>
+    public ObservableCollection<PrecedenceStepViewModel> Precedence { get; } = [];
 
     /// <summary>Gets the apps that match the search, rule holders first.</summary>
     public ObservableCollection<AppLimitItemViewModel> Items { get; } = [];
@@ -177,7 +181,26 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <summary>Builds the rule the editor currently describes for the open app.</summary>
     /// <returns>The rule, or <see langword="null"/> when no app is open.</returns>
     public AppRuleDto? BuildRule() =>
-        Editing is { } item ? new AppRuleDto(item.Rule?.App ?? item.App.ToEntry(), _schedule.Ranges, BuildBudget()) : null;
+        Editing is { } item ? new AppRuleDto(item.Rule?.App ?? item.App.ToEntry(), _schedule.Ranges, BuildBudget(), BuildPrecedence()) : null;
+
+    /// <summary>Moves a step of the precedence strip into the slot of another one.</summary>
+    /// <param name="dragged">The step being moved.</param>
+    /// <param name="target">The step whose slot it takes.</param>
+    public void MovePrecedence(PrecedenceStepViewModel dragged, PrecedenceStepViewModel target)
+    {
+        ArgumentNullException.ThrowIfNull(dragged);
+        ArgumentNullException.ThrowIfNull(target);
+        int from = Precedence.IndexOf(dragged);
+        int to = Precedence.IndexOf(target);
+        if (from < 0 || to < 0 || from == to)
+        {
+            return;
+        }
+
+        Precedence.Move(from, to);
+        UpdateArrows();
+        OnEditorChanged();
+    }
 
     /// <summary>Applies something the user did in the week grid: drawing, moving, resizing or clicking a block.</summary>
     /// <param name="action">The grid's action.</param>
@@ -267,7 +290,11 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     partial void OnIsDirtyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
 
-    partial void OnEditingChanged(AppLimitItemViewModel? value) => RemoveRuleCommand.NotifyCanExecuteChanged();
+    partial void OnEditingChanged(AppLimitItemViewModel? value)
+    {
+        RemoveRuleCommand.NotifyCanExecuteChanged();
+        UpdateLitStep();
+    }
 
     /// <summary>Scans installed apps (once) and reads the rules and their status.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
@@ -445,6 +472,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         RebuildList();
+        UpdateLitStep();
         OnPropertyChanged(nameof(UsageText));
         OnPropertyChanged(nameof(UsageFraction));
         OnPropertyChanged(nameof(HasUsage));
@@ -493,6 +521,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         {
             AppRuleDto? rule = item.Rule;
             _schedule = new WeeklyBlockSchedule(rule?.BlockedRanges ?? []);
+            ResetPrecedence(rule is null ? AppRulePrecedence.Default : AppRulePrecedence.Of(rule));
             SelectedRange = null;
             AppBudgetDto budget = rule?.Budget ?? NoBudget;
             BudgetModeIndex = (int)budget.Mode;
@@ -536,10 +565,54 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         AppRuleDto? saved = item.Rule;
+        AppBudgetDto budget = BuildBudget();
+        bool storesNothing = _schedule.Ranges.Count == 0 && budget.Mode == AppBudgetMode.None;
         bool same = new WeeklyBlockSchedule(saved?.BlockedRanges ?? []).Ranges.SequenceEqual(_schedule.Ranges)
-            && BudgetEquals(saved?.Budget ?? NoBudget, BuildBudget());
+            && BudgetEquals(saved?.Budget ?? NoBudget, budget)
+            && (storesNothing || (saved is null ? AppRulePrecedence.Default : AppRulePrecedence.Of(saved)).SequenceEqual(Precedence.Select(s => s.Kind)));
         IsDirty = !same;
         SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private IReadOnlyList<AppRuleKind>? BuildPrecedence()
+    {
+        AppRuleKind[] order = [.. Precedence.Select(s => s.Kind)];
+        return AppRulePrecedence.Default.SequenceEqual(order) ? null : order;
+    }
+
+    private void ResetPrecedence(IReadOnlyList<AppRuleKind> order)
+    {
+        Precedence.Clear();
+        foreach (AppRuleKind kind in order)
+        {
+            Precedence.Add(new PrecedenceStepViewModel(kind));
+        }
+
+        UpdateArrows();
+        UpdateLitStep();
+    }
+
+    private void UpdateArrows()
+    {
+        for (int i = 0; i < Precedence.Count; i++)
+        {
+            Precedence[i].ShowsArrow = i < Precedence.Count - 1;
+        }
+    }
+
+    private void UpdateLitStep()
+    {
+        AppRuleKind? deciding = Editing?.State switch
+        {
+            LimitState.SessionControlled => AppRuleKind.Session,
+            LimitState.ScheduledBlock => AppRuleKind.ScheduledBlock,
+            LimitState.PoolExhausted => AppRuleKind.TimePool,
+            _ => null,
+        };
+        foreach (PrecedenceStepViewModel step in Precedence)
+        {
+            step.IsLit = step.Kind == deciding;
+        }
     }
 
     private static AppBudgetDto NoBudget { get; } = new(AppBudgetMode.None, 0, null, 0);

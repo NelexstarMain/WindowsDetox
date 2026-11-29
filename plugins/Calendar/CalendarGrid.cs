@@ -39,6 +39,7 @@ public static class CalendarGrid
         List<UiTimeGridEvent> blocks = [];
         bool h24 = view.Settings.Use24Hour;
         int nowMinute = CalTime.MinuteOf(view.Now, view.Zone);
+        NextSession? next = view.NextSession();
         foreach (Occurrence occurrence in view.Between(columns[0] - 1, columns[^1]).Where(o => o.HasTime))
         {
             bool crosses = Crosses(occurrence);
@@ -48,7 +49,7 @@ public static class CalendarGrid
             string detail = occurrence.Duration == 0
                 ? CalTime.Clock(occurrence.StartMinute, h24)
                 : $"{CalTime.Clock(occurrence.StartMinute, h24)}–{CalTime.Clock((occurrence.StartMinute + occurrence.Duration) % 1440, h24)}";
-            UiTone tone = ToneOf(view, occurrence);
+            UiTone tone = ToneOf(view, occurrence, next);
             (int Day, int Start, int End)[] segments = crosses
                 ? [(occurrence.Day, occurrence.StartMinute, 1440), (occurrence.Day + 1, 0, occurrence.StartMinute + occurrence.Duration - 1440)]
                 : [(occurrence.Day, occurrence.StartMinute, Math.Min(occurrence.StartMinute + span, 1440))];
@@ -78,20 +79,19 @@ public static class CalendarGrid
         return blocks;
     }
 
-    /// <summary>Tone by kind: a session is the accent (success, warning or danger once it started, was missed or failed), a task takes its colour tag and turns green when done.</summary>
-    public static UiTone ToneOf(CalendarView view, Occurrence occurrence)
+    /// <summary>Tone by kind: only the next or running session is the accent, missed or failed sessions warn, tasks and everything else are neutral.</summary>
+    public static UiTone ToneOf(CalendarView view, Occurrence occurrence, NextSession? next)
     {
         if (occurrence.Entry.Kind == EntryKind.Task)
         {
-            return occurrence.Done ? UiTone.Success : CalendarView.ToneOf(occurrence.Entry.Color);
+            return UiTone.Neutral;
         }
 
         return view.OutcomeOf(occurrence) switch
         {
-            SessionOutcome.Started => UiTone.Success,
             SessionOutcome.Missed => UiTone.Warning,
             SessionOutcome.Failed => UiTone.Danger,
-            _ => UiTone.Accent,
+            _ => next is not null && next.Occurrence.Entry.Id == occurrence.Entry.Id && next.Occurrence.OriginalDay == occurrence.OriginalDay ? UiTone.Accent : UiTone.Neutral,
         };
     }
 

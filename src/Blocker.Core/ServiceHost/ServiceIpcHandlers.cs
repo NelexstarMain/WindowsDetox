@@ -8,6 +8,7 @@ using Blocker.Core.PluginRuntime;
 using Blocker.Core.Policy;
 using Blocker.Core.Ports;
 using Blocker.Core.Session;
+using Blocker.Core.Updates;
 using Blocker.Sdk.Events;
 using Blocker.Sdk.Extensions;
 using Blocker.Sdk.Model;
@@ -36,6 +37,7 @@ namespace Blocker.Core.ServiceHost;
 /// <param name="AppSets">Saved app sets.</param>
 /// <param name="AppRules">Per-app rules, their usage ledger and every decision on them.</param>
 /// <param name="AppEnforcer">Meters the foreground app against the rules and enforces them outside sessions.</param>
+/// <param name="Updates">Looks for, downloads and starts updates.</param>
 internal sealed record ServiceHandlerDependencies(
     EnforcementCoordinator Coordinator,
     ISessionPolicyStore SessionPolicies,
@@ -56,7 +58,8 @@ internal sealed record ServiceHandlerDependencies(
     AppSetsStore AppSets,
     AppRuleEngine AppRules,
     AppRuleEnforcer AppEnforcer,
-    BlockNoticeSwitch BlockNotice);
+    BlockNoticeSwitch BlockNotice,
+    UpdateService Updates);
 
 /// <summary>
 /// Every client-callable IPC method of the service. Roles, the session gate and payload sizes are enforced by <see cref="IpcServer"/> from
@@ -100,6 +103,9 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
             server.Register<EmptyDto, AppRulesStatusResponse>(IpcMethods.AppRulesStatus, GetAppRulesStatusAsync),
             server.Register<EmptyDto, SettingsDto>(IpcMethods.SettingsGet, GetSettingsAsync),
             server.Register<SettingsDto, OperationResponse>(IpcMethods.SettingsSet, SetSettingsAsync),
+            server.Register<EmptyDto, UpdateStatusDto>(IpcMethods.UpdatesGetStatus, GetUpdateStatusAsync),
+            server.Register<EmptyDto, UpdateStatusDto>(IpcMethods.UpdatesCheck, CheckForUpdatesAsync),
+            server.Register<EmptyDto, OperationResponse>(IpcMethods.UpdatesInstall, InstallUpdateAsync),
             server.Register<EmptyDto, ListPluginsResponse>(IpcMethods.PluginsList, ListPluginsAsync),
             server.Register<InstallPluginRequest, InstallPluginResponse>(IpcMethods.PluginsInstall, InstallPluginAsync),
             server.Register<RemovePluginRequest, OperationResponse>(IpcMethods.PluginsRemove, RemovePluginAsync),

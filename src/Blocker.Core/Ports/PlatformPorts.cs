@@ -170,4 +170,7 @@ public interface IServiceInstaller
 
     /// <summary>Starts the service if stopped.</summary>
     void EnsureStarted(string serviceName);
+
+    /// <summary>Stops the service and waits until it has stopped, without deleting it; a service that does not exist or is not running is not an error.</summary>
+    void Stop(string serviceName);
 }

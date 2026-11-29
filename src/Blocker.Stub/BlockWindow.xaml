@@ -10,49 +10,21 @@
         ShowInTaskbar="False" Topmost="True" ShowActivated="False" Opacity="0"
         Foreground="{DynamicResource Blocker.Text.Primary}">
     <!--
-        A corner card that never takes focus: a blocked launch must not interrupt what the user was doing; clicking it expands the details.
-        The window keeps one size and the card sits at its bottom, so expanding never moves or resizes the window (no flicker); the empty
-        transparent part lets clicks through.
+        A strip in the bottom-right corner that never takes focus: a blocked launch must not interrupt what the user was doing. By default only
+        the blocked app's icon in a thin round frame shows; while the pointer is over it a tab slides out to the left with the message.
+        Clicking it expands the details above the strip. The window keeps one size and the strip sits at its bottom, so nothing moves
+        or resizes (no flicker); the empty transparent part lets clicks through.
     -->
-    <Grid x:Name="Card" VerticalAlignment="Bottom" ClipToBounds="True"
-          Background="{DynamicResource Blocker.Bg.Canvas}">
-        <Border BorderBrush="#3C4132" BorderThickness="1" IsHitTestVisible="False" Panel.ZIndex="1" />
-        <!-- A zero-size Canvas keeps the watermark out of the card's measure, so the compact card stays one row high. -->
-        <Canvas HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False">
-            <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.025"
-                  Width="200" Height="200" Stretch="Uniform" Canvas.Right="-50" Canvas.Bottom="-50" />
-        </Canvas>
-        <Border Margin="16,14" ClipToBounds="False">
+    <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent">
+        <Border Margin="0,0,0,10" Padding="16,14" Width="372" HorizontalAlignment="Right" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Card}"
+                BorderBrush="{DynamicResource Blocker.Border.Subtle}" Background="{DynamicResource Blocker.Bg.Canvas}"
+                Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="OnHeaderClicked"
-                      AutomationProperties.Name="Show details">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Image Grid.Column="0" Width="32" Height="32" Margin="0,0,12,0" Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="{Binding AppName}" TextTrimming="CharacterEllipsis" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="is blocked right now" />
-                            <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Visibility="{Binding SessionIsRunning, Converter={StaticResource BoolToVisible}}">
-                                <Run Text=" · " /><Run Text="{Binding ClockText, Mode=OneWay}" /><Run Text=" left" />
-                            </TextBlock>
-                        </StackPanel>
-                    </StackPanel>
-                    <Button Grid.Column="2" VerticalAlignment="Top" Style="{DynamicResource Blocker.Button.SubtleCompact}"
-                            Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
-                </Grid>
-
-                <ScrollViewer Grid.Row="1" Margin="0,14,0,12" MaxHeight="260" VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
+                <ScrollViewer Grid.Row="0" Margin="0,0,0,12" MaxHeight="260" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="{Binding ReasonText}" />
 
@@ -77,7 +49,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <StackPanel Grid.Row="2" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
+                <StackPanel Grid.Row="1">
                     <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,0,0,8" Text="{Binding StatusMessage}"
                                Visibility="{Binding StatusMessage, Converter={StaticResource HasText}}" />
 
@@ -111,5 +83,44 @@
                 </StackPanel>
             </Grid>
         </Border>
-    </Grid>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="OnHeaderClicked"
+                    AutomationProperties.Name="Show details">
+            <Border x:Name="TabClip" Width="0" Height="44" ClipToBounds="True" Margin="0,0,-22,0">
+                <Border x:Name="Tab" Width="300" Padding="12,0,34,0" BorderThickness="1" CornerRadius="22,0,0,22"
+                        BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="{DynamicResource Blocker.Bg.Canvas}"
+                        HorizontalAlignment="Right" RenderTransformOrigin="1,0.5">
+                    <Border.RenderTransform>
+                        <TranslateTransform X="300" />
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="{Binding AppName}" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="is blocked right now" />
+                                <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Visibility="{Binding SessionIsRunning, Converter={StaticResource BoolToVisible}}">
+                                    <Run Text=" · " /><Run Text="{Binding ClockText, Mode=OneWay}" /><Run Text=" left" />
+                                </TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button Grid.Column="1" VerticalAlignment="Center" Style="{DynamicResource Blocker.Button.SubtleCompact}"
+                                Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
+                    </Grid>
+                </Border>
+            </Border>
+            <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1.5" Panel.ZIndex="1"
+                    BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="{DynamicResource Blocker.Bg.Canvas}">
+                <Grid>
+                    <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.4"
+                          Width="18" Height="18" Stretch="Uniform" />
+                    <Image Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
+                           Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </StackPanel>
 </Window>

@@ -9,29 +9,29 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- ============================== Palette ============================== -->
-    <Color x:Key="Blocker.Bg.Base.Color">#0A0B09</Color>
-    <Color x:Key="Blocker.Bg.Canvas.Color">#0F100D</Color>
-    <Color x:Key="Blocker.Bg.Card.Color">#161813</Color>
-    <Color x:Key="Blocker.Bg.Raised.Color">#1F221B</Color>
-    <Color x:Key="Blocker.Border.Subtle.Color">#262920</Color>
-    <Color x:Key="Blocker.Border.Strong.Color">#3C4132</Color>
-    <Color x:Key="Blocker.Text.Primary.Color">#ECEEE6</Color>
-    <Color x:Key="Blocker.Text.Secondary.Color">#A5AA9B</Color>
+    <Color x:Key="Blocker.Bg.Base.Color">#09090B</Color>
+    <Color x:Key="Blocker.Bg.Canvas.Color">#0E0E10</Color>
+    <Color x:Key="Blocker.Bg.Card.Color">#141416</Color>
+    <Color x:Key="Blocker.Bg.Raised.Color">#1C1C1F</Color>
+    <Color x:Key="Blocker.Border.Subtle.Color">#232327</Color>
+    <Color x:Key="Blocker.Border.Strong.Color">#3A3A40</Color>
+    <Color x:Key="Blocker.Text.Primary.Color">#ECECEF</Color>
+    <Color x:Key="Blocker.Text.Secondary.Color">#A1A1AA</Color>
     <!-- Muted is still text (captions, axis labels): 4.9:1 on the raised surface, 5.5:1 on cards. -->
-    <Color x:Key="Blocker.Text.Muted.Color">#8D9281</Color>
+    <Color x:Key="Blocker.Text.Muted.Color">#85858F</Color>
     <Color x:Key="Blocker.Text.OnAccent.Color">#F4F7EE</Color>
     <Color x:Key="Blocker.Accent.Color">#5F6F2E</Color>
     <Color x:Key="Blocker.Accent.Hover.Color">#6E8036</Color>
     <Color x:Key="Blocker.Accent.Bar.Color">#7C913D</Color>
     <!-- Accent as text: the brand olive lifted to 7.7:1 on the raised surface and 5.8:1 on Accent.Soft (Accent itself is a fill, 3:1 only). -->
     <Color x:Key="Blocker.Accent.Text.Color">#98AD4A</Color>
-    <Color x:Key="Blocker.Accent.Soft.Color">#252C15</Color>
+    <Color x:Key="Blocker.Accent.Soft.Color">#14FFFFFF</Color>
     <Color x:Key="Blocker.Warning.Color">#E8914A</Color>
-    <Color x:Key="Blocker.Warning.Soft.Color">#2EE8914A</Color>
+    <Color x:Key="Blocker.Warning.Soft.Color">#00E8914A</Color>
     <Color x:Key="Blocker.Danger.Color">#F87171</Color>
-    <Color x:Key="Blocker.Danger.Soft.Color">#2EF87171</Color>
+    <Color x:Key="Blocker.Danger.Soft.Color">#00F87171</Color>
     <Color x:Key="Blocker.Success.Color">#BFD0B4</Color>
-    <Color x:Key="Blocker.Success.Soft.Color">#2EBFD0B4</Color>
+    <Color x:Key="Blocker.Success.Soft.Color">#00BFD0B4</Color>
 
     <SolidColorBrush x:Key="Blocker.Bg.Base" Color="{StaticResource Blocker.Bg.Base.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Canvas" Color="{StaticResource Blocker.Bg.Canvas.Color}" />
@@ -56,15 +56,29 @@
     <SolidColorBrush x:Key="Blocker.Success.Soft" Color="{StaticResource Blocker.Success.Soft.Color}" />
 
     <!-- Calendar blocks: solid fills with their own text colour. Accent is the lifted brand olive, Neutral a slate for everything else. -->
-    <Color x:Key="Blocker.Event.Accent.Color">#98AD4A</Color>
-    <Color x:Key="Blocker.Event.OnLight.Color">#14180A</Color>
-    <Color x:Key="Blocker.Event.Neutral.Color">#3B4559</Color>
+    <Color x:Key="Blocker.Event.Accent.Color">#2E2E33</Color>
+    <Color x:Key="Blocker.Event.OnLight.Color">#0E0E10</Color>
+    <Color x:Key="Blocker.Event.Neutral.Color">#232327</Color>
     <SolidColorBrush x:Key="Blocker.Event.Accent" Color="{StaticResource Blocker.Event.Accent.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.OnLight" Color="{StaticResource Blocker.Event.OnLight.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.Neutral" Color="{StaticResource Blocker.Event.Neutral.Color}" />
 
-    <!-- Brand logo: four wedges, sage. -->
-    <Color x:Key="Blocker.Logo.Color">#BFD0B4</Color>
+    <!-- Glass: translucent white over the canvas with a hairline edge that is brighter at the top. No colour, ever. -->
+    <SolidColorBrush x:Key="Blocker.Glass.Surface" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="Blocker.Glass.SurfaceStrong" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Blocker.Glass.Border" Color="#1AFFFFFF" />
+    <LinearGradientBrush x:Key="Blocker.Glass.Edge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2AFFFFFF" Offset="0" />
+        <GradientStop Color="#0DFFFFFF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Canvas.Gradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#151518" Offset="0" />
+        <GradientStop Color="#0E0E10" Offset="0.55" />
+        <GradientStop Color="#0A0A0C" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Brand logo: four wedges. -->
+    <Color x:Key="Blocker.Logo.Color">#D4D4D8</Color>
     <SolidColorBrush x:Key="Blocker.Logo.Brush" Color="{StaticResource Blocker.Logo.Color}" />
 
     <GeometryGroup x:Key="Blocker.Logo.Geometry" FillRule="Nonzero">
@@ -75,17 +89,17 @@
     </GeometryGroup>
 
     <!-- Chart series palette: accent first, then warm and cool tones that stay distinct on the dark surface. -->
-    <SolidColorBrush x:Key="Blocker.Chart.Series1" Color="#7C913D" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series2" Color="#F5A524" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series3" Color="#60A5FA" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series4" Color="#5EB5A6" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series5" Color="#F87171" />
-    <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#A5AA9B" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series1" Color="#9A9AA2" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series2" Color="#8E8E95" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series3" Color="#5C5C63" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series4" Color="#B0B0B6" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series5" Color="#6F6F76" />
+    <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#3F3F46" />
 
     <!-- ============================== Typography ============================== -->
     <FontFamily x:Key="Blocker.Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="Blocker.Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="Blocker.Font.Mono">Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="Blocker.Font.Mono">Segoe UI Variable Text, Segoe UI</FontFamily>
 
     <!-- ============================== Metrics ============================== -->
     <!-- Spacing steps are multiples of 8 (4 for tight pairs); sections sit 24 apart. -->
@@ -96,9 +110,9 @@
     <Thickness x:Key="Blocker.Thickness.Gap">8</Thickness>
     <Thickness x:Key="Blocker.Thickness.GapLarge">16</Thickness>
     <Thickness x:Key="Blocker.Thickness.Pad">24</Thickness>
-    <Thickness x:Key="Blocker.Thickness.Page">24</Thickness>
-    <CornerRadius x:Key="Blocker.Radius.Card">8</CornerRadius>
-    <CornerRadius x:Key="Blocker.Radius.Control">6</CornerRadius>
+    <Thickness x:Key="Blocker.Thickness.Page">32,28,32,24</Thickness>
+    <CornerRadius x:Key="Blocker.Radius.Card">12</CornerRadius>
+    <CornerRadius x:Key="Blocker.Radius.Control">8</CornerRadius>
     <CornerRadius x:Key="Blocker.Radius.Pill">20</CornerRadius>
 
     <!-- ============================== Motion ============================== -->
@@ -114,37 +128,37 @@
     <CubicEase x:Key="Blocker.Motion.EaseIn" EasingMode="EaseIn" />
 
     <!-- ============================== WPF-UI palette overrides ============================== -->
-    <Color x:Key="ApplicationBackgroundColor">#0F100D</Color>
+    <Color x:Key="ApplicationBackgroundColor">#0E0E10</Color>
     <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource ApplicationBackgroundColor}" />
 
-    <Color x:Key="TextFillColorPrimary">#ECEEE6</Color>
-    <Color x:Key="TextFillColorSecondary">#A5AA9B</Color>
-    <Color x:Key="TextFillColorTertiary">#8D9281</Color>
-    <Color x:Key="TextFillColorDisabled">#54594A</Color>
+    <Color x:Key="TextFillColorPrimary">#ECECEF</Color>
+    <Color x:Key="TextFillColorSecondary">#A1A1AA</Color>
+    <Color x:Key="TextFillColorTertiary">#85858F</Color>
+    <Color x:Key="TextFillColorDisabled">#55555C</Color>
     <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="{StaticResource TextFillColorPrimary}" />
     <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="{StaticResource TextFillColorSecondary}" />
     <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="{StaticResource TextFillColorTertiary}" />
     <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="{StaticResource TextFillColorDisabled}" />
 
-    <Color x:Key="ControlFillColorDefault">#1A1D17</Color>
-    <Color x:Key="ControlFillColorSecondary">#1F221B</Color>
-    <Color x:Key="ControlFillColorTertiary">#181A15</Color>
-    <Color x:Key="ControlFillColorDisabled">#161813</Color>
-    <Color x:Key="ControlFillColorInputActive">#0F100D</Color>
+    <Color x:Key="ControlFillColorDefault">#12FFFFFF</Color>
+    <Color x:Key="ControlFillColorSecondary">#1C1C1F</Color>
+    <Color x:Key="ControlFillColorTertiary">#0FFFFFFF</Color>
+    <Color x:Key="ControlFillColorDisabled">#141416</Color>
+    <Color x:Key="ControlFillColorInputActive">#0E0E10</Color>
     <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="{StaticResource ControlFillColorDefault}" />
     <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="{StaticResource ControlFillColorSecondary}" />
     <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="{StaticResource ControlFillColorTertiary}" />
     <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="{StaticResource ControlFillColorDisabled}" />
     <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="{StaticResource ControlFillColorInputActive}" />
 
-    <Color x:Key="ControlStrokeColorDefault">#343829</Color>
-    <Color x:Key="ControlStrokeColorSecondary">#262920</Color>
+    <Color x:Key="ControlStrokeColorDefault">#2E2E33</Color>
+    <Color x:Key="ControlStrokeColorSecondary">#232327</Color>
     <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="{StaticResource ControlStrokeColorDefault}" />
     <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="{StaticResource ControlStrokeColorSecondary}" />
 
-    <Color x:Key="CardBackgroundFillColorDefault">#161813</Color>
-    <Color x:Key="CardBackgroundFillColorSecondary">#1F221B</Color>
-    <Color x:Key="CardStrokeColorDefault">#262920</Color>
+    <Color x:Key="CardBackgroundFillColorDefault">#141416</Color>
+    <Color x:Key="CardBackgroundFillColorSecondary">#1C1C1F</Color>
+    <Color x:Key="CardStrokeColorDefault">#232327</Color>
     <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{StaticResource CardBackgroundFillColorDefault}" />
     <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{StaticResource CardBackgroundFillColorSecondary}" />
     <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="{StaticResource CardStrokeColorDefault}" />
@@ -170,7 +184,7 @@
                                RadiusX="9"
                                RadiusY="9"
                                SnapsToDevicePixels="True"
-                               Stroke="{DynamicResource Blocker.Logo.Brush}"
+                               Stroke="{DynamicResource Blocker.Accent.Text}"
                                StrokeThickness="1" />
                 </ControlTemplate>
             </Setter.Value>
@@ -179,9 +193,9 @@
 
     <!-- ============================== Surfaces ============================== -->
     <Style x:Key="Blocker.CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Card}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Subtle}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Card}" />
         <Setter Property="Padding" Value="24" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -189,9 +203,9 @@
 
     <!-- A tile nested inside a card: raised instead of a second card. -->
     <Style x:Key="Blocker.InsetBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Subtle}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Control}" />
         <Setter Property="Padding" Value="16" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -200,19 +214,19 @@
     <!-- ============================== Text ============================== -->
     <Style x:Key="Blocker.Text.Title" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
-        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="Blocker.Text.Display" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
-        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontSize" Value="28" />
     </Style>
 
     <Style x:Key="Blocker.Text.Subtitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -241,7 +255,7 @@
     </Style>
 
     <Style x:Key="Blocker.Text.Mono" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Mono}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -264,7 +278,7 @@
     <!-- Display face so zeros stay open (0, not a slashed zero). -->
     <Style x:Key="Blocker.Text.Clock" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
-        <Setter Property="FontSize" Value="74" />
+        <Setter Property="FontSize" Value="56" />
         <Setter Property="FontWeight" Value="Light" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -274,7 +288,7 @@
     <!-- One scale: 36 high (compact icon and stepper buttons 32), 6 radius (pills are capsules), 16 side padding, semibold 14, 8 between
          icon and label. Every variant shares one template: the state overlay is drawn in the text colour, so hover and pressed
          work on dark, lime and orange buttons alike; the keyboard ring is the sage focus outline. -->
-    <Color x:Key="Blocker.Warning.Tint.Color">#1AE8914A</Color>
+    <Color x:Key="Blocker.Warning.Tint.Color">#00E8914A</Color>
     <SolidColorBrush x:Key="Blocker.Warning.Tint" Color="{StaticResource Blocker.Warning.Tint.Color}" />
 
     <Style x:Key="Blocker.FocusVisual.Pill">
@@ -285,7 +299,7 @@
                                RadiusX="21"
                                RadiusY="21"
                                SnapsToDevicePixels="True"
-                               Stroke="{DynamicResource Blocker.Logo.Brush}"
+                               Stroke="{DynamicResource Blocker.Accent.Text}"
                                StrokeThickness="1" />
                 </ControlTemplate>
             </Setter.Value>
@@ -297,8 +311,8 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-        <Setter Property="Background" Value="#1A1D17" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
+        <Setter Property="Background" Value="#0FFFFFFF" />
+        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="16,0" />
         <Setter Property="MinHeight" Value="36" />
@@ -362,10 +376,10 @@
         </Setter>
     </Style>
 
-    <!-- Primary: the lifted brand olive with dark text (the same pair as the calendar blocks). -->
+    <!-- Primary: near-white fill with dark text; green stays out of fills. -->
     <Style x:Key="Blocker.Button.Primary" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Text}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Event.OnLight}" />
     </Style>
 
@@ -438,7 +452,7 @@
     </Style>
 
     <Style x:Key="Blocker.Button.GhostPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.SecondaryPill}">
-        <Setter Property="Background" Value="#181A15" />
+        <Setter Property="Background" Value="#0FFFFFFF" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
     </Style>
@@ -450,8 +464,8 @@
     </Style>
 
     <Style x:Key="Blocker.Button.PrimaryPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.SecondaryPill}">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Text}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Event.OnLight}" />
         <Setter Property="Padding" Value="20,0" />
     </Style>
@@ -515,8 +529,8 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Bar}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="#40FFFFFF" />
+                            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Blocker.Text.Primary}" />
@@ -563,8 +577,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
                     <Border x:Name="Box"
-                            Background="#181A15"
-                            BorderBrush="#343829"
+                            Background="#0FFFFFFF"
+                            BorderBrush="#2E2E33"
                             BorderThickness="1"
                             CornerRadius="2"
                             SnapsToDevicePixels="True">
@@ -595,10 +609,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{DynamicResource Blocker.Bg.Card}"
-                            BorderBrush="{DynamicResource Blocker.Border.Strong}"
+                    <Border Background="#F01C1C1F"
+                            BorderBrush="{DynamicResource Blocker.Glass.Border}"
                             BorderThickness="1"
-                            CornerRadius="2"
+                            CornerRadius="12"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>
@@ -620,8 +634,8 @@
                                 Width="42"
                                 Height="22"
                                 CornerRadius="5"
-                                Background="#1A1D17"
-                                BorderBrush="#343829"
+                                Background="#12FFFFFF"
+                                BorderBrush="#2E2E33"
                                 BorderThickness="1"
                                 VerticalAlignment="Center">
                             <Border x:Name="Thumb"
@@ -644,11 +658,11 @@
                             <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource Blocker.Accent}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                            <Setter TargetName="Track" Property="Background" Value="#1FFFFFFF" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="#33FFFFFF" />
                             <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0" />
-                            <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource Blocker.Text.OnAccent}" />
+                            <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource Blocker.Accent.Text}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
@@ -663,7 +677,7 @@
     </Style>
 
     <!-- ============================== Navigation item ============================== -->
-    <!-- WPF-UI's NavigationView content panel: transparent so the #0F100D canvas and the faint logo watermark show through. -->
+    <!-- WPF-UI's NavigationView content panel: transparent so the #0E0E10 canvas and the faint logo watermark show through. -->
     <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
     <!-- WPF-UI draws navigation items from its own template (a Template setter in an item style is ignored), so the states are
@@ -672,7 +686,7 @@
     <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#12FFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#8A8A8A" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#C4C4C4" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="#F4F4F4" />
@@ -740,7 +754,7 @@
                                 CornerRadius="6">
                             <Path x:Name="Tick"
                                   Data="M 5,10 L 8.5,13.5 L 14.5,6.5"
-                                  Stroke="{DynamicResource Blocker.Event.OnLight}"
+                                  Stroke="{DynamicResource Blocker.Accent.Text}"
                                   StrokeThickness="2"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"
@@ -757,7 +771,6 @@
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource Blocker.Accent.Text}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
                             <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
                         </Trigger>

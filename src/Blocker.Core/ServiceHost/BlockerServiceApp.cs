@@ -12,6 +12,7 @@ using Blocker.Core.Ports;
 using Blocker.Core.Security;
 using Blocker.Core.Session;
 using Blocker.Core.Supervision;
+using Blocker.Core.Updates;
 using Blocker.Core.WebFilter;
 using Blocker.Sdk.Extensions;
 using Blocker.Sdk.Session;
@@ -54,6 +55,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
     private readonly SemaphoreSlim _syncGate = new(1, 1);
     private readonly ServiceIpcHandlers _handlers;
     private readonly ServiceSettingsStore _settings;
+    private readonly UpdateService _updates;
     private readonly BlockNoticeSwitch _blockNotice = new();
     private SessionStatusDto? _lastPublished;
     private bool? _lastActive;
@@ -112,7 +114,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
         // The coordinator and the app rules both start and restart the one monitor; the wrapper keeps them from starting it twice.
         var monitor = new SharedProcessMonitor(ports.ProcessMonitor);
         var hasher = new FileHasher(ports.FileSystem);
-        Machine = new SessionStateMachine(_sessionStore, _forwarder, ports.Clock, _verified, ports.BootMarker, ports.DevMode, ports.BreakGlassIterations);
+        Machine = new SessionStateMachine(_sessionStore, _forwarder, ports.Clock, _verified, ports.BootMarker, ports.DevMode, ports.BreakGlassIterations, ports.Time);
         Coordinator = new EnforcementCoordinator(
             Machine,
             Journal,
@@ -156,12 +158,28 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
             loggers.CreateLogger<IpcServer>(),
             ports.IpcOptions,
             ports.Time);
+        _settings = new ServiceSettingsStore(secure, paths.SettingsPath);
+        _updates = new UpdateService(
+            new UpdateServiceOptions
+            {
+                FileSystem = ports.FileSystem,
+                Client = new GitHubReleaseClient(ports.Updates.Http, ReleaseVersion.FromAssemblyVersion(ports.Updates.CurrentVersion).ToString()),
+                Launcher = ports.Updates.Launcher,
+                Time = ports.Time,
+                UpdatesDirectory = paths.UpdatesDirectory,
+                CurrentVersion = ReleaseVersion.FromAssemblyVersion(ports.Updates.CurrentVersion),
+                IsSessionActive = () => Coordinator.IsSessionActive,
+                AutoCheckEnabled = async ct => ServiceSettingKeys.ChecksForUpdates(await _settings.GetAsync(ct).ConfigureAwait(false)),
+                Publish = (status, ct) => new ValueTask(Server.PublishAsync(IpcMethods.EventUpdateChanged, status, ct)),
+                OnUpgraded = RelaunchAgent,
+            },
+            loggers.CreateLogger<UpdateService>());
         var handlers = new ServiceIpcHandlers(
             new ServiceHandlerDependencies(
                 Coordinator,
                 policyStore,
                 new DraftAllowlistStore(secure, paths.DraftAllowlistPath),
-                _settings = new ServiceSettingsStore(secure, paths.SettingsPath),
+                _settings,
                 scanCache,
                 ports.AppScanner,
                 pluginStore,
@@ -177,7 +195,8 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
                 new AppSetsStore(secure, paths.AppSetsPath, loggers.CreateLogger<AppSetsStore>()),
                 _appRules,
                 _appEnforcer,
-                _blockNotice),
+                _blockNotice,
+                _updates),
             loggers.CreateLogger<ServiceIpcHandlers>());
         _registrations.AddRange(handlers.RegisterAll(Server));
         _handlers = handlers;
@@ -243,7 +262,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(loggers);
         ports.Validate();
-        foreach (string directory in new[] { paths.DataRoot, paths.PluginsDirectory, paths.PluginDataDirectory })
+        foreach (string directory in new[] { paths.DataRoot, paths.PluginsDirectory, paths.PluginDataDirectory, paths.UpdatesDirectory })
         {
             _ = ports.FileSystem.Directory.CreateDirectory(directory);
         }
@@ -294,6 +313,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
         await Server.DisposeAsync().ConfigureAwait(false);
         await Task.WhenAll(_background).ConfigureAwait(false);
         await _appEnforcer.DisposeAsync().ConfigureAwait(false);
+        await _updates.DisposeAsync().ConfigureAwait(false);
         await _notifications.DisposeAsync().ConfigureAwait(false);
         if (_supervisor is not null)
         {
@@ -330,6 +350,8 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
             _supervisor.Start();
         }
 
+        await _updates.StartAsync(cancellationToken).ConfigureAwait(false);
+        _background.Add(RunGuardedAsync("Update checks", _updates.RunAsync));
         _background.Add(RunGuardedAsync("Bundled plugins", InstallBundledPluginsAsync));
 
         _background.Add(RunGuardedAsync("Time refresh", RefreshTimeLoopAsync));

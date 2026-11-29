@@ -1,0 +1,9 @@
+{
+  "name": "windowsdetox-issue-relay",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that turns problem reports from the WindowsDetox app into GitHub issues.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

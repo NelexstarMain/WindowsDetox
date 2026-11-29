@@ -8,6 +8,7 @@ using Blocker.Core.Orchestration;
 using Blocker.Core.Ports;
 using Blocker.Core.Session;
 using Blocker.Core.Supervision;
+using Blocker.Core.Updates;
 
 namespace Blocker.Core.ServiceHost;
 
@@ -98,6 +99,9 @@ public sealed record BlockerServicePorts
 
     /// <summary>Gets the producer of the plugin starter ZIP.</summary>
     public required Func<CancellationToken, ValueTask<byte[]>> PluginTemplate { get; init; }
+
+    /// <summary>Gets what the update checker needs: the GitHub client, the installer launcher and the running version.</summary>
+    public required UpdatePorts Updates { get; init; }
 
     /// <summary>Gets whether developer abort works (DEVMODE builds started with <c>--dev-mode</c> only).</summary>
     public bool DevMode { get; init; }

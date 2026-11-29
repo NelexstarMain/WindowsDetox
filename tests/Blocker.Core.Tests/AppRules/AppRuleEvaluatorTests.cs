@@ -189,4 +189,59 @@ public sealed class AppRuleEvaluatorTests
         Assert.False(AppRuleEvaluator.UsesWeeklyPeriod(PerWeekday(1, 2, 3, 4, 5, 6, 7)));
         Assert.False(AppRuleEvaluator.UsesWeeklyPeriod(NoBudget));
     }
+
+    private static AppRuleDto Ordered(AppRuleDto rule, params AppRuleKind[] precedence) => rule with { Precedence = precedence };
+
+    [Fact]
+    public void Without_a_stated_order_the_rule_decides_session_then_block_then_pool()
+    {
+        AppRuleDto rule = Rule(Daily(1), Range(0, 0, 1440));
+
+        Assert.Equal(AppRuleState.SessionControlled, Evaluate(rule, At(0, 12), used: 600, session: true).State);
+        Assert.Equal(AppRuleState.ScheduledBlock, Evaluate(rule, At(0, 12), used: 600).State);
+        Assert.Equal(AppRuleState.BudgetExhausted, Evaluate(Rule(Daily(1)), At(0, 12), used: 600).State);
+        Assert.Equal(
+            Evaluate(rule, At(0, 12), used: 600, session: true),
+            Evaluate(Ordered(rule, AppRuleKind.Session, AppRuleKind.ScheduledBlock, AppRuleKind.TimePool), At(0, 12), used: 600, session: true));
+    }
+
+    [Fact]
+    public void A_block_placed_before_the_session_decides_even_while_a_session_runs()
+    {
+        AppRuleDto rule = Ordered(Rule(null, Range(0, 0, 1440)), AppRuleKind.ScheduledBlock, AppRuleKind.Session, AppRuleKind.TimePool);
+
+        AppRuleEvaluation result = Evaluate(rule, At(0, 12), session: true);
+
+        Assert.Equal(AppRuleState.ScheduledBlock, result.State);
+        Assert.Equal(At(1, 0), result.BlockedUntil);
+    }
+
+    [Fact]
+    public void A_pool_placed_before_the_session_decides_when_it_is_empty_and_the_session_otherwise()
+    {
+        AppRuleDto rule = Ordered(Rule(Daily(1)), AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock);
+
+        Assert.Equal(AppRuleState.BudgetExhausted, Evaluate(rule, At(0, 12), used: 60, session: true).State);
+        Assert.Equal(AppRuleState.SessionControlled, Evaluate(rule, At(0, 12), used: 59, session: true).State);
+    }
+
+    [Fact]
+    public void A_pool_placed_before_the_block_reports_the_pool_when_both_apply()
+    {
+        AppRuleDto both = Rule(Daily(1), Range(0, 0, 1440));
+
+        Assert.Equal(AppRuleState.BudgetExhausted, Evaluate(Ordered(both, AppRuleKind.TimePool, AppRuleKind.ScheduledBlock, AppRuleKind.Session), At(0, 12), used: 60).State);
+        Assert.Equal(AppRuleState.ScheduledBlock, Evaluate(Ordered(both, AppRuleKind.TimePool, AppRuleKind.ScheduledBlock, AppRuleKind.Session), At(0, 12), used: 59).State);
+    }
+
+    [Fact]
+    public void A_session_placed_last_yields_to_an_applying_block_or_empty_pool_but_still_decides_when_neither_applies()
+    {
+        AppRuleDto rule = Ordered(Rule(Daily(1), Range(0, 600, 720)), AppRuleKind.ScheduledBlock, AppRuleKind.TimePool, AppRuleKind.Session);
+
+        Assert.Equal(AppRuleState.ScheduledBlock, Evaluate(rule, At(0, 11), session: true).State);
+        Assert.Equal(AppRuleState.BudgetExhausted, Evaluate(rule, At(0, 13), used: 60, session: true).State);
+        Assert.Equal(AppRuleState.SessionControlled, Evaluate(rule, At(0, 13), used: 0, session: true).State);
+        Assert.Equal(AppRuleState.Allowed, Evaluate(rule, At(0, 13)).State);
+    }
 }

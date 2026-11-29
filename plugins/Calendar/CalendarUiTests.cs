@@ -110,8 +110,6 @@ public static class PageTree
 
     public static UiMonthGrid Month(UiNode root) => Kit.Descendants(root).OfType<UiMonthGrid>().Single();
 
-    public static UiCard CalendarCard(UiPage page) => page.Children.OfType<UiCard>().Single();
-
     public static UiForm Form(UiNode root) => Kit.Descendants(root).OfType<UiForm>().Single();
 
     public static T Field<T>(UiNode root, string id)
@@ -136,10 +134,9 @@ public class CalendarPageTests
         UiPage page = await rig.PageAsync();
 
         Assert.Equal("Calendar", page.Title);
-        Assert.False(string.IsNullOrWhiteSpace(page.Subtitle));
-        Assert.Equal(4, Assert.IsType<UiGrid>(page.Children[0]).Columns);
-        UiCard card = PageTree.CalendarCard(page);
-        Assert.Null(card.Title);
+        Assert.Equal("No session planned", page.Subtitle);
+        Assert.Empty(Kit.Descendants(page).OfType<UiStatTile>());
+        Assert.Empty(Kit.Descendants(page).OfType<UiCard>());
         Assert.Equal(
             [CalendarIds.Today, CalendarIds.Prev, CalendarIds.Next, CalendarIds.ViewPrefix + "day", CalendarIds.ViewPrefix + "week", CalendarIds.ViewPrefix + "month"],
             PageTree.ButtonIds(page));
@@ -261,37 +258,19 @@ public class CalendarPageTests
         Assert.Equal(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], grid.Days.Select(d => d.Label));
         Assert.Equal(28, grid.Days[0].Number);
         Assert.Equal("10:00 AM–11:00 AM", Assert.Single(grid.Events).Detail);
-        Assert.Equal("Deep work, today 10:00 AM", Kit.Tiles(page)[0].Caption);
+        Assert.Equal("Next: Deep work, today 10:00 AM", page.Subtitle);
     }
 
     [Fact]
-    public async Task The_empty_tiles_read_clearly_and_fit()
-    {
-        var rig = await Rig.CreateAsync();
-
-        UiStatTile[] tiles = Kit.Tiles(await rig.PageAsync());
-
-        Assert.Equal(
-            [("Next session", "None", "Drag on the calendar"), ("Today", "0 / 0", "Nothing planned"), ("This week", "0 h", "Planned focus"), ("Streak", "0", "Sessions kept")],
-            tiles.Select(t => (t.Label, t.Value, t.Caption)));
-        Assert.All(tiles, t => Assert.True(t.Value.Length <= 6));
-        Assert.All(tiles, t => Assert.True(t.Label.Split(' ').Length <= 2));
-        Assert.Equal([UiIcon.Clock, UiIcon.Checkmark, UiIcon.Timer, UiIcon.Flame], tiles.Select(t => t.Icon!.Value));
-        Assert.All(tiles, t => Assert.Equal(UiTone.Neutral, t.Tone));
-    }
-
-    [Fact]
-    public async Task The_tiles_show_the_next_session_today_and_the_week()
+    public async Task The_page_has_no_stat_tiles_and_the_subtitle_names_the_next_session()
     {
         var rig = await Rig.CreateAsync();
         _ = await rig.AddSessionTodayAsync();
-        _ = await rig.AddAsync(Kit.Task("Buy milk", Today));
 
-        UiStatTile[] tiles = Kit.Tiles(await rig.PageAsync());
+        UiPage page = await rig.PageAsync();
 
-        Assert.Equal(("60 min", "Deep work, today 10:00"), (tiles[0].Value, tiles[0].Caption));
-        Assert.Equal(("0 / 2", "2 to go", UiTone.Accent), (tiles[1].Value, tiles[1].Caption, tiles[1].Tone));
-        Assert.Equal("1 h", tiles[2].Value);
+        Assert.Empty(Kit.Descendants(page).OfType<UiStatTile>());
+        Assert.Equal("Next: Deep work, today 10:00", page.Subtitle);
     }
 
     [Fact]
@@ -301,34 +280,10 @@ public class CalendarPageTests
         CalendarEntry session = await rig.AddSessionTodayAsync(minute: 8 * 60, length: 180);
         _ = await rig.Store.RecordAsync($"{session.Id}:{Today}", SessionOutcome.Started, Kit.Start.AddHours(-1).ToUnixTimeSeconds(), CancellationToken.None);
 
-        UiStatTile next = Kit.Tiles(await rig.PageAsync())[0];
+        UiPage page = await rig.PageAsync();
 
-        Assert.Equal(("Now", UiTone.Success, "Deep work, until 11:00"), (next.Value, next.Tone, next.Caption));
-    }
-
-    [Fact]
-    public async Task A_done_task_turns_the_today_tile_green()
-    {
-        var rig = await Rig.CreateAsync();
-        CalendarEntry task = await rig.AddAsync(Kit.Task("a", Today));
-        await rig.Ctx.SendActionAsync(rig.Page, UiAction.Toggle(CalendarIds.Make(CalendarIds.DonePrefix, task.Id, Today), true));
-
-        UiStatTile tile = Kit.Tiles(await rig.PageAsync())[1];
-
-        Assert.Equal(("1 / 1", "All done", UiTone.Success), (tile.Value, tile.Caption, tile.Tone));
-    }
-
-    [Fact]
-    public async Task The_streak_tile_counts_kept_sessions()
-    {
-        var rig = await Rig.CreateAsync();
-        long now = Kit.Start.ToUnixTimeSeconds();
-        _ = await rig.Store.RecordAsync("1:1", SessionOutcome.Started, now - 100, CancellationToken.None);
-        _ = await rig.Store.RecordAsync("1:2", SessionOutcome.Started, now - 50, CancellationToken.None);
-
-        UiStatTile tile = Kit.Tiles(await rig.PageAsync())[3];
-
-        Assert.Equal(("2", UiTone.Success), (tile.Value, tile.Tone));
+        Assert.Equal("Now: Deep work, until 11:00", page.Subtitle);
+        Assert.Equal(UiTone.Accent, PageTree.Grid(page).Events.Single().Tone);
     }
 
     [Fact]
@@ -413,7 +368,7 @@ public class CalendarGridBlockTests
     }
 
     [Fact]
-    public async Task Tasks_take_the_tone_of_their_colour_tag_and_turn_green_when_done()
+    public async Task Tasks_stay_neutral_whatever_their_colour_tag()
     {
         var rig = await Rig.CreateAsync();
         CalendarEntry plain = await rig.AddAsync(Kit.Task("plain", Today, 540));
@@ -427,7 +382,7 @@ public class CalendarGridBlockTests
 
         UiTimeGridEvent[] blocks = [.. PageTree.Grid(await rig.PageAsync()).Events.OrderBy(b => b.StartMinute)];
 
-        Assert.Equal([UiTone.Success, UiTone.Accent, UiTone.Danger], blocks.Select(b => b.Tone));
+        Assert.Equal([UiTone.Neutral, UiTone.Neutral, UiTone.Neutral], blocks.Select(b => b.Tone));
         Assert.Equal(blueStored.Id, int.Parse(blocks[1].Id.Split('-')[2], System.Globalization.CultureInfo.InvariantCulture));
     }
 
@@ -503,7 +458,7 @@ public class CalendarGridBlockTests
 
         UiTimeGridEvent a = grid.Events.Single(b => b.Title == "Started");
         UiTimeGridEvent b = grid.Events.Single(b => b.Title == "Missed");
-        Assert.Equal((UiTone.Success, false, false), (a.Tone, a.IsMovable, a.IsResizable));
+        Assert.Equal((UiTone.Neutral, false, false), (a.Tone, a.IsMovable, a.IsResizable));
         Assert.Equal((UiTone.Warning, false, false), (b.Tone, b.IsMovable, b.IsResizable));
     }
 
@@ -557,7 +512,7 @@ public class CalendarGridBlockTests
         UiPage page = await rig.PageAsync();
 
         Assert.Empty(PageTree.Grid(page).Events);
-        Assert.True(Kit.HasText(page, "No time set"));
+        Assert.True(Kit.HasText(page, "Untimed"));
         UiToggle tick = Assert.Single(Kit.Descendants(page).OfType<UiToggle>());
         Assert.Equal((CalendarIds.Make(CalendarIds.DonePrefix, task.Id, Friday), "Fri 2 Jan  Buy milk", false), (tick.Id, tick.Label, tick.IsOn));
         await rig.Ctx.SendActionAsync(rig.Page, UiAction.Toggle(tick.Id, true));

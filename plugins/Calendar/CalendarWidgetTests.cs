@@ -50,7 +50,7 @@ public class CalendarWidgetTests
         UiCard card = await rig.CompactAsync();
 
         UiStatTile tile = Assert.IsType<UiStatTile>(Assert.Single(card.Children));
-        Assert.Equal(("Next session", "60 min", "Deep work, 10:00", UiTone.Accent), (tile.Label, tile.Value, tile.Caption, tile.Tone));
+        Assert.Equal(("Next session", "60 min", "Deep work, 10:00", UiTone.Neutral), (tile.Label, tile.Value, tile.Caption, tile.Tone));
         Assert.True(tile.Caption!.Length <= 30);
         Assert.Null(tile.Icon);
     }
@@ -103,7 +103,7 @@ public class CalendarWidgetTests
 
         UiStatTile stat = Stat(await rig.CompactAsync());
 
-        Assert.Equal(("Now", UiTone.Success, "Deep work, until 12:00"), (stat.Value, stat.Tone, stat.Caption));
+        Assert.Equal(("Now", UiTone.Neutral, "Deep work, until 12:00"), (stat.Value, stat.Tone, stat.Caption));
     }
 
     [Fact]
@@ -337,8 +337,8 @@ public class CalendarSettingsTests
         Assert.Equal(
             [CalendarIds.SetLengthDown, CalendarIds.SetLengthUp, CalendarIds.SetLeadDown, CalendarIds.SetLeadUp, CalendarIds.SetClear],
             Kit.Descendants(tree).OfType<UiButton>().Select(b => b.Id));
-        Assert.True(Kit.HasText(tree, "Default session length: 2 h"));
-        Assert.True(Kit.HasText(tree, "Reminder before a session: 1 min"));
+        Assert.True(Kit.HasText(tree, "Session length: 2 h"));
+        Assert.True(Kit.HasText(tree, "Reminder: 1 min"));
         Assert.True(Kit.Descendants(tree).OfType<UiToggle>().All(t => t.Id != CalendarIds.SetWeek || !t.IsOn));
     }
 
@@ -385,7 +385,7 @@ public class CalendarSettingsTests
         var rig = await Rig.CreateAsync();
 
         await rig.Click(rig.Settings, CalendarIds.SetLeadDown);
-        Assert.True(Kit.HasText(await RenderAsync(rig), "Reminder before a session: off"));
+        Assert.True(Kit.HasText(await RenderAsync(rig), "Reminder: off"));
         Assert.False(Kit.Button(await RenderAsync(rig), CalendarIds.SetLeadDown).IsEnabled);
         for (int i = 0; i < 40; i++)
         {
@@ -419,7 +419,6 @@ public class CalendarSettingsTests
         UiNode tree = await RenderAsync(rig);
 
         Assert.False(Kit.Button(tree, CalendarIds.SetClear).IsEnabled);
-        Assert.True(Kit.HasText(tree, "There are no past entries to clear."));
     }
 
     [Fact]
@@ -431,7 +430,7 @@ public class CalendarSettingsTests
 
         await rig.Click(rig.Settings, CalendarIds.SetClear);
         UiButton armed = Kit.Button(await RenderAsync(rig), CalendarIds.SetClear);
-        Assert.Equal(("Clear finished entries? Click again", UiButtonVariant.Warning), (armed.Label, armed.Variant));
+        Assert.Equal(("Clear past entries? Click again", UiButtonVariant.Warning), (armed.Label, armed.Variant));
         Assert.Equal(2, rig.Store.Entries.Count);
 
         rig.Ctx.FakeTime.Advance(CalendarUiState.ConfirmWindow + TimeSpan.FromSeconds(1));
@@ -455,7 +454,6 @@ public class CalendarSettingsTests
         await rig.Click(rig.Settings, CalendarIds.SetClear);
 
         Assert.Empty(rig.Store.Entries);
-        Assert.Equal("1", Kit.Tiles(await rig.PageAsync())[3].Value);
     }
 
     [Fact]

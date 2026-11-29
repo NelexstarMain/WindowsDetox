@@ -43,6 +43,7 @@ eng/build-installer.sh Release   # out/WindowsDetox-Setup.exe
 - Bump `<Version>` in `src/Blocker.Setup/Blocker.Setup.csproj` and `src/Blocker.UI/Blocker.UI.csproj`, add
   `docs/releases/v<version>.md`, push: CI (windows-latest) builds and install-tests the installer, then creates release
   `v<version>` once. `latest-build` is refreshed on every push.
+- `Blocker.Service` takes its version from `Blocker.Setup.csproj` (MSBuild property function): the update check compares it with the release tag, so never give it a version of its own.
 - The remote branch gets "Update UI screenshots from CI" commits: `git fetch origin <branch> && git merge --no-edit FETCH_HEAD` before pushing.
 - Linux builds WPF via `EnableWindowsTargeting`; Windows-only behavior (ETW/WFP/IFEO/DACL/UI) runs in CI `windows-latest` and in a VM (`docs/VM_TESTING.md`).
 

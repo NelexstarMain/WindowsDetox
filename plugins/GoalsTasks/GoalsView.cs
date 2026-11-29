@@ -93,6 +93,10 @@ public static class GoalsFormat
     /// <summary>"3 / 5 tasks".</summary>
     public static string Progress(int done, int goal) => string.Create(CultureInfo.InvariantCulture, $"{done} / {goal} tasks");
 
+    /// <summary>"3 / 5 tasks today, 2-day streak" (the streak part is left out at zero, "+" marks a capped streak).</summary>
+    public static string Summary(GoalsView v) =>
+        Progress(v.Done, v.Goal) + " today" + (v.Streak > 0 ? string.Create(CultureInfo.InvariantCulture, $", {v.Streak}{(v.StreakCapped ? "+" : string.Empty)}-day streak") : string.Empty);
+
     /// <summary>"1 task", "2 tasks".</summary>
     public static string Count(int count, string singular) =>
         string.Create(CultureInfo.InvariantCulture, $"{count} {singular}{(count == 1 ? string.Empty : "s")}");

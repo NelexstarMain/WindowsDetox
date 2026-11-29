@@ -13,12 +13,14 @@ internal sealed partial class MainWindow : FluentWindow
 
     /// <summary>Creates the window.</summary>
     /// <param name="viewModel">Shell view model.</param>
+    /// <param name="updates">Update state, shown as a banner above the pages.</param>
     /// <param name="dialogs">Dialog service; its host becomes this window.</param>
     /// <param name="snackbars">Snackbar service; its presenter becomes this window.</param>
     /// <param name="navigator">Navigation requests from view models.</param>
     /// <param name="pageProvider">Creates pages through DI.</param>
     public MainWindow(
         ShellViewModel viewModel,
+        UpdatesViewModel updates,
         IDialogService dialogs,
         Blocker.UI.Controls.Services.ISnackbarService snackbars,
         INavigator navigator,
@@ -26,6 +28,7 @@ internal sealed partial class MainWindow : FluentWindow
     {
         DataContext = viewModel;
         InitializeComponent();
+        UpdateBanner.DataContext = updates;
         if (!Blocker.UI.Controls.Motion.Enabled)
         {
             RootNavigation.Transition = Wpf.Ui.Animations.Transition.None;

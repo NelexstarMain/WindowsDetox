@@ -26,6 +26,9 @@
     <Using Include="System.IO" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Blocker.UI.Render" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Small pure helpers shared with Blocker.UI by linking, so both executables format time identically. -->
     <Compile Include="..\Blocker.UI\ViewModels\DurationFormat.cs" Link="Shared\DurationFormat.cs" />
     <Compile Include="..\Blocker.UI\ViewModels\SessionTimeline.cs" Link="Shared\SessionTimeline.cs" />

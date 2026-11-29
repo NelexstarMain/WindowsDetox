@@ -6,6 +6,10 @@
     <AssemblyName>Blocker.Service</AssemblyName>
     <Description>The Blocker Windows service: the only decision maker. Session clock, allowlist enforcement, filter proxy, rollback journal and the IPC pipe.</Description>
   </PropertyGroup>
+  <!-- The running version is the one Blocker.Setup is released as, so the update check compares a release tag with exactly what was installed. -->
+  <PropertyGroup>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\Blocker.Setup\Blocker.Setup.csproj')), '&lt;Version&gt;([^&lt;]+)&lt;/Version&gt;').Groups[1].Value)</Version>
+  </PropertyGroup>
   <!-- Developer abort exists only in Debug builds; a Release build can never enable it, whatever its command line says. -->
   <PropertyGroup>
     <DefineConstants Condition="'$(Configuration)'=='Debug'">$(DefineConstants);DEVMODE</DefineConstants>

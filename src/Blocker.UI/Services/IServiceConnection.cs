@@ -26,11 +26,17 @@ internal interface IServiceConnection
     /// <summary>Raised for every notification pushed by the service.</summary>
     event EventHandler<NotificationEventArgs>? NotificationReceived;
 
+    /// <summary>Raised after every change of the update state pushed by the service.</summary>
+    event EventHandler? UpdateChanged;
+
     /// <summary>Gets whether the pipe to the service is connected.</summary>
     bool IsConnected { get; }
 
     /// <summary>Gets the latest known session state; idle until the first snapshot arrives.</summary>
     SessionSnapshot Session { get; }
+
+    /// <summary>Gets the latest known update state; idle until the service has answered.</summary>
+    UpdateStatusDto Update { get; }
 
     /// <summary>Sends a typed request.</summary>
     /// <typeparam name="TRequest">Request DTO.</typeparam>

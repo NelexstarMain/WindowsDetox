@@ -10,7 +10,7 @@ namespace Blocker.Platform.Windows.Changes;
 /// <summary>
 /// <see cref="IServiceInstaller"/> over the SCM API (never sc.exe): own-process, auto-start, LocalSystem service with
 /// failure actions "restart after 0 ms" x3 (reset period 24 h, also for non-crash failures) and no delayed auto-start.
-/// Uninstall stops the service (waiting up to 30 s) before deleting it. Requires administrator rights; not unit-testable
+/// Uninstall and Stop stop the service (waiting up to 30 s); Uninstall then deletes it. Requires administrator rights; not unit-testable
 /// off Windows (the pure parts live in <see cref="ServiceCommandLine"/>).
 /// </summary>
 public sealed unsafe class ScmServiceInstaller(string description = "WindowsDetox focus enforcement service") : IServiceInstaller
@@ -58,23 +58,22 @@ public sealed unsafe class ScmServiceInstaller(string description = "WindowsDeto
             return; // already gone
         }
 
-        if (!PInvoke.ControlService(service, PInvoke.SERVICE_CONTROL_STOP, out _))
-        {
-            int error = Marshal.GetLastPInvokeError();
-            if (error is not ((int)WIN32_ERROR.ERROR_SERVICE_NOT_ACTIVE or (int)WIN32_ERROR.ERROR_SERVICE_CANNOT_ACCEPT_CTRL))
-            {
-                throw new Win32Exception(error, "ControlService(STOP) failed");
-            }
-        }
-
-        if (!ServiceCommandLine.WaitUntilStopped(() => QueryState(service), TimeProvider.System, Thread.Sleep, StopTimeout, PollInterval))
-        {
-            throw new TimeoutException($"Service '{serviceName}' did not stop within {StopTimeout.TotalSeconds:0} seconds.");
-        }
-
+        StopAndWait(service, serviceName);
         if (!PInvoke.DeleteService(service) && Marshal.GetLastPInvokeError() != (int)WIN32_ERROR.ERROR_SERVICE_MARKED_FOR_DELETE)
         {
             throw ChangeGuard.LastError("DeleteService");
+        }
+    }
+
+    /// <inheritdoc />
+    public void Stop(string serviceName)
+    {
+        ChangeGuard.RequireServiceName(serviceName, nameof(serviceName));
+        using CloseServiceHandleSafeHandle scm = ScmServiceSecurity.OpenScm();
+        using CloseServiceHandleSafeHandle? service = ScmServiceSecurity.OpenService(scm, serviceName, ServiceAccess.Stop | ServiceAccess.QueryStatus);
+        if (service is not null)
+        {
+            StopAndWait(service, serviceName);
         }
     }
 
@@ -101,6 +100,23 @@ public sealed unsafe class ScmServiceInstaller(string description = "WindowsDeto
         if (!PInvoke.StartService(service, default) && Marshal.GetLastPInvokeError() != (int)WIN32_ERROR.ERROR_SERVICE_ALREADY_RUNNING)
         {
             throw ChangeGuard.LastError("StartService");
+        }
+    }
+
+    private static void StopAndWait(CloseServiceHandleSafeHandle service, string serviceName)
+    {
+        if (!PInvoke.ControlService(service, PInvoke.SERVICE_CONTROL_STOP, out _))
+        {
+            int error = Marshal.GetLastPInvokeError();
+            if (error is not ((int)WIN32_ERROR.ERROR_SERVICE_NOT_ACTIVE or (int)WIN32_ERROR.ERROR_SERVICE_CANNOT_ACCEPT_CTRL))
+            {
+                throw new Win32Exception(error, "ControlService(STOP) failed");
+            }
+        }
+
+        if (!ServiceCommandLine.WaitUntilStopped(() => QueryState(service), TimeProvider.System, Thread.Sleep, StopTimeout, PollInterval))
+        {
+            throw new TimeoutException($"Service '{serviceName}' did not stop within {StopTimeout.TotalSeconds:0} seconds.");
         }
     }
 

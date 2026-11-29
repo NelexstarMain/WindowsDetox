@@ -3,7 +3,9 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Blocker.Core.Feedback;
 using Blocker.UI.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Blocker.UI.Render;
@@ -55,7 +57,22 @@ internal sealed class ScenarioRunner
             {
                 _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
                 connection.SetSession(shot.Session ?? "idle");
+                connection.SetUpdate(shot.Update ?? "none");
                 await shell.RefreshPluginsAsync();
+                if (shot.Target == BlockNoticeShot.Target)
+                {
+                    await RenderBlockNoticeAsync(shot);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (ReportProblemShot.TryParse(shot.Target, out string reportVariant))
+                {
+                    await RenderReportProblemAsync(shell, shot, reportVariant);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ForestGallery.TryParse(shot.Target, out int galleryTurns, out double galleryHeight, out int galleryColumns, out string[] galleryIds))
                 {
                     await RenderForestGalleryAsync(shot, galleryTurns, galleryHeight, galleryColumns, galleryIds);
@@ -113,6 +130,35 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(gallery);
         Save(gallery, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
         gallery.Close();
+    }
+
+    private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)
+    {
+        Window report = ReportProblemShot.Create(shell.Services.GetRequiredService<IIssueRelay>(), variant);
+        report.Show();
+        await Interaction.SettleAsync(report);
+        Save(report, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        report.Close();
+    }
+
+    private async Task RenderBlockNoticeAsync(Scenario shot)
+    {
+        Window notice = BlockNoticeShot.Create();
+        notice.Show();
+        await Interaction.SettleAsync(notice);
+        notice.BeginAnimation(UIElement.OpacityProperty, null);
+        notice.Opacity = 1;
+        Func<Task>? frame = shot.Animate ? StartFrames(notice, shot.Name) : null;
+        await (frame?.Invoke() ?? Task.CompletedTask);
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(notice, step, frame);
+            await (frame?.Invoke() ?? Task.CompletedTask);
+        }
+
+        await Interaction.SettleAsync(notice);
+        Save(notice, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        notice.Close();
     }
 
     private async Task NavigateAsync(RenderShell shell, string target)

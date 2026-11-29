@@ -128,6 +128,9 @@ public static class IpcMethodPolicy
             new(IpcMethods.AppRulesStatus, Human, normal, true),
             new(IpcMethods.SettingsGet, Human, normal, true),
             new(IpcMethods.SettingsSet, Human, normal, false),
+            new(IpcMethods.UpdatesGetStatus, Human, normal, true),
+            new(IpcMethods.UpdatesCheck, Human, normal, true),
+            new(IpcMethods.UpdatesInstall, Human, normal, false),
             new(IpcMethods.PluginsList, Ui, normal, true),
             new(IpcMethods.PluginsInstall, admin, IpcLimits.MaxMessageBytes, false),
             new(IpcMethods.PluginsRemove, admin, normal, false),
@@ -160,6 +163,7 @@ public static class IpcMethodPolicy
             new(IpcMethods.EventsSubscribe, all, normal, true),
             new(IpcMethods.EventSessionChanged, serverToClient, normal, true),
             new(IpcMethods.EventNotification, serverToClient, normal, true),
+            new(IpcMethods.EventUpdateChanged, serverToClient, normal, true),
         ];
         return rules.ToFrozenDictionary(r => r.Method, StringComparer.Ordinal);
     }

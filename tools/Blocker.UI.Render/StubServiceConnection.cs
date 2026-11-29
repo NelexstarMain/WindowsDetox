@@ -54,9 +54,13 @@ internal sealed class StubServiceConnection : IServiceConnection
         remove { }
     }
 
+    public event EventHandler? UpdateChanged;
+
     public bool IsConnected => true;
 
     public SessionSnapshot Session { get; private set; } = SessionSnapshot.Idle;
+
+    public UpdateStatusDto Update { get; private set; } = Updates.None;
 
     /// <summary>Sets the session the dashboard shows. An active session is pushed twice so its progress bar is partly filled.</summary>
     /// <param name="kind"><c>idle</c>, <c>active</c> or <c>pass</c>.</param>
@@ -77,6 +81,14 @@ internal sealed class StubServiceConnection : IServiceConnection
                 Push(SessionSnapshot.Idle);
                 break;
         }
+    }
+
+    /// <summary>Sets the update state the banner and the Updates section show.</summary>
+    /// <param name="kind"><c>none</c>, <c>downloading</c>, <c>ready</c>, <c>installing</c>, <c>failed</c> or <c>checkFailed</c>.</param>
+    public void SetUpdate(string kind)
+    {
+        Update = Updates.For(kind);
+        UpdateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public async ValueTask<TResponse> InvokeAsync<TRequest, TResponse>(string method, TRequest request, CancellationToken cancellationToken)
@@ -105,6 +117,8 @@ internal sealed class StubServiceConnection : IServiceConnection
             IpcMethods.AppRulesGet => _rules,
             IpcMethods.AppRulesStatus => new AppRulesStatusResponse([.. _rules.Rules.Select(RuleStatus)]),
             IpcMethods.SettingsGet => new SettingsDto(new Dictionary<string, string>()),
+            IpcMethods.UpdatesGetStatus or IpcMethods.UpdatesCheck => Update,
+            IpcMethods.UpdatesInstall => new OperationResponse(true, []),
             _ => throw new IpcException(IpcErrorCode.NotFound, $"The render harness has no answer for {method}."),
         };
         return ValueTask.FromResult((TResponse)response);
@@ -179,4 +193,24 @@ internal sealed class StubServiceConnection : IServiceConnection
         _world().SetSession(snapshot);
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
+}
+
+/// <summary>The canned update states of the render scenarios.</summary>
+internal static class Updates
+{
+    private const string Current = "1.5.5";
+    private const string Next = "1.6.0";
+    private const string Notes = "Updates install in place and keep every setting.\nThe block notice no longer takes focus.\nSmaller fixes in the calendar and the forest.";
+
+    public static UpdateStatusDto None { get; } = new(UpdateState.Idle, Current, LastCheckedUtc: new DateTimeOffset(2026, 11, 23, 9, 0, 0, TimeSpan.Zero));
+
+    public static UpdateStatusDto For(string kind) => kind switch
+    {
+        "downloading" => new UpdateStatusDto(UpdateState.Downloading, Current, Next, Notes),
+        "ready" => new UpdateStatusDto(UpdateState.Ready, Current, Next, Notes),
+        "installing" => new UpdateStatusDto(UpdateState.Installing, Current, Next, Notes),
+        "failed" => new UpdateStatusDto(UpdateState.Failed, Current, Next, Notes, "The downloaded installer did not match its checksum and was discarded."),
+        "checkFailed" => new UpdateStatusDto(UpdateState.Idle, Current, Error: "Could not reach GitHub."),
+        _ => None,
+    };
 }
