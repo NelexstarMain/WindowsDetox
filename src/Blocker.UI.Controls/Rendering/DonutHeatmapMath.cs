@@ -63,8 +63,8 @@ internal static class HeatmapMath
 {
     private const double FaintestStep = 0.16;
 
-    private static readonly (double L, double A, double B) Surface = ToOklab(0x24, 0x27, 0x1E);
-    private static readonly (double L, double A, double B) Accent = ToOklab(0x7C, 0x91, 0x3D);
+    private static readonly (double L, double A, double B) Surface = ToOklab(0x26, 0x26, 0x26);
+    private static readonly (double L, double A, double B) Peak = ToOklab(0xF2, 0xF2, 0xF2);
 
     /// <summary>Gets the 0..1 intensity of a cell; invalid values or maxima give 0.</summary>
     /// <param name="value">Cell value.</param>
@@ -78,16 +78,16 @@ internal static class HeatmapMath
     public static double Lift(double intensity) =>
         intensity <= 0 ? 0 : FaintestStep + ((1 - FaintestStep) * Math.Min(intensity, 1));
 
-    /// <summary>Interpolates in OKLab from the empty-cell surface to the theme accent, so the steps look even and the hue stays put.</summary>
+    /// <summary>Interpolates in OKLab from dark grey to near-white, so the steps look even and stay neutral.</summary>
     /// <param name="intensity">Position on the gradient, 0..1.</param>
     /// <returns>RGB bytes.</returns>
     public static (byte R, byte G, byte B) Blend(double intensity)
     {
         double t = Math.Clamp(intensity, 0, 1);
         return FromOklab(
-            Surface.L + ((Accent.L - Surface.L) * t),
-            Surface.A + ((Accent.A - Surface.A) * t),
-            Surface.B + ((Accent.B - Surface.B) * t));
+            Surface.L + ((Peak.L - Surface.L) * t),
+            Surface.A + ((Peak.A - Surface.A) * t),
+            Surface.B + ((Peak.B - Surface.B) * t));
     }
 
     /// <summary>Gets the largest finite value in the grid, or 0.</summary>

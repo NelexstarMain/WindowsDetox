@@ -706,7 +706,8 @@ internal sealed class UiVisualBuilder
         var box = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(2) };
         if (intensity <= 0)
         {
-            box.Background = Frozen(new SolidColorBrush(Color.FromRgb(0x24, 0x27, 0x1E)));
+            (byte r, byte g, byte b) = HeatmapMath.Blend(0);
+            box.Background = Frozen(new SolidColorBrush(Color.FromRgb(r, g, b)));
         }
         else
         {
