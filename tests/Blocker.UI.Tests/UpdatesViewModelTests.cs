@@ -56,7 +56,6 @@ public sealed class UpdatesViewModelTests
         _connection.PushUpdate(State(state));
 
         Assert.True(vm.IsBannerVisible);
-        Assert.True(vm.ShowDot);
         Assert.Equal("Version 1.6.0 is available", vm.Headline);
         Assert.Equal("Downloading", vm.Detail);
         Assert.False(vm.ShowInstall);
@@ -75,6 +74,43 @@ public sealed class UpdatesViewModelTests
         Assert.Equal(string.Empty, vm.Detail);
         Assert.True(vm.HasNotes);
         Assert.Equal("Calmer banner.\nSmaller fixes.", vm.Notes);
+    }
+
+    [Fact]
+    public void A_ready_update_is_one_button_naming_the_version_and_no_note()
+    {
+        UpdatesViewModel vm = Create();
+
+        _connection.PushUpdate(State(UpdateState.Ready));
+
+        Assert.Equal("Update to 1.6.0", vm.ActionLabel);
+        Assert.False(vm.ShowNote);
+    }
+
+    [Theory]
+    [InlineData(UpdateState.Downloading)]
+    [InlineData(UpdateState.Installing)]
+    [InlineData(UpdateState.Failed)]
+    public void Progress_and_failure_are_told_in_the_note_not_the_button(UpdateState state)
+    {
+        UpdatesViewModel vm = Create();
+
+        _connection.PushUpdate(State(state, "x"));
+
+        Assert.True(vm.ShowNote);
+        Assert.NotEmpty(vm.NoteText);
+    }
+
+    [Fact]
+    public void A_ready_update_explains_in_the_note_why_it_cannot_be_installed_during_a_session()
+    {
+        UpdatesViewModel vm = Create();
+        _connection.PushUpdate(State(UpdateState.Ready));
+
+        _connection.Push(Snapshots.Active(TimeSpan.FromHours(1)));
+
+        Assert.True(vm.ShowNote);
+        Assert.Equal("You can install it after the session ends", vm.NoteText);
     }
 
     [Fact]
@@ -138,7 +174,6 @@ public sealed class UpdatesViewModelTests
         Assert.Equal("Windows Detox restarts when it is done", vm.Detail);
         Assert.False(vm.ShowInstall);
         Assert.False(vm.ShowRetry);
-        Assert.False(vm.ShowDot);
     }
 
     [Fact]
@@ -153,7 +188,6 @@ public sealed class UpdatesViewModelTests
         Assert.Equal("The downloaded installer did not match its checksum and was discarded.", vm.Detail);
         Assert.True(vm.ShowRetry);
         Assert.True(vm.CanCheck);
-        Assert.False(vm.ShowDot);
     }
 
     [Fact]
