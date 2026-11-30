@@ -3,9 +3,10 @@
   "steps": [
     { "launch": true },
     { "expect": "Session", "timeoutSeconds": 30 },
+    { "expect": "Insights", "timeoutSeconds": 90 },
     { "click": "Insights" },
     { "screenshot": "insights" },
-    { "click": "Goals" },
+    { "click": "Goals", "timeoutSeconds": 60 },
     { "screenshot": "goals" },
     { "click": "Session" },
     { "screenshot": "session" }

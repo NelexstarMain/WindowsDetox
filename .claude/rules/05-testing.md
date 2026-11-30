@@ -16,6 +16,8 @@ The agent designs the tests; these rules decide what counts as a test. `eng/auto
 7. `tests/human/<issue>-<slug>.json` drives the INSTALLED app with real clicks and key presses (`launch`, `click`, `type`+`text`, `key`,
    `expect`, `expectGone`, `screenshot`, optional `timeoutSeconds`). Use on-screen names (UI Automation names). The ci installer job runs
    every scenario; failures leave screenshots and `report.md` in the `human-test` artifact.
+   Plugin pages and widgets load asynchronously after the window opens (tens of seconds on CI): `expect` a plugin's name with a
+   generous `timeoutSeconds` (60-90) before clicking it. A failing step prints the app's windows and the names on screen to the log.
 
 ## Writing your own test workflow
 8. When a symptom needs a machine setup the existing jobs do not have (another Windows version, a reboot-free service restart, a
