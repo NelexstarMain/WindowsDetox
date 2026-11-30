@@ -31,23 +31,27 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
 
             Thread.Sleep(250);
         }
+
+        FitOnScreen(Windows()[0]);
     }
 
     public bool TryClick(string name)
     {
-        AutomationElement? element = FindAll(name).FirstOrDefault(e => e.Current.Name == name && !e.Current.IsOffscreen);
+        AutomationElement? element = FindAll(name).FirstOrDefault(e => e.Current.Name == name && IsShown(e));
         if (element is null)
         {
             return false;
         }
 
-        if (!element.TryGetClickablePoint(out System.Windows.Point point))
+        System.Windows.Rect bounds = element.Current.BoundingRectangle;
+        System.Windows.Point center = new(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+        if (!Screen.PrimaryScreen!.Bounds.Contains((int)center.X, (int)center.Y))
         {
             return TryInvoke(element);
         }
 
         BringToFront(element);
-        SetCursorPos((int)point.X, (int)point.Y);
+        SetCursorPos((int)center.X, (int)center.Y);
         mouse_event(MouseLeftDown, 0, 0, 0, IntPtr.Zero);
         mouse_event(MouseLeftUp, 0, 0, 0, IntPtr.Zero);
         Thread.Sleep(300);
@@ -89,7 +93,7 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
     }
 
     public bool HasText(string text) =>
-        FindAll(text).Any(e => !e.Current.IsOffscreen && e.Current.Name.Contains(text, StringComparison.Ordinal));
+        FindAll(text).Any(e => IsShown(e) && e.Current.Name.Contains(text, StringComparison.Ordinal));
 
     public void Screenshot(string name)
     {
@@ -131,6 +135,15 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
     private IEnumerable<AutomationElement> FindAll(string text) =>
         Windows().SelectMany(w => w.FindAll(TreeScope.Subtree, Condition.TrueCondition).Cast<AutomationElement>())
             .Where(e => e.Current.Name.Contains(text, StringComparison.Ordinal));
+
+    private static bool IsShown(AutomationElement element) => element.Current.BoundingRectangle is { IsEmpty: false, Width: > 0 };
+
+    private static void FitOnScreen(AutomationElement window)
+    {
+        Rectangle area = Screen.PrimaryScreen!.WorkingArea;
+        MoveWindow(window.Current.NativeWindowHandle, area.X, area.Y, Math.Min(1000, area.Width), Math.Min(660, area.Height), repaint: true);
+        Thread.Sleep(1000);
+    }
 
     private static bool TryInvoke(AutomationElement element)
     {
@@ -176,4 +189,8 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool MoveWindow(nint window, int x, int y, int width, int height, [MarshalAs(UnmanagedType.Bool)] bool repaint);
 }
