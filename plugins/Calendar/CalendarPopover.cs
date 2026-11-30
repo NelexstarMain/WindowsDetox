@@ -188,10 +188,10 @@ public static class CalendarPopover
 
     private static UiButton IconButton(string id, string label, UiIcon icon) => new(id, label, UiButtonVariant.Subtle, icon) { IconOnly = true };
 
-    private static UiButton Armed(CalendarUiState state, string id, string label, string armedLabel, UiIcon icon = UiIcon.Delete, bool iconOnly = false) =>
+    private static UiButton Armed(CalendarUiState state, string id, string label, string armedLabel, bool iconOnly = false) =>
         state.IsArmed(id)
-            ? Ui.Button(id, armedLabel, UiButtonVariant.Warning, UiIcon.Warning)
-            : new UiButton(id, label, UiButtonVariant.Subtle, icon) { IconOnly = iconOnly };
+            ? Ui.Button(id, armedLabel, UiButtonVariant.Warning)
+            : new UiButton(id, label, UiButtonVariant.Subtle, iconOnly ? UiIcon.Delete : null) { IconOnly = iconOnly };
 
     private static UiTone ToneOfOutcome(SessionOutcome? outcome) => outcome switch
     {

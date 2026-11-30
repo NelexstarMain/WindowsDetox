@@ -70,7 +70,9 @@ public static class CalendarGrid
                         IsMovable: movable,
                         IsResizable: movable)
                     {
-                        IsPast = segments[i].Day < view.Today || (segments[i].Day == view.Today && segments[i].End <= nowMinute),
+                        IsPast = (occurrence.Entry.Kind == EntryKind.Task && occurrence.Done)
+                            || segments[i].Day < view.Today || (segments[i].Day == view.Today && segments[i].End <= nowMinute),
+                        ColorSlot = ColorSlotOf(occurrence),
                     });
                 }
             }
@@ -78,6 +80,10 @@ public static class CalendarGrid
 
         return blocks;
     }
+
+    /// <summary>The colour slot of a task block: its colour tag, 0 when it has none (or for a session, which is drawn by its tone).</summary>
+    public static int ColorSlotOf(Occurrence occurrence) =>
+        occurrence.Entry.Kind == EntryKind.Task ? Math.Clamp(occurrence.Entry.Color, 0, UiTimeGridEvent.MaxColorSlot) : 0;
 
     /// <summary>Tone by kind: only the next or running session is the accent, missed or failed sessions warn, tasks and everything else are neutral.</summary>
     public static UiTone ToneOf(CalendarView view, Occurrence occurrence, NextSession? next)
