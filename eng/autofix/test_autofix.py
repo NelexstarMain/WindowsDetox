@@ -50,7 +50,7 @@ class GuardTests(unittest.TestCase):
 
     def test_rejects_protected_paths(self):
         for path in (".github/workflows/ci.yml", ".claude/settings.json", ".claude/hooks/stop_guard.py",
-                     ".claude/rules/02-tdd.md", ".claude/autofix/verifier.md", "eng/autofix/autofix.py",
+                     ".claude/rules/02-tdd.md", ".claude/autofix/orchestrator.md", "eng/autofix/autofix.py",
                      "tools/issue-relay/src/index.js", "Directory.Packages.props", "global.json",
                      "src/Blocker.Setup/Blocker.Setup.csproj", "src/Blocker.UI.SDK/PublicAPI.Shipped.txt"):
             with self.subTest(path=path):
@@ -123,7 +123,7 @@ class TestWorkflowTests(unittest.TestCase):
 
     def test_test_workflow_counts_as_test_path_for_the_red_first_commit(self):
         self.assertTrue(autofix.is_test_path(".github/workflows/autofix-test-x.yml"))
-        self.assertFalse(autofix.is_test_path(".github/workflows/autofix-verify.yml"))
+        self.assertFalse(autofix.is_test_path(".github/workflows/ci.yml"))
 
 
 class AttemptTests(unittest.TestCase):

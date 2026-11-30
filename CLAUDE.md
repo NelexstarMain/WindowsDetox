@@ -13,7 +13,8 @@ Distraction blocker for Windows 10/11 (.NET 10, WPF, Windows service, plugin SDK
 - Hook self-tests: `python3 -m unittest discover -s .claude/tests -v`.
 
 ## Self-repair loop
-- User reports -> issues -> `autofix-orchestrator.yml` (weekly, whole queue at once: one worktree, subagents and PR per issue) -> PR -> `ci` -> `autofix-verify.yml` -> release or retry. See `docs/AUTOFIX.md`.
+- Weekly Claude Code scheduled task (Sat) runs `.claude/autofix/orchestrator.md`: whole user-report queue at once, worktree, subagents and PR
+  per issue, `autofix-verifier` decides, approved fixes are merged and released. See `docs/AUTOFIX.md`.
 - Rules: `.claude/rules/04-autofix-loop.md`, `05-testing.md`. Policy tests: `python3 -m unittest discover -s eng/autofix -v`.
 - Human-style UI scenarios: `tests/human/*.json`, run by `tools/Blocker.HumanTest` in the CI installer job (artifact `human-test`).
 

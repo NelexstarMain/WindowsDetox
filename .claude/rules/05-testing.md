@@ -24,6 +24,6 @@ The agent designs the tests; these rules decide what counts as a test. `eng/auto
    use no secrets, no `GITHUB_TOKEN`/`github.token`, no `id-token`, no `${{ github.event.* }}` or `github.head_ref` expressions;
    pin actions to a major version from `actions/*`; set `timeout-minutes`; fail the job when the symptom is present; upload its evidence
    (logs, screenshots) with `actions/upload-artifact@v4`.
-10. A test workflow belongs to the reproduce commit (it is a test). The verify workflow waits for every run on the pull request's head
+10. A test workflow belongs to the reproduce commit (it is a test). The verifier waits for every check run on the pull request's head
     commit and approves only when all of them succeeded.
 11. Prefer reusing repository tools inside it: `eng/build-installer.sh`, `tools/Blocker.SmokeTest`, `tools/Blocker.HumanTest`.
