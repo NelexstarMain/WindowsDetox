@@ -13,6 +13,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -24,6 +26,15 @@ jobs:
       - name: Test (all)
         if: runner.os == 'Windows'
         run: dotnet test --solution WindowsDetox.slnx -c Release --no-build
+      - name: Self-repair loop policy tests (eng/autofix)
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s eng/autofix -v
+      - name: Autofix guard (autofix/* branches, policy taken from main)
+        # Hard gate independent of the agents (docs/AUTOFIX.md): protected paths, test-first commit, safe autofix-test-* workflows.
+        if: runner.os == 'Linux' && startsWith(github.head_ref || github.ref_name, 'autofix/')
+        run: |
+          git show origin/main:eng/autofix/autofix.py > "$RUNNER_TEMP/autofix.py"
+          python3 "$RUNNER_TEMP/autofix.py" guard --base origin/main
       - name: Slopwatch
         if: runner.os == 'Linux'
         run: dotnet slopwatch analyze -d . --fail-on warning
@@ -133,13 +144,30 @@ jobs:
           set -euo pipefail
           dotnet publish tools/Blocker.SmokeTest -c Release -o artifacts/smoke -v quiet -nologo
           artifacts/smoke/Blocker.SmokeTest.exe
+      - name: Human scenarios (tests/human)
+        # tools/Blocker.HumanTest uses the installed app like a person (real clicks and key presses, reads the screen through UI
+        # Automation). Runs after a failed smoke test too, so a UI bug report still gets its evidence.
+        if: success() || failure()
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish tools/Blocker.HumanTest -c Release -o artifacts/humantest -v quiet -nologo
+          artifacts/humantest/Blocker.HumanTest.exe --app "C:/Program Files/WindowsDetox/Blocker.UI.exe" --out artifacts/human tests/human
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: human-test
+          path: artifacts/human
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Screenshot app
         if: always()
         continue-on-error: true
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File eng/screenshots.ps1 -Phase app -InstallDir "$env:ProgramFiles\WindowsDetox"
       - name: Commit screenshots to docs/screenshots
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && !startsWith(github.ref_name, 'autofix/')
         continue-on-error: true
         shell: bash
         run: |
@@ -194,8 +222,8 @@ jobs:
           if (Get-Service WindowsDetoxService -ErrorAction SilentlyContinue) { throw 'service still registered' }
           if (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name WindowsDetoxAgent -ErrorAction SilentlyContinue) { throw 'agent autorun left behind' }
       - name: Publish the installer as the latest-build release
-        # Only after the install/uninstall checks above passed, and only for pushes (not pull requests).
-        if: github.event_name == 'push'
+        # Only after the install/uninstall checks above passed, and only for pushes (not pull requests or autofix branches).
+        if: github.event_name == 'push' && !startsWith(github.ref_name, 'autofix/')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -213,7 +241,7 @@ jobs:
           gh release upload latest-build out/WindowsDetox-Setup.exe out/WindowsDetox-Setup.exe.sha256 --clobber
       - name: Publish a versioned release the first time a new version is built
         # Bumping <Version> in Blocker.Setup (and Blocker.UI) is the release trigger; an existing v<Version> release is never touched.
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && !startsWith(github.ref_name, 'autofix/')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

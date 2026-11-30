@@ -1,0 +1,93 @@
+namespace Blocker.HumanTest.Core;
+
+public sealed record StepResult(string Description, bool Passed, string Detail);
+
+public sealed record ScenarioResult(string Name, IReadOnlyList<StepResult> Steps)
+{
+    public bool Passed => Steps.All(s => s.Passed);
+}
+
+public sealed class ScenarioRunner(IDesktop desktop, TimeProvider clock, Func<TimeSpan, Task> pause)
+{
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+
+    public async Task<ScenarioResult> RunAsync(HumanScenario scenario)
+    {
+        List<StepResult> results = [];
+        foreach (HumanStep step in scenario.Steps)
+        {
+            StepResult result = await RunStepAsync(step);
+            results.Add(result);
+            if (!result.Passed)
+            {
+                string? screenshotError = TryScreenshot($"failure-{scenario.Name.Replace(' ', '-')}");
+                if (screenshotError is not null)
+                {
+                    results[^1] = result with { Detail = $"{result.Detail} (failure screenshot not saved: {screenshotError})" };
+                }
+
+                break;
+            }
+        }
+
+        return new ScenarioResult(scenario.Name, results);
+    }
+
+    private async Task<StepResult> RunStepAsync(HumanStep step)
+    {
+        try
+        {
+            string? failure = step.Kind switch
+            {
+                StepKind.Launch => Do(desktop.Launch),
+                StepKind.Key => Do(() => desktop.PressKey(step.Target)),
+                StepKind.Screenshot => Do(() => desktop.Screenshot(step.Target)),
+                StepKind.Click => await WaitAsync(() => desktop.TryClick(step.Target), step, $"no control named \"{step.Target}\" to click"),
+                StepKind.Type => await WaitAsync(() => desktop.TryType(step.Target, step.Text), step, $"no text box named \"{step.Target}\""),
+                StepKind.Expect => await WaitAsync(() => desktop.HasText(step.Target), step, $"\"{step.Target}\" never appeared"),
+                StepKind.ExpectGone => await WaitAsync(() => !desktop.HasText(step.Target), step, $"\"{step.Target}\" was still shown"),
+                _ => $"unsupported step {step.Kind}",
+            };
+            return new StepResult(step.Describe(), failure is null, failure ?? "");
+        }
+        catch (Exception ex)
+        {
+            return new StepResult(step.Describe(), false, ex.Message);
+        }
+    }
+
+    private static string? Do(Action action)
+    {
+        action();
+        return null;
+    }
+
+    private async Task<string?> WaitAsync(Func<bool> attempt, HumanStep step, string failure)
+    {
+        DateTimeOffset deadline = clock.GetUtcNow() + step.Timeout;
+        while (!attempt())
+        {
+            if (clock.GetUtcNow() >= deadline)
+            {
+                return $"{failure} within {step.Timeout.TotalSeconds:0.#} s";
+            }
+
+            await pause(PollInterval);
+        }
+
+        return null;
+    }
+
+    private string? TryScreenshot(string name)
+    {
+        try
+        {
+            desktop.Screenshot(name);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+}

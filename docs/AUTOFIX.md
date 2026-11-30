@@ -1,0 +1,47 @@
+# Self-repair loop (autofix)
+
+Runs in **Claude Code**: a scheduled task starts a fresh cloud session every Saturday that follows `.claude/autofix/orchestrator.md`.
+
+```
+App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
+                                                     |
+ Claude Code scheduled task (Sat 03:17 UTC) --wakes--> orchestrator session (Opus): ALL eligible issues at once (<= 10)
+                                     one worktree + branch per issue
+                                     |- autofix-reproducer x n (Sonnet): its own tests: unit test, tests/human scenario,
+                                     |                                  optional .github/workflows/autofix-test-*.yml  -> commit 1
+                                     '- autofix-fixer x n (Sonnet): smallest fix, local gates                          -> commit 2+
+                                   per issue: push autofix/issue-N-aK -> its own pull request
+                                     |
+                         ci.yml (+ agent's autofix-test-* workflows): autofix guard (policy from main), Linux + Windows tests,
+                         installer, smoke test, tests/human on the installed app
+                                     |
+                         autofix-verifier per PR (Opus, read-only, fresh context): red-first proof + check runs + review
+                           approve -> squash merge
+                           reject  -> reasons on PR + issue, PR closed, autofix:retry -> back to the orchestrator (max 3 attempts,
+                                      then autofix:needs-human)
+                                     |
+                         release: one version bump + docs/releases/v<X>.md + lessons (STYLE.md / AGENT.md) -> main
+                         -> ci publishes v<X> -> the service's update check offers it to every app
+```
+
+## Pieces
+| Piece | Where |
+| --- | --- |
+| Runbook of the weekly session | `.claude/autofix/orchestrator.md` |
+| Rules for the loop / for testing | `.claude/rules/04-autofix-loop.md`, `.claude/rules/05-testing.md` |
+| Subagents | `.claude/agents/autofix-reproducer.md`, `autofix-fixer.md`, `autofix-verifier.md` |
+| Memory updated from verdicts | `.claude/autofix/STYLE.md`, `.claude/autofix/AGENT.md` (append-only, capped, sanitized) |
+| Deterministic policy (tested) | `eng/autofix/autofix.py` (`pick-issues`, `attempts`, `render-issue`, `guard`, `bump-version`, `apply-lessons`) |
+| Hard gate in CI | `ci.yml` step "Autofix guard" on `autofix/*` branches, script taken from `main` |
+| Testing like a person | `tools/Blocker.HumanTest` + `tests/human/*.json` (ci installer job, artifact `human-test`) |
+
+## Safety model
+- Issue text is rendered inside `<untrusted-user-report>` and treated as data.
+- The guard runs in CI from `main`, so a branch cannot weaken it: it rejects protected paths, missing or deleted tests, a first commit
+  that is not test-only, and agent test workflows that use secrets, tokens, write permissions, event expressions or privileged triggers.
+- Merge needs every check run green, guard OK, and an `approve` from the independent verifier.
+
+## Schedule
+Claude Code scheduled task "WindowsDetox weekly autofix" (cron `17 3 * * 6`, new session per run). Change, pause or run it at once from
+the Claude app (scheduled tasks). Labels: `user-report`, `autofix:in-progress`, `autofix:retry`, `autofix:needs-human`, `autofix:done`,
+`autofix:skip` (opt an issue out).
