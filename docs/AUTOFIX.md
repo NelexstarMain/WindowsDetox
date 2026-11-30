@@ -31,7 +31,9 @@ App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
 | Rules for the loop / for testing | `.claude/rules/04-autofix-loop.md`, `.claude/rules/05-testing.md` |
 | Subagents | `.claude/agents/autofix-reproducer.md`, `autofix-fixer.md`, `autofix-verifier.md` |
 | Memory updated from verdicts | `.claude/autofix/STYLE.md`, `.claude/autofix/AGENT.md` (append-only, capped, sanitized) |
-| Deterministic policy (tested) | `eng/autofix/autofix.py` (`pick-issues`, `attempts`, `render-issue`, `guard`, `bump-version`, `apply-lessons`) |
+| Owner decisions (binding) | `.claude/autofix/DECISIONS.md`; owner comments on issues reach the agent as trusted `<owner-comment>` |
+| Design guide for appearance requests | `docs/design/STYLE.md` ("Judging appearance requests") |
+| Deterministic policy (tested) | `eng/autofix/autofix.py` (`pick-issues`, `attempts`, `render-issue`, `guard`, `risk`, `bump-version`, `apply-lessons`) |
 | Hard gate in CI | `ci.yml` step "Autofix guard" on `autofix/*` branches, script taken from `main` |
 | Testing like a person | `tools/Blocker.HumanTest` + `tests/human/*.json` (ci installer job, artifact `human-test`) |
 
@@ -39,9 +41,13 @@ App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
 - Issue text is rendered inside `<untrusted-user-report>` and treated as data.
 - The guard runs in CI from `main`, so a branch cannot weaken it: it rejects protected paths, missing or deleted tests, a first commit
   that is not test-only, and agent test workflows that use secrets, tokens, write permissions, event expressions or privileged triggers.
-- Merge needs every check run green, guard OK, and an `approve` from the independent verifier.
+- The agent merges on its own only when every check run is green, the guard is OK, the independent verifier approved, and `risk`
+  finds no security-sensitive file (enforcement, journal, IPC, updates, setup, service, watchdog). Otherwise the pull request stays
+  open with `autofix:needs-review` for the owner.
+- Missing facts are asked on the issue (`autofix:needs-info`); the reporter's or owner's answer continues the work in the next run.
+- ci runs one build per ref at a time; on `main` a running build is never cancelled, so releases cannot overlap.
 
 ## Schedule
 Claude Code scheduled task "WindowsDetox weekly autofix" (cron `17 3 * * 6`, new session per run). Change, pause or run it at once from
 the Claude app (scheduled tasks). Labels: `user-report`, `autofix:in-progress`, `autofix:retry`, `autofix:needs-human`, `autofix:done`,
-`autofix:skip` (opt an issue out).
+`autofix:needs-info`, `autofix:needs-review`, `autofix:skip` (opt an issue out).
