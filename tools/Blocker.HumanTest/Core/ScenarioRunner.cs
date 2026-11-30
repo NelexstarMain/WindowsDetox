@@ -21,10 +21,8 @@ public sealed class ScenarioRunner(IDesktop desktop, TimeProvider clock, Func<Ti
             if (!result.Passed)
             {
                 string? screenshotError = TryScreenshot($"failure-{scenario.Name.Replace(' ', '-')}");
-                if (screenshotError is not null)
-                {
-                    results[^1] = result with { Detail = $"{result.Detail} (failure screenshot not saved: {screenshotError})" };
-                }
+                string screenshotNote = screenshotError is null ? "" : $" (failure screenshot not saved: {screenshotError})";
+                results[^1] = result with { Detail = $"{result.Detail}{screenshotNote} | {TryDescribe()}" };
 
                 break;
             }
@@ -76,6 +74,18 @@ public sealed class ScenarioRunner(IDesktop desktop, TimeProvider clock, Func<Ti
         }
 
         return null;
+    }
+
+    private string TryDescribe()
+    {
+        try
+        {
+            return desktop.Describe();
+        }
+        catch (Exception ex)
+        {
+            return $"desktop could not be described: {ex.Message}";
+        }
     }
 
     private string? TryScreenshot(string name)

@@ -32,7 +32,7 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
             Thread.Sleep(250);
         }
 
-        FitOnScreen(Windows()[0]);
+        FitOnScreen(Windows().MaxBy(w => w.Current.BoundingRectangle.Width * w.Current.BoundingRectangle.Height)!);
     }
 
     public bool TryClick(string name)
@@ -109,6 +109,19 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
         image.Save(Path.Combine(outputDirectory, $"{name}.png"), ImageFormat.Png);
     }
 
+    public string Describe()
+    {
+        List<AutomationElement> windows = Windows();
+        IEnumerable<string> frames = windows.Select(w => $"\"{w.Current.Name}\" {w.Current.BoundingRectangle}");
+        IEnumerable<string> names = windows
+            .SelectMany(w => w.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>())
+            .Where(e => IsShown(e) && !string.IsNullOrWhiteSpace(e.Current.Name))
+            .Select(e => e.Current.Name.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .Take(60);
+        return $"windows: {string.Join("; ", frames)} | screen: {Screen.PrimaryScreen!.Bounds} | on screen: {string.Join(", ", names)}";
+    }
+
     public void Dispose()
     {
         if (_process is { HasExited: false })
@@ -150,6 +163,12 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
         if (element.TryGetCurrentPattern(InvokePattern.Pattern, out object invoke))
         {
             ((InvokePattern)invoke).Invoke();
+            return true;
+        }
+
+        if (element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object selection))
+        {
+            ((SelectionItemPattern)selection).Select();
             return true;
         }
 

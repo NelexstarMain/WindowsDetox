@@ -112,6 +112,16 @@ public sealed class ScenarioRunnerTests
         Assert.Contains("disk full", result.Steps[^1].Detail, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Failing_step_reports_what_the_desktop_showed()
+    {
+        _desktop.VisibleTexts.Add("Session");
+
+        ScenarioResult result = await CreateRunner().RunAsync(Scenario("""[ { "launch": true }, { "click": "Insights", "timeoutSeconds": 1 } ]"""));
+
+        Assert.Contains("on screen: Session", result.Steps[^1].Detail, StringComparison.Ordinal);
+    }
+
     private static HumanScenario Scenario(string steps) => HumanScenario.Parse($$"""{ "name": "demo", "steps": {{steps}} }""");
 
     private sealed class FakeDesktop : IDesktop
@@ -178,6 +188,8 @@ public sealed class ScenarioRunnerTests
 
         public void PressKey(string key) => Actions.Add($"key {key}");
         public bool HasText(string text) => VisibleTexts.Contains(text);
+
+        public string Describe() => $"on screen: {string.Join(", ", VisibleTexts)}";
         public void Screenshot(string name)
         {
             if (ScreenshotError is not null)
