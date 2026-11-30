@@ -46,6 +46,7 @@ internal sealed class RenderShell
         services.AddSingleton<IAppDialogs, AppDialogs>();
         services.AddSingleton<INavigationViewPageProvider, DiPageProvider>();
         services.AddSingleton<IIssueRelay>(_ => new IssueRelayClient(new HttpClient(), ReportProblemShot.RelayUrl, TimeSpan.FromSeconds(1)));
+        services.AddSingleton<IDiagnosticLogSource, NoDiagnosticLogs>();
         services.AddSingleton<IWindowCapture, NoWindowCapture>();
         services.AddSingleton(ReportProblemShot.SampleEnvironment);
         services.AddSingleton<ReportProblemViewModel>();
