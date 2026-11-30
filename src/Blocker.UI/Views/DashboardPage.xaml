@@ -101,7 +101,7 @@
                                  Value="{Binding ProgressRatio, Mode=OneWay}" Background="{DynamicResource Blocker.Bg.Raised}"
                                  Foreground="{DynamicResource Blocker.Accent.Bar}" BorderThickness="0" />
 
-                    <Border Margin="0,0,0,24" Padding="16,10" CornerRadius="12" BorderThickness="1" HorizontalAlignment="Center"
+                    <Border Margin="0,0,0,20" Padding="14,6" CornerRadius="14" BorderThickness="1" HorizontalAlignment="Center"
                             Visibility="{Binding IsPassActive, Converter={StaticResource BoolToVisible}}">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -109,14 +109,13 @@
                                 <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Edge}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsPassWarning}" Value="True">
-                                        <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding PassClockText}" Style="{DynamicResource Blocker.Text.Mono}" FontSize="16"
+                            <TextBlock Text="{Binding PassClockText}" Style="{DynamicResource Blocker.Text.Mono}" FontSize="14"
                                        VerticalAlignment="Center" AutomationProperties.Name="Emergency pass time remaining" />
                             <TextBlock Margin="12,0,0,0" VerticalAlignment="Center">
                                 <TextBlock.Style>
@@ -125,7 +124,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPassWarning}" Value="True">
                                                 <Setter Property="Text" Value="Blocking resumes in under a minute." />
-                                                <Setter Property="Foreground" Value="{DynamicResource Blocker.Warning}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -136,21 +135,21 @@
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Button Style="{DynamicResource Blocker.Button.WarningPill}" Command="{Binding UseEmergencyPassCommand}" Content="Emergency exit" />
-                        <StackPanel Orientation="Horizontal" Margin="18,0" VerticalAlignment="Center">
-                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" VerticalAlignment="Center">
-                                <Run Text="{Binding PassesLeftText, Mode=OneWay}" />
-                                <Run Text="{Binding PassLengthText, Mode=OneWay}" />
-                            </TextBlock>
-                            <ContentControl Style="{DynamicResource Blocker.InfoBadge}" Margin="7,-1,0,0">
-                                <ContentControl.ToolTip>
-                                    <ToolTip Style="{DynamicResource Blocker.InfoTip.ToolTip}"
-                                             Content="An emergency pass pauses blocking for a short time. Blocking resumes automatically when it expires." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Button Style="{DynamicResource Blocker.Button.GhostPill}" Command="{Binding EnterBreakGlassCodeCommand}" Content="Break-glass code" />
+                        <Button Margin="12,0,0,0" Style="{DynamicResource Blocker.Button.GhostPill}" Command="{Binding EnterBreakGlassCodeCommand}" Content="Break-glass code" />
                     </StackPanel>
-                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,12,0,0" HorizontalAlignment="Center"
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0" HorizontalAlignment="Center">
+                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center">
+                            <Run Text="{Binding PassesLeftText, Mode=OneWay}" />
+                            <Run Text="{Binding PassLengthText, Mode=OneWay}" />
+                        </TextBlock>
+                        <ContentControl Style="{DynamicResource Blocker.InfoBadge}" Margin="7,0,0,0">
+                            <ContentControl.ToolTip>
+                                <ToolTip Style="{DynamicResource Blocker.InfoTip.ToolTip}"
+                                         Content="An emergency pass pauses blocking for a short time. Blocking resumes automatically when it expires." />
+                            </ContentControl.ToolTip>
+                        </ContentControl>
+                    </StackPanel>
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,4,0,0" HorizontalAlignment="Center"
                                TextAlignment="Center" Text="{Binding EmergencyHint}"
                                Visibility="{Binding EmergencyHint, Converter={StaticResource HasTextToVisible}}" />
                 </StackPanel>
