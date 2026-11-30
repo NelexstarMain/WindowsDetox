@@ -95,3 +95,32 @@ test('errors are plain messages for the user', () => {
   assert.equal(typeof result.error, 'string');
   assert.ok(result.error.length > 0);
 });
+
+test('logs may be omitted and are then absent from the result', () => {
+  const result = validateReport(validReport());
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value.logs, undefined);
+});
+
+test('logs are accepted up to 32768 characters and kept as text', () => {
+  const result = validateReport(validReport({ logs: 'line\r\nsecond' }));
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value.logs, 'line\nsecond');
+  assert.equal(validateReport(validReport({ logs: 'l'.repeat(32768) })).ok, true);
+  assert.equal(validateReport(validReport({ logs: 'l'.repeat(32769) })).ok, false);
+});
+
+test('logs must be text', () => {
+  for (const logs of [42, null, ['a'], {}]) {
+    assert.equal(validateReport(validReport({ logs })).ok, false);
+  }
+});
+
+test('blank logs are treated as absent', () => {
+  const result = validateReport(validReport({ logs: ' \n ' }));
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value.logs, undefined);
+});

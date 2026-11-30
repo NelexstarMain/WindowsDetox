@@ -74,7 +74,13 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,24,0,0" TextWrapping="Wrap"
+                    <CheckBox Margin="0,24,0,0" Content="{Binding AttachLogsLabel}"
+                              IsChecked="{Binding AttachLogs, Mode=TwoWay}" IsEnabled="{Binding CanEdit}"
+                              AutomationProperties.Name="Attach diagnostic logs (setup and service logs)" />
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="28,4,0,0" TextWrapping="Wrap"
+                               Text="{Binding AttachLogsHint}" />
+
+                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,16,0,0" TextWrapping="Wrap"
                                Text="{Binding DisclosureText}" />
 
                     <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"

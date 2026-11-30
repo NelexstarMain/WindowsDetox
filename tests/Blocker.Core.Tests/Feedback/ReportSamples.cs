@@ -18,8 +18,9 @@ internal static class ReportSamples
         string description = "It flickers when I switch windows.",
         IReadOnlyList<ReportScreenshot>? screenshots = null,
         string appVersion = "1.5.5",
-        string osVersion = "Windows 11 (10.0.26100)") =>
-        new(title, description, screenshots ?? [], appVersion, osVersion);
+        string osVersion = "Windows 11 (10.0.26100)",
+        string? logs = null) =>
+        new(title, description, screenshots ?? [], appVersion, osVersion, logs);
 
     private static byte[] WithSignature(byte[] signature, int length)
     {

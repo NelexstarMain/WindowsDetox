@@ -10,7 +10,7 @@ app  --POST /report (JSON)-->  Worker  --GitHub REST API (token)-->  issue + scr
 
 ## What the Worker does
 
-- `POST /report` with `{ title, description, appVersion, osVersion, screenshots: [base64 png/jpeg] }`.
+- `POST /report` with `{ title, description, appVersion, osVersion, screenshots: [base64 png/jpeg], logs? }`; `logs` is optional redacted diagnostic text (at most 32768 characters) shown in a collapsed section at the end of the issue.
 - Validates strictly: title 1-120 characters, description 1-8000, at most 3 screenshots, each at most 2 MB decoded and
   PNG or JPEG by magic bytes, version fields short plain text. Anything else is a `400` with a message.
 - Rate limit per client (hash of the IP) of 5 per hour and 20 per day, plus a global cap of 200 per day, counted in KV.

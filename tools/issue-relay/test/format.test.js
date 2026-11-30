@@ -76,3 +76,27 @@ test('control and direction-override characters are removed from the description
 test('the title is one clean line', () => {
   assert.equal(sanitizeTitle('  Crash\r\non\tstart ‮up\u0000 '), 'Crash on start up');
 });
+
+const withoutLogs = bodyFor('plain');
+
+test('a report without logs has no diagnostic section', () => {
+  assert.ok(!withoutLogs.includes('<details>'));
+  assert.equal(buildIssueBody({ description: 'plain', appVersion: '1.5.5', osVersion: 'Windows 11 (10.0.26100)', imageUrls: [], logs: undefined }), withoutLogs);
+});
+
+test('logs are rendered at the end inside a collapsed section with a fenced block', () => {
+  const body = buildIssueBody({ description: 'plain', appVersion: '1.5.5', osVersion: 'Windows 11 (10.0.26100)', imageUrls: [IMAGE_URL], logs: 'one\ntwo' });
+
+  assert.ok(body.endsWith('<details><summary>Diagnostic logs</summary>\n\n```\none\ntwo\n```\n\n</details>'));
+  assert.ok(body.indexOf('![Screenshot 1]') < body.indexOf('<details>'));
+});
+
+test('the fence is longer than any backtick run in the logs', () => {
+  const logs = 'a ``` b\n`````\n</details>\n# not a heading';
+
+  const body = buildIssueBody({ description: 'plain', appVersion: '1.5.5', osVersion: 'Windows 11 (10.0.26100)', imageUrls: [], logs });
+
+  const fence = '``````';
+  assert.ok(body.includes(`\n${fence}\n${logs}\n${fence}\n`));
+  assert.equal(body.split('\n').filter((line) => /^`{6,}$/.test(line)).length, 2);
+});

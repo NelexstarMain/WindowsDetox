@@ -185,4 +185,34 @@ public sealed class ProblemReportPayloadTests
         Assert.Null(result.Json);
         Assert.Equal(3, result.Errors.Count);
     }
+
+    [Fact]
+    public void Logs_are_sent_as_the_logs_field_when_present()
+    {
+        JsonElement json = Parse(ProblemReportPayload.Build(ReportSamples.Report(logs: "service started")));
+
+        Assert.Equal("service started", json.GetProperty("logs").GetString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  \n ")]
+    public void Without_logs_the_field_is_absent(string? logs)
+    {
+        JsonElement json = Parse(ProblemReportPayload.Build(ReportSamples.Report(logs: logs)));
+
+        Assert.False(json.TryGetProperty("logs", out _));
+    }
+
+    [Fact]
+    public void Logs_may_be_exactly_32768_characters_but_not_more()
+    {
+        Assert.True(ProblemReportPayload.Build(ReportSamples.Report(logs: new string('l', 32768))).IsValid);
+
+        PayloadResult result = ProblemReportPayload.Build(ReportSamples.Report(logs: new string('l', 32769)));
+
+        Assert.False(result.IsValid);
+        Assert.Contains("The logs are longer than 32768 characters.", result.Errors);
+    }
 }

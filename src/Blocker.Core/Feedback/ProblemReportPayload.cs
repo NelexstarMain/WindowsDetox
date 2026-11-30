@@ -31,6 +31,12 @@ public static partial class ProblemReportPayload
             errors.Add($"At most {ReportLimits.MaxScreenshots} screenshots can be attached.");
         }
 
+        string? logs = string.IsNullOrWhiteSpace(report.Logs) ? null : report.Logs.Trim();
+        if (logs?.Length > ReportLimits.LogsMaxLength)
+        {
+            errors.Add($"The logs are longer than {ReportLimits.LogsMaxLength} characters.");
+        }
+
         errors.AddRange(report.Screenshots.Select(ScreenshotCheck.Validate).OfType<string>());
         if (string.IsNullOrWhiteSpace(report.AppVersion) || string.IsNullOrWhiteSpace(report.OsVersion))
         {
@@ -42,14 +48,20 @@ public static partial class ProblemReportPayload
             return new PayloadResult(null, errors);
         }
 
-        string json = JsonSerializer.Serialize(new
+        Dictionary<string, object> body = new()
         {
-            title,
-            description,
-            appVersion = report.AppVersion.Trim(),
-            osVersion = report.OsVersion.Trim(),
-            screenshots = report.Screenshots.Select(s => Convert.ToBase64String(s.Bytes)),
-        });
+            ["title"] = title,
+            ["description"] = description,
+            ["appVersion"] = report.AppVersion.Trim(),
+            ["osVersion"] = report.OsVersion.Trim(),
+            ["screenshots"] = report.Screenshots.Select(s => Convert.ToBase64String(s.Bytes)),
+        };
+        if (logs is not null)
+        {
+            body["logs"] = logs;
+        }
+
+        string json = JsonSerializer.Serialize(body);
         return new PayloadResult(json, []);
     }
 

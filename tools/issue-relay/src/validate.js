@@ -3,6 +3,7 @@ import { sanitizeDescription, sanitizeTitle } from './format.js';
 export const LIMITS = {
   titleMax: 120,
   descriptionMax: 8000,
+  logsMax: 32 * 1024,
   maxImages: 3,
   maxImageBytes: 2 * 1024 * 1024,
 };
@@ -21,7 +22,7 @@ export function validateReport(input) {
     return fail('The report must be a JSON object.');
   }
 
-  const { title, description, appVersion, osVersion, screenshots = [] } = input;
+  const { title, description, appVersion, osVersion, screenshots = [], logs } = input;
   if (typeof title !== 'string' || typeof description !== 'string') {
     return fail('Title and description must be text.');
   }
@@ -34,6 +35,11 @@ export function validateReport(input) {
   const cleanDescription = sanitizeDescription(description);
   if (cleanDescription.length < 1 || cleanDescription.length > LIMITS.descriptionMax) {
     return fail(`The description must be 1 to ${LIMITS.descriptionMax} characters.`);
+  }
+
+  const cleanLogs = checkLogs(logs);
+  if (cleanLogs.error) {
+    return fail(cleanLogs.error);
   }
 
   if (![appVersion, osVersion].every((text) => typeof text === 'string' && VERSION_TEXT.test(text))) {
@@ -53,7 +59,20 @@ export function validateReport(input) {
     images.push(image);
   }
 
-  return { ok: true, value: { title: cleanTitle, description: cleanDescription, appVersion, osVersion, screenshots: images } };
+  return { ok: true, value: { title: cleanTitle, description: cleanDescription, appVersion, osVersion, screenshots: images, ...(cleanLogs.text ? { logs: cleanLogs.text } : {}) } };
+}
+
+function checkLogs(logs) {
+  if (logs === undefined) {
+    return {};
+  }
+
+  if (typeof logs !== 'string') {
+    return { error: 'The logs must be text.' };
+  }
+
+  const text = sanitizeDescription(logs);
+  return text.length > LIMITS.logsMax ? { error: `The logs are longer than ${LIMITS.logsMax} characters.` } : { text };
 }
 
 function checkImage(base64) {

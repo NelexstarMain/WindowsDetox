@@ -34,6 +34,7 @@ internal sealed partial class ReportProblemViewModel : ObservableObject
     private readonly IFileDialogs _files;
     private readonly IWindowCapture _capture;
     private readonly ReportEnvironment _environment;
+    private readonly IDiagnosticLogSource _logs;
     private int _captureCount;
 
     [ObservableProperty]
@@ -54,6 +55,10 @@ internal sealed partial class ReportProblemViewModel : ObservableObject
     private string? _errorMessage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisclosureText))]
+    private bool _attachLogs;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSent), nameof(ShowForm))]
     [NotifyCanExecuteChangedFor(nameof(SendCommand), nameof(AddScreenshotCommand), nameof(CaptureWindowCommand))]
     private Uri? _issueUrl;
@@ -63,9 +68,10 @@ internal sealed partial class ReportProblemViewModel : ObservableObject
     /// <param name="files">File picker.</param>
     /// <param name="capture">Main window capture.</param>
     /// <param name="environment">Version facts that are sent along.</param>
-    public ReportProblemViewModel(IIssueRelay relay, IFileDialogs files, IWindowCapture capture, ReportEnvironment environment)
+    /// <param name="logs">Diagnostic logs, read only when the user opts in.</param>
+    public ReportProblemViewModel(IIssueRelay relay, IFileDialogs files, IWindowCapture capture, ReportEnvironment environment, IDiagnosticLogSource logs)
     {
-        (_relay, _files, _capture, _environment) = (relay, files, capture, environment);
+        (_relay, _files, _capture, _environment, _logs) = (relay, files, capture, environment, logs);
         Attachments.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasAttachments));
@@ -107,10 +113,19 @@ internal sealed partial class ReportProblemViewModel : ObservableObject
     /// <summary>Gets whether an error message is shown.</summary>
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    /// <summary>Gets the label of the diagnostic logs option.</summary>
+    public string AttachLogsLabel { get; } = "Attach diagnostic logs (setup and service logs)";
+
+    /// <summary>Gets the note under the diagnostic logs option.</summary>
+    public string AttachLogsHint { get; } = "User names and profile paths are removed before sending.";
+
     /// <summary>Gets what is sent with a report.</summary>
     public string DisclosureText =>
         $"Sent with your report: the title, the description, the screenshots listed above, the WindowsDetox version ({_environment.AppVersion}) and your Windows version ({_environment.OsVersion}). " +
-        "No logs, no file paths, no account or computer name. The report becomes a public GitHub issue.";
+        (AttachLogs
+            ? "Also the last lines of the setup and service logs, with user names and profile paths removed. No account or computer name. "
+            : "No logs, no file paths, no account or computer name. ") +
+        "The report becomes a public GitHub issue.";
 
     private bool CanAttach => !IsSending && !IsSent && Attachments.Count < ReportLimits.MaxScreenshots;
 
@@ -175,7 +190,8 @@ internal sealed partial class ReportProblemViewModel : ObservableObject
         IssueRelayResult result;
         try
         {
-            ProblemReport report = new(Title, Description, [.. Attachments.Select(a => a.Screenshot)], _environment.AppVersion, _environment.OsVersion);
+            string? logs = AttachLogs ? _logs.Collect() : null;
+            ProblemReport report = new(Title, Description, [.. Attachments.Select(a => a.Screenshot)], _environment.AppVersion, _environment.OsVersion, logs);
             result = await _relay.SubmitAsync(report, cancellationToken);
         }
         finally
@@ -188,6 +204,7 @@ internal sealed partial class ReportProblemViewModel : ObservableObject
             Title = string.Empty;
             Description = string.Empty;
             Attachments.Clear();
+            AttachLogs = false;
             IssueUrl = url;
         }
         else

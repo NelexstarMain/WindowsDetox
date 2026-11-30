@@ -23,7 +23,7 @@ internal static class ReportProblemShot
 
     public static Window Create(IIssueRelay relay, string variant)
     {
-        ReportProblemViewModel viewModel = new(relay, new NoFileDialogs(), new NoWindowCapture(), SampleEnvironment);
+        ReportProblemViewModel viewModel = new(relay, new NoFileDialogs(), new NoWindowCapture(), SampleEnvironment, new NoDiagnosticLogs());
         if (variant != "empty")
         {
             viewModel.Title = "Block notice stays on screen";

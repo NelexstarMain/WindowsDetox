@@ -138,3 +138,11 @@ test('a missing token is reported as a server problem, not a client one', async 
 
   assert.equal(response.status, 500);
 });
+
+test('logs end up in the issue body', async () => {
+  const { response, github } = await post(validReport({ logs: 'service started' }));
+
+  assert.equal(response.status, 201);
+  assert.ok(github.calls.at(-1).body.body.includes('<details><summary>Diagnostic logs</summary>'));
+  assert.ok(github.calls.at(-1).body.body.includes('service started'));
+});

@@ -113,6 +113,11 @@ internal sealed class NoWindowCapture : IWindowCapture
     public byte[]? CapturePng() => null;
 }
 
+internal sealed class NoDiagnosticLogs : IDiagnosticLogSource
+{
+    public string? Collect() => null;
+}
+
 /// <summary>No saved dashboard layout: every widget the plugins offer is shown with its default size, as on first start.</summary>
 internal sealed class DefaultWidgetLayout : IWidgetLayoutStore
 {

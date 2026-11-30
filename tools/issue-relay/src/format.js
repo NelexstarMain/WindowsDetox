@@ -26,7 +26,13 @@ function quote(text) {
   return text.split('\n').map((line) => (line ? `> ${escapeLine(line)}  ` : '>'));
 }
 
-export function buildIssueBody({ description, appVersion, osVersion, imageUrls }) {
+function logsSection(logs) {
+  const longestRun = Math.max(0, ...(logs.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(Math.max(3, longestRun + 1));
+  return ['<details><summary>Diagnostic logs</summary>', '', fence, logs, fence, '', '</details>'];
+}
+
+export function buildIssueBody({ description, appVersion, osVersion, imageUrls, logs }) {
   const lines = [
     `**App version:** \`${appVersion}\``,
     `**Windows:** \`${osVersion}\``,
@@ -44,5 +50,9 @@ export function buildIssueBody({ description, appVersion, osVersion, imageUrls }
   }
 
   lines.push('---', '_Sent from the "Report a problem" form of the app._');
+  if (logs) {
+    lines.push('', ...logsSection(logs));
+  }
+
   return lines.join('\n');
 }
