@@ -424,12 +424,12 @@
                                     Visibility="{Binding IsCustomDuration, Converter={StaticResource BoolToVisible}}">
                             <StackPanel>
                                 <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
-                                <ui:NumberBox Width="128" Minimum="0" Maximum="720" SmallChange="1" MaxDecimalPlaces="0"
+                                <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="720" SmallChange="1" MaxDecimalPlaces="0"
                                               Value="{Binding CustomHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                             <StackPanel Margin="12,0,0,0">
                                 <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
-                                <ui:NumberBox Width="128" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
+                                <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
                                               Value="{Binding CustomMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </StackPanel>
@@ -449,12 +449,12 @@
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Per day" Margin="0,0,0,4" />
-                                <ui:NumberBox Width="128" Minimum="0" Maximum="10" SmallChange="1" MaxDecimalPlaces="0"
+                                <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="10" SmallChange="1" MaxDecimalPlaces="0"
                                               Value="{Binding PassesPerDay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                             <StackPanel Margin="12,0,0,0">
                                 <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Minutes each" Margin="0,0,0,4" />
-                                <ui:NumberBox Width="128" Minimum="1" Maximum="30" SmallChange="1" MaxDecimalPlaces="0"
+                                <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="1" Maximum="30" SmallChange="1" MaxDecimalPlaces="0"
                                               Value="{Binding PassMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </StackPanel>

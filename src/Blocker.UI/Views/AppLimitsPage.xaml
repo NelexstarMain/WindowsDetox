@@ -341,12 +341,12 @@
                                 <StackPanel Margin="0,16,0,0" Orientation="Horizontal" Visibility="{Binding IsDailyMode, Converter={StaticResource BoolToVisible}}">
                                     <StackPanel>
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
-                                        <ui:NumberBox Width="110" Minimum="0" Maximum="24" SmallChange="1" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="24" SmallChange="1" MaxDecimalPlaces="0"
                                                       Value="{Binding DailyHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Margin="12,0,0,0">
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
-                                        <ui:NumberBox Width="110" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
                                                       Value="{Binding DailyMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -354,12 +354,12 @@
                                 <StackPanel Margin="0,16,0,0" Orientation="Horizontal" Visibility="{Binding IsWeeklyMode, Converter={StaticResource BoolToVisible}}">
                                     <StackPanel>
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
-                                        <ui:NumberBox Width="110" Minimum="0" Maximum="168" SmallChange="1" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="168" SmallChange="1" MaxDecimalPlaces="0"
                                                       Value="{Binding WeeklyHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Margin="12,0,0,0">
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
-                                        <ui:NumberBox Width="110" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
                                                       Value="{Binding WeeklyMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -377,7 +377,7 @@
                                                 <StackPanel Margin="0,0,8,8">
                                                     <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="{Binding Label}" Margin="2,0,0,4"
                                                                Foreground="{DynamicResource Blocker.Text.Muted}" />
-                                                    <ui:NumberBox Width="72" Minimum="0" Maximum="1440" SmallChange="15" MaxDecimalPlaces="0"
+                                                    <ui:NumberBox ClearButtonEnabled="False" Width="80" Minimum="0" Maximum="1440" SmallChange="15" MaxDecimalPlaces="0"
                                                                   SpinButtonPlacementMode="Hidden" AutomationProperties.Name="{Binding Label}"
                                                                   Value="{Binding Minutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                                 </StackPanel>
