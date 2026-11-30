@@ -3,7 +3,7 @@
 ```
 App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
                                                      |
- schedule (Mon 03:17 UTC, weekly) --wakes--> autofix-orchestrator.yml: ALL eligible issues at once (batch <= 10),
+ schedule (Sat 03:17 UTC, weekly) --wakes--> autofix-orchestrator.yml: ALL eligible issues at once (batch <= 10),
                                    one worktree + branch per issue, ONE orchestrator agent (Opus) with subagents 1..n per issue
                                      |- autofix-reproducer (Sonnet): its own tests: unit test, tests/human scenario,
                                      |                               optional .github/workflows/autofix-test-*.yml   -> commit 1
