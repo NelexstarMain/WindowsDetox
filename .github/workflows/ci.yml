@@ -28,10 +28,20 @@ jobs:
       - run: dotnet build WindowsDetox.slnx -c Release
       - name: Test (portable subset)
         if: runner.os == 'Linux'
-        run: dotnet test --solution WindowsDetox.slnx -c Release --no-build --filter-not-trait "Category=WindowsOnly"
+        run: dotnet test --solution WindowsDetox.slnx -c Release --no-build --filter-not-trait "Category=WindowsOnly" --report-xunit-trx --results-directory test-results
       - name: Test (all)
         if: runner.os == 'Windows'
-        run: dotnet test --solution WindowsDetox.slnx -c Release --no-build
+        run: dotnet test --solution WindowsDetox.slnx -c Release --no-build --report-xunit-trx --results-directory test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ runner.os }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Test history tool tests (eng/test-history)
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s eng/test-history -v
       - name: Self-repair loop policy tests (eng/autofix)
         if: runner.os == 'Linux'
         run: python3 -m unittest discover -s eng/autofix -v
@@ -47,6 +57,48 @@ jobs:
       - name: Vulnerable packages
         if: runner.os == 'Linux'
         run: dotnet list WindowsDetox.slnx package --vulnerable --include-transitive
+
+  test-history:
+    # Records every test outcome per run on the orphan branch `test-history` (see eng/test-history/README.md).
+    needs: build-test
+    if: always() && github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, 'autofix/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: test-results-*
+          path: results
+      - name: Append to history.jsonl on the test-history branch
+        shell: bash
+        run: |
+          : > "$RUNNER_TEMP/new.jsonl"
+          for dir in results/test-results-*; do
+            [ -d "$dir" ] || continue
+            python3 eng/test-history/collect.py --results "$dir" --sha "$GITHUB_SHA" --ref "$GITHUB_REF_NAME" \
+              --os "$(echo "${dir#results/test-results-}" | tr '[:upper:]' '[:lower:]')" >> "$RUNNER_TEMP/new.jsonl"
+          done
+          [ -s "$RUNNER_TEMP/new.jsonl" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            if git fetch origin test-history; then
+              git checkout -B test-history FETCH_HEAD
+            else
+              git checkout --orphan test-history
+              git rm -rf . > /dev/null
+            fi
+            cat "$RUNNER_TEMP/new.jsonl" >> history.jsonl
+            tail -n 50000 history.jsonl > "$RUNNER_TEMP/trimmed.jsonl" && mv "$RUNNER_TEMP/trimmed.jsonl" history.jsonl
+            git add history.jsonl
+            git commit -m "Record test results for ${GITHUB_SHA::7} [skip ci]"
+            git push origin test-history && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
 
   renders:
     # Screenshots of the real UI with fake data, rendered under Wine (see .claude/skills/ui-render/SKILL.md). A review aid, not a gate:
