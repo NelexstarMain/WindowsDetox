@@ -63,6 +63,18 @@
     <SolidColorBrush x:Key="Blocker.Event.OnLight" Color="{StaticResource Blocker.Event.OnLight.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.Neutral" Color="{StaticResource Blocker.Event.Neutral.Color}" />
 
+    <!-- Calendar colour tags 1-5: desaturated slate fills for the dark theme, all carry Text.Primary (7:1 or better). No orange. -->
+    <Color x:Key="Blocker.Event.Tag1.Color">#2F4156</Color>
+    <Color x:Key="Blocker.Event.Tag2.Color">#354A38</Color>
+    <Color x:Key="Blocker.Event.Tag3.Color">#473A5C</Color>
+    <Color x:Key="Blocker.Event.Tag4.Color">#5A3338</Color>
+    <Color x:Key="Blocker.Event.Tag5.Color">#44444B</Color>
+    <SolidColorBrush x:Key="Blocker.Event.Tag1" Color="{StaticResource Blocker.Event.Tag1.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag2" Color="{StaticResource Blocker.Event.Tag2.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag3" Color="{StaticResource Blocker.Event.Tag3.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag4" Color="{StaticResource Blocker.Event.Tag4.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag5" Color="{StaticResource Blocker.Event.Tag5.Color}" />
+
     <!-- Glass: translucent white over the canvas with a hairline edge that is brighter at the top. No colour, ever. -->
     <SolidColorBrush x:Key="Blocker.Glass.Surface" Color="#0AFFFFFF" />
     <SolidColorBrush x:Key="Blocker.Glass.SurfaceStrong" Color="#14FFFFFF" />

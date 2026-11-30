@@ -320,16 +320,18 @@ public class CalendarSelectTests
         CalendarEntry task = Kit.Task("Call", Friday, 600);
         task.Color = 3;
         task = await rig.AddAsync(task);
-        Assert.Equal(UiTone.Neutral, PageTree.Grid(await rig.PageAsync()).Events.Single().Tone);
+        UiTimeGridEvent open = PageTree.Grid(await rig.PageAsync()).Events.Single();
+        Assert.Equal((UiTone.Neutral, 3, false), (open.Tone, open.ColorSlot, open.IsPast));
         await rig.Click(Rig.BlockId(task, Friday));
 
         UiToggle tick = Assert.Single(Kit.Descendants(PageTree.Popover(await rig.PageAsync())).OfType<UiToggle>());
         Assert.Equal((CalendarIds.Make(CalendarIds.DonePrefix, task.Id, Friday), "Done", false), (tick.Id, tick.Label, tick.IsOn));
-        Assert.True(Kit.HasText(PageTree.Popover(await rig.PageAsync()), "Task - Amber"));
+        Assert.True(Kit.HasText(PageTree.Popover(await rig.PageAsync()), "Task - Violet"));
         await rig.Ctx.SendActionAsync(rig.Page, UiAction.Toggle(tick.Id, true));
 
         Assert.Contains(Friday, rig.Store.Find(task.Id)!.DoneDays);
-        Assert.Equal(UiTone.Neutral, PageTree.Grid(await rig.PageAsync()).Events.Single().Tone);
+        UiTimeGridEvent done = PageTree.Grid(await rig.PageAsync()).Events.Single();
+        Assert.Equal((UiTone.Neutral, 3, true), (done.Tone, done.ColorSlot, done.IsPast));
     }
 
     [Fact]

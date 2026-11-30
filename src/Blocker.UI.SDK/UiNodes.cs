@@ -200,6 +200,16 @@ public sealed record UiTimeGridEvent(
     /// <summary>Gets whether the block lies in the past; the host draws it muted.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsPast { get; init; }
+
+    /// <summary>
+    /// Gets the colour slot of the block, 0 (none, drawn by <see cref="UiTimeGridEvent.Tone"/>) or 1 to <see cref="MaxColorSlot"/>;
+    /// the host draws a slot as a muted fill from its own theme.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ColorSlot { get; init; }
+
+    /// <summary>The highest <see cref="ColorSlot"/> the host has a fill for.</summary>
+    public const int MaxColorSlot = 5;
 }
 
 /// <summary>
