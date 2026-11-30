@@ -51,3 +51,16 @@ App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
 Claude Code scheduled task "WindowsDetox weekly autofix" (cron `17 3 * * 6`, new session per run). Change, pause or run it at once from
 the Claude app (scheduled tasks). Labels: `user-report`, `autofix:in-progress`, `autofix:retry`, `autofix:needs-human`, `autofix:done`,
 `autofix:needs-info`, `autofix:needs-review`, `autofix:skip` (opt an issue out).
+
+## Real Windows checks
+`.github/workflows/release-smoke.yml` (logic in `eng/release-smoke/*.ps1`) checks the release and update path on real Windows, so nobody has to notice a broken release by hand.
+- **release-matches-tag**: installs the newest versioned release (`v*`, never `latest-build`) quietly and compares FileVersion/ProductVersion of
+  `Blocker.Service.dll/.exe`, `Blocker.UI.dll/.exe`, the payload's `Blocker.Setup.exe`, the downloaded installer and the Apps & features entry with the tag
+  (the installer's payload is an embedded resource, so it is read where the installer puts it). A mismatch fails with expected vs actual.
+- **update-from-previous**: installs the release before the latest one, then uses the app like a person (`tests/human-update/*.json` through
+  `tools/Blocker.HumanTest`: Settings, Check for updates, "Install update"), waits until the installed files are the latest version, checks services, pipe,
+  no `[Critical]` in the logs and that Settings shows the new version. Scenarios use `@VERSION@`, filled in by the script. Artifacts: `*-logs`, `update-from-previous-human-test`.
+- **Triggers**: after `ci` succeeded on `main`; manually (`workflow_dispatch`, optional tag for the first job); and on every push to a `windows-check/**` branch.
+  Agents without a Windows machine get an on-demand real-Windows run by pushing such a branch (`git push origin HEAD:windows-check/<topic>`) and reading the run.
+- **Self-hosted runner**: set the repository variable `WINDOWS_RUNNER` (for example to the label of a Windows VM runner, see `docs/VM_TESTING.md`); the jobs then use it
+  instead of `windows-latest`. The scripts uninstall any existing installation first and again at the end.

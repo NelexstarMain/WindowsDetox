@@ -1,0 +1,11 @@
+{
+  "name": "updated app shows the new version",
+  "steps": [
+    { "launch": true },
+    { "expect": "Session", "timeoutSeconds": 60 },
+    { "click": "Settings", "timeoutSeconds": 60 },
+    { "expect": "Windows Detox @VERSION@", "timeoutSeconds": 60 },
+    { "expectGone": "Install update" },
+    { "screenshot": "settings-new-version" }
+  ]
+}
