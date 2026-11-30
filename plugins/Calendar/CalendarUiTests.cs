@@ -383,6 +383,7 @@ public class CalendarGridBlockTests
         UiTimeGridEvent[] blocks = [.. PageTree.Grid(await rig.PageAsync()).Events.OrderBy(b => b.StartMinute)];
 
         Assert.Equal([UiTone.Neutral, UiTone.Neutral, UiTone.Neutral], blocks.Select(b => b.Tone));
+        Assert.Equal([0, 1, 4], blocks.Select(b => b.ColorSlot));
         Assert.Equal(blueStored.Id, int.Parse(blocks[1].Id.Split('-')[2], System.Globalization.CultureInfo.InvariantCulture));
     }
 

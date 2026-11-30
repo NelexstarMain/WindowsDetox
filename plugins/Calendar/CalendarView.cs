@@ -171,22 +171,12 @@ public sealed class CalendarView
         };
     }
 
-    /// <summary>Tone of a colour tag.</summary>
-    public static UiTone ToneOf(int color) => color switch
-    {
-        1 => UiTone.Accent,
-        2 => UiTone.Success,
-        3 => UiTone.Warning,
-        4 => UiTone.Danger,
-        _ => UiTone.Neutral,
-    };
-
     /// <summary>Name of a colour tag.</summary>
     public static string ColorName(int color) => color switch
     {
         1 => "Blue",
         2 => "Green",
-        3 => "Amber",
+        3 => "Violet",
         4 => "Red",
         5 => "Grey",
         _ => "None",

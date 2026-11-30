@@ -48,6 +48,10 @@ internal static class PluginSeeds
         _ = await store.AddAsync(Task("Extra one", today, 16 * 60, 30, color: 1), cancellationToken);
         _ = await store.AddAsync(Task("Extra two", today, 17 * 60, 30, color: 2), cancellationToken);
         _ = await store.AddAsync(Task("Plan next sprint", today - 2, 15 * 60, 60, color: 3), cancellationToken);
+        _ = await store.AddAsync(Task("Design review", today + 1, 10 * 60, 60, color: 3), cancellationToken);
+        _ = await store.AddAsync(Task("Pay invoices", today + 2, (9 * 60) + 30, 60, color: 4), cancellationToken);
+        _ = await store.AddAsync(Task("Plan trip", today + 3, 9 * 60, 90, color: 1), cancellationToken);
+        _ = await store.AddAsync(Task("Tidy desk", today + 4, 10 * 60, 45, color: 5), cancellationToken);
         await store.FlushAsync(cancellationToken);
     }
 
