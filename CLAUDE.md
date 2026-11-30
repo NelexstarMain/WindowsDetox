@@ -12,6 +12,11 @@ Distraction blocker for Windows 10/11 (.NET 10, WPF, Windows service, plugin SDK
 - At >= 50% context: finish the step, run `/workflow` (`memory-and-wrapup` -> `.claude/handoff.md`), then `/clear`.
 - Hook self-tests: `python3 -m unittest discover -s .claude/tests -v`.
 
+## Self-repair loop
+- User reports -> issues -> `autofix-orchestrator.yml` (weekly, whole queue at once: one worktree, subagents and PR per issue) -> PR -> `ci` -> `autofix-verify.yml` -> release or retry. See `docs/AUTOFIX.md`.
+- Rules: `.claude/rules/04-autofix-loop.md`, `05-testing.md`. Policy tests: `python3 -m unittest discover -s eng/autofix -v`.
+- Human-style UI scenarios: `tests/human/*.json`, run by `tools/Blocker.HumanTest` in the CI installer job (artifact `human-test`).
+
 ## Subagent rules (project spec)
 - Main thread (architecture, SDK contracts, Windows security decisions, integration, final audits): Opus.
 - Subagents (isolated multi-file modules, tests, reading references, independent review): Sonnet (`model: sonnet`).

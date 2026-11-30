@@ -1,0 +1,170 @@
+name: autofix-orchestrator
+# Self-repair loop, step 1 (docs/AUTOFIX.md): wakes up once a week and takes ALL open user-report issues at once (up to 10). Each issue
+# gets its own branch autofix/issue-<N>-a<attempt> checked out in .autofix-wt/<N>; one orchestrator agent triages them and runs
+# reproducer/fixer subagents per issue in parallel. Then every fixed issue is pushed and opened as its own pull request, so ci and
+# autofix-verify judge each fix separately. The agent never holds a GitHub token: every GitHub write happens in the steps here.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      issues:
+        description: Issue numbers separated by spaces (empty = every eligible user-report issue)
+        required: false
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: autofix-orchestrator
+  cancel-in-progress: false
+jobs:
+  fix:
+    if: vars.AUTOFIX_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ secrets.AUTOFIX_GH_TOKEN || github.token }}
+      REPO: ${{ github.repository }}
+      REQUESTED_ISSUES: ${{ inputs.issues }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick the batch and record the attempts
+        id: pick
+        run: |
+          set -euo pipefail
+          cp eng/autofix/autofix.py "$RUNNER_TEMP/autofix.py"
+          git config --global user.name "windowsdetox-autofix[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          requested="${REQUESTED_ISSUES//[^0-9 ]/}"
+          if [ -z "${requested// /}" ]; then
+            gh api "repos/$REPO/issues?state=open&labels=user-report&per_page=100" > "$RUNNER_TEMP/issues.json"
+            requested=$(python3 "$RUNNER_TEMP/autofix.py" pick-issues < "$RUNNER_TEMP/issues.json")
+          fi
+          echo ".autofix-wt/" >> .git/info/exclude
+          echo "autofix-context/" >> .git/info/exclude
+          batch=""
+          for n in $requested; do
+            gh api "repos/$REPO/issues/$n/comments?per_page=100" > "$RUNNER_TEMP/comments.json"
+            attempts=$(python3 "$RUNNER_TEMP/autofix.py" attempts < "$RUNNER_TEMP/comments.json")
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/autofix:retry" > /dev/null 2>&1 || true
+            if [ "$attempts" -ge 3 ]; then
+              gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=autofix:needs-human" > /dev/null
+              echo "Issue #$n already had $attempts attempts; handed to a human."
+              continue
+            fi
+            attempt=$((attempts + 1))
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=autofix:in-progress" > /dev/null
+            gh api "repos/$REPO/issues/$n/comments" -f body="Autofix attempt $attempt/3 started: $RUN_URL <!-- autofix-attempt -->" > /dev/null
+            mkdir -p "autofix-context/$n"
+            gh api "repos/$REPO/issues/$n" > "autofix-context/$n/issue.json"
+            gh api "repos/$REPO/issues/$n/comments?per_page=100" > "autofix-context/$n/comments.json"
+            python3 "$RUNNER_TEMP/autofix.py" render-issue --issue "autofix-context/$n/issue.json" --comments "autofix-context/$n/comments.json" > "autofix-context/$n/issue.md"
+            echo "$attempt" > "autofix-context/$n/attempt"
+            git worktree add -q -b "autofix/issue-$n-a$attempt" ".autofix-wt/$n" origin/main
+            batch="$batch $n"
+          done
+          batch="${batch# }"
+          echo "Batch: ${batch:-<empty>}"
+          echo "batch=$batch" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v4
+        if: steps.pick.outputs.batch
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        if: steps.pick.outputs.batch
+        with:
+          node-version: "22"
+      - name: Install tools
+        if: steps.pick.outputs.batch
+        run: |
+          dotnet tool restore
+          npm install -g @anthropic-ai/claude-code
+      - name: Orchestrator agent (triage, reproduce, fix, self-check for the whole batch)
+        if: steps.pick.outputs.batch
+        timeout-minutes: 240
+        env:
+          GH_TOKEN: ""
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          BATCH: ${{ steps.pick.outputs.batch }}
+        run: |
+          set -euo pipefail
+          prompt="$(cat .claude/autofix/orchestrator.md)
+
+          This run's batch (issue numbers): $BATCH."
+          claude -p "$prompt" \
+            --model "${{ vars.AUTOFIX_MODEL || 'opus' }}" \
+            --max-turns 600 \
+            --permission-mode acceptEdits \
+            --allowedTools "Read,Write,Edit,Glob,Grep,Agent,Task,TodoWrite,Bash(dotnet:*),Bash(git:*),Bash(cd:*),Bash(python3 eng/autofix/autofix.py guard:*),Bash(python3 ../../eng/autofix/autofix.py guard:*),Bash(ls:*),Bash(cat:*),Bash(grep:*),Bash(find:*)" \
+            --disallowedTools "Bash(git push:*),Bash(git -C * push:*),Bash(gh:*),Bash(curl:*),Bash(wget:*),WebFetch,WebSearch" \
+            --output-format json > autofix-context/claude-result.json || true
+          python3 -c "import json;d=json.load(open('autofix-context/claude-result.json'));print(d.get('result','')[-3000:]);print('cost USD',d.get('total_cost_usd'))" || true
+      - name: Open one pull request per fixed issue, hand the rest back
+        if: steps.pick.outputs.batch
+        env:
+          BATCH: ${{ steps.pick.outputs.batch }}
+          HAS_PAT: ${{ secrets.AUTOFIX_GH_TOKEN != '' }}
+        run: |
+          set -uo pipefail
+          root="$PWD"
+          for n in $BATCH; do
+            attempt=$(cat "autofix-context/$n/attempt")
+            branch="autofix/issue-$n-a$attempt"
+            outcome=$(head -n 1 "autofix-context/$n/outcome.txt" 2>/dev/null || echo "NO_OUTCOME: the agent stopped without writing an outcome")
+            echo "#$n: $outcome"
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/autofix:in-progress" > /dev/null 2>&1 || true
+            case "$outcome" in
+              NOT_A_BUG:*|NEEDS_HUMAN:*)
+                gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=autofix:needs-human" > /dev/null
+                gh api "repos/$REPO/issues/$n/comments" -f body="Autofix stopped: ${outcome}" > /dev/null
+                continue ;;
+            esac
+            cd "$root/.autofix-wt/$n"
+            violations=$(python3 "$RUNNER_TEMP/autofix.py" guard --base origin/main 2>&1)
+            ahead=$(git rev-list --count origin/main..HEAD)
+            cd "$root"
+            if [[ "$outcome" != FIXED:* ]] || [ "$ahead" = "0" ] || [ -n "$violations" ]; then
+              gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=autofix:retry" > /dev/null
+              printf 'Autofix attempt %s produced no acceptable change.\n\nOutcome: %s\n\n%s\n' "$attempt" "$outcome" "$violations" > "$RUNNER_TEMP/note.md"
+              gh api "repos/$REPO/issues/$n/comments" -F body=@"$RUNNER_TEMP/note.md" > /dev/null
+              continue
+            fi
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=autofix:in-progress" > /dev/null
+            git -C ".autofix-wt/$n" push -q "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$branch"
+            body="autofix-context/$n/pr-body.md"
+            [ -f "$body" ] || echo "${outcome#FIXED: }" > "$body"
+            printf '\n\nFixes #%s\n\nAttempt %s of the self-repair loop (docs/AUTOFIX.md). Verified by autofix-verify after ci.\n' "$n" "$attempt" >> "$body"
+            title="Autofix #$n: $(echo "${outcome#FIXED: }" | cut -c1-80)"
+            pr=$(gh api "repos/$REPO/pulls" -f title="$title" -f head="$branch" -f base=main -F body=@"$body" --jq .number)
+            gh api -X POST "repos/$REPO/issues/$pr/labels" -f "labels[]=autofix" > /dev/null
+            if [ "$HAS_PAT" != "true" ]; then gh workflow run ci.yml --ref "$branch"; fi
+            echo "Opened pull request #$pr from $branch"
+          done
+          gh api "repos/$REPO/issues?state=open&labels=user-report&per_page=100" > "$RUNNER_TEMP/issues.json"
+          if [ -n "$(python3 "$RUNNER_TEMP/autofix.py" pick-issues < "$RUNNER_TEMP/issues.json")" ]; then
+            echo "More eligible issues are waiting (over the batch limit or sent back for a retry): starting the next run."
+            gh workflow run autofix-orchestrator.yml
+          fi
+      - name: Hand the batch back after a crash
+        if: failure() && steps.pick.outputs.batch
+        env:
+          BATCH: ${{ steps.pick.outputs.batch }}
+        run: |
+          for n in $BATCH; do
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/autofix:in-progress" > /dev/null 2>&1 || true
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=autofix:retry" > /dev/null
+            gh api "repos/$REPO/issues/$n/comments" -f body="Autofix run failed before a decision: $RUN_URL" > /dev/null
+          done
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.pick.outputs.batch
+        with:
+          name: autofix-context
+          path: autofix-context
+          retention-days: 14

@@ -1,0 +1,13 @@
+{
+  "name": "main window navigation",
+  "steps": [
+    { "launch": true },
+    { "expect": "Session", "timeoutSeconds": 30 },
+    { "click": "Insights" },
+    { "screenshot": "insights" },
+    { "click": "Goals" },
+    { "screenshot": "goals" },
+    { "click": "Session" },
+    { "screenshot": "session" }
+  ]
+}

@@ -1,0 +1,211 @@
+name: autofix-verify
+# Self-repair loop, step 2 (docs/AUTOFIX.md): after ci finishes on an autofix/* branch, gathers the evidence (guard, red-first proof,
+# CI log, human scenario report), lets the verify agent judge, then either merges and releases (approve) or closes the pull request and
+# sends the issue back to the orchestrator with the reasons (reject). Lessons from the verdict go to .claude/autofix/{STYLE,AGENT}.md.
+# The policy script and the verifier prompt always come from main, never from the branch under review.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: autofix/issue-<N>-a<attempt> branch to verify
+        required: true
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: autofix-verify-${{ github.event.workflow_run.head_branch || inputs.branch }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: >-
+      vars.AUTOFIX_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.workflow_run.head_branch, 'autofix/') &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.event != 'pull_request'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ secrets.AUTOFIX_GH_TOKEN || github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch || inputs.branch }}
+      CI_RUN_ID: ${{ github.event.workflow_run.id }}
+      POLICY: ${{ github.workspace }}/../policy
+    steps:
+      - name: Resolve the pull request and the CI run
+        id: pr
+        run: |
+          set -euo pipefail
+          if [[ ! "$BRANCH" =~ ^autofix/issue-([0-9]+)-a([0-9]+)$ ]]; then echo "::error::unexpected branch name"; exit 1; fi
+          echo "issue=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          owner="${REPO%%/*}"
+          pr=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$BRANCH" --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then echo "No open pull request for $BRANCH."; exit 0; fi
+          run="${CI_RUN_ID:-}"
+          if [ -z "$run" ]; then
+            run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=$BRANCH&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          sha=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+          # Every run on the head commit counts, including the agent's own autofix-test-* workflows: wait up to 60 minutes for them.
+          for i in $(seq 1 60); do
+            gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" \
+              --jq '[.workflow_runs[] | select(.name != "autofix-verify" and .event != "pull_request")]' > "$RUNNER_TEMP/runs.json"
+            pending=$(python3 -c "import json;print(sum(r['status']!='completed' for r in json.load(open(__import__('os').environ['RUNNER_TEMP']+'/runs.json'))))")
+            [ "$pending" = "0" ] && break
+            echo "waiting for $pending run(s)"; sleep 60
+          done
+          conclusion=$(python3 -c "import json;r=json.load(open(__import__('os').environ['RUNNER_TEMP']+'/runs.json'));print('success' if r and all(x['status']=='completed' and x['conclusion'] in ('success','skipped') for x in r) else 'failure')")
+          python3 -c "import json;[print(f\"- {x['name']}: {x['conclusion'] or x['status']} ({x['html_url']})\") for x in json.load(open(__import__('os').environ['RUNNER_TEMP']+'/runs.json'))]" > "$RUNNER_TEMP/runs.md"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "conclusion=$conclusion" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.pr
+        with:
+          ref: ${{ env.BRANCH }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the policy from main
+        if: steps.pr.outputs.pr
+        run: |
+          mkdir -p "$POLICY"
+          git show origin/main:eng/autofix/autofix.py > "$POLICY/autofix.py"
+          git show origin/main:.claude/autofix/verifier.md > "$POLICY/verifier.md"
+      - uses: actions/setup-dotnet@v4
+        if: steps.pr.outputs.pr
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        if: steps.pr.outputs.pr
+        with:
+          node-version: "22"
+      - name: Gather the evidence
+        if: steps.pr.outputs.pr
+        env:
+          N: ${{ steps.pr.outputs.issue }}
+          RUN: ${{ steps.pr.outputs.run }}
+          CONCLUSION: ${{ steps.pr.outputs.conclusion }}
+        run: |
+          set -uo pipefail
+          mkdir -p verify-context
+          violations=$(python3 "$POLICY/autofix.py" guard --base origin/main)
+          if [ -z "$violations" ]; then echo OK > verify-context/guard.txt; else echo "$violations" > verify-context/guard.txt; fi
+          git diff origin/main...HEAD > verify-context/diff.patch
+          gh api "repos/$REPO/issues/$N" > issue.json
+          gh api "repos/$REPO/issues/$N/comments?per_page=100" > comments.json
+          python3 "$POLICY/autofix.py" render-issue --issue issue.json --comments comments.json > verify-context/issue.md
+          { echo "# Workflow runs on the head commit: $CONCLUSION"; echo; cat "$RUNNER_TEMP/runs.md"; echo; echo "## Failed log tail (ci run $RUN)"; echo '```'
+            gh run view "$RUN" --repo "$REPO" --log-failed 2>/dev/null | tail -n 200; echo '```'; } > verify-context/ci.md
+          if gh run download "$RUN" --repo "$REPO" -n human-test -D human-test 2>/dev/null; then
+            cp human-test/report.md verify-context/human-report.md
+          fi
+          dotnet tool restore > /dev/null
+          reproduce=$(git log --reverse --format=%H origin/main..HEAD | head -n 1)
+          git checkout -q "$reproduce"
+          if dotnet test --solution WindowsDetox.slnx --filter-not-trait "Category=WindowsOnly" > red.log 2>&1; then
+            echo "PASSED at the reproduce commit $reproduce: no portable reproduction (only a human/Windows scenario can prove it)." > verify-context/red-proof.txt
+          else
+            { echo "FAILED at the reproduce commit $reproduce (expected). Tail:"; grep -E "failed|error|Assert" red.log | tail -n 40; } > verify-context/red-proof.txt
+          fi
+          git checkout -q "$BRANCH"
+          exit 0
+      - name: Verify agent
+        if: steps.pr.outputs.pr
+        env:
+          GH_TOKEN: ""
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          set -uo pipefail
+          if [ "$(cat verify-context/guard.txt)" != "OK" ]; then
+            python3 -c "import json;print(json.dumps({'verdict':'reject','summary':'','reasons':open('verify-context/guard.txt').read().splitlines(),'lessons':[]}))" > verify-context/verdict.json
+            exit 0
+          fi
+          npm install -g @anthropic-ai/claude-code > /dev/null
+          claude -p "$(cat "$POLICY/verifier.md")" \
+            --model "${{ vars.AUTOFIX_VERIFY_MODEL || 'opus' }}" \
+            --max-turns 120 \
+            --permission-mode acceptEdits \
+            --allowedTools "Read,Glob,Grep,Write,Bash(dotnet build:*),Bash(dotnet test:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)" \
+            --disallowedTools "Edit,Bash(git push:*),Bash(gh:*),Bash(curl:*),WebFetch,WebSearch" \
+            --output-format json > verify-context/claude-result.json || true
+      - name: Decide, then release or send back
+        if: steps.pr.outputs.pr
+        env:
+          N: ${{ steps.pr.outputs.issue }}
+          PR: ${{ steps.pr.outputs.pr }}
+          CONCLUSION: ${{ steps.pr.outputs.conclusion }}
+          AUTOMERGE: ${{ vars.AUTOFIX_AUTOMERGE }}
+        run: |
+          set -euo pipefail
+          verdict=$(python3 -c "import json;print(json.load(open('verify-context/verdict.json')).get('verdict',''))" 2>/dev/null || echo missing)
+          python3 - > reasons.md <<'EOF'
+          import json
+          try:
+              v = json.load(open("verify-context/verdict.json"))
+          except Exception:
+              v = {"reasons": ["the verify agent wrote no readable verdict.json"]}
+          print("\n".join(f"- {' '.join(str(r).split())[:400]}" for r in v.get("reasons", [])[:10]) or "- (no reasons given)")
+          EOF
+          decision=reject
+          if [ "$verdict" = approve ] && [ "$CONCLUSION" = success ] && [ "$(cat verify-context/guard.txt)" = OK ]; then decision=approve; fi
+          echo "verdict=$verdict ci=$CONCLUSION guard=$(head -n 1 verify-context/guard.txt) -> $decision"
+          git config --global user.name "windowsdetox-autofix[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git fetch -q "$remote" main
+          git worktree add -q ../main-tree FETCH_HEAD
+          python3 "$POLICY/autofix.py" apply-lessons --verdict verify-context/verdict.json --issue "$N" \
+            --style ../main-tree/.claude/autofix/STYLE.md --agent ../main-tree/.claude/autofix/AGENT.md || true
+          unlabel() { gh api -X DELETE "repos/$REPO/issues/$N/labels/$1" > /dev/null 2>&1 || true; }
+          label() { gh api -X POST "repos/$REPO/issues/$2/labels" -f "labels[]=$1" > /dev/null; }
+
+          if [ "$decision" = reject ]; then
+            printf 'Autofix verification rejected this attempt (CI: %s).\n\n' "$CONCLUSION" > note.md
+            cat reasons.md >> note.md
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@note.md > /dev/null
+            gh api "repos/$REPO/issues/$N/comments" -F body=@note.md > /dev/null
+            gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed > /dev/null
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" > /dev/null 2>&1 || true
+            unlabel autofix:in-progress
+            label autofix:retry "$N"
+            (cd ../main-tree && git add .claude/autofix && { git diff --cached --quiet || { git commit -qm "Autofix lessons from #$N [skip ci]" && git push -q "$remote" HEAD:main; }; }) || echo "::warning::could not push lessons"
+            gh workflow run autofix-orchestrator.yml
+            exit 0
+          fi
+
+          if [ "$AUTOMERGE" != "true" ]; then
+            gh api "repos/$REPO/issues/$PR/comments" -f body="Autofix verification approved this pull request. Auto-merge is off (AUTOFIX_AUTOMERGE), so a maintainer merges it." > /dev/null
+            label autofix:verified "$PR"
+            (cd ../main-tree && git add .claude/autofix && { git diff --cached --quiet || { git commit -qm "Autofix lessons from #$N [skip ci]" && git push -q "$remote" HEAD:main; }; }) || echo "::warning::could not push lessons"
+            exit 0
+          fi
+
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash > /dev/null
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" > /dev/null 2>&1 || true
+          cd ../main-tree
+          git fetch -q "$remote" main && git reset -q --hard FETCH_HEAD
+          python3 "$POLICY/autofix.py" apply-lessons --verdict "$GITHUB_WORKSPACE/verify-context/verdict.json" --issue "$N" || true
+          version=$(python3 "$POLICY/autofix.py" bump-version src/Blocker.Setup/Blocker.Setup.csproj src/Blocker.UI/Blocker.UI.csproj)
+          python3 - "$version" "$N" "$PR" > "docs/releases/v$version.md" <<'EOF'
+          import json, sys
+          version, issue, pr = sys.argv[1:]
+          summary = " ".join(str(json.load(open(f"{__import__('os').environ['GITHUB_WORKSPACE']}/verify-context/verdict.json")).get("summary", "")).split())[:300]
+          print(f"# Windows Detox {version}\n\nAutomatic fix from the self-repair loop.\n\n- {summary or 'Bug fix'} (#{issue}, pull request #{pr})")
+          EOF
+          git add -A src/Blocker.Setup/Blocker.Setup.csproj src/Blocker.UI/Blocker.UI.csproj docs/releases .claude/autofix
+          git commit -qm "Release v$version: autofix #$N"
+          git push -q "$remote" HEAD:main
+          unlabel autofix:in-progress
+          label autofix:done "$N"
+          echo "Released v$version (ci on main publishes it; the app's update check offers it)."
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.pr.outputs.pr
+        with:
+          name: verify-context
+          path: verify-context
+          retention-days: 14
