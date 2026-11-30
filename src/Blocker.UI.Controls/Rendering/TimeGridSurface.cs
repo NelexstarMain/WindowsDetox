@@ -522,8 +522,9 @@ internal sealed class TimeGridSurface : Panel
             _selected = ev.IsSelected;
             IsHitTestVisible = false;
             CornerRadius = new CornerRadius(6);
-            SetResourceReference(BackgroundProperty, EventFillKey(ev.Tone));
-            string textKey = ev.Tone is UiTone.Neutral or UiTone.Accent ? "Blocker.Text.Primary" : "Blocker.Event.OnLight";
+            bool tagged = ev.ColorSlot is >= 1 and <= UiTimeGridEvent.MaxColorSlot;
+            SetResourceReference(BackgroundProperty, tagged ? "Blocker.Event.Tag" + ev.ColorSlot.ToString(CultureInfo.InvariantCulture) : EventFillKey(ev.Tone));
+            string textKey = tagged || ev.Tone is UiTone.Neutral or UiTone.Accent ? "Blocker.Text.Primary" : "Blocker.Event.OnLight";
 
             _title = CreateLabel(ev.Title, 12, FontWeights.SemiBold, textKey);
             _detail = CreateLabel(_time, 11, FontWeights.Normal, textKey);

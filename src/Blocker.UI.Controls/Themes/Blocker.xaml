@@ -26,8 +26,8 @@
     <!-- Accent as text: the brand olive lifted to 7.7:1 on the raised surface and 5.8:1 on Accent.Soft (Accent itself is a fill, 3:1 only). -->
     <Color x:Key="Blocker.Accent.Text.Color">#98AD4A</Color>
     <Color x:Key="Blocker.Accent.Soft.Color">#14FFFFFF</Color>
-    <Color x:Key="Blocker.Warning.Color">#E8914A</Color>
-    <Color x:Key="Blocker.Warning.Soft.Color">#00E8914A</Color>
+    <Color x:Key="Blocker.Warning.Color">#9DB1C4</Color>
+    <Color x:Key="Blocker.Warning.Soft.Color">#009DB1C4</Color>
     <Color x:Key="Blocker.Danger.Color">#F87171</Color>
     <Color x:Key="Blocker.Danger.Soft.Color">#00F87171</Color>
     <Color x:Key="Blocker.Success.Color">#BFD0B4</Color>
@@ -62,6 +62,18 @@
     <SolidColorBrush x:Key="Blocker.Event.Accent" Color="{StaticResource Blocker.Event.Accent.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.OnLight" Color="{StaticResource Blocker.Event.OnLight.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.Neutral" Color="{StaticResource Blocker.Event.Neutral.Color}" />
+
+    <!-- Calendar colour tags 1-5: desaturated slate fills for the dark theme, all carry Text.Primary (7:1 or better). No orange. -->
+    <Color x:Key="Blocker.Event.Tag1.Color">#2F4156</Color>
+    <Color x:Key="Blocker.Event.Tag2.Color">#354A38</Color>
+    <Color x:Key="Blocker.Event.Tag3.Color">#473A5C</Color>
+    <Color x:Key="Blocker.Event.Tag4.Color">#5A3338</Color>
+    <Color x:Key="Blocker.Event.Tag5.Color">#44444B</Color>
+    <SolidColorBrush x:Key="Blocker.Event.Tag1" Color="{StaticResource Blocker.Event.Tag1.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag2" Color="{StaticResource Blocker.Event.Tag2.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag3" Color="{StaticResource Blocker.Event.Tag3.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag4" Color="{StaticResource Blocker.Event.Tag4.Color}" />
+    <SolidColorBrush x:Key="Blocker.Event.Tag5" Color="{StaticResource Blocker.Event.Tag5.Color}" />
 
     <!-- Glass: translucent white over the canvas with a hairline edge that is brighter at the top. No colour, ever. -->
     <SolidColorBrush x:Key="Blocker.Glass.Surface" Color="#0AFFFFFF" />
@@ -287,8 +299,8 @@
     <!-- ============================== Buttons ============================== -->
     <!-- One scale: 36 high (compact icon and stepper buttons 32), 6 radius (pills are capsules), 16 side padding, semibold 14, 8 between
          icon and label. Every variant shares one template: the state overlay is drawn in the text colour, so hover and pressed
-         work on dark, lime and orange buttons alike; the keyboard ring is the sage focus outline. -->
-    <Color x:Key="Blocker.Warning.Tint.Color">#00E8914A</Color>
+         work on dark and lime buttons alike; the keyboard ring is the sage focus outline. -->
+    <Color x:Key="Blocker.Warning.Tint.Color">#009DB1C4</Color>
     <SolidColorBrush x:Key="Blocker.Warning.Tint" Color="{StaticResource Blocker.Warning.Tint.Color}" />
 
     <Style x:Key="Blocker.FocusVisual.Pill">
@@ -354,7 +366,7 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid>
-                            <!-- The state overlay takes the text colour: it lightens dark buttons, darkens the lime one and tints the orange one. -->
+                            <!-- The state overlay takes the text colour: it lightens dark buttons, and darkens the lime one. -->
                             <Border x:Name="Overlay"
                                     Background="{TemplateBinding Foreground}"
                                     CornerRadius="{StaticResource Blocker.Radius.Control}"
@@ -386,11 +398,11 @@
     <!-- Secondary: a quiet surface with a light border. -->
     <Style x:Key="Blocker.Button.Secondary" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}" />
 
-    <!-- Warning: orange text and outline on a faint orange tint. Lighter than Primary, so it reads as a deliberate caution. -->
+    <!-- Warning: a quiet neutral outline, no colour: the label carries the caution. -->
     <Style x:Key="Blocker.Button.Warning" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Warning.Tint}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Warning}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
     </Style>
 
     <!-- Pill variants: the same states with the capsule radius. -->
@@ -429,7 +441,7 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid>
-                            <!-- The state overlay takes the text colour: it lightens dark buttons, darkens the lime one and tints the orange one. -->
+                            <!-- The state overlay takes the text colour: it lightens dark buttons, and darkens the lime one. -->
                             <Border x:Name="Overlay"
                                     Background="{TemplateBinding Foreground}"
                                     CornerRadius="{StaticResource Blocker.Radius.Pill}"
@@ -458,9 +470,9 @@
     </Style>
 
     <Style x:Key="Blocker.Button.WarningPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.SecondaryPill}">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Warning.Tint}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Warning}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
     </Style>
 
     <Style x:Key="Blocker.Button.PrimaryPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.SecondaryPill}">
@@ -468,6 +480,187 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Event.OnLight}" />
         <Setter Property="Padding" Value="20,0" />
+    </Style>
+
+    <!-- ============================== Dialogs ============================== -->
+    <Style x:Key="Blocker.Dialog.Button" TargetType="Button" BasedOn="{StaticResource Blocker.Button.SecondaryPill}">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="92" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Command" Value="{Binding TemplateButtonCommand, RelativeSource={RelativeSource AncestorType=ui:ContentDialog}}" />
+    </Style>
+
+    <Style x:Key="Blocker.Dialog.PrimaryButton" TargetType="Button" BasedOn="{StaticResource Blocker.Button.PrimaryPill}">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="92" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Command" Value="{Binding TemplateButtonCommand, RelativeSource={RelativeSource AncestorType=ui:ContentDialog}}" />
+    </Style>
+
+    <BooleanToVisibilityConverter x:Key="Blocker.Dialog.BoolToVisible" />
+
+    <!-- Notifications are the app's own quiet card: raised surface, muted body, no colour; only errors get a small muted dot. -->
+    <Style x:Key="Blocker.Snackbar.CloseButton" TargetType="Button">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome" Background="Transparent" CornerRadius="12">
+                        <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Blocker.Text.Muted}" StrokeThickness="1.4"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="#14FFFFFF" />
+                            <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Blocker.Text.Primary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:Snackbar">
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Snackbar">
+                    <Border MinWidth="300" MaxWidth="420" Padding="16,12,10,14" RenderTransform="{TemplateBinding SlideTransform}"
+                            Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1"
+                            CornerRadius="12" SnapsToDevicePixels="True">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.5" Color="#000000" />
+                        </Border.Effect>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse x:Name="ErrorDot" Width="7" Height="7" Margin="0,7,10,0" VerticalAlignment="Top"
+                                     Fill="{DynamicResource Blocker.Text.Secondary}" Visibility="Collapsed" />
+                            <StackPanel Grid.Column="1">
+                                <ContentPresenter Content="{TemplateBinding Title}" ContentTemplate="{TemplateBinding TitleTemplate}"
+                                                  TextElement.FontSize="14" TextElement.FontWeight="SemiBold"
+                                                  TextElement.Foreground="{DynamicResource Blocker.Text.Primary}" Margin="0,0,0,4">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                                <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  TextElement.FontSize="13" TextElement.Foreground="{DynamicResource Blocker.Text.Muted}">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="LineHeight" Value="19" />
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </StackPanel>
+                            <Button x:Name="CloseButton" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top"
+                                    Style="{StaticResource Blocker.Snackbar.CloseButton}" Command="{TemplateBinding TemplateButtonCommand}"
+                                    Visibility="{TemplateBinding IsCloseButtonEnabled, Converter={StaticResource Blocker.Dialog.BoolToVisible}}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Appearance" Value="Danger">
+                            <Setter TargetName="ErrorDot" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Dialogs are the app's own surface: a dimmed canvas, one raised card, a quiet footer and capsule buttons. -->
+    <Style TargetType="ui:ContentDialog">
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:ContentDialog">
+                    <Grid Background="#B3000000">
+                        <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding DialogMargin}"
+                                MinWidth="360" MaxWidth="{TemplateBinding DialogMaxWidth}" MaxHeight="{TemplateBinding DialogMaxHeight}"
+                                Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1"
+                                CornerRadius="16" SnapsToDevicePixels="True">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.55" Color="#000000" />
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="28,26,28,22">
+                                    <StackPanel>
+                                        <ContentPresenter Content="{TemplateBinding Title}" ContentTemplate="{TemplateBinding TitleTemplate}"
+                                                          TextElement.FontFamily="{DynamicResource Blocker.Font.Display}" TextElement.FontSize="19"
+                                                          TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource Blocker.Text.Primary}"
+                                                          Margin="0,0,0,14">
+                                            <ContentPresenter.Resources>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                                </Style>
+                                            </ContentPresenter.Resources>
+                                        </ContentPresenter>
+                                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                          TextElement.FontSize="14" TextElement.Foreground="{DynamicResource Blocker.Text.Secondary}">
+                                            <ContentPresenter.Resources>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                                    <Setter Property="LineHeight" Value="21" />
+                                                </Style>
+                                            </ContentPresenter.Resources>
+                                        </ContentPresenter>
+                                    </StackPanel>
+                                </ScrollViewer>
+                                <Border Grid.Row="1" Padding="28,14" Background="#0AFFFFFF" BorderBrush="{DynamicResource Blocker.Border.Subtle}"
+                                        BorderThickness="0,1,0,0" CornerRadius="0,0,16,16"
+                                        Visibility="{TemplateBinding IsFooterVisible, Converter={StaticResource Blocker.Dialog.BoolToVisible}}">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button x:Name="CloseButton" Content="{TemplateBinding CloseButtonText}" Style="{StaticResource Blocker.Dialog.Button}"
+                                                CommandParameter="{x:Static ui:ContentDialogButton.Close}" IsCancel="True" />
+                                        <Button x:Name="SecondaryButton" Content="{TemplateBinding SecondaryButtonText}" Style="{StaticResource Blocker.Dialog.Button}"
+                                                CommandParameter="{x:Static ui:ContentDialogButton.Secondary}" IsEnabled="{TemplateBinding IsSecondaryButtonEnabled}" />
+                                        <Button x:Name="PrimaryButton" Content="{TemplateBinding PrimaryButtonText}" Style="{StaticResource Blocker.Dialog.PrimaryButton}"
+                                                CommandParameter="{x:Static ui:ContentDialogButton.Primary}" IsEnabled="{TemplateBinding IsPrimaryButtonEnabled}" IsDefault="True" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="CloseButtonText" Value="">
+                            <Setter TargetName="CloseButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="SecondaryButtonText" Value="">
+                            <Setter TargetName="SecondaryButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="PrimaryButtonText" Value="">
+                            <Setter TargetName="PrimaryButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="CloseButton" Property="Style" Value="{StaticResource Blocker.Dialog.PrimaryButton}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Large borderless title input with an underline that turns accent on focus; the placeholder sits in Tag. -->

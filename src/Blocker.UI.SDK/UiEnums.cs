@@ -12,7 +12,7 @@ public enum UiTone
     /// <summary>Positive outcome.</summary>
     Success,
 
-    /// <summary>Amber/coral warning colour (also used for emergency passes).</summary>
+    /// <summary>Muted steel-blue warning colour (also used for emergency passes).</summary>
     Warning,
 
     /// <summary>Destructive or failed state.</summary>
@@ -70,7 +70,7 @@ public enum UiButtonVariant
     /// <summary>Default bordered button.</summary>
     Secondary,
 
-    /// <summary>Amber warning action.</summary>
+    /// <summary>Quiet neutral caution action.</summary>
     Warning,
 
     /// <summary>Borderless, low-emphasis action.</summary>

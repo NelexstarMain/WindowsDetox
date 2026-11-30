@@ -553,6 +553,8 @@ Blocker.UI.Sdk.UiTimeGridDay.Number.init -> void
 Blocker.UI.Sdk.UiTimeGridDay.UiTimeGridDay(string! Id, string! Label, int? Number = null, bool IsToday = false) -> void
 Blocker.UI.Sdk.UiTimeGridEvent
 Blocker.UI.Sdk.UiTimeGridEvent.<Clone>$() -> Blocker.UI.Sdk.UiTimeGridEvent!
+Blocker.UI.Sdk.UiTimeGridEvent.ColorSlot.get -> int
+Blocker.UI.Sdk.UiTimeGridEvent.ColorSlot.init -> void
 Blocker.UI.Sdk.UiTimeGridEvent.Day.get -> int
 Blocker.UI.Sdk.UiTimeGridEvent.Day.init -> void
 Blocker.UI.Sdk.UiTimeGridEvent.Deconstruct(out string! Id, out int Day, out int StartMinute, out int EndMinute, out string! Title, out string? Detail, out Blocker.UI.Sdk.UiTone Tone, out bool IsSelected, out bool IsMovable, out bool IsResizable) -> void
@@ -617,6 +619,7 @@ Blocker.UI.Sdk.UiWidgetSize.Wide = 2 -> Blocker.UI.Sdk.UiWidgetSize
 abstract Blocker.UI.Sdk.UiFormField.<Clone>$() -> Blocker.UI.Sdk.UiFormField!
 abstract Blocker.UI.Sdk.UiNode.<Clone>$() -> Blocker.UI.Sdk.UiNode!
 const Blocker.UI.Sdk.UiJson.MaxDocumentBytes = 524288 -> int
+const Blocker.UI.Sdk.UiTimeGridEvent.MaxColorSlot = 5 -> int
 override Blocker.UI.Sdk.UiAction.Equals(object? obj) -> bool
 override Blocker.UI.Sdk.UiAction.GetHashCode() -> int
 override Blocker.UI.Sdk.UiAction.ToString() -> string!

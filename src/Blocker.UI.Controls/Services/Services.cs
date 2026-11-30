@@ -105,14 +105,7 @@ public sealed class BlockerSnackbarService : ISnackbarService
     /// <inheritdoc />
     public void Show(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, TimeSpan? timeout = null)
     {
-        (ControlAppearance appearance, SymbolRegular symbol) = severity switch
-        {
-            NotificationSeverity.Success => (ControlAppearance.Success, SymbolRegular.CheckmarkCircle24),
-            NotificationSeverity.Warning => (ControlAppearance.Caution, SymbolRegular.Warning24),
-            NotificationSeverity.Error => (ControlAppearance.Danger, SymbolRegular.ErrorCircle24),
-            _ => (ControlAppearance.Info, SymbolRegular.Info24),
-        };
-
-        _inner.Show(title, message, appearance, new SymbolIcon { Symbol = symbol }, timeout ?? DefaultTimeout);
+        ControlAppearance appearance = severity == NotificationSeverity.Error ? ControlAppearance.Danger : ControlAppearance.Secondary;
+        _inner.Show(title, message, appearance, null, timeout ?? DefaultTimeout);
     }
 }
