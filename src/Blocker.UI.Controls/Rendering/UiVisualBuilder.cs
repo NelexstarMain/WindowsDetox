@@ -680,7 +680,7 @@ internal sealed class UiVisualBuilder
         less.Margin = new Thickness(0, 0, 6, 0);
         less.VerticalAlignment = VerticalAlignment.Center;
         legend.Children.Add(less);
-        foreach (double step in new[] { 0, 0.33, 0.66, 1 })
+        foreach (double step in new[] { 0, 0.25, 0.5, 0.75, 1 })
         {
             Border swatch = HeatCell(step, 12, 12);
             swatch.Margin = new Thickness(0, 0, 3, 0);
@@ -710,9 +710,8 @@ internal sealed class UiVisualBuilder
         }
         else
         {
-            (byte r, byte g, byte b) = HeatmapMath.Blend(intensity);
+            (byte r, byte g, byte b) = HeatmapMath.Blend(HeatmapMath.Lift(intensity));
             box.Background = Frozen(new SolidColorBrush(Color.FromRgb(r, g, b)));
-            box.Opacity = HeatmapMath.Opacity(intensity);
         }
 
         return box;
