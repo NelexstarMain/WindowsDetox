@@ -622,6 +622,11 @@ public static partial class UiTreeValidator
                 RequiredText(block.Title, "UiTimeGridEvent.Title");
                 OptionalText(block.Detail, "UiTimeGridEvent.Detail");
                 Defined(block.Tone, "UiTimeGridEvent.Tone");
+                if (block.ColorSlot is < 0 or > UiTimeGridEvent.MaxColorSlot)
+                {
+                    Errors.Add("UiTimeGridEvent.ColorSlot must be between 0 and UiTimeGridEvent.MaxColorSlot.");
+                }
+
                 if (block.Day < 0 || block.Day >= grid.Days.Count)
                 {
                     Errors.Add("UiTimeGridEvent.Day must index one of UiTimeGrid.Days.");

@@ -233,19 +233,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Generated images never merge: on every attempt start from the newest remote tip and lay this run's files on top,
           # so overlapping runs (or a screenshot commit from an earlier run) cannot cause binary conflicts.
+          # The commit is made in a separate worktree: the checkout stays at the built commit for the release steps below.
+          shots="$(pwd)/shots"
+          tip="$RUNNER_TEMP/screenshots-tip"
           for attempt in 1 2 3 4 5; do
             git fetch origin "${GITHUB_REF_NAME}"
-            git reset --hard "origin/${GITHUB_REF_NAME}"
-            mkdir -p docs/screenshots && cp shots/*.png docs/screenshots/
+            git worktree remove --force "$tip" 2>/dev/null || true
+            git worktree add --detach "$tip" "origin/${GITHUB_REF_NAME}"
+            mkdir -p "$tip/docs/screenshots" && cp "$shots"/*.png "$tip/docs/screenshots/"
             # Animation frame sequences: replace the folder so frames of an older, longer recording do not linger.
-            if [ -d shots/anim ]; then
-              rm -rf docs/screenshots/anim
-              cp -r shots/anim docs/screenshots/anim
+            if [ -d "$shots/anim" ]; then
+              rm -rf "$tip/docs/screenshots/anim"
+              cp -r "$shots/anim" "$tip/docs/screenshots/anim"
             fi
-            git add docs/screenshots
-            git diff --cached --quiet && exit 0
-            git commit -m "Update UI screenshots from CI [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git -C "$tip" add docs/screenshots
+            git -C "$tip" diff --cached --quiet && exit 0
+            git -C "$tip" commit -m "Update UI screenshots from CI [skip ci]"
+            git -C "$tip" push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             sleep $((attempt * 5))
           done
           exit 1
@@ -305,14 +309,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Blocker.Setup/Blocker.Setup.csproj | head -n 1)
+          # Read from the built commit, never from the working tree: the release must carry the version that is inside out/.
+          version=$(git show "${GITHUB_SHA}:src/Blocker.Setup/Blocker.Setup.csproj" | sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' | head -n 1)
           tag="v${version}"
           if gh release view "$tag" > /dev/null 2>&1; then
             echo "release $tag already exists"
             exit 0
           fi
-          notes="docs/releases/${tag}.md"
-          if [ ! -f "$notes" ]; then
+          notes="$RUNNER_TEMP/notes.md"
+          if ! git show "${GITHUB_SHA}:docs/releases/${tag}.md" > "$notes" 2>/dev/null; then
             printf 'Windows Detox %s, built from %s at %s.\n\nUnsigned installer: Windows SmartScreen may warn (More info, Run anyway).\n' "$version" "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" > "$RUNNER_TEMP/notes.md"
             notes="$RUNNER_TEMP/notes.md"
           fi

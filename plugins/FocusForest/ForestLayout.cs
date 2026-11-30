@@ -187,14 +187,14 @@ public static class ForestLayout
         if (moving && v.Objects.FirstOrDefault(o => o.Id == v.SelectedObject) is { } mover)
         {
             return Ui.Row(
-                Ui.Text($"Pick a tile for the {NameOf(mover.Species).ToLowerInvariant()}", UiTextStyle.Body),
+                Ui.Text("Pick a tile", UiTextStyle.Body),
                 Ui.Button(ForestIds.Cancel, "Cancel", UiButtonVariant.Subtle));
         }
 
         if (v.PlacingDecoration is { } decoration)
         {
             return Ui.Row(
-                Ui.Text($"Pick a tile for the {NameOf(decoration).ToLowerInvariant()}", UiTextStyle.Body),
+                Ui.Text("Pick a tile", UiTextStyle.Body),
                 Ui.Button(ForestIds.Cancel, "Cancel", UiButtonVariant.Subtle));
         }
 
@@ -254,9 +254,7 @@ public static class ForestLayout
     private static UiNode FirstRun(ForestView v)
     {
         UiScene preview = ForestSceneBuilder.Build(ForestSampleData.Preview(v), ForestIds.Preview, PreviewHeight, allowPick: false, selectedObjectId: null);
-        return Ui.Column(
-            Ui.Text("Finish a session to plant your first tree."),
-            preview with { AllowRotate = false });
+        return preview with { AllowRotate = false };
     }
 
     // ---- planting next ---------------------------------------------------------------------------------------------
@@ -275,7 +273,7 @@ public static class ForestLayout
                     null,
                     interactive)),
         ];
-        return Ui.Column(Ui.Text($"Planting next: {chosen.Name}", UiTextStyle.Subtitle), Ui.Grid(5, chips));
+        return Ui.Grid(5, chips);
     }
 
     private static UiScene Thumbnail(ForestSpecies s, string id, double height)
@@ -299,7 +297,7 @@ public static class ForestLayout
                     null,
                     interactive)),
         ];
-        return Ui.Column(Ui.Text("Decorations", UiTextStyle.Subtitle), Ui.Grid(4, buttons));
+        return Ui.Grid(4, buttons);
     }
 
     private static UiNode Shop(ForestView v, bool interactive, ShopCategory category, string? itemId)
@@ -323,7 +321,6 @@ public static class ForestLayout
                 interactive)),
         ];
         return Ui.Column(
-            Ui.Text("Shop", UiTextStyle.Subtitle),
             new UiStack(tabs, UiOrientation.Horizontal),
             Ui.Grid(4, rows),
             ShopDetail(selected, v, interactive));

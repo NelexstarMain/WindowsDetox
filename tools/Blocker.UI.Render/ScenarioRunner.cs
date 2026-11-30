@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Blocker.Core.Feedback;
+using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -73,6 +74,20 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (shot.Target.StartsWith("dialog:", StringComparison.Ordinal))
+                {
+                    await RenderDialogAsync(shell, shot, shot.Target["dialog:".Length..]);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (shot.Target.StartsWith("snackbar:", StringComparison.Ordinal))
+                {
+                    await RenderSnackbarAsync(shell, shot, shot.Target["snackbar:".Length..]);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ForestGallery.TryParse(shot.Target, out int galleryTurns, out double galleryHeight, out int galleryColumns, out string[] galleryIds))
                 {
                     await RenderForestGalleryAsync(shot, galleryTurns, galleryHeight, galleryColumns, galleryIds);
@@ -130,6 +145,58 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(gallery);
         Save(gallery, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
         gallery.Close();
+    }
+
+    private async Task RenderDialogAsync(RenderShell shell, Scenario shot, string variant)
+    {
+        SizeWindow(shell.Window, shot.Size);
+        await NavigateAsync(shell, "main:dashboard");
+        using CancellationTokenSource cancel = new();
+        IDialogService dialogs = shell.Services.GetRequiredService<IDialogService>();
+        IAppDialogs appDialogs = shell.Services.GetRequiredService<IAppDialogs>();
+        Task shown = variant switch
+        {
+            "confirm" => dialogs.ConfirmAsync("End the session early?", "Blocking stops right away and today's streak ends. You can start a new session whenever you are ready.", "End session", "Keep going", cancel.Token),
+            "message" => dialogs.ShowMessageAsync("Nothing to restore", "There is no earlier layout saved for this page yet.", "Got it", cancel.Token),
+            "breakglass" => appDialogs.ShowBreakGlassCodeAsync("K7QM-2XRD-9TBN-4WPA", cancel.Token),
+            "prompt" => appDialogs.PromptBreakGlassCodeAsync(cancel.Token),
+            _ => throw new InvalidOperationException($"Unknown dialog '{variant}'."),
+        };
+        await Interaction.SettleAsync(shell.Window);
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(shell.Window, step, null);
+        }
+
+        await Interaction.SettleAsync(shell.Window);
+        Save(shell.Window, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        cancel.Cancel();
+        _ = await Task.WhenAny(shown);
+        await Interaction.SettleAsync(shell.Window);
+    }
+
+    private async Task RenderSnackbarAsync(RenderShell shell, Scenario shot, string variant)
+    {
+        SizeWindow(shell.Window, shot.Size);
+        await NavigateAsync(shell, "main:dashboard");
+        ISnackbarService snackbar = shell.Services.GetRequiredService<ISnackbarService>();
+        TimeSpan lifetime = TimeSpan.FromMinutes(1);
+        switch (variant)
+        {
+            case "success":
+                snackbar.Show("Session completed", "Nice work. 25 minutes of focus are on today's streak.", NotificationSeverity.Success, lifetime);
+                break;
+            case "error":
+                snackbar.Show("Could not save the setting", "The Blocker service did not answer in time. Try again in a moment.", NotificationSeverity.Error, lifetime);
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown snackbar '{variant}'.");
+        }
+
+        await Interaction.SettleAsync(shell.Window);
+        await Task.Delay(600);
+        await Interaction.SettleAsync(shell.Window);
+        Save(shell.Window, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
     }
 
     private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)

@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Blocker.UI.ViewModels;
 
 /// <summary>
-/// The update banner of the main window and the Updates section of the settings. The service looks for, downloads and verifies an update on
+/// The update notice of the main window and the Updates section of the settings. The service looks for, downloads and verifies an update on
 /// its own; this view model only shows where it stands and asks the service to install it once the user presses Install.
 /// </summary>
 internal sealed partial class UpdatesViewModel : ServiceViewModel
@@ -40,9 +40,6 @@ internal sealed partial class UpdatesViewModel : ServiceViewModel
     /// <summary>Gets whether the banner is shown: only while an update is pending, being installed or has failed.</summary>
     public bool IsBannerVisible => _status.State != UpdateState.Idle;
 
-    /// <summary>Gets whether the small new-update dot is shown next to the banner text.</summary>
-    public bool ShowDot => _status.State is UpdateState.UpdateAvailable or UpdateState.Downloading or UpdateState.Ready;
-
     /// <summary>Gets the first part of the banner line.</summary>
     public string Headline => _status.State switch
     {
@@ -62,6 +59,20 @@ internal sealed partial class UpdatesViewModel : ServiceViewModel
         UpdateState.Failed => _status.Error ?? string.Empty,
         _ => string.Empty,
     };
+
+    /// <summary>Gets the label of the single update button.</summary>
+    public string ActionLabel => $"Update to {_status.Version}";
+
+    /// <summary>Gets the text of the quiet note under the button: progress, the reason it waits, or what failed.</summary>
+    public string NoteText => _status.State switch
+    {
+        UpdateState.Ready => Detail,
+        _ when Detail.Length == 0 => Headline,
+        _ => $"{Headline} · {Detail}",
+    };
+
+    /// <summary>Gets whether the quiet note is shown.</summary>
+    public bool ShowNote => IsBannerVisible && NoteText.Length > 0;
 
     /// <summary>Gets the release notes shown when the banner is hovered.</summary>
     public string Notes => _status.Notes ?? string.Empty;

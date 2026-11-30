@@ -12,7 +12,7 @@
                     <Setter Property="BorderBrush" Value="#3C4132" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsWarning}" Value="True">
-                            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
+                            <Setter Property="BorderBrush" Value="#5A6048" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -28,7 +28,7 @@
                 </StackPanel>
                 <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center"
                            Style="{DynamicResource Blocker.Text.Code}"
-                           Foreground="{DynamicResource Blocker.Warning}" Text="{Binding CountdownText}"
+                           Foreground="{DynamicResource Blocker.Text.Secondary}" Text="{Binding CountdownText}"
                            Visibility="{Binding HasCountdown, Converter={StaticResource BoolToVisible}}"
                            AutomationProperties.Name="Time until blocking resumes" />
             </Grid>
