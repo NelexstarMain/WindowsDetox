@@ -2,6 +2,12 @@ name: ci
 on:
   push:
   pull_request:
+# One run per ref at a time. On main a running build is never cancelled and the newest push waits for it (a newer push replaces an
+# older one that is still waiting), so two quick pushes cannot overlap and publish a release from a moved checkout. Elsewhere a newer
+# push cancels the older run.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

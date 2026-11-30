@@ -29,3 +29,25 @@ Reference: `s1.png`–`s4.png` (calm, near-monochrome desktop app). Everything b
 ## Icons
 - Monoline, rounded caps/joins, uniform stroke (1.75 at 24 px), ultra-simple silhouette, no inner details.
 - Only where they help scanning: navigation, plugin entries, popover options. Not on every heading, tile or button.
+
+## Colour palette (dark theme)
+- Neutrals carry everything: canvas, one-step-lighter surfaces, hairlines, primary/secondary/disabled text.
+- Accent green: only the signals listed under "Accent". Warning: muted steel blue `#9DB1C4`. Never orange, never saturated red/yellow fills.
+- Data and tags: muted, dark fills (see the calendar tag colours in `.claude/autofix/DECISIONS.md`); heatmaps grey to white.
+
+## Amount of text
+- One title and at most one muted line per item. No helper paragraphs, first-run sentences, or headings that repeat what is visible.
+- Labels are short verbs or nouns ("Pick a tile", "Update to 1.5.9"). Explanations go into tooltips or the docs, not the canvas.
+
+## Dialogs and notices
+- All dialogs are in-app and themed (dimmed overlay, raised card, pill buttons). No OS message boxes.
+- Notices are quiet: a small ghost pill or a faint note box, never a banner, coloured dot or toast with colour.
+
+## Judging appearance requests (agents)
+A report about looks ("ugly", "remove the orange", "remove all icons") is a design request, not a bug. Decide in this order:
+1. It contradicts `.claude/autofix/DECISIONS.md` -> do not change it; answer with the decision (`NOT_A_BUG: conflicts with decision ...`).
+2. It follows from this file or a decision (removes colour, icons, text, banners; makes something calmer or more neutral) -> implement
+   it as the smallest change, keep automation names, add a test that pins the new look (theme token value, removed element, render
+   scenario) and describe the before/after in the pull request.
+3. It asks for something this file forbids (more colour, decorative icons, more text) or is ambiguous about what or where -> ask the
+   reporter one concrete question on the issue (`autofix:needs-info`), never guess.
