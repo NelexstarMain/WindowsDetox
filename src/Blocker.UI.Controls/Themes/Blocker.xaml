@@ -504,6 +504,88 @@
 
     <BooleanToVisibilityConverter x:Key="Blocker.Dialog.BoolToVisible" />
 
+    <!-- Notifications are the app's own quiet card: raised surface, muted body, no colour; only errors get a small muted dot. -->
+    <Style x:Key="Blocker.Snackbar.CloseButton" TargetType="Button">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome" Background="Transparent" CornerRadius="12">
+                        <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Blocker.Text.Muted}" StrokeThickness="1.4"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="#14FFFFFF" />
+                            <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Blocker.Text.Primary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:Snackbar">
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Snackbar">
+                    <Border MinWidth="300" MaxWidth="420" Padding="16,12,10,14" RenderTransform="{TemplateBinding SlideTransform}"
+                            Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1"
+                            CornerRadius="12" SnapsToDevicePixels="True">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.5" Color="#000000" />
+                        </Border.Effect>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse x:Name="ErrorDot" Width="7" Height="7" Margin="0,7,10,0" VerticalAlignment="Top"
+                                     Fill="{DynamicResource Blocker.Text.Secondary}" Visibility="Collapsed" />
+                            <StackPanel Grid.Column="1">
+                                <ContentPresenter Content="{TemplateBinding Title}" ContentTemplate="{TemplateBinding TitleTemplate}"
+                                                  TextElement.FontSize="14" TextElement.FontWeight="SemiBold"
+                                                  TextElement.Foreground="{DynamicResource Blocker.Text.Primary}" Margin="0,0,0,4">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                                <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  TextElement.FontSize="13" TextElement.Foreground="{DynamicResource Blocker.Text.Muted}">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="LineHeight" Value="19" />
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </StackPanel>
+                            <Button x:Name="CloseButton" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top"
+                                    Style="{StaticResource Blocker.Snackbar.CloseButton}" Command="{TemplateBinding TemplateButtonCommand}"
+                                    Visibility="{TemplateBinding IsCloseButtonEnabled, Converter={StaticResource Blocker.Dialog.BoolToVisible}}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Appearance" Value="Danger">
+                            <Setter TargetName="ErrorDot" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Dialogs are the app's own surface: a dimmed canvas, one raised card, a quiet footer and capsule buttons. -->
     <Style TargetType="ui:ContentDialog">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
