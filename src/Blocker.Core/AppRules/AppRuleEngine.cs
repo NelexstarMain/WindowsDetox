@@ -1,4 +1,5 @@
 using Blocker.Contracts;
+using Blocker.Core.Policy;
 using Blocker.Core.Session;
 
 namespace Blocker.Core.AppRules;
@@ -26,7 +27,7 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
     private readonly SemaphoreSlim _setGate = new(1, 1);
     private AppUsageLedger _ledger = new();
     private bool _usageDirty;
-    private Snapshot _snapshot = Snapshot.Create(new AppRulesDto([]), TimeZoneInfo.Utc);
+    private Snapshot _snapshot = Snapshot.Create(new AppRulesDto([], []), TimeZoneInfo.Utc);
 
     /// <summary>Raised after the rules were replaced.</summary>
     public event EventHandler? RulesChanged;
@@ -52,7 +53,7 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
     public async ValueTask LoadAsync(CancellationToken cancellationToken)
     {
         StoredAppRules stored = await rulesStore.LoadAsync(cancellationToken).ConfigureAwait(false);
-        AppRulesDto rules = AppRuleValidator.Validate(stored.Rules, windowsDirectory).Rules ?? new AppRulesDto([]);
+        AppRulesDto rules = AppRuleValidator.Validate(stored.Rules, windowsDirectory).Rules ?? new AppRulesDto([], []);
         TimeZoneInfo zone = SessionConfigValidator.TryResolveZone(stored.TimeZoneId) ?? SessionConfigValidator.TryResolveZone(currentZoneId()) ?? TimeZoneInfo.Utc;
         Volatile.Write(ref _snapshot, Snapshot.Create(rules, zone));
         AppUsageState usage = await usageStore.LoadAsync(cancellationToken).ConfigureAwait(false);
@@ -154,6 +155,15 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         }
     }
 
+    /// <summary>Returns the domains whose website rule blocks them right now.</summary>
+    /// <returns>The normalized hosts, in rule order.</returns>
+    public IReadOnlyList<string> BlockedSites()
+    {
+        Snapshot snapshot = Volatile.Read(ref _snapshot);
+        DateTime local = ToLocal(utcNow(), snapshot.Zone);
+        return [.. snapshot.Sites.Where(site => IsBlocking(site, local)).Select(static site => HostOf(site))];
+    }
+
     /// <summary>Counts foreground time for the apps with these keys.</summary>
     /// <param name="keys">Ledger keys.</param>
     /// <param name="seconds">Seconds to add.</param>
@@ -213,6 +223,10 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         }
     }
 
+    private static bool IsBlocking(SiteRuleDto site, DateTime local) => AppRuleEvaluator.IsInsideRanges(site.BlockedRanges, local);
+
+    private static string HostOf(SiteRuleDto site) => DomainPattern.Parse(site.Domain).Host;
+
     private static bool IsBlocking(AppRuleEvaluation result) => result.State is AppRuleState.ScheduledBlock or AppRuleState.BudgetExhausted;
 
     private static DateTime ToLocal(DateTimeOffset utc, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(utc, zone).DateTime;
@@ -269,11 +283,35 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
             }
         }
 
+        anyBlocked |= CompareSitesWithCurrent(current, next, local, refused);
         return (refused, anyBlocked, moves);
+    }
+
+    private static bool CompareSitesWithCurrent(Snapshot current, AppRulesDto next, DateTime local, List<string> refused)
+    {
+        bool anyBlocked = false;
+        foreach (SiteRuleDto old in current.Sites.Where(site => IsBlocking(site, local)))
+        {
+            anyBlocked = true;
+            string host = HostOf(old);
+            SiteRuleDto? replacement = (next.Sites ?? []).FirstOrDefault(site => HostOf(site) == host);
+            if (replacement is null)
+            {
+                refused.Add($"'{host}' is blocked right now, so its website rule cannot be removed.");
+            }
+            else if (!AppRuleTightness.Covers(replacement.BlockedRanges, old.BlockedRanges))
+            {
+                refused.Add($"'{host}' is blocked right now, so its schedule can only be made stricter, not looser.");
+            }
+        }
+
+        return anyBlocked;
     }
 
     private sealed record Snapshot(AppRulesDto Rules, TimeZoneInfo Zone, AppRuleMatcher Matcher, bool CanBlock, bool CanBlockDuringSession)
     {
+        public IReadOnlyList<SiteRuleDto> Sites => Rules.Sites ?? [];
+
         public static Snapshot Create(AppRulesDto rules, TimeZoneInfo zone) => new(
             rules,
             zone,

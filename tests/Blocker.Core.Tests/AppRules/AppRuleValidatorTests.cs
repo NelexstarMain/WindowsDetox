@@ -10,6 +10,8 @@ public sealed class AppRuleValidatorTests
 
     private static AppRulesValidation Validate(params AppRuleDto[] rules) => AppRuleValidator.Validate(new AppRulesDto(rules), WindowsDirectory);
 
+    private static AppRulesValidation ValidateSites(params SiteRuleDto[] sites) => AppRuleValidator.Validate(new AppRulesDto([], sites), WindowsDirectory);
+
     [Theory]
     [InlineData(@"C:\Windows\System32\notepad.exe")]
     [InlineData(@"c:/windows/explorer.exe")]
@@ -262,5 +264,81 @@ public sealed class AppRuleValidatorTests
 
         Assert.False(result.IsValid);
         Assert.Contains("Game", Assert.Single(result.Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Rules_without_websites_validate_to_an_empty_website_list()
+    {
+        AppRulesValidation result = Validate(Rule(Daily(30)));
+
+        Assert.True(result.IsValid);
+        Assert.NotNull(result.Rules!.Sites);
+        Assert.Empty(result.Rules.Sites);
+    }
+
+    [Fact]
+    public void A_website_is_normalized_and_its_ranges_are_merged()
+    {
+        AppRulesValidation result = ValidateSites(Site("  Example.COM ", Range(0, 600, 700), Range(0, 650, 800)));
+
+        Assert.True(result.IsValid);
+        SiteRuleDto site = Assert.Single(result.Rules!.Sites!);
+        Assert.Equal("example.com", site.Domain);
+        Assert.Equal([new WeeklyRangeDto(0, 600, 800)], site.BlockedRanges);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("not a domain")]
+    [InlineData("https://example.com")]
+    [InlineData("example.com/path")]
+    [InlineData("192.168.0.1")]
+    [InlineData("*.com")]
+    public void A_website_that_is_not_a_domain_is_refused(string domain)
+    {
+        AppRulesValidation result = ValidateSites(Site(domain, Range(0, 0, 60)));
+
+        Assert.False(result.IsValid);
+        Assert.Null(result.Rules);
+        Assert.NotEmpty(result.Errors);
+    }
+
+    [Theory]
+    [InlineData("example.com", "EXAMPLE.com")]
+    [InlineData("example.com", "*.example.com")]
+    [InlineData("example.com.", "example.com")]
+    public void The_same_website_twice_is_refused(string first, string second)
+    {
+        AppRulesValidation result = ValidateSites(Site(first, Range(0, 0, 60)), Site(second, Range(1, 0, 60)));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, static e => e.Contains("more than one", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_website_with_an_invalid_range_is_refused()
+    {
+        AppRulesValidation result = ValidateSites(Site("example.com", Range(7, 0, 60)));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, static e => e.Contains("example.com", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_incomplete_website_is_refused_instead_of_crashing()
+    {
+        AppRulesValidation result = AppRuleValidator.Validate(new AppRulesDto([], [new SiteRuleDto("example.com", null!), null!]), WindowsDirectory);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void At_most_two_hundred_websites_are_accepted()
+    {
+        SiteRuleDto[] many = [.. Enumerable.Range(0, AppRuleValidator.MaxSites + 1).Select(static i => Site($"site{i}.example.com", Range(0, 0, 60)))];
+
+        Assert.False(ValidateSites(many).IsValid);
+        Assert.True(ValidateSites(many[..AppRuleValidator.MaxSites]).IsValid);
     }
 }

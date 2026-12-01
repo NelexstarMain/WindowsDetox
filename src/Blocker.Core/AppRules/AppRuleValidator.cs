@@ -20,6 +20,9 @@ public static class AppRuleValidator
     /// <summary>Largest number of rules.</summary>
     public const int MaxRules = 200;
 
+    /// <summary>Largest number of website rules.</summary>
+    public const int MaxSites = 200;
+
     /// <summary>Largest number of blocked ranges per rule, counted as sent (before touching ranges are merged).</summary>
     public const int MaxRangesPerRule = 50;
 
@@ -53,6 +56,11 @@ public static class AppRuleValidator
         if (rules.Rules.Count > MaxRules)
         {
             return new AppRulesValidation(null, [$"At most {MaxRules} app rules are allowed."]);
+        }
+
+        if (rules.Sites is { Count: > MaxSites })
+        {
+            return new AppRulesValidation(null, [$"At most {MaxSites} website rules are allowed."]);
         }
 
         List<string> errors = [];
@@ -99,9 +107,48 @@ public static class AppRuleValidator
             normalized.Add(new AppRuleDto(app, ranges, budget, rule.Precedence is { } kept ? [.. kept] : null));
         }
 
+        List<SiteRuleDto> sites = NormalizeSites(rules.Sites ?? [], errors);
         return errors.Count == 0
-            ? new AppRulesValidation(new AppRulesDto(normalized), [])
+            ? new AppRulesValidation(new AppRulesDto(normalized, sites), [])
             : new AppRulesValidation(null, [.. errors.Take(MaxErrors).Select(Printable)]);
+    }
+
+    private static List<SiteRuleDto> NormalizeSites(IReadOnlyList<SiteRuleDto> sites, List<string> errors)
+    {
+        List<SiteRuleDto> normalized = [];
+        HashSet<string> hosts = new(StringComparer.Ordinal);
+        foreach (SiteRuleDto site in sites)
+        {
+            if (site?.Domain is null || site.BlockedRanges is null || site.BlockedRanges.Any(static r => r is null))
+            {
+                errors.Add("A website rule is incomplete.");
+                continue;
+            }
+
+            string label = Bounded(site.Domain.Trim());
+            if (!DomainPattern.TryParse(site.Domain.Trim(), out DomainPattern? pattern))
+            {
+                errors.Add($"'{label}' is not a valid domain. Use a name like example.com.");
+                continue;
+            }
+
+            int errorsBefore = errors.Count;
+            List<WeeklyRangeDto> ranges = NormalizeRanges(label, site.BlockedRanges, errors);
+            if (errors.Count > errorsBefore)
+            {
+                continue;
+            }
+
+            if (!hosts.Add(pattern.Host))
+            {
+                errors.Add($"'{label}' appears in more than one website rule.");
+                continue;
+            }
+
+            normalized.Add(new SiteRuleDto(pattern.ToString(), ranges));
+        }
+
+        return normalized;
     }
 
     private static AllowlistEntryDto NormalizeApp(AllowlistEntryDto app, List<string> errors)
@@ -195,8 +242,10 @@ public static class AppRuleValidator
             return "unnamed app";
         }
 
-        return name.Length <= MaxLabelLength ? name : name[..MaxLabelLength] + "...";
+        return Bounded(name);
     }
+
+    private static string Bounded(string text) => text.Length <= MaxLabelLength ? text : text[..MaxLabelLength] + "...";
 
     private static string Printable(string text) => string.Concat(text.Select(static c => char.IsControl(c) ? '?' : c));
 

@@ -56,6 +56,7 @@ public static class IpcJson
 [JsonSerializable(typeof(AllowlistDto))]
 [JsonSerializable(typeof(AppSetsDto))]
 [JsonSerializable(typeof(AppRulesDto))]
+[JsonSerializable(typeof(SiteRuleDto))]
 [JsonSerializable(typeof(AppRulesStatusResponse))]
 [JsonSerializable(typeof(ScanAppsResponse))]
 [JsonSerializable(typeof(SettingsDto))]

@@ -52,6 +52,13 @@ internal sealed class RegistryPolicyStore(RegistryHive hive) : IRegistryPolicySt
         }
     }
 
+    public IReadOnlyList<string> ValueNames(string keyPath)
+    {
+        using RegistryKey root = Open();
+        using RegistryKey? key = root.OpenSubKey(keyPath, writable: false);
+        return key is null ? [] : key.GetValueNames();
+    }
+
     public void DeleteValue(string keyPath, string name)
     {
         using RegistryKey root = Open();

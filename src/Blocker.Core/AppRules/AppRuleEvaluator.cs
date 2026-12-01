@@ -49,6 +49,12 @@ public static class AppRuleEvaluator
         return new AppRuleEvaluation(AppRuleState.Allowed, null, remaining);
     }
 
+    /// <summary>Gets whether <paramref name="localNow"/> lies inside one of the weekly <paramref name="ranges"/>.</summary>
+    /// <param name="ranges">The normalized ranges.</param>
+    /// <param name="localNow">Local wall-clock time in the zone the ranges were frozen in.</param>
+    /// <returns><see langword="true"/> when the minute is blocked.</returns>
+    internal static bool IsInsideRanges(IReadOnlyList<WeeklyRangeDto> ranges, DateTime localNow) => ScheduledBlockEnd(ranges, localNow) is not null;
+
     /// <summary>Gets whether the pool of <paramref name="budget"/> is counted per week (otherwise per day or not at all).</summary>
     public static bool UsesWeeklyPeriod(AppBudgetDto budget)
     {
@@ -128,9 +134,13 @@ public static class AppRuleTightness
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(previous);
         return AppRulePrecedence.Of(next).SequenceEqual(AppRulePrecedence.Of(previous))
-            && previous.BlockedRanges.All(old => next.BlockedRanges.Any(r => r.Day == old.Day && r.StartMinute <= old.StartMinute && r.EndMinute >= old.EndMinute))
+            && Covers(next.BlockedRanges, previous.BlockedRanges)
             && IsPoolNotLarger(next.Budget, previous.Budget);
     }
+
+    /// <summary>True when every range of <paramref name="previous"/> lies inside one range of <paramref name="next"/> on the same day. Both must be normalized.</summary>
+    internal static bool Covers(IReadOnlyList<WeeklyRangeDto> next, IReadOnlyList<WeeklyRangeDto> previous) =>
+        previous.All(old => next.Any(r => r.Day == old.Day && r.StartMinute <= old.StartMinute && r.EndMinute >= old.EndMinute));
 
     private static bool IsPoolNotLarger(AppBudgetDto next, AppBudgetDto previous)
     {
