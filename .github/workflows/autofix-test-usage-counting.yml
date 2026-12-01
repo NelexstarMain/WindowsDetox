@@ -1,0 +1,86 @@
+name: autofix-test-usage-counting
+# Issue #27: an app that stays in the foreground must be counted against its time pool on the installed product (service + user-session agent).
+# Installs the real build, makes sure the --agent process runs in the interactive session, gives a copy of notepad a 1-minute daily pool through the
+# service pipe, keeps it in front with real input (tests/Blocker.UsageProbe) and fails when appRules.status keeps UsedSeconds at 0.
+on:
+  push:
+    branches: ['autofix/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  usage-counting:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build installer
+        shell: bash
+        run: eng/build-installer.sh Release
+      - name: Install (quiet)
+        shell: pwsh
+        run: |
+          $p = Start-Process out\WindowsDetox-Setup.exe -ArgumentList '--quiet' -Wait -PassThru -RedirectStandardOutput install.log -RedirectStandardError install.err
+          Get-Content install.log, install.err
+          if ($p.ExitCode -ne 0) { throw "install exit code $($p.ExitCode)" }
+          Start-Sleep -Seconds 10
+          foreach ($name in 'WindowsDetoxService', 'WindowsDetoxWatchdog') {
+            $svc = Get-Service $name
+            "$name $($svc.Status)"
+            if ($svc.Status -ne 'Running') { throw "$name is not running" }
+          }
+      - name: Start the agent in the interactive session and wait for it to register
+        shell: pwsh
+        run: |
+          $agentExe = "$env:ProgramFiles\WindowsDetox\Blocker.UI.exe"
+          $running = Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Where-Object { $_.CommandLine -like '*--agent*' }
+          if (-not $running) {
+            Start-Process $agentExe -ArgumentList '--agent'
+          }
+          $registered = $false
+          for ($i = 0; $i -lt 60 -and -not $registered; $i++) {
+            Start-Sleep -Seconds 1
+            $registered = [bool](Select-String -Path "$env:ProgramData\WindowsDetox\logs\*" -Pattern 'Agent registered from terminal session' -Quiet)
+          }
+          Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Select-Object ProcessId, SessionId, CommandLine | Format-List
+          "interactive session id of this step: $([System.Diagnostics.Process]::GetCurrentProcess().SessionId)"
+          Get-Content "$env:ProgramData\WindowsDetox\logs\*" -Tail 30
+          if (-not $registered) { throw 'SETUP-FAIL: the agent did not register with the service within 60 s' }
+      - name: Time pool counts an app that stays in the foreground
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p artifacts/usage
+          dotnet publish tests/Blocker.UsageProbe -c Release -o artifacts/usageprobe -v quiet -nologo
+          artifacts/usageprobe/Blocker.UsageProbe.exe 2>&1 | tee artifacts/usage/probe.txt
+          exit "${PIPESTATUS[0]}"
+      - name: Screenshot of the desktop
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          New-Item -ItemType Directory -Force artifacts/usage | Out-Null
+          $bitmap.Save("$PWD\artifacts\usage\desktop.png")
+      - name: Collect evidence
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/usage | Out-Null
+          Copy-Item "$env:ProgramData\WindowsDetox\logs" artifacts/usage/service-logs -Recurse -ErrorAction SilentlyContinue
+          Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Select-Object ProcessId, SessionId, CommandLine | Format-List | Out-File artifacts/usage/agent-processes.txt
+          Get-ChildItem "$env:LOCALAPPDATA\WindowsDetox" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Out-File artifacts/usage/user-data-files.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: usage-counting-evidence
+          path: artifacts/usage
+          if-no-files-found: ignore
+          retention-days: 30
