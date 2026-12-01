@@ -489,21 +489,36 @@ public sealed class ForestTests
     }
 
     [Fact]
-    public async Task The_field_stops_at_sixteen_and_the_forest_stops_taking_plants_when_it_is_full()
+    public async Task The_field_grows_past_sixteen_and_keeps_every_plant()
     {
         FakePluginContext ctx = await StartAsync();
-        for (int i = 0; i < ForestLimits.MaxObjects + 4; i++)
+        for (int i = 0; i < 260; i++)
         {
             await RunSessionAsync(ctx, 1);
         }
 
         ForestView view = (await LoadAsync(ctx)).GetView();
 
-        Assert.Equal(ForestLimits.MaxSize, view.Size);
-        Assert.Equal((ForestLimits.MaxSize * ForestLimits.MaxSize) - 1, view.Objects.Count);   // every tile but the plaza
+        Assert.True(view.Size > ForestLimits.MaxSize);
+        Assert.Equal(260, view.Objects.Count);
         Assert.Equal(view.Objects.Count, view.Objects.Select(o => (o.Column, o.Row)).Distinct().Count());
-        Assert.Contains(ctx.FakeLogger.Entries, e => e.Level == PluginLogLevel.Warning);
+        Assert.DoesNotContain(ctx.FakeLogger.Entries, e => e.Level == PluginLogLevel.Warning);
         Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
+    }
+
+    [Fact]
+    public async Task A_decoration_can_be_placed_next_to_the_plaza_while_another_approach_stays_free()
+    {
+        ForestStore store = await NewStoreAsync();
+        await GiveCoinsAsync(store, 130);
+        await store.BuyDecorationAsync("bench", CancellationToken.None);
+        int size = store.GetView().Size;
+        store.TogglePlacing("bench");
+
+        bool placed = await store.PickAsync((size / 2) + 1, size / 2, CancellationToken.None);
+
+        Assert.True(placed);
+        Assert.Contains(store.GetView().Objects, o => (o.Column, o.Row) == ((size / 2) + 1, size / 2));
     }
 
     // ---- village: paths, pins, arranging -------------------------------------------------------------------------
@@ -563,7 +578,7 @@ public sealed class ForestTests
     // The free tile (not the plaza) nearest to the wanted one.
     private static (int Column, int Row) FreeTileNear(ForestView view, int column, int row)
     {
-        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), (view.Size / 2, view.Size / 2)];
+        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), .. PathTilesOf(view), (view.Size / 2, view.Size / 2)];
         return Enumerable.Range(0, view.Size * view.Size)
             .Select(i => (Column: i % view.Size, Row: i / view.Size))
             .Where(t => !taken.Contains(t))

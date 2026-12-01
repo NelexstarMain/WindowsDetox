@@ -31,7 +31,7 @@ public sealed class ForestFieldTests
     private static async Task PlaceAsync(ForestStore store, string decoration, int column, int row)
     {
         ForestView view = store.GetView();
-        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row))];
+        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), .. RoadTiles(view)];
         (int Column, int Row) tile = Enumerable.Range(0, view.Size * view.Size)
             .Select(i => (Column: i % view.Size, Row: i / view.Size))
             .Where(t => !taken.Contains(t) && !ForestWorld.IsPlazaApproach(view.Size, new GridTile(t.Column, t.Row)))
