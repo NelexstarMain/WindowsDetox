@@ -16,6 +16,7 @@ Distraction blocker for Windows 10/11 (.NET 10, WPF, Windows service, plugin SDK
 - Weekly Claude Code scheduled task (Sat) runs `.claude/autofix/orchestrator.md`: whole user-report queue at once, worktree, subagents and PR
   per issue, `autofix-verifier` decides, approved fixes are merged and released. See `docs/AUTOFIX.md`.
 - Rules: `.claude/rules/04-autofix-loop.md`, `05-testing.md`. Policy tests: `python3 -m unittest discover -s eng/autofix -v`.
+- Owner decisions (binding, never undo): `.claude/autofix/DECISIONS.md`. Design guide incl. how to judge appearance requests: `docs/design/STYLE.md`.
 - Human-style UI scenarios: `tests/human/*.json`, run by `tools/Blocker.HumanTest` in the CI installer job (artifact `human-test`).
 
 ## Subagent rules (project spec)

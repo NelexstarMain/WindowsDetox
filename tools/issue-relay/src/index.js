@@ -87,7 +87,7 @@ export async function handle(request, env, { fetchImpl = fetch, now = Date.now, 
     const imageUrls = await uploadScreenshots(env, fetchImpl, uuid(), report.screenshots);
     const issueUrl = await createIssue(env, fetchImpl, {
       title: report.title,
-      body: buildIssueBody({ description: report.description, appVersion: report.appVersion, osVersion: report.osVersion, imageUrls }),
+      body: buildIssueBody({ description: report.description, appVersion: report.appVersion, osVersion: report.osVersion, imageUrls, logs: report.logs }),
     });
     return reply(201, { url: issueUrl });
   } catch (error) {

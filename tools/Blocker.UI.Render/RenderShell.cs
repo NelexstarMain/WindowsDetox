@@ -46,6 +46,7 @@ internal sealed class RenderShell
         services.AddSingleton<IAppDialogs, AppDialogs>();
         services.AddSingleton<INavigationViewPageProvider, DiPageProvider>();
         services.AddSingleton<IIssueRelay>(_ => new IssueRelayClient(new HttpClient(), ReportProblemShot.RelayUrl, TimeSpan.FromSeconds(1)));
+        services.AddSingleton<IDiagnosticLogSource, NoDiagnosticLogs>();
         services.AddSingleton<IWindowCapture, NoWindowCapture>();
         services.AddSingleton(ReportProblemShot.SampleEnvironment);
         services.AddSingleton<ReportProblemViewModel>();
@@ -111,6 +112,11 @@ internal sealed class NoFileDialogs : IFileDialogs
 internal sealed class NoWindowCapture : IWindowCapture
 {
     public byte[]? CapturePng() => null;
+}
+
+internal sealed class NoDiagnosticLogs : IDiagnosticLogSource
+{
+    public string? Collect() => null;
 }
 
 /// <summary>No saved dashboard layout: every widget the plugins offer is shown with its default size, as on first start.</summary>

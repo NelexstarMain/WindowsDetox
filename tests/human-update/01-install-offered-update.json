@@ -1,0 +1,12 @@
+{
+  "name": "install the offered update",
+  "steps": [
+    { "launch": true },
+    { "expect": "Session", "timeoutSeconds": 60 },
+    { "click": "Settings", "timeoutSeconds": 60 },
+    { "click": "Check for updates" },
+    { "expect": "Install update", "timeoutSeconds": 300 },
+    { "screenshot": "update-offered" },
+    { "click": "Install update" }
+  ]
+}

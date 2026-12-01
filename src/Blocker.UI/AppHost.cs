@@ -2,6 +2,7 @@ using System.Net.Http;
 using Blocker.Contracts;
 using Blocker.Core.Feedback;
 using Blocker.Core.Ipc;
+using Blocker.Core.ServiceHost;
 using Blocker.UI.Agent;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
@@ -78,6 +79,11 @@ internal static class AppHost
         services.AddSingleton<IIssueRelay>(sp => new IssueRelayClient(new HttpClient(), ConfiguredRelayUrl(sp), IssueRelayDefaults.Timeout));
         services.AddSingleton<IWindowCapture, WindowCapture>();
         services.AddSingleton(_ => ReportEnvironment.Detect());
+        services.AddSingleton<IDiagnosticLogSource>(_ => new DiagnosticLogCollector(
+            new System.IO.Abstractions.FileSystem(),
+            BlockerPaths.ForCurrentInstallation().LogsDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.UserName));
         services.AddSingleton<ReportProblemViewModel>();
         services.AddSingleton<IReportProblemWindow, ReportProblemWindowHost>();
 

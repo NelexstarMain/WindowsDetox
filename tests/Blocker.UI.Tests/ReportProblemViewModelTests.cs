@@ -13,12 +13,13 @@ public sealed class ReportProblemViewModelTests : IDisposable
     private readonly FakeIssueRelay _relay = new();
     private readonly FakeFileDialogs _files = new();
     private readonly FakeWindowCapture _capture = new();
+    private readonly FakeDiagnosticLogs _logs = new();
 
     public ReportProblemViewModelTests() => Directory.CreateDirectory(_directory);
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
-    private ReportProblemViewModel Create() => new(_relay, _files, _capture, new ReportEnvironment("1.5.5", "Windows 11 (10.0.26100)"));
+    private ReportProblemViewModel Create() => new(_relay, _files, _capture, new ReportEnvironment("1.5.5", "Windows 11 (10.0.26100)"), _logs);
 
     private ReportProblemViewModel CreateFilled()
     {
@@ -291,6 +292,80 @@ public sealed class ReportProblemViewModelTests : IDisposable
         vm.CaptureWindowCommand.Execute(null);
 
         Assert.False(vm.HasError);
+    }
+
+    [Fact]
+    public void Attaching_logs_is_off_by_default_and_the_disclosure_still_says_no_logs()
+    {
+        ReportProblemViewModel vm = Create();
+
+        Assert.False(vm.AttachLogs);
+        Assert.Contains("No logs", vm.DisclosureText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Switching_logs_on_changes_the_disclosure_to_name_the_logs()
+    {
+        ReportProblemViewModel vm = Create();
+
+        vm.AttachLogs = true;
+
+        Assert.DoesNotContain("No logs", vm.DisclosureText, StringComparison.Ordinal);
+        Assert.Contains("logs", vm.DisclosureText, StringComparison.Ordinal);
+        Assert.Contains("public", vm.DisclosureText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Without_consent_no_logs_are_read_or_sent()
+    {
+        _relay.Result = IssueRelayResult.Success(IssueLink);
+        _logs.Text = "secret log line";
+        ReportProblemViewModel vm = CreateFilled();
+
+        await vm.SendCommand.ExecuteAsync(null);
+
+        Assert.Null(Assert.Single(_relay.Reports).Logs);
+        Assert.Equal(0, _logs.Reads);
+    }
+
+    [Fact]
+    public async Task With_consent_the_collected_logs_are_sent_and_consent_is_reset_afterwards()
+    {
+        _relay.Result = IssueRelayResult.Success(IssueLink);
+        _logs.Text = "service started";
+        ReportProblemViewModel vm = CreateFilled();
+        vm.AttachLogs = true;
+
+        await vm.SendCommand.ExecuteAsync(null);
+
+        Assert.Equal("service started", Assert.Single(_relay.Reports).Logs);
+        Assert.False(vm.AttachLogs);
+    }
+
+    [Fact]
+    public async Task Consent_stays_after_a_failed_send()
+    {
+        _relay.Result = IssueRelayResult.Failure("boom");
+        _logs.Text = "service started";
+        ReportProblemViewModel vm = CreateFilled();
+        vm.AttachLogs = true;
+
+        await vm.SendCommand.ExecuteAsync(null);
+
+        Assert.True(vm.AttachLogs);
+    }
+}
+
+internal sealed class FakeDiagnosticLogs : IDiagnosticLogSource
+{
+    public string? Text { get; set; }
+
+    public int Reads { get; private set; }
+
+    public string? Collect()
+    {
+        Reads++;
+        return Text;
     }
 }
 

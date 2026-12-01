@@ -14,4 +14,10 @@ public static class ReportLimits
 
     /// <summary>Largest screenshot in bytes.</summary>
     public const int MaxScreenshotBytes = 2 * 1024 * 1024;
+
+    /// <summary>Longest diagnostic log text in characters.</summary>
+    public const int LogsMaxLength = 32 * 1024;
+
+    /// <summary>Largest diagnostic log text in UTF-8 bytes.</summary>
+    public const int LogsMaxBytes = 32 * 1024;
 }

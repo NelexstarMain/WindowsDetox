@@ -1,0 +1,96 @@
+name: release-smoke
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose payload is checked against its version (default is the newest versioned release)
+        required: false
+        default: ''
+  push:
+    branches: ['windows-check/**']
+  pull_request:
+    paths:
+      - '.github/workflows/release-smoke.yml'
+      - 'eng/release-smoke/**'
+      - 'tests/human-update/**'
+
+permissions:
+  contents: read
+
+jobs:
+  release-matches-tag:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-latest' }}
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the release and compare every binary with its tag
+        shell: pwsh
+        run: eng/release-smoke/Test-ReleaseMatchesTag.ps1 -Tag "$env:INPUT_TAG" -WorkDirectory "$env:RUNNER_TEMP\release"
+      - name: Print service logs
+        if: always()
+        shell: pwsh
+        run: . eng/release-smoke/common.ps1; Write-LogTails
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-matches-tag-logs
+          path: C:\ProgramData\WindowsDetox\logs
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Uninstall (quiet) and check nothing is left
+        if: always()
+        shell: pwsh
+        run: . eng/release-smoke/common.ps1; Uninstall-WindowsDetox
+
+  update-from-previous:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-latest' }}
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build the human test tool
+        shell: pwsh
+        run: dotnet publish tools/Blocker.HumanTest -c Release -o artifacts/humantest -v quiet -nologo
+      - name: Update the previous release to the latest one through the UI
+        shell: pwsh
+        run: >
+          eng/release-smoke/Test-UpdateFromPrevious.ps1
+          -WorkDirectory "$env:RUNNER_TEMP\update"
+          -HumanTestExe "$pwd\artifacts\humantest\Blocker.HumanTest.exe"
+          -ScenarioDirectory "$pwd\tests\human-update"
+          -OutDirectory "$pwd\artifacts\human-update"
+      - name: Print service logs
+        if: always()
+        shell: pwsh
+        run: . eng/release-smoke/common.ps1; Write-LogTails
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-from-previous-human-test
+          path: artifacts/human-update
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-from-previous-logs
+          path: C:\ProgramData\WindowsDetox\logs
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Uninstall (quiet) and check nothing is left
+        if: always()
+        shell: pwsh
+        run: . eng/release-smoke/common.ps1; Uninstall-WindowsDetox

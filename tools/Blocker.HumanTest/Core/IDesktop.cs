@@ -13,4 +13,6 @@ public interface IDesktop
     bool HasText(string text);
 
     void Screenshot(string name);
+
+    string Describe();
 }
