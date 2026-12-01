@@ -82,6 +82,33 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- One row of the app and website lists. -->
+        <Style x:Key="App.LimitRow" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,10,2" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Row" Padding="10,8" CornerRadius="{StaticResource Blocker.Radius.Control}"
+                                BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Row" Property="BorderBrush" Value="#40FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <!-- The navigation host measures pages without a height limit, so the page takes the visible height itself: the list and the editor
@@ -102,9 +129,19 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <ListBox Grid.Column="0" Grid.Row="0" Margin="0,0,0,12" Style="{StaticResource App.SegmentedList}"
+                         SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" AutomationProperties.Name="List type">
+                    <ListBoxItem AutomationProperties.Name="Apps" Content="Apps" />
+                    <ListBoxItem AutomationProperties.Name="Websites" Content="Websites" />
+                </ListBox>
 
                 <!-- Apps: the ones with limits first; an icon on the right shows what decides about each right now. -->
-                <Grid Grid.Column="0">
+                <Grid Grid.Column="0" Grid.Row="1" Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToCollapsed}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -126,32 +163,8 @@
                                 </GroupStyle>
                             </ListBox.GroupStyle>
                             <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Cursor" Value="Hand" />
-                                    <Setter Property="Margin" Value="0,0,10,2" />
-                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource App.LimitRow}">
                                     <Setter Property="AutomationProperties.Name" Value="{Binding App.DisplayName}" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="Row" Padding="10,8" CornerRadius="{StaticResource Blocker.Radius.Control}"
-                                                        BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
-                                                    <ContentPresenter />
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsKeyboardFocused" Value="True">
-                                                        <Setter TargetName="Row" Property="BorderBrush" Value="#40FFFFFF" />
-                                                    </Trigger>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
-                                                    </Trigger>
-                                                    <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
                                 </Style>
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
@@ -201,13 +214,59 @@
                     </Grid>
                 </Grid>
 
-                <Border Grid.Column="1" Width="1" Margin="24,0" Background="{DynamicResource Blocker.Border.Subtle}" />
+                <!-- Websites: one row per domain; a new one is blocked all week once it is saved. -->
+                <Grid Grid.Column="0" Grid.Row="1" Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToVisible}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox PlaceholderText="Add website" Text="{Binding SiteText, UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="Add website">
+                            <ui:TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding AddSiteCommand}" />
+                            </ui:TextBox.InputBindings>
+                        </ui:TextBox>
+                        <Button Grid.Column="1" Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Primary}" Content="Add"
+                                Command="{Binding AddSiteCommand}" AutomationProperties.Name="Add" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Margin="2,8,0,0" Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
+                               TextWrapping="Wrap" Text="{Binding SiteMessage}"
+                               Visibility="{Binding SiteMessage, Converter={StaticResource HasTextToVisible}}" />
+                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                        <ListBox x:Name="SiteList" ItemsSource="{Binding SiteItems}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
+                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="Websites list">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource App.LimitRow}">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Domain}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:SiteLimitItemViewModel}">
+                                    <TextBlock Text="{Binding Domain}" Style="{DynamicResource Blocker.Text.Body}" FontSize="13"
+                                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.Body}"
+                                   Foreground="{DynamicResource Blocker.Text.Muted}" Text="No websites"
+                                   Visibility="{Binding HasNoSites, Converter={StaticResource BoolToVisible}}" />
+                    </Grid>
+                </Grid>
 
-                <!-- Editor of the selected app. -->
-                <ui:SymbolIcon Grid.Column="2" Symbol="Hourglass24" FontSize="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
+                <Border Grid.Column="1" Grid.RowSpan="2" Width="1" Margin="24,0" Background="{DynamicResource Blocker.Border.Subtle}" />
+
+                <!-- Editor of the selected app or website. -->
+                <ui:SymbolIcon Grid.Column="2" Grid.RowSpan="2" Symbol="Hourglass24" FontSize="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding HasNoEditing, Converter={StaticResource BoolToVisible}}" />
-                <Grid Grid.Column="2" Visibility="{Binding HasEditing, Converter={StaticResource BoolToVisible}}">
+                <Grid Grid.Column="2" Grid.RowSpan="2" Visibility="{Binding HasEditing, Converter={StaticResource BoolToVisible}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
@@ -215,7 +274,11 @@
 
                     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
                         <StackPanel>
-                            <Grid>
+                            <Border Height="36" Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToVisible}}">
+                                <TextBlock VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.CardTitle}" FontSize="20"
+                                           TextTrimming="CharacterEllipsis" Text="{Binding EditingSite.Domain}" />
+                            </Border>
+                            <Grid Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToCollapsed}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -257,8 +320,16 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <ListBox x:Name="EditorTabs" Style="{StaticResource App.SegmentedList}" SelectedIndex="0"
-                                         AutomationProperties.Name="Limit type">
+                                <ListBox x:Name="EditorTabs" SelectedIndex="0" AutomationProperties.Name="Limit type">
+                                    <ListBox.Style>
+                                        <Style TargetType="ListBox" BasedOn="{StaticResource App.SegmentedList}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsWebsitesMode}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ListBox.Style>
                                     <ListBoxItem AutomationProperties.Name="Scheduled block"
                                                  ToolTip="The app cannot run in the marked times, every week. Drag on the grid to add a block; drag a block to move it or its bottom edge to resize it.">
                                         <StackPanel Orientation="Horizontal">
