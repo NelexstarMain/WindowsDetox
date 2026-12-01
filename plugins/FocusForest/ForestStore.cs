@@ -626,6 +626,7 @@ public sealed class ForestStore
     private bool IsFree(int column, int row) =>
         column >= 0 && row >= 0 && column < _data.Size && row < _data.Size
         && !ForestWorld.IsPlazaApproach(_data.Size, new GridTile(column, row))
+        && !_paths.Any(p => p.Column == column && p.Row == row)
         && !_data.Objects.Any(o => o.Column == column && o.Row == row);
 
     // Callers hold _gate. Adds the object and lays the field out again; it is placed by the layout unless its column is set (>= 0). Returns false, changing nothing, when everything does not fit.
