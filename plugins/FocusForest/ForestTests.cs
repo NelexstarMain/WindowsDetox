@@ -563,7 +563,7 @@ public sealed class ForestTests
     // The free tile (not the plaza) nearest to the wanted one.
     private static (int Column, int Row) FreeTileNear(ForestView view, int column, int row)
     {
-        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), (view.Size / 2, view.Size / 2)];
+        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), .. view.Paths.Select(p => (p.Column, p.Row)), (view.Size / 2, view.Size / 2)];
         return Enumerable.Range(0, view.Size * view.Size)
             .Select(i => (Column: i % view.Size, Row: i / view.Size))
             .Where(t => !taken.Contains(t))
