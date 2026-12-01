@@ -14,6 +14,8 @@ namespace FocusForest.Tests;
 /// <summary>Behaviour tests of the Focus Forest plugin.</summary>
 public sealed class ForestTests
 {
+    private const int FormerSizeCap = 16;
+
     private const string PluginId = "com.windowsdetox.forest";
 
     private static readonly PluginCapability[] AllCapabilities =
@@ -499,7 +501,7 @@ public sealed class ForestTests
 
         ForestView view = (await LoadAsync(ctx)).GetView();
 
-        Assert.True(view.Size > ForestLimits.MaxSize);
+        Assert.True(view.Size > FormerSizeCap);
         Assert.Equal(260, view.Objects.Count);
         Assert.Equal(view.Objects.Count, view.Objects.Select(o => (o.Column, o.Row)).Distinct().Count());
         Assert.DoesNotContain(ctx.FakeLogger.Entries, e => e.Level == PluginLogLevel.Warning);

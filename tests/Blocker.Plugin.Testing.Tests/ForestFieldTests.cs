@@ -5,6 +5,8 @@ namespace Blocker.Plugin.Testing.Tests;
 
 public sealed class ForestFieldTests
 {
+    private const int FormerSizeCap = 16;
+
     private const string PluginId = "com.windowsdetox.forest";
 
     private static async Task<ForestStore> VillageAsync()
@@ -96,8 +98,8 @@ public sealed class ForestFieldTests
     {
         List<WorldObject> oaks = [.. Enumerable.Range(1, 300).Select(i => new WorldObject(i, "oak", ForestKind.Tree, ForestStage.Mature, null, false))];
 
-        WorldLayout layout = ForestWorld.Arrange(ForestLimits.MaxSize, oaks);
+        WorldLayout layout = ForestWorld.Arrange(FormerSizeCap, oaks);
 
-        Assert.True(layout.Size > ForestLimits.MaxSize && layout.Positions.Count == oaks.Count, $"Size {layout.Size}, placed {layout.Positions.Count} of {oaks.Count}.");
+        Assert.True(layout.Size > FormerSizeCap && layout.Positions.Count == oaks.Count, $"Size {layout.Size}, placed {layout.Positions.Count} of {oaks.Count}.");
     }
 }

@@ -22,9 +22,6 @@ public static class ForestLimits
     /// <summary>Edge length of the field of a new forest.</summary>
     public const int StartSize = 6;
 
-    /// <summary>Field edge a village is tuned for; the field keeps growing past it and this is no limit.</summary>
-    public const int MaxSize = 16;
-
     /// <summary>Sanity bound of the field edge, for validating stored data and keeping a layout fast; never reached in normal play.</summary>
     public const int SanityMaxSize = 256;
 
