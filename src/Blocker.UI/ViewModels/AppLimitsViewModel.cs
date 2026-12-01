@@ -176,7 +176,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
     }
 
-    private static long RemainingMinutes(long remainingSeconds) => Math.Max(remainingSeconds, 0) / 60;
+    private static long RemainingMinutes(long remainingSeconds) => (Math.Max(remainingSeconds, 0) + 59) / 60;
 
     private static long LimitMinutes(AppRuleStatusDto status, long remainingSeconds) => (status.UsedSeconds + Math.Max(remainingSeconds, 0)) / 60;
 

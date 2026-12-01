@@ -161,7 +161,7 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
             using Process process = Process.GetProcessById((int)processId);
             return new WindowSnapshot((int)processId, process.ProcessName, Win32Interop.GetWindowTitle(window));
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             return null;
         }
