@@ -126,7 +126,7 @@ public sealed class PendingSession
 public sealed class ForestData
 {
     /// <summary>The schema version this build reads and writes. Newer documents are shown but never overwritten.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>Schema version.</summary>
     [JsonPropertyName("v")]

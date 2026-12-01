@@ -871,6 +871,17 @@ public sealed class ForestTests
     }
 
     [Fact]
+    public async Task A_field_without_the_old_size_cap_is_stored_in_a_format_older_versions_only_read()
+    {
+        FakePluginContext ctx = await StartAsync();
+
+        await RunSessionAsync(ctx, 30);
+
+        using JsonDocument doc = JsonDocument.Parse((await ctx.Storage.ReadAsync(ForestStore.DataKey, CancellationToken.None))!);
+        Assert.True(doc.RootElement.GetProperty("v").GetInt32() > 1);
+    }
+
+    [Fact]
     public async Task The_stored_document_is_versioned_and_compact()
     {
         FakePluginContext ctx = await StartAsync();
@@ -934,7 +945,7 @@ public sealed class ForestTests
     [Fact]
     public async Task Data_of_a_newer_version_is_shown_but_never_overwritten()
     {
-        const string json = """{"v":2,"c":77,"o":[{"i":1,"k":"oak","g":2,"c":1,"r":1,"m":50}]}""";
+        const string json = """{"v":3,"c":77,"o":[{"i":1,"k":"oak","g":2,"c":1,"r":1,"m":50}]}""";
         FakePluginContext ctx = await StartAsync(c => c.Storage.WriteAsync(ForestStore.DataKey, json, CancellationToken.None));
         await RunSessionAsync(ctx, 30);
         ForestStore store = await LoadAsync(ctx);
