@@ -2,6 +2,7 @@ using System.Text.Json;
 using Blocker.Contracts;
 using Blocker.Core.Ipc;
 using Blocker.Sdk.Session;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -26,7 +27,7 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
     private static readonly TimeSpan LivenessPoll = TimeSpan.FromMilliseconds(500);
 
     private readonly IUiDispatcher _dispatcher;
-    private readonly IEnumerable<IConnectionInitializer> _initializers;
+    private readonly IServiceProvider _services;
     private readonly ILogger<ServiceConnection> _logger;
     private readonly TimeProvider _time;
     private volatile SessionSnapshot _session = SessionSnapshot.Idle;
@@ -36,19 +37,19 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
     /// <summary>Creates the connection; it connects when the host starts.</summary>
     /// <param name="client">Client of the service pipe.</param>
     /// <param name="dispatcher">UI-thread marshalling.</param>
-    /// <param name="initializers">Extra per-connect setup.</param>
+    /// <param name="services">Provider the per-connect initializers are resolved from when connecting, because they depend on this connection.</param>
     /// <param name="logger">Logger.</param>
     /// <param name="time">Time source.</param>
     public ServiceConnection(
         IpcClient client,
         IUiDispatcher dispatcher,
-        IEnumerable<IConnectionInitializer> initializers,
+        IServiceProvider services,
         ILogger<ServiceConnection> logger,
         TimeProvider time)
     {
         Client = client;
         _dispatcher = dispatcher;
-        _initializers = initializers;
+        _services = services;
         _logger = logger;
         _time = time;
         Client.NotificationReceived += OnNotificationReceived;
@@ -102,7 +103,7 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
         SubscribeResponse subscription = await Client.InvokeAsync<SubscribeResponse>(IpcMethods.EventsSubscribe, cancellationToken).ConfigureAwait(false);
         ApplyStatus(subscription.Status);
         await LoadUpdateStatusAsync(cancellationToken).ConfigureAwait(false);
-        foreach (IConnectionInitializer initializer in _initializers)
+        foreach (IConnectionInitializer initializer in _services.GetServices<IConnectionInitializer>())
         {
             await initializer.OnConnectedAsync(Client, cancellationToken).ConfigureAwait(false);
         }
