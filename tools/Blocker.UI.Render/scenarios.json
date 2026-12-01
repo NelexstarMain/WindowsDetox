@@ -49,6 +49,7 @@
     { "name": "goals", "target": "plugin:goals", "size": [1280, 1200] },
     { "name": "insights", "target": "plugin:insights", "size": [1280, 1800] },
     { "name": "forest", "target": "plugin:forest", "size": [1280, 1500] },
+    { "name": "forest-rotated", "target": "plugin:forest", "size": [1280, 1500], "steps": [ { "rightDrag": [[800, 500], [730, 500]] } ] },
     { "name": "forest-select", "target": "plugin:forest", "size": [1280, 1500], "steps": [ { "action": "forest-obj-30" } ] },
     { "name": "forest-place", "target": "plugin:forest", "size": [1280, 1500], "steps": [ { "action": "forest-shop-decorations" }, { "action": "forest-item-bench" }, { "action": "forest-buy-bench" } ] },
     { "name": "forest-shop", "target": "plugin:forest", "size": [1280, 1500], "steps": [ { "action": "forest-shop-decorations" }, { "action": "forest-item-flowers" } ] },

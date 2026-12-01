@@ -47,19 +47,19 @@ internal sealed record SceneProjection(
     Rect Bounds);
 
 /// <summary>
-/// Isometric projection of a <see cref="UiScene"/>. World space: tile (c, r) covers x in c..c+1 and z in r..r+1, y up. The camera turns in
-/// quarter turns around the grid centre; light and view are fixed relative to the camera so every view is shaded the same way.
+/// Isometric projection of a <see cref="UiScene"/>. World space: tile (c, r) covers x in c..c+1 and z in r..r+1, y up. The camera turns by
+/// any yaw in degrees around the grid centre; light and view are fixed relative to the camera so every view is shaded the same way.
 /// </summary>
 internal static class SceneMath
 {
     /// <summary>Screen x per unit of (x - z).</summary>
-    public const double Cos30 = 0.8660254037844386;
+    public const double Cos30 = SceneCamera.Cos30;
 
     /// <summary>Screen y per unit of (x + z).</summary>
-    public const double Sin30 = 0.5;
+    public const double Sin30 = SceneCamera.Sin30;
 
     /// <summary>Screen y per unit of height; true isometric foreshortening of the vertical axis.</summary>
-    public const double Vertical = 0.8165;
+    public const double Vertical = SceneCamera.Vertical;
 
     /// <summary>Thickness of the ground slab below the tile tops.</summary>
     public const double GroundDepth = 0.35;
@@ -80,10 +80,10 @@ internal static class SceneMath
     /// <summary>Models are drawn this much smaller than their tile so neighbours keep some breathing room.</summary>
     public const double ItemScale = 0.85;
 
-    /// <summary>Projects the scene for the given camera turn (0-3).</summary>
-    public static SceneProjection Project(UiScene scene, int cameraTurns)
+    /// <summary>Projects the scene for the given camera yaw in degrees.</summary>
+    public static SceneProjection Project(UiScene scene, double yawDegrees)
     {
-        var view = new View(scene.Columns, scene.Rows, cameraTurns);
+        var view = new View(scene.Columns, scene.Rows, yawDegrees);
         List<ScenePolygon> polygons = [];
         List<SceneShadow> shadows = [];
         List<Point[]> cast = [];
@@ -137,13 +137,13 @@ internal static class SceneMath
         }
 
         Point[] outline = scene.ShowGround ? TileOutlineSpan(view, 0, 0, scene.Columns, scene.Rows) : [];
-        return new SceneProjection(polygons, shadows, cast, outline, Bounds(view, scene.ShowGround, maxHeight));
+        return new SceneProjection(polygons, shadows, cast, outline, Bounds(view, scene.ShowGround, scene.AllowRotate, maxHeight));
     }
 
     /// <summary>The top outline of a tile, for selection and hover marks.</summary>
-    public static Point[] TileOutline(int columns, int rows, int cameraTurns, int column, int row)
+    public static Point[] TileOutline(int columns, int rows, double yawDegrees, int column, int row)
     {
-        var view = new View(columns, rows, cameraTurns);
+        var view = new View(columns, rows, yawDegrees);
         return
         [
             Screen(view.ToCamera(column, 0, row)),
@@ -154,16 +154,8 @@ internal static class SceneMath
     }
 
     /// <summary>The tile under an unscaled screen point on the ground plane, or <see langword="null"/> outside the grid.</summary>
-    public static (int Column, int Row)? TileAt(int columns, int rows, int cameraTurns, Point screen)
-    {
-        double a = screen.X / Cos30;   // x - z
-        double b = screen.Y / Sin30;   // x + z
-        var view = new View(columns, rows, cameraTurns);
-        (double x, double z) = view.FromCamera((a + b) / 2, (b - a) / 2);
-        int column = (int)Math.Floor(x);
-        int row = (int)Math.Floor(z);
-        return column >= 0 && column < columns && row >= 0 && row < rows ? (column, row) : null;
-    }
+    public static (int Column, int Row)? TileAt(int columns, int rows, double yawDegrees, Point screen) =>
+        SceneCamera.TileAt(columns, rows, yawDegrees, screen.X, screen.Y);
 
     /// <summary>Flat shading of a polygon; <see langword="false"/> when it faces away from the camera.</summary>
     public static bool TryShade(IReadOnlyList<Vec3> polygon, Color baseColour, out Color shaded)
@@ -229,7 +221,11 @@ internal static class SceneMath
         return (h & 0xFFFF) / 65535.0;
     }
 
-    private static Point Screen(Vec3 p) => new((p.X - p.Z) * Cos30, ((p.X + p.Z) * Sin30) - (p.Y * Vertical));
+    private static Point Screen(Vec3 p)
+    {
+        (double x, double y) = SceneCamera.Screen(p.X, p.Y, p.Z);
+        return new Point(x, y);
+    }
 
     private static void AddGround(UiScene scene, View view, List<ScenePolygon> polygons)
     {
@@ -324,10 +320,17 @@ internal static class SceneMath
         }
     }
 
-    private static Rect Bounds(View view, bool ground, double maxHeight)
+    private static Rect Bounds(View view, bool ground, bool rotatable, double maxHeight)
     {
         double bottom = ground ? -GroundDepth : 0;
         double top = Math.Max(maxHeight, 0.5);
+        if (rotatable)
+        {
+            // The same box at every yaw, so the world does not pulse in size while it turns.
+            (double halfWidth, double halfHeight) = SceneCamera.GroundHalfExtent(view.Columns, view.Rows);
+            return new Rect(-halfWidth, -(halfHeight + (top * Vertical)), 2 * halfWidth, (2 * halfHeight) + ((top - bottom) * Vertical));
+        }
+
         Rect bounds = Rect.Empty;
         foreach ((double x, double z) in new[] { (0.0, 0.0), (view.Columns, 0.0), (view.Columns, view.Rows), (0.0, view.Rows) })
         {
@@ -370,25 +373,15 @@ internal static class SceneMath
         }
     }
 
-    /// <summary>Camera turn around the grid centre.</summary>
-    private readonly record struct View(int Columns, int Rows, int Turns)
+    /// <summary>Camera yaw in degrees around the grid centre.</summary>
+    private readonly record struct View(int Columns, int Rows, double Yaw)
     {
         public Vec3 ToCamera(double x, double y, double z)
         {
-            (double tx, double tz) = Turn(x - (Columns / 2.0), z - (Rows / 2.0), Turns);
+            (double tx, double tz) = SceneCamera.Rotate(x - (Columns / 2.0), z - (Rows / 2.0), Yaw);
             return new Vec3(tx, y, tz);
         }
 
-        public (double X, double Z) FromCamera(double x, double z)
-        {
-            (double tx, double tz) = Turn(x, z, 4 - (Turns & 3));
-            return (tx + (Columns / 2.0), tz + (Rows / 2.0));
-        }
-
-        public double Depth(double x, double z)
-        {
-            Vec3 p = ToCamera(x, 0, z);
-            return p.X + p.Z;
-        }
+        public double Depth(double x, double z) => SceneCamera.Depth(Columns, Rows, Yaw, x, z);
     }
 }

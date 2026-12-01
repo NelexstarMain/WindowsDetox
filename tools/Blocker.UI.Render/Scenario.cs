@@ -13,9 +13,9 @@ namespace Blocker.UI.Render;
 internal sealed record Scenario(string Name, string Target, int[]? Size, string? Session, IReadOnlyList<ScenarioStep>? Steps, bool Animate = false, string? Update = null);
 
 /// <summary>
-/// One interaction. Exactly one of <see cref="Action"/>, <see cref="Click"/>, <see cref="Drag"/>, <see cref="Move"/>, <see cref="Wheel"/> or <see cref="Wait"/> is set.
+/// One interaction. Exactly one of <see cref="Action"/>, <see cref="Click"/>, <see cref="Drag"/>, <see cref="RightDrag"/>, <see cref="Move"/>, <see cref="Wheel"/> or <see cref="Wait"/> is set.
 /// <c>action</c> goes through the view model command of the view that shows the element (the same path as a real click);
-/// <c>click</c>, <c>drag</c> and <c>wheel</c> inject real mouse input at window coordinates.
+/// <c>click</c>, <c>drag</c>, <c>rightDrag</c> and <c>wheel</c> inject real mouse input at window coordinates.
 /// </summary>
 internal sealed record ScenarioStep
 {
@@ -36,6 +36,9 @@ internal sealed record ScenarioStep
 
     /// <summary>Gets the start and end window coordinates of a drag.</summary>
     public double[][]? Drag { get; init; }
+
+    /// <summary>Gets the start and end window coordinates of a drag with the right mouse button.</summary>
+    public double[][]? RightDrag { get; init; }
 
     /// <summary>Gets the window coordinates the pointer moves to without pressing (hover).</summary>
     public double[]? Move { get; init; }

@@ -281,7 +281,7 @@ public sealed record UiSceneItem(string Id, string Model, int Column, int Row, i
 
 /// <summary>
 /// A small isometric world: a grid of ground tiles with low-poly objects standing on them, drawn by the host with flat shading and a
-/// fixed light. The host owns the camera: when <paramref name="AllowRotate"/> is set it offers turning the view in quarter turns and
+/// fixed light. The host owns the camera: when <paramref name="AllowRotate"/> is set it offers turning the view (quarter-turn buttons and a free right-button drag to any angle) and
 /// keeps the chosen view across re-renders; the plugin always works in tile coordinates.
 /// <list type="bullet">
 /// <item>Clicking an object is delivered as <see cref="UiActionKind.Click"/> with the object's id.</item>
