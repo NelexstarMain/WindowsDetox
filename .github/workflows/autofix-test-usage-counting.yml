@@ -77,6 +77,11 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
+          dotnet tool install --global dotnet-stack 2>&1 | Select-Object -Last 2
+          foreach ($agent in (Get-Process Blocker.UI -ErrorAction SilentlyContinue)) {
+            "--- managed stacks of $($agent.Id)"
+            & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $agent.Id 2>&1 | Select-Object -First 60
+          }
           '--- service log'; Get-Content "$env:ProgramData\WindowsDetox\logs\*" | Select-Object -Last 120
           '--- agent stdout'; Get-Content artifacts/usage/agent.out.txt -ErrorAction SilentlyContinue | Select-Object -Last 150
           '--- agent stderr'; Get-Content artifacts/usage/agent.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 50
