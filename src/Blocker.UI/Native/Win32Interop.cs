@@ -10,12 +10,6 @@ namespace Blocker.UI.Native;
 /// </summary>
 internal static unsafe partial class Win32Interop
 {
-    /// <summary>Foreground-window change event (<c>EVENT_SYSTEM_FOREGROUND</c>).</summary>
-    public const uint EventSystemForeground = 0x0003;
-
-    /// <summary>Callback is delivered on the installing thread through its message loop (<c>WINEVENT_OUTOFCONTEXT</c>).</summary>
-    public const uint WinEventOutOfContext = 0x0000;
-
     /// <summary>Asks a window to close (<c>WM_CLOSE</c>).</summary>
     public const uint WmClose = 0x0010;
 
@@ -26,44 +20,22 @@ internal static unsafe partial class Win32Interop
     [ThreadStatic]
     private static List<nint>? s_enumeratedWindows;
 
-    private static Action<nint>? s_foregroundCallback;
-
-    /// <summary>Gets milliseconds since the last keyboard or mouse input, or <see langword="null"/> when the system refuses to say.</summary>
-    /// <returns>Idle time in milliseconds.</returns>
-    public static long? GetIdleMilliseconds()
+    /// <summary>Reads the tick count of the last keyboard or mouse input.</summary>
+    /// <returns>The <c>dwTime</c> of <c>GetLastInputInfo</c>, or zero when the system refuses to say.</returns>
+    public static uint GetLastInputTick()
     {
         LastInputInfo info = new() { CbSize = (uint)Unsafe.SizeOf<LastInputInfo>() };
-        if (!GetLastInputInfo(ref info))
-        {
-            return null;
-        }
-
-        // Both values are 32-bit tick counts that wrap together, so unsigned subtraction is correct.
-        return unchecked((uint)Environment.TickCount - info.DwTime);
+        return GetLastInputInfo(ref info) ? info.DwTime : 0;
     }
 
-    /// <summary>
-    /// Starts reporting foreground-window changes to <paramref name="callback"/> on the calling thread, which must pump messages
-    /// (the WPF UI thread does). Only one hook can be active.
-    /// </summary>
-    /// <param name="callback">Receives the new foreground window handle. It must not throw.</param>
-    /// <returns>The hook handle for <see cref="UnhookForegroundChanges"/>, or zero on failure.</returns>
-    public static nint HookForegroundChanges(Action<nint> callback)
+    /// <summary>Reads the title of a window.</summary>
+    /// <param name="window">Window handle.</param>
+    /// <returns>The title, empty when the window has none.</returns>
+    public static string GetWindowTitle(nint window)
     {
-        s_foregroundCallback = callback;
-        return SetWinEventHook(EventSystemForeground, EventSystemForeground, 0, &OnForegroundChanged, 0, 0, WinEventOutOfContext);
-    }
-
-    /// <summary>Stops the hook installed by <see cref="HookForegroundChanges"/>.</summary>
-    /// <param name="hook">Hook handle.</param>
-    public static void UnhookForegroundChanges(nint hook)
-    {
-        if (hook != 0)
-        {
-            _ = UnhookWinEvent(hook);
-        }
-
-        s_foregroundCallback = null;
+        char* buffer = stackalloc char[512];
+        int length = GetWindowTextW(window, buffer, 512);
+        return length > 0 ? new string(buffer, 0, length) : string.Empty;
     }
 
     /// <summary>Returns the handle of the current foreground window, or zero.</summary>
@@ -166,12 +138,6 @@ internal static unsafe partial class Win32Interop
         }
     }
 
-    // Called by Windows on the installing thread. It only forwards to the registered callback, which must not throw:
-    // an exception escaping an UnmanagedCallersOnly method terminates the process.
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static void OnForegroundChanged(nint hook, uint eventId, nint window, int idObject, int idChild, uint eventThread, uint eventTime) =>
-        s_foregroundCallback?.Invoke(window);
-
     // Called by Windows synchronously inside EnumWindows on the calling thread.
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int CollectWindow(nint window, nint processId)
@@ -184,21 +150,9 @@ internal static unsafe partial class Win32Interop
         return 1;
     }
 
-    [LibraryImport("user32.dll")]
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowTextW")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial nint SetWinEventHook(
-        uint eventMin,
-        uint eventMax,
-        nint hmodWinEventProc,
-        delegate* unmanaged[Stdcall]<nint, uint, nint, int, int, uint, uint, void> callback,
-        uint idProcess,
-        uint idThread,
-        uint flags);
-
-    [LibraryImport("user32.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool UnhookWinEvent(nint hook);
+    private static partial int GetWindowTextW(nint window, char* buffer, int maxCount);
 
     [LibraryImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

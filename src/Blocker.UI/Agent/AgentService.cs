@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
-using System.Windows.Threading;
 using Blocker.Contracts;
+using Blocker.Core.AppRules;
 using Blocker.Core.Ipc;
 using Blocker.Sdk.Session;
 using Blocker.UI.Native;
@@ -24,7 +24,6 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
     /// <summary>No input for this long counts as idle.</summary>
     public static readonly TimeSpan IdleThreshold = TimeSpan.FromMinutes(2);
 
-    private static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan EmergencyWarning = TimeSpan.FromSeconds(65);
 
     private readonly ServiceConnection _connection;
@@ -33,10 +32,12 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
     private readonly TimeProvider _time;
     private readonly ILogger<AgentService> _logger;
     private readonly List<IDisposable> _registrations = [];
-    private DispatcherTimer? _idleTimer;
-    private nint _hook;
+    private readonly CancellationTokenSource _stop = new();
+    private Task _sampling = Task.CompletedTask;
     private bool _isIdle;
     private bool _idleReported;
+    private int _foregroundProcessId;
+    private long _foregroundStartTicks;
 
     /// <summary>Creates the agent.</summary>
     /// <param name="connection">Connection to the service.</param>
@@ -59,27 +60,21 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         _registrations.Add(_connection.Client.Register(IpcMethods.AgentCloseProcess, HandleCloseProcessAsync));
         _registrations.Add(_connection.Client.Register(IpcMethods.AgentNotify, HandleNotify));
 
-        // The hook and the idle timer must live on the UI thread, which pumps the messages the hook callback needs.
-        _dispatcher.Post(() =>
-        {
-            _hook = Win32Interop.HookForegroundChanges(OnForegroundChanged);
-            _idleTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = IdlePollInterval };
-            _idleTimer.Tick += (_, _) => PollIdle();
-            _idleTimer.Start();
-        });
+        ForegroundSampler sampler = new(
+            ReadForegroundWindow,
+            Win32Interop.GetLastInputTick,
+            static () => Environment.TickCount,
+            IdleThreshold,
+            _time);
+        _sampling = Task.Run(() => sampler.RunAsync(OnSampleAsync, _stop.Token));
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken)
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        _dispatcher.Post(() =>
-        {
-            _idleTimer?.Stop();
-            Win32Interop.UnhookForegroundChanges(_hook);
-            _hook = 0;
-        });
-        return Task.CompletedTask;
+        await _stop.CancelAsync().ConfigureAwait(false);
+        await _sampling.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -95,12 +90,8 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         }
 
         // A fresh connection knows nothing: resend the current state.
-        _dispatcher.Post(() =>
-        {
-            _idleReported = false;
-            PollIdle();
-            OnForegroundChanged(Win32Interop.GetForegroundWindowHandle());
-        });
+        _idleReported = false;
+        _foregroundProcessId = 0;
     }
 
     /// <inheritdoc />
@@ -112,6 +103,7 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         }
 
         _registrations.Clear();
+        _stop.Dispose();
     }
 
     private async ValueTask<JsonElement> HandleCloseProcessAsync(JsonElement parameters, CancellationToken cancellationToken)
@@ -155,24 +147,44 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         }
     }
 
-    // Runs on the UI thread from the WinEvent hook. It must not throw (see Win32Interop), so every failure is logged and dropped.
-    private void OnForegroundChanged(nint window)
+    private static WindowSnapshot? ReadForegroundWindow()
     {
+        nint window = Win32Interop.GetForegroundWindowHandle();
+        uint processId = window != 0 ? Win32Interop.GetWindowProcessId(window) : 0;
+        if (processId == 0)
+        {
+            return null;
+        }
+
         try
         {
-            if (!_connection.Client.IsConnected)
+            using Process process = Process.GetProcessById((int)processId);
+            return new WindowSnapshot((int)processId, process.ProcessName, Win32Interop.GetWindowTitle(window));
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    // Only changes go to the service: it meters the foreground app every second on its own.
+    private async ValueTask OnSampleAsync(ForegroundSample sample)
+    {
+        if (!_connection.Client.IsConnected)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!_idleReported || sample.IsIdle != _isIdle)
             {
-                return;
+                _isIdle = sample.IsIdle;
+                _idleReported = true;
+                await SendAsync(IpcMethods.AgentIdleChanged, IpcJson.ToElement(new IdleChangedDto(sample.IsIdle, (int)sample.IdleFor.TotalSeconds))).ConfigureAwait(false);
             }
 
-            uint processId = window != 0 ? Win32Interop.GetWindowProcessId(window) : 0;
-            if (processId == 0 || !Win32Interop.TryGetProcessInfo(processId, out long startTicks, out string? imagePath))
-            {
-                return;
-            }
-
-            ForegroundWindowDto dto = new((int)processId, startTicks, imagePath);
-            _ = SendAsync(IpcMethods.AgentForegroundWindow, IpcJson.ToElement(dto));
+            await ReportForegroundAsync(sample.Window).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or JsonException)
         {
@@ -180,27 +192,21 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         }
     }
 
-    private void PollIdle()
+    private async Task ReportForegroundAsync(WindowSnapshot? window)
     {
-        if (Win32Interop.GetIdleMilliseconds() is not { } idleMs)
+        if (window is null || !Win32Interop.TryGetProcessInfo((uint)window.ProcessId, out long startTicks, out string? imagePath))
         {
             return;
         }
 
-        bool idle = idleMs >= IdleThreshold.TotalMilliseconds;
-        if (_idleReported && idle == _isIdle)
+        if (window.ProcessId == _foregroundProcessId && startTicks == _foregroundStartTicks)
         {
             return;
         }
 
-        if (!_connection.Client.IsConnected)
-        {
-            return;
-        }
-
-        _isIdle = idle;
-        _idleReported = true;
-        _ = SendAsync(IpcMethods.AgentIdleChanged, IpcJson.ToElement(new IdleChangedDto(idle, (int)(idleMs / 1000))));
+        _foregroundProcessId = window.ProcessId;
+        _foregroundStartTicks = startTicks;
+        await SendAsync(IpcMethods.AgentForegroundWindow, IpcJson.ToElement(new ForegroundWindowDto(window.ProcessId, startTicks, imagePath))).ConfigureAwait(false);
     }
 
     private async Task SendAsync(string method, JsonElement payload)

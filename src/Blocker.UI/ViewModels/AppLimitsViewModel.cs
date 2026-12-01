@@ -157,10 +157,12 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <summary>Gets whether the open app has a pool with a live count.</summary>
     public bool HasUsage => Editing is { HasPool: true };
 
-    /// <summary>Gets how much of the current period's pool is used, from 0 to 1.</summary>
-    public double UsageFraction => Editing?.UsageFraction ?? 0;
+    /// <summary>Gets how much of the current period's pool is left, from 0 to 1, in whole minutes.</summary>
+    public double UsageFraction => Editing is { HasPool: true, Status: { RemainingSeconds: { } remaining } status } && LimitMinutes(status, remaining) is > 0 and var limit
+        ? Math.Clamp((double)RemainingMinutes(remaining) / limit, 0, 1)
+        : 0;
 
-    /// <summary>Gets the usage as two short numbers, for example <c>42/60 min</c> or <c>3.2/5 h</c>.</summary>
+    /// <summary>Gets the time left over the limit in hours and minutes, for example <c>1:25 / 5:00 h</c>.</summary>
     public string UsageText
     {
         get
@@ -170,13 +172,15 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
                 return string.Empty;
             }
 
-            double used = status.UsedSeconds / 60.0;
-            double limit = (status.UsedSeconds + remaining) / 60.0;
-            return limit < 180
-                ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(used):0}/{Math.Round(limit):0} min")
-                : string.Create(CultureInfo.InvariantCulture, $"{used / 60:0.#}/{limit / 60:0.#} h");
+            return string.Create(CultureInfo.InvariantCulture, $"{Hours(RemainingMinutes(remaining))} / {Hours(LimitMinutes(status, remaining))} h");
         }
     }
+
+    private static long RemainingMinutes(long remainingSeconds) => Math.Max(remainingSeconds, 0) / 60;
+
+    private static long LimitMinutes(AppRuleStatusDto status, long remainingSeconds) => (status.UsedSeconds + Math.Max(remainingSeconds, 0)) / 60;
+
+    private static string Hours(long minutes) => string.Create(CultureInfo.InvariantCulture, $"{minutes / 60}:{minutes % 60:00}");
 
     /// <summary>Builds the rule the editor currently describes for the open app.</summary>
     /// <returns>The rule, or <see langword="null"/> when no app is open.</returns>
