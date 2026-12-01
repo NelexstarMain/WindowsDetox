@@ -187,6 +187,7 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
 
     private void PollIdle()
     {
+        _logger.LogWarning("DIAG poll thread {Thread} fg {Fg} idle {Idle}", Environment.CurrentManagedThreadId, Win32Interop.GetForegroundWindowHandle(), Win32Interop.GetIdleMilliseconds());
         if (Win32Interop.GetIdleMilliseconds() is not { } idleMs)
         {
             return;
