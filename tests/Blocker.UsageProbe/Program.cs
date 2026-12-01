@@ -38,7 +38,10 @@ try
     Console.WriteLine($"started {appPath} as process {process.Id}; rule: 1 minute per day, sha256 {sha256[..12]}");
     if (!ForegroundWindow.WaitForWindow(process, TimeSpan.FromSeconds(30)))
     {
-        return Setup("the app showed no window within 30 s");
+        process.Refresh();
+        string state = process.HasExited ? $"it exited with code {process.ExitCode}" : "it is still running without a window";
+        string others = string.Join(", ", Process.GetProcessesByName("notepad").Select(static p => $"notepad({p.Id}, session {p.SessionId}, '{p.MainWindowTitle}')"));
+        return Setup($"the app showed no window within 30 s: {state}; notepad processes: {others}");
     }
 
     Stopwatch elapsed = Stopwatch.StartNew();
