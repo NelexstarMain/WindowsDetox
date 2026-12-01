@@ -23,7 +23,6 @@ internal static partial class ForegroundWindow
         keybd_event(VkMenu, 0, KeyUp, 0);
         _ = ShowWindow(window, ShowRestore);
         _ = SetForegroundWindow(window);
-        Thread.Sleep(300);
         return IsInFront(window);
     }
 

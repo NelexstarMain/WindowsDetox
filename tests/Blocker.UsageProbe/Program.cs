@@ -73,6 +73,7 @@ internal static class UsageCheck
     private static async Task<int> PollAsync(IpcClient client, nint windowHandle, string appPath, CancellationToken cancellationToken)
     {
         Stopwatch elapsed = Stopwatch.StartNew();
+        using PeriodicTimer timer = new(PollInterval);
         long used = 0;
         bool everInFront = false;
         while (elapsed.Elapsed < PollDeadline && used < CountedSeconds)
@@ -84,7 +85,7 @@ internal static class UsageCheck
             AppRuleStatusDto? mine = status.Items.FirstOrDefault(i => i.App.ExecutablePath == appPath);
             used = mine?.UsedSeconds ?? 0;
             Console.WriteLine($"t={elapsed.Elapsed.TotalSeconds:F0}s foreground={ForegroundWindow.DescribeForeground()} inFront={inFront} state={mine?.State} used={used}s remaining={mine?.RemainingSeconds}");
-            await Task.Delay(PollInterval, cancellationToken);
+            _ = await timer.WaitForNextTickAsync(cancellationToken);
         }
 
         if (used >= CountedSeconds)
@@ -110,6 +111,7 @@ internal static class UsageCheck
 
     private static async Task<bool> ConnectAsync(IpcClient client, CancellationToken cancellationToken)
     {
+        using PeriodicTimer retry = new(TimeSpan.FromSeconds(1));
         for (DateTime deadline = DateTime.UtcNow.AddSeconds(30); DateTime.UtcNow < deadline;)
         {
             try
@@ -119,7 +121,7 @@ internal static class UsageCheck
             }
             catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+                _ = await retry.WaitForNextTickAsync(cancellationToken);
             }
         }
 

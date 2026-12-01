@@ -13,9 +13,9 @@ public sealed class AgentHostTests
         IHost host = AppHost.Build(new StartupOptions(IsAgent: true));
 
         Task<int> resolving = Task.Run(() => host.Services.GetServices<IHostedService>().Count());
-        bool resolved = await Task.WhenAny(resolving, Task.Delay(ResolveDeadline, TestContext.Current.CancellationToken)) == resolving;
+        Exception? failure = await Record.ExceptionAsync(() => resolving.WaitAsync(ResolveDeadline, TestContext.Current.CancellationToken));
 
-        Assert.True(resolved, $"creating the agent's hosted services did not finish within {ResolveDeadline.TotalSeconds} s, so the agent never connects or reports the foreground window");
+        Assert.True(failure is null, $"creating the agent's hosted services failed within {ResolveDeadline.TotalSeconds} s ({failure?.GetType().Name}), so the agent never connects or reports the foreground window");
         Assert.True(await resolving > 0);
         host.Dispose();
     }
