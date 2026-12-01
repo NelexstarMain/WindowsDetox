@@ -1,0 +1,70 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace Blocker.UsageProbe;
+
+/// <summary>Puts a process's window in front and generates real input, as a person using the app would.</summary>
+internal static partial class ForegroundWindow
+{
+    private const int MouseMove = 0x0001;
+    private const byte VkMenu = 0x12;
+    private const int KeyUp = 0x0002;
+    private const int ShowRestore = 9;
+
+    /// <summary>Brings <paramref name="window"/> to the front when it is not; returns whether it is in front afterwards.</summary>
+    public static bool Bring(nint window)
+    {
+        if (IsInFront(window))
+        {
+            return true;
+        }
+
+        keybd_event(VkMenu, 0, 0, 0);
+        keybd_event(VkMenu, 0, KeyUp, 0);
+        _ = ShowWindow(window, ShowRestore);
+        _ = SetForegroundWindow(window);
+        return IsInFront(window);
+    }
+
+    public static void GenerateInput()
+    {
+        mouse_event(MouseMove, 1, 0, 0, 0);
+        mouse_event(MouseMove, -1, 0, 0, 0);
+    }
+
+    public static string DescribeForeground()
+    {
+        _ = GetWindowThreadProcessId(GetForegroundWindow(), out uint processId);
+        try
+        {
+            using Process foreground = Process.GetProcessById((int)processId);
+            return $"{foreground.ProcessName}({processId})";
+        }
+        catch (ArgumentException)
+        {
+            return $"gone({processId})";
+        }
+    }
+
+    private static bool IsInFront(nint window) => GetForegroundWindow() == window;
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint window, int command);
+
+    [LibraryImport("user32.dll")]
+    private static partial void keybd_event(byte key, byte scan, int flags, nint extraInfo);
+
+    [LibraryImport("user32.dll")]
+    private static partial void mouse_event(int flags, int x, int y, int data, nint extraInfo);
+}

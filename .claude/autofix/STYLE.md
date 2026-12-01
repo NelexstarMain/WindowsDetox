@@ -4,3 +4,10 @@ Code-level rules learned from verifier verdicts. Appended by `eng/autofix/autofi
 The base rules stay in `.claude/rules/` and `/dotnet` (`csharp-clean-code`).
 
 - Keep fixes inside the layer that owns the bug; do not patch symptoms in the UI when the cause is in Blocker.Core. (seed)
+- When bundled plugin pages or manifests change, bump the plugin.json version in the same commit, because existing installs upgrade only on a higher version. (#26)
+- Do not make a public SDK parameter or property silently ignored; enforce design decisions in the bundled plugins that use it instead. (#26)
+- Any commit that changes a bundled plugin's pages, widgets or manifest must bump that plugin's plugin.json version, because the service upgrades bundled plugins only to a strictly higher version. (#26)
+- Remember state as 'already reported' only after the receiver has accepted it, otherwise one dropped message silently stops all later reports. (#27)
+- Services that depend on a hosted connection must not be injected back into that connection's constructor. Resolve them lazily from IServiceProvider. (#27)
+- Derive displayed limits from the configured rule, not from runtime counters such as used+remaining, which drift when a state override applies. (#27)
+- When a limit is removed, remove or rename its constant instead of keeping a 'Max' name whose doc says it is no limit. (#28)
