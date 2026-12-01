@@ -63,6 +63,7 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         _dispatcher.Post(() =>
         {
             _hook = Win32Interop.HookForegroundChanges(OnForegroundChanged);
+            _logger.LogWarning("DIAG hook installed {Hook}", _hook);
             _idleTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = IdlePollInterval };
             _idleTimer.Tick += (_, _) => PollIdle();
             _idleTimer.Start();
@@ -160,6 +161,7 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
     {
         try
         {
+            _logger.LogWarning("DIAG hook window {Window} connected {Connected}", window, _connection.Client.IsConnected);
             if (!_connection.Client.IsConnected)
             {
                 return;
@@ -168,8 +170,11 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
             uint processId = window != 0 ? Win32Interop.GetWindowProcessId(window) : 0;
             if (processId == 0 || !Win32Interop.TryGetProcessInfo(processId, out long startTicks, out string? imagePath))
             {
+                _logger.LogWarning("DIAG no process info pid {Pid}", processId);
                 return;
             }
+
+            _logger.LogWarning("DIAG sending pid {Pid} ticks {Ticks} path {Path}", processId, startTicks, imagePath);
 
             ForegroundWindowDto dto = new((int)processId, startTicks, imagePath);
             _ = SendAsync(IpcMethods.AgentForegroundWindow, IpcJson.ToElement(dto));
@@ -211,6 +216,7 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or IpcException or ObjectDisposedException)
         {
+            _logger.LogWarning(ex, "DIAG send failed");
             LogSendFailed(_logger, ex, method);
         }
     }

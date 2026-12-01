@@ -378,6 +378,7 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
     // may believe is limited to the one connection that registered as the agent, and even that connection names a process, not an image.
     private async ValueTask<EmptyDto> ForegroundWindowAsync(IpcRequestContext context, ForegroundWindowDto request, CancellationToken cancellationToken)
     {
+        logger.LogWarning("DIAG foreground report pid {Pid} ticks {Ticks} registered {Reg}", request.ProcessId, request.StartTimeTicks, deps.Agent.IsRegistered(context.Peer));
         if (!deps.Agent.IsRegistered(context.Peer))
         {
             LogUnregisteredAgentReport(logger, context.Method);
@@ -386,6 +387,7 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
 
         if (request.ProcessId <= 0 || TryGetImagePath(request.ProcessId, request.StartTimeTicks) is not { Length: > 0 and <= MaxImagePathLength } path)
         {
+            logger.LogWarning("DIAG no image path for pid {Pid}", request.ProcessId);
             return new EmptyDto();
         }
 
@@ -404,6 +406,7 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
 
         // After the plugin check of the session, so nothing in the app rules can hold that up.
         await deps.AppEnforcer.OnForegroundAsync(path, window.PackageFamilyName, cancellationToken).ConfigureAwait(false);
+        logger.LogWarning("DIAG matched foreground {Path}", path);
         return new EmptyDto();
     }
 

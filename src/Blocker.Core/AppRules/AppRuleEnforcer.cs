@@ -477,6 +477,7 @@ internal sealed partial class AppRuleEnforcer(
             return;
         }
 
+        if (now % 5 == 0) { logger.LogWarning("DIAG meter idle {Idle} fg {Fg} keys {Keys}", _idle, Volatile.Read(ref _foreground)?.ImagePath, Volatile.Read(ref _foreground)?.Keys.Count); }
         if (_idle || Volatile.Read(ref _foreground) is not { } foreground)
         {
             return;
