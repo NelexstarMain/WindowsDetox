@@ -60,10 +60,10 @@ public static class Ui
     /// <param name="value">Pre-formatted value.</param>
     /// <param name="caption">Optional caption.</param>
     /// <param name="tone">Colour role.</param>
-    /// <param name="icon">Optional icon.</param>
+    /// <param name="icon">Ignored: stat tiles never show icons.</param>
     /// <returns>The tile.</returns>
     public static UiStatTile Stat(string label, string value, string? caption = null, UiTone tone = UiTone.Neutral, UiIcon? icon = null) =>
-        new(label, value, caption, tone, icon);
+        new(label, value, caption, tone);
 
     /// <summary>Creates a progress bar.</summary>
     /// <param name="value">Current value.</param>

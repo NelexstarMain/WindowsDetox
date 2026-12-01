@@ -382,14 +382,6 @@ internal sealed class UiVisualBuilder
         labelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         labelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         labelRow.Children.Add(Caption(tile.Label));
-        if (tile.Icon is { } icon)
-        {
-            SymbolIcon symbol = Icon(icon, 16, "Blocker.Text.Muted");
-            Grid.SetColumn(symbol, 1);
-            symbol.Margin = new Thickness(8, 0, 0, 0);
-            labelRow.Children.Add(symbol);
-        }
-
         stack.Children.Add(labelRow);
 
         TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(0, 6, 0, 0) }, "Blocker.Text.Mono");

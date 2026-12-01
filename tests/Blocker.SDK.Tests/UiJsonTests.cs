@@ -10,7 +10,7 @@ public class UiJsonTests
             "Everything",
             "Sub",
             Ui.Column(Ui.Text("Hello", UiTextStyle.Title, UiTone.Success)),
-            Ui.Row(Ui.Stat("Blocked", "12", "today", UiTone.Warning, UiIcon.Shield)),
+            Ui.Row(new UiStatTile("Blocked", "12", "today", UiTone.Warning, UiIcon.Shield)),
             Ui.Grid(3, Ui.Progress(2.5, 10, "Goal")),
             new UiStack([Ui.Text("g")], UiOrientation.Horizontal, UiGap.Large),
             new UiCard([Ui.Text("in")], "Title", "Sub", UiIcon.Star),

@@ -189,7 +189,7 @@ public class UiTreeValidatorTests
 
     [Fact]
     public void Validate_UndefinedIcon_ReportsError() =>
-        AssertSingleError(In(Ui.Stat("L", "V", icon: (UiIcon)999)), "UiStatTile.Icon is not a defined UiIcon.");
+        AssertSingleError(In(new UiStatTile("L", "V", null, UiTone.Neutral, (UiIcon)999)), "UiStatTile.Icon is not a defined UiIcon.");
 
     [Fact]
     public void Validate_NullChild_ReportsError() =>
