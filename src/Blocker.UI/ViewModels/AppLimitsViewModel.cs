@@ -158,7 +158,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     public bool HasUsage => Editing is { HasPool: true };
 
     /// <summary>Gets how much of the current period's pool is left, from 0 to 1, in whole minutes.</summary>
-    public double UsageFraction => Editing is { HasPool: true, Status: { RemainingSeconds: { } remaining } status } && LimitMinutes(status, remaining) is > 0 and var limit
+    public double UsageFraction => Editing is { HasPool: true, Rule: { } rule, Status.RemainingSeconds: { } remaining } && PoolMinutes(rule.Budget) is > 0 and var limit
         ? Math.Clamp((double)RemainingMinutes(remaining) / limit, 0, 1)
         : 0;
 
@@ -167,18 +167,26 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     {
         get
         {
-            if (Editing is not { HasPool: true, Status: { RemainingSeconds: { } remaining } status })
+            if (Editing is not { HasPool: true, Rule: { } rule, Status.RemainingSeconds: { } remaining })
             {
                 return string.Empty;
             }
 
-            return string.Create(CultureInfo.InvariantCulture, $"{Hours(RemainingMinutes(remaining))} / {Hours(LimitMinutes(status, remaining))} h");
+            return string.Create(CultureInfo.InvariantCulture, $"{Hours(RemainingMinutes(remaining))} / {Hours(PoolMinutes(rule.Budget))} h");
         }
     }
 
     private static long RemainingMinutes(long remainingSeconds) => (Math.Max(remainingSeconds, 0) + 59) / 60;
 
-    private static long LimitMinutes(AppRuleStatusDto status, long remainingSeconds) => (status.UsedSeconds + Math.Max(remainingSeconds, 0)) / 60;
+    private long PoolMinutes(AppBudgetDto budget) => budget.Mode switch
+    {
+        AppBudgetMode.Daily => budget.DailyMinutes,
+        AppBudgetMode.PerWeekday when budget.PerWeekdayMinutes is { Count: WeeklyBlockSchedule.DaysPerWeek } perDay => perDay[TodayIndex()],
+        AppBudgetMode.Weekly => budget.WeeklyMinutes,
+        _ => 0,
+    };
+
+    private int TodayIndex() => ((int)TimeZoneInfo.ConvertTime(_time.GetUtcNow(), _time.LocalTimeZone).DayOfWeek + 6) % 7;
 
     private static string Hours(long minutes) => string.Create(CultureInfo.InvariantCulture, $"{minutes / 60}:{minutes % 60:00}");
 
@@ -677,8 +685,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     private void BuildGrid()
     {
-        DateTimeOffset now = TimeZoneInfo.ConvertTime(_time.GetUtcNow(), _time.LocalTimeZone);
-        int today = (((int)now.DayOfWeek) + 6) % 7;
+        int today = TodayIndex();
         UiTimeGridDay[] days = [.. DayNames.Select((name, index) => new UiTimeGridDay(string.Create(CultureInfo.InvariantCulture, $"limit-day-{index}"), name, null, index == today))];
         UiTimeGridEvent[] blocks =
         [
