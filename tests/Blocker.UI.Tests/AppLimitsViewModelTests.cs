@@ -151,6 +151,7 @@ public sealed class AppLimitsViewModelTests
     [Fact]
     public async Task The_usage_text_is_time_left_over_the_limit_in_hours_and_minutes_never_in_min()
     {
+        _rules[1] = _rules[1] with { Budget = new AppBudgetDto(AppBudgetMode.Daily, 300, null, 0) };
         AppLimitsViewModel vm = await CreateAsync();
         vm.SelectedItem = Item(vm, "Spotify");
 
@@ -162,8 +163,36 @@ public sealed class AppLimitsViewModelTests
     }
 
     [Fact]
+    public async Task An_exhausted_pool_still_shows_the_configured_limit_while_a_session_keeps_the_app_allowed()
+    {
+        _rules[1] = _rules[1] with { Budget = new AppBudgetDto(AppBudgetMode.Daily, 300, null, 0) };
+        AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
+
+        _statuses = [_statuses[0], new AppRuleStatusDto(Spotify, AppRuleState.SessionControlled, 330 * 60, 0, null)];
+        await vm.PollStatusAsync();
+
+        Assert.Equal("0:00 / 5:00 h", vm.UsageText);
+        Assert.Equal(0.0, vm.UsageFraction);
+    }
+
+    [Fact]
+    public async Task An_exhausted_per_weekday_pool_shows_todays_configured_limit()
+    {
+        _rules[1] = _rules[1] with { Budget = new AppBudgetDto(AppBudgetMode.PerWeekday, 0, [90, 30, 30, 30, 30, 30, 30], 0) };
+        AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
+
+        _statuses = [_statuses[0], new AppRuleStatusDto(Spotify, AppRuleState.SessionControlled, 100 * 60, 0, null)];
+        await vm.PollStatusAsync();
+
+        Assert.Equal("0:00 / 1:30 h", vm.UsageText);
+    }
+
+    [Fact]
     public async Task The_usage_bar_has_minute_resolution_and_empties_as_time_is_used()
     {
+        _rules[1] = _rules[1] with { Budget = new AppBudgetDto(AppBudgetMode.Daily, 300, null, 0) };
         AppLimitsViewModel vm = await CreateAsync();
         vm.SelectedItem = Item(vm, "Spotify");
 
