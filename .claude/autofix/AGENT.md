@@ -4,3 +4,10 @@ Process rules learned from verifier verdicts. Appended by `eng/autofix/autofix.p
 
 - Run the portable tests at the reproduce commit before writing the fix; a test that already passes reproduces nothing. (seed)
 - For WindowsOnly WPF tests, load the app's merged resource dictionaries in the test Application before measuring layout, so the red run fails on the symptom and not on a missing resource. (#11)
+- Before writing the reproduce test, confirm the code path it covers is the one that produces the reported symptom on the reported version; a test of code no caller reaches proves nothing about the report. (#26)
+- When a fix replaces a mechanism, first add a test that runs the old mechanism and shows the reported failure; a compile-red test for a new API is no proof of the cause. (#27)
+- Do not change a test workflow after the fix commit without also showing it red on the unfixed code. A red run on the old workflow shape can come from the runner, not the bug. (#27)
+- When a Codex review finding is correct, add a reproduce commit for the exact scenario it describes before changing the fix. (#27)
+- When a symptom from the report does not reproduce red at commit 1, do not change the related production code; ask the reporter for steps instead (autofix:needs-info). (#28)
+- Split feature requests bundled into a bug report out of the fix PR; changing a pinned product limit needs an owner decision recorded in DECISIONS.md before the tests that pin it are rewritten. (#28)
+- When a plugin's version is bumped for a fix, use the next patch number or explain in the commit message why one was skipped. (#28)
