@@ -57,7 +57,7 @@ jobs:
             $agent = Get-Process Blocker.UI -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($agent) {
               "--- managed stacks of the agent process $($agent.Id)"
-              & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $agent.Id 2>&1 | Select-Object -First 150
+              & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $agent.Id 2>&1 | Select-Object -First 40
             }
           }
           Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Select-Object ProcessId, SessionId, CommandLine | Format-List

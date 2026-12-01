@@ -11,40 +11,20 @@ internal static partial class ForegroundWindow
     private const int KeyUp = 0x0002;
     private const int ShowRestore = 9;
 
-    public static bool WaitForWindow(Process process, TimeSpan timeout)
+    /// <summary>Brings <paramref name="window"/> to the front when it is not; returns whether it is in front afterwards.</summary>
+    public static bool Bring(nint window)
     {
-        for (Stopwatch elapsed = Stopwatch.StartNew(); elapsed.Elapsed < timeout && !process.HasExited; Thread.Sleep(250))
-        {
-            process.Refresh();
-            if (process.MainWindowHandle != 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Brings the window of <paramref name="process"/> to the front when it is not; returns whether it is in front afterwards.</summary>
-    public static bool Bring(Process process)
-    {
-        process.Refresh();
-        if (process.HasExited || process.MainWindowHandle == 0)
-        {
-            return false;
-        }
-
-        if (IsInFront(process))
+        if (IsInFront(window))
         {
             return true;
         }
 
         keybd_event(VkMenu, 0, 0, 0);
         keybd_event(VkMenu, 0, KeyUp, 0);
-        _ = ShowWindow(process.MainWindowHandle, ShowRestore);
-        _ = SetForegroundWindow(process.MainWindowHandle);
+        _ = ShowWindow(window, ShowRestore);
+        _ = SetForegroundWindow(window);
         Thread.Sleep(300);
-        return IsInFront(process);
+        return IsInFront(window);
     }
 
     public static void GenerateInput()
@@ -67,11 +47,7 @@ internal static partial class ForegroundWindow
         }
     }
 
-    private static bool IsInFront(Process process)
-    {
-        _ = GetWindowThreadProcessId(GetForegroundWindow(), out uint processId);
-        return processId == process.Id;
-    }
+    private static bool IsInFront(nint window) => GetForegroundWindow() == window;
 
     [LibraryImport("user32.dll")]
     private static partial nint GetForegroundWindow();

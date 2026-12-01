@@ -7,6 +7,7 @@
     <RootNamespace>Blocker.UsageProbe</RootNamespace>
     <AssemblyName>Blocker.UsageProbe</AssemblyName>
     <IsPackable>false</IsPackable>
+    <UseWindowsForms>true</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
