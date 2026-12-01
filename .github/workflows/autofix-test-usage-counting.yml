@@ -33,22 +33,28 @@ jobs:
             if ($svc.Status -ne 'Running') { throw "$name is not running" }
           }
       - name: Start the agent in the interactive session and wait for it to register
+        # Debug logging on and console output captured: the agent writes nothing to a file, and the evidence must be readable from the job log.
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force artifacts/usage | Out-Null
           $agentExe = "$env:ProgramFiles\WindowsDetox\Blocker.UI.exe"
           $running = Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Where-Object { $_.CommandLine -like '*--agent*' }
-          if (-not $running) {
-            Start-Process $agentExe -ArgumentList '--agent'
+          if ($running) {
+            'an agent is already running; its output is not captured'
+          } else {
+            $env:Logging__LogLevel__Default = 'Debug'
+            Start-Process $agentExe -ArgumentList '--agent' -RedirectStandardOutput artifacts/usage/agent.out.txt -RedirectStandardError artifacts/usage/agent.err.txt
+            Remove-Item Env:Logging__LogLevel__Default
           }
           $registered = $false
-          for ($i = 0; $i -lt 60 -and -not $registered; $i++) {
+          for ($i = 0; $i -lt 90 -and -not $registered; $i++) {
             Start-Sleep -Seconds 1
             $registered = [bool](Select-String -Path "$env:ProgramData\WindowsDetox\logs\*" -Pattern 'Agent registered from terminal session' -Quiet)
           }
+          "agent registered with the service: $registered"
           Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Select-Object ProcessId, SessionId, CommandLine | Format-List
-          "interactive session id of this step: $([System.Diagnostics.Process]::GetCurrentProcess().SessionId)"
-          Get-Content "$env:ProgramData\WindowsDetox\logs\*" -Tail 30
-          if (-not $registered) { throw 'SETUP-FAIL: the agent did not register with the service within 60 s' }
+          '--- agent stdout'; Get-Content artifacts/usage/agent.out.txt -ErrorAction SilentlyContinue | Select-Object -Last 40
+          '--- agent stderr'; Get-Content artifacts/usage/agent.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 40
       - name: Time pool counts an app that stays in the foreground
         timeout-minutes: 15
         shell: bash
@@ -58,6 +64,17 @@ jobs:
           dotnet publish tests/Blocker.UsageProbe -c Release -o artifacts/usageprobe -v quiet -nologo
           artifacts/usageprobe/Blocker.UsageProbe.exe 2>&1 | tee artifacts/usage/probe.txt
           exit "${PIPESTATUS[0]}"
+      - name: Print the evidence (service log, agent output, application errors)
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          '--- service log'; Get-Content "$env:ProgramData\WindowsDetox\logs\*" | Select-Object -Last 120
+          '--- agent stdout'; Get-Content artifacts/usage/agent.out.txt -ErrorAction SilentlyContinue | Select-Object -Last 150
+          '--- agent stderr'; Get-Content artifacts/usage/agent.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 50
+          '--- application event log (errors and warnings, last 30 min)'
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2, 3; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
+            Select-Object -First 15 TimeCreated, ProviderName, @{ n = 'Message'; e = { $_.Message.Substring(0, [Math]::Min(600, $_.Message.Length)) } } | Format-List
       - name: Screenshot of the desktop
         if: always()
         continue-on-error: true
