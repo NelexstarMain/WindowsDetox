@@ -12,6 +12,9 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\plugins\FocusForest\*.cs" Exclude="..\..\plugins\FocusForest\*Tests.cs" LinkBase="FocusForest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Blocker.Plugin.Testing\Blocker.Plugin.Testing.csproj" />
     <ProjectReference Include="..\Blocker.Plugin.Testing.Fixtures\Blocker.Plugin.Testing.Fixtures.csproj" />
   </ItemGroup>
