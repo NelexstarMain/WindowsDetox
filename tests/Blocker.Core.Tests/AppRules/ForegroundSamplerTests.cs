@@ -88,6 +88,6 @@ public sealed class ForegroundSamplerTests
     private async Task StopAsync(Task run)
     {
         await _stop.CancelAsync();
-        await Task.WhenAny(run, Task.Delay(Deadline));
+        await run.WaitAsync(Deadline);
     }
 }
