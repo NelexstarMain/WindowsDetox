@@ -84,9 +84,6 @@ public sealed class ForestUiTests
 
     private static bool HasText(UiPage page, string text) => Descendants(page).OfType<UiText>().Any(t => t.Text == text);
 
-    private static UiStack? CardTitled(UiPage page, string title) =>
-        Descendants(page).OfType<UiStack>().FirstOrDefault(c => c.Children.Count == 2 && c.Children[0] is UiText { Style: UiTextStyle.Subtitle } t && t.Text == title);
-
     private static UiAction Pick(int column, int row) =>
         new(ForestIds.Scene, UiActionKind.Pick, null, new Dictionary<string, string> { ["column"] = column.ToString(CultureInfo.InvariantCulture), ["row"] = row.ToString(CultureInfo.InvariantCulture) });
 
@@ -118,10 +115,31 @@ public sealed class ForestUiTests
 
     private static string FirstObjectId(ForestView view) => ForestIds.ObjectPrefix + view.Objects[0].Id.ToString(CultureInfo.InvariantCulture);
 
+    private static string[] PickRowIds(UiPage page) =>
+        [.. Descendants(page).OfType<UiButton>().Select(b => b.Id).Where(id => id == ForestIds.Cancel || id == ForestIds.Remove)];
+
+    private static UiButton[] ShopActions(UiPage page) =>
+        [.. Descendants(page).OfType<UiButton>().Where(b =>
+            b.Id.StartsWith(ForestIds.SelectPrefix, StringComparison.Ordinal)
+            || b.Id.StartsWith(ForestIds.UnlockPrefix, StringComparison.Ordinal)
+            || b.Id.StartsWith(ForestIds.BuyPrefix, StringComparison.Ordinal)
+            || b.Id.StartsWith(ForestIds.PlacePrefix, StringComparison.Ordinal))];
+
+    private static async Task<(FakePluginContext Ctx, IUiPagePlugin Page, ForestObject Mushrooms)> WithPlacedMushroomsAsync()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(60);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(ShopCategory.Decorations)), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "mushrooms"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
+        (int column, int row) = FreeTile((await LoadAsync(ctx)).GetView());
+        await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);
+        return (ctx, page, (await LoadAsync(ctx)).GetView().Objects.Single(o => o.Species == "mushrooms"));
+    }
+
     // ---- layout --------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_page_leads_with_the_big_scene_and_the_planting_choice_without_stat_tiles()
+    public async Task The_page_is_the_big_scene_and_one_compact_shop_without_chips_or_stat_tiles()
     {
         (FakePluginContext ctx, _) = await PlantedAsync();
 
@@ -134,34 +152,25 @@ public sealed class ForestUiTests
         UiScene garden = Garden(page);
         Assert.InRange(garden.Height, 560, 640);
         Assert.False(garden.AllowPick);
-        Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(page, ForestIds.ChipPrefix + "oak").Variant);
-        Assert.True(ButtonWithId(page, ForestIds.ChipPrefix + "pine").IsEnabled);
-        Assert.DoesNotContain(Descendants(page).OfType<UiButton>(), b => b.Variant == UiButtonVariant.Primary);   // nothing is selected yet
+        Assert.All(
+            Descendants(page).OfType<UiButton>(),
+            b => Assert.True(b.Id.StartsWith(ForestIds.ShopTabPrefix, StringComparison.Ordinal) || b.Id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal) || ShopActions(page).Contains(b), $"Unexpected button {b.Id}."));
+        Assert.DoesNotContain(Descendants(page).OfType<UiButton>(), b => b.Variant == UiButtonVariant.Primary);
+        Assert.Empty(Descendants(page).OfType<UiButton>().Where(b => b.Icon is not null));
     }
 
     [Fact]
-    public async Task The_page_never_has_more_than_one_primary_button()
+    public async Task The_page_has_no_arrange_pin_release_or_selection_controls_before_or_after_picking_up_an_object()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
+        string[] gone = ["forest-arrange", "forest-release", "forest-pin", "forest-close", "forest-move"];
+
+        UiPage idle = await RenderPageAsync(ctx);
         await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId((await LoadAsync(ctx)).GetView())), CancellationToken.None);
+        UiPage picked = await RenderPageAsync(ctx);
 
-        UiPage selected = await RenderPageAsync(ctx);
-
-        Assert.Single(Descendants(selected).OfType<UiButton>(), b => b.Variant == UiButtonVariant.Primary);
-    }
-
-    [Fact]
-    public async Task Choosing_a_chip_changes_the_species_planted_next()
-    {
-        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ChipPrefix + "pine"), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ChipPrefix + "birch"), CancellationToken.None);   // locked: ignored
-
-        Assert.Equal("pine", (await LoadAsync(ctx)).GetView().Chosen);
-        UiPage after = await RenderPageAsync(ctx);
-        Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(after, ForestIds.ChipPrefix + "pine").Variant);
-        Assert.Null(FindButton(after, ForestIds.ChipPrefix + "birch"));
+        Assert.All([idle, picked], p => Assert.DoesNotContain(Descendants(p).OfType<UiButton>(), b => gone.Contains(b.Id)));
+        Assert.All([idle, picked], p => Assert.DoesNotContain(Descendants(p).OfType<UiButton>(), b => b.Variant == UiButtonVariant.Primary));
     }
 
     // ---- empty state ---------------------------------------------------------------------------------------------
@@ -181,52 +190,53 @@ public sealed class ForestUiTests
         Assert.NotEmpty(preview.Items);
         Assert.DoesNotContain(Descendants(page).OfType<UiScene>(), s => s.Id == ForestIds.Scene);
         Assert.Empty(Descendants(page).OfType<UiCard>());
-        Assert.Null(FindButton(page, ForestIds.Arrange));
     }
 
-    // ---- selection, move, pin ------------------------------------------------------------------------------------
+    // ---- picking up and moving -----------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Clicking_an_object_opens_the_selection_panel_with_its_facts_and_actions()
+    public async Task Clicking_an_object_picks_it_up_at_once_with_only_a_pick_a_tile_row()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
         string objectId = FirstObjectId((await LoadAsync(ctx)).GetView());
 
         await ctx.SendActionAsync(page, UiAction.Click(objectId), CancellationToken.None);
-        UiPage selected = await RenderPageAsync(ctx);
+        UiPage picked = await RenderPageAsync(ctx);
 
-        UiStack panel = Assert.IsType<UiStack>(CardTitled(selected, "Oak"));
-        Assert.True(Assert.Single(Garden(selected).Items, i => i.Id == objectId).IsSelected);
-        string[] texts = [.. Descendants(panel).OfType<UiText>().Select(t => t.Text)];
-        Assert.Contains("Jan 1", texts);
-        Assert.Contains("52 min", texts);
-        Assert.Equal(["Move", "Pin", "Close"], Descendants(panel).OfType<UiButton>().Select(b => b.Label));
-        Assert.False(Garden(selected).AllowPick);   // selecting alone does not start a move
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Close), CancellationToken.None);
-
-        UiPage closed = await RenderPageAsync(ctx);
-        Assert.Null(CardTitled(closed, "Oak"));
-        Assert.DoesNotContain(Garden(closed).Items, i => i.IsSelected);
+        Assert.True(Assert.Single(Garden(picked).Items, i => i.Id == objectId).IsSelected);
+        Assert.True(Garden(picked).AllowPick);
+        Assert.True(HasText(picked, "Pick a tile"));
+        Assert.Equal([ForestIds.Cancel], PickRowIds(picked));
+        Assert.Equal(UiButtonVariant.Subtle, ButtonWithId(picked, ForestIds.Cancel).Variant);
+        Assert.False(HasText(picked, "Jan 1"));
+        Assert.False(HasText(picked, "52 min"));
+        Assert.True(UiTreeValidator.Validate(picked).IsValid);
     }
 
     [Fact]
-    public async Task Move_then_picking_an_empty_tile_moves_and_pins_the_object()
+    public async Task Clicking_the_picked_up_object_again_puts_it_down()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
+        string objectId = FirstObjectId((await LoadAsync(ctx)).GetView());
+        await ctx.SendActionAsync(page, UiAction.Click(objectId), CancellationToken.None);
+
+        await ctx.SendActionAsync(page, UiAction.Click(objectId), CancellationToken.None);
+
+        UiPage after = await RenderPageAsync(ctx);
+        Assert.False(Garden(after).AllowPick);
+        Assert.DoesNotContain(Garden(after).Items, i => i.IsSelected);
+        Assert.False(HasText(after, "Pick a tile"));
+    }
+
+    [Fact]
+    public async Task Picking_an_empty_tile_drops_the_picked_up_object_there_and_pins_it()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
         ForestView before = (await LoadAsync(ctx)).GetView();
-        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId(before)), CancellationToken.None);
         (int column, int row) = FreeTile(before);
-
-        await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);   // not moving yet: ignored
+        await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);   // nothing picked up: ignored
         Assert.Equal((before.Objects[0].Column, before.Objects[0].Row), ((await LoadAsync(ctx)).GetView().Objects[0].Column, (await LoadAsync(ctx)).GetView().Objects[0].Row));
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Move), CancellationToken.None);
-        UiPage moving = await RenderPageAsync(ctx);
-        Assert.True(Garden(moving).AllowPick);
-        Assert.True(HasText(moving, "Pick a tile"));
-        Assert.False(ButtonWithId(moving, ForestIds.Move).IsEnabled);
-        Assert.Equal("Cancel", ButtonWithId(moving, ForestIds.Cancel).Label);
+        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId(before)), CancellationToken.None);
 
         await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);
 
@@ -234,78 +244,62 @@ public sealed class ForestUiTests
         Assert.Equal((column, row, true), (moved.Column, moved.Row, moved.Pinned));
         UiPage done = await RenderPageAsync(ctx);
         Assert.False(Garden(done).AllowPick);
-        Assert.Null(CardTitled(done, "Oak"));
+        Assert.False(HasText(done, "Pick a tile"));
     }
 
     [Fact]
-    public async Task Cancel_while_moving_keeps_the_selection_and_stops_the_move()
+    public async Task Cancel_puts_the_picked_up_object_down_without_moving_it()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
-        ForestView before = (await LoadAsync(ctx)).GetView();
-        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId(before)), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Move), CancellationToken.None);
+        ForestObject before = Assert.Single((await LoadAsync(ctx)).GetView().Objects);
+        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId((await LoadAsync(ctx)).GetView())), CancellationToken.None);
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Cancel), CancellationToken.None);
 
         UiPage after = await RenderPageAsync(ctx);
         Assert.False(Garden(after).AllowPick);
-        Assert.NotNull(CardTitled(after, "Oak"));
-        Assert.True(ButtonWithId(after, ForestIds.Move).IsEnabled);
+        Assert.DoesNotContain(Garden(after).Items, i => i.IsSelected);
+        Assert.Null(FindButton(after, ForestIds.Cancel));
+        ForestObject same = Assert.Single((await LoadAsync(ctx)).GetView().Objects);
+        Assert.Equal((before.Column, before.Row, before.Pinned), (same.Column, same.Row, same.Pinned));
     }
 
     [Fact]
-    public async Task Selecting_another_object_while_moving_ends_the_move()
+    public async Task Clicking_another_object_while_one_is_picked_up_picks_up_that_one_instead()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
         await RunSessionAsync(ctx, 30);
         ForestView view = (await LoadAsync(ctx)).GetView();
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ObjectPrefix + view.Objects[0].Id), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Move), CancellationToken.None);
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ObjectPrefix + view.Objects[1].Id), CancellationToken.None);
 
         UiPage after = await RenderPageAsync(ctx);
-        Assert.False(Garden(after).AllowPick);
-        Assert.True(ButtonWithId(after, ForestIds.Move).IsEnabled);
+        UiSceneItem selected = Assert.Single(Garden(after).Items, i => i.IsSelected);
+        Assert.Equal(ForestIds.ObjectPrefix + view.Objects[1].Id, selected.Id);
+        Assert.True(Garden(after).AllowPick);
     }
 
     [Fact]
-    public async Task A_click_on_a_path_tile_counts_as_a_click_on_an_empty_tile_while_moving()
+    public async Task A_click_on_a_path_tile_changes_nothing_and_keeps_the_object_picked_up()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
         await RunSessionAsync(ctx, 30);
         ForestView before = (await LoadAsync(ctx)).GetView();
+        string pathId = Garden(await RenderPageAsync(ctx)).Items.FirstOrDefault(i => i.Id.StartsWith(ForestIds.PathPrefix, StringComparison.Ordinal))?.Id ?? "path-0-0";
+        await ctx.SendActionAsync(page, UiAction.Click(pathId), CancellationToken.None);   // nothing picked up
         await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId(before)), CancellationToken.None);
 
-        string pathId = Garden(await RenderPageAsync(ctx)).Items.FirstOrDefault(i => i.Id.StartsWith(ForestIds.PathPrefix, StringComparison.Ordinal))?.Id ?? "path-0-0";
-        await ctx.SendActionAsync(page, UiAction.Click(pathId), CancellationToken.None);   // not moving: nothing happens
+        await ctx.SendActionAsync(page, UiAction.Click(pathId), CancellationToken.None);
         await ctx.SendActionAsync(page, UiAction.Click("path-x-y"), CancellationToken.None);
 
         ForestView after = (await LoadAsync(ctx)).GetView();
         Assert.Equal(before.Objects.Select(o => (o.Id, o.Column, o.Row)), after.Objects.Select(o => (o.Id, o.Column, o.Row)));
-        Assert.NotNull(CardTitled(await RenderPageAsync(ctx), "Oak"));
+        Assert.True(Garden(await RenderPageAsync(ctx)).AllowPick);
     }
 
     [Fact]
-    public async Task Pin_and_unpin_toggle_the_state_shown_in_the_panel()
-    {
-        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
-        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId((await LoadAsync(ctx)).GetView())), CancellationToken.None);
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Pin), CancellationToken.None);
-
-        Assert.True(Assert.Single((await LoadAsync(ctx)).GetView().Objects).Pinned);
-        UiPage pinned = await RenderPageAsync(ctx);
-        Assert.Equal("Unpin", ButtonWithId(pinned, ForestIds.Pin).Label);
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Pin), CancellationToken.None);
-
-        Assert.False(Assert.Single((await LoadAsync(ctx)).GetView().Objects).Pinned);
-        Assert.Equal("Pin", ButtonWithId(await RenderPageAsync(ctx), ForestIds.Pin).Label);
-    }
-
-    [Fact]
-    public async Task A_growing_sapling_says_it_finishes_when_the_session_ends()
+    public async Task A_growing_sapling_can_be_picked_up_but_never_removed()
     {
         FakePluginContext ctx = await StartAsync();
         IUiPagePlugin page = ctx.GetExtension<IUiPagePlugin>();
@@ -314,15 +308,14 @@ public sealed class ForestUiTests
         ForestObject sapling = Assert.Single((await LoadAsync(ctx)).GetView().Objects, o => o.Growing);
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ObjectPrefix + sapling.Id), CancellationToken.None);
-        UiPage selected = await RenderPageAsync(ctx);
+        UiPage picked = await RenderPageAsync(ctx);
 
-        Assert.True(HasText(selected, "Growing"));
-        Assert.Null(FindButton(selected, ForestIds.Remove));
-        Assert.True(UiTreeValidator.Validate(selected).IsValid);
+        Assert.Equal([ForestIds.Cancel], PickRowIds(picked));
+        Assert.True(UiTreeValidator.Validate(picked).IsValid);
     }
 
     [Fact]
-    public async Task A_withered_tree_offers_removal_with_the_fee_and_a_missing_coins_hint()
+    public async Task A_picked_up_withered_tree_offers_removal_with_the_fee_enabled_only_when_affordable()
     {
         FakePluginContext ctx = await StartAsync();
         await RunSessionAsync(ctx, 30, SessionEndReason.BreakGlass);
@@ -333,168 +326,183 @@ public sealed class ForestUiTests
 
         UiPage broke = await RenderPageAsync(ctx);
 
-        Assert.NotNull(CardTitled(broke, "Withered Oak"));
+        Assert.Equal([ForestIds.Cancel, ForestIds.Remove], PickRowIds(broke));
         UiButton remove = ButtonWithId(broke, ForestIds.Remove);
         Assert.Equal($"Remove ({ForestLimits.WitheredRemovalFee} coins)", remove.Label);
+        Assert.Equal(UiButtonVariant.Subtle, remove.Variant);
         Assert.False(remove.IsEnabled);
 
         await RunSessionAsync(ctx, 30);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Cancel), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId(view)), CancellationToken.None);
         UiPage funded = await RenderPageAsync(ctx);
         Assert.True(ButtonWithId(funded, ForestIds.Remove).IsEnabled);
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Remove), CancellationToken.None);
 
         Assert.DoesNotContain((await LoadAsync(ctx)).GetView().Objects, o => o.StageValue == ForestStage.Withered);
+        Assert.False(Garden(await RenderPageAsync(ctx)).AllowPick);
     }
 
     [Fact]
-    public async Task A_placed_decoration_can_go_back_to_the_inventory()
+    public async Task A_picked_up_decoration_can_be_put_away_into_the_inventory()
     {
-        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(60);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(ShopCategory.Decorations)), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.PlacePrefix + "mushrooms"), CancellationToken.None);
-        (int column, int row) = FreeTile((await LoadAsync(ctx)).GetView());
-        await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);
-        ForestObject mushrooms = (await LoadAsync(ctx)).GetView().Objects.Single(o => o.Species == "mushrooms");
+        (FakePluginContext ctx, IUiPagePlugin page, ForestObject mushrooms) = await WithPlacedMushroomsAsync();
         int coins = (await LoadAsync(ctx)).GetView().Coins;
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ObjectPrefix + mushrooms.Id.ToString(CultureInfo.InvariantCulture)), CancellationToken.None);
-        UiButton back = ButtonWithId(await RenderPageAsync(ctx), ForestIds.Remove);
-        Assert.Equal("Put away", back.Label);
+        UiPage picked = await RenderPageAsync(ctx);
+        Assert.Equal([ForestIds.Cancel, ForestIds.Remove], PickRowIds(picked));
+        UiButton putAway = ButtonWithId(picked, ForestIds.Remove);
+        Assert.Equal(("Put away", UiButtonVariant.Subtle), (putAway.Label, putAway.Variant));
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Remove), CancellationToken.None);
 
         ForestView after = (await LoadAsync(ctx)).GetView();
         Assert.DoesNotContain(after.Objects, o => o.Species == "mushrooms");
         Assert.Equal(coins, after.Coins);
-        Assert.Equal("Place Mushrooms ×1", ButtonWithId(await RenderPageAsync(ctx), ForestIds.PlacePrefix + "mushrooms").Label);
+        UiPage shop = await RenderPageAsync(ctx);
+        Assert.Equal("Mushrooms ×1", ButtonWithId(shop, ForestIds.ItemPrefix + "mushrooms").Label);
+        Assert.Equal("Place", ButtonWithId(shop, ForestIds.PlacePrefix + "mushrooms").Label);
     }
 
-    // ---- arrange -------------------------------------------------------------------------------------------------
+    // ---- placing -------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Arrange_keeps_pins_and_release_needs_a_second_click_within_the_window()
-    {
-        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
-        await RunSessionAsync(ctx, 30);
-        ForestView view = (await LoadAsync(ctx)).GetView();
-        await ctx.SendActionAsync(page, UiAction.Click(FirstObjectId(view)), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Pin), CancellationToken.None);
-        UiPage idle = await RenderPageAsync(ctx);
-        Assert.Equal("Arrange", ButtonWithId(idle, ForestIds.Arrange).Label);
-        Assert.Equal("Release pins", ButtonWithId(idle, ForestIds.Release).Label);
-        ForestObject pinned = (await LoadAsync(ctx)).GetView().Objects.Single(o => o.Pinned);
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Arrange), CancellationToken.None);
-
-        ForestObject afterArrange = (await LoadAsync(ctx)).GetView().Objects.Single(o => o.Pinned);
-        Assert.Equal((pinned.Id, pinned.Column, pinned.Row), (afterArrange.Id, afterArrange.Column, afterArrange.Row));
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Release), CancellationToken.None);   // arms
-        Assert.Contains((await LoadAsync(ctx)).GetView().Objects, o => o.Pinned);
-        UiButton armed = ButtonWithId(await RenderPageAsync(ctx), ForestIds.Release);
-        Assert.Equal(("Release pins? Click again", UiButtonVariant.Warning), (armed.Label, armed.Variant));
-
-        ctx.FakeTime.Advance(ForestPage.ConfirmWindow + TimeSpan.FromSeconds(1));
-        Assert.Equal("Release pins", ButtonWithId(await RenderPageAsync(ctx), ForestIds.Release).Label);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Release), CancellationToken.None);   // window over: arms again
-        Assert.Contains((await LoadAsync(ctx)).GetView().Objects, o => o.Pinned);
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Release), CancellationToken.None);   // confirms
-
-        Assert.DoesNotContain((await LoadAsync(ctx)).GetView().Objects, o => o.Pinned);
-        Assert.Equal("Release pins", ButtonWithId(await RenderPageAsync(ctx), ForestIds.Release).Label);
-    }
-
-    [Fact]
-    public async Task Release_is_disabled_when_nothing_is_pinned()
-    {
-        (FakePluginContext ctx, _) = await PlantedAsync();
-
-        Assert.False(ButtonWithId(await RenderPageAsync(ctx), ForestIds.Release).IsEnabled);
-    }
-
-    // ---- inventory and placing -----------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task Placing_a_decoration_shows_a_hint_with_cancel_and_places_it_on_the_picked_tile()
+    public async Task Buying_a_decoration_starts_placing_it_at_once_and_a_tile_pick_places_it()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(60);
+        int coins = (await LoadAsync(ctx)).GetView().Coins;
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(ShopCategory.Decorations)), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
-        UiPage inventory = await RenderPageAsync(ctx);
-        Assert.Equal("Place Mushrooms ×1", ButtonWithId(inventory, ForestIds.PlacePrefix + "mushrooms").Label);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "mushrooms"), CancellationToken.None);
 
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.PlacePrefix + "mushrooms"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
+
         UiPage placing = await RenderPageAsync(ctx);
+        Assert.Equal(coins - 60, (await LoadAsync(ctx)).GetView().Coins);
         Assert.True(Garden(placing).AllowPick);
         Assert.True(HasText(placing, "Pick a tile"));
-        Assert.NotNull(FindButton(placing, ForestIds.Cancel));
+        Assert.Equal([ForestIds.Cancel], PickRowIds(placing));
+        Assert.DoesNotContain(Descendants(placing).OfType<UiButton>(), b => b.Label.StartsWith("Place Mushrooms", StringComparison.Ordinal));
 
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Cancel), CancellationToken.None);
-        Assert.False(Garden(await RenderPageAsync(ctx)).AllowPick);
-
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.PlacePrefix + "mushrooms"), CancellationToken.None);
         (int column, int row) = FreeTile((await LoadAsync(ctx)).GetView());
         await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);
 
         UiPage done = await RenderPageAsync(ctx);
         Assert.Contains(Garden(done).Items, i => i.Model == "mushrooms" && i.Column == column && i.Row == row);
-        Assert.Null(FindButton(done, ForestIds.PlacePrefix + "mushrooms"));
+        Assert.False(Garden(done).AllowPick);
+        Assert.Equal("Mushrooms", ButtonWithId(done, ForestIds.ItemPrefix + "mushrooms").Label);
+        Assert.Equal("Buy", ButtonWithId(done, ForestIds.BuyPrefix + "mushrooms").Label);
         Assert.True(UiTreeValidator.Validate(done).IsValid);
+    }
+
+    [Fact]
+    public async Task Cancel_while_placing_keeps_the_decoration_in_the_inventory_and_place_starts_placing_again()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(60);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(ShopCategory.Decorations)), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "mushrooms"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Cancel), CancellationToken.None);
+
+        UiPage kept = await RenderPageAsync(ctx);
+        Assert.False(Garden(kept).AllowPick);
+        Assert.Equal(1, (await LoadAsync(ctx)).GetView().Inventory["mushrooms"]);
+        Assert.Equal("Mushrooms ×1", ButtonWithId(kept, ForestIds.ItemPrefix + "mushrooms").Label);
+        UiButton place = Assert.Single(ShopActions(kept));
+        Assert.Equal(("Place", ForestIds.PlacePrefix + "mushrooms"), (place.Label, place.Id));
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.PlacePrefix + "mushrooms"), CancellationToken.None);
+
+        UiPage placing = await RenderPageAsync(ctx);
+        Assert.True(Garden(placing).AllowPick);
+        Assert.True(HasText(placing, "Pick a tile"));
+        (int column, int row) = FreeTile((await LoadAsync(ctx)).GetView());
+        await ctx.SendActionAsync(page, Pick(column, row), CancellationToken.None);
+        Assert.Contains(Garden(await RenderPageAsync(ctx)).Items, i => i.Model == "mushrooms" && i.Column == column && i.Row == row);
     }
 
     // ---- shop ----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_shop_lists_entries_as_rows_and_shows_one_detail_with_one_action_for_the_selection()
+    public async Task The_shop_lists_names_only_and_shows_one_short_line_with_one_action_for_the_selection()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(160);
 
         UiPage trees = await RenderPageAsync(ctx);
 
-        UiScene thumbnail = Assert.Single(Descendants(trees).OfType<UiScene>(), s => s.Id.StartsWith("forest-thumb-", StringComparison.Ordinal));
-        Assert.Equal(("forest-thumb-oak", 1, 1, false, false, 150d), (thumbnail.Id, thumbnail.Columns, thumbnail.Rows, thumbnail.ShowGround, thumbnail.AllowRotate, thumbnail.Height));
-        Assert.Equal(ForestCatalog.All.Count(s => s.Kind == ForestKind.Tree), Descendants(trees).OfType<UiButton>().Count(b => b.Id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal)));
+        Assert.DoesNotContain(Descendants(trees).OfType<UiScene>(), s => s.Id != ForestIds.Scene);
+        Assert.Equal(
+            [.. ForestCatalog.All.Where(s => s.Kind == ForestKind.Tree).Select(s => s.Name)],
+            [.. Descendants(trees).OfType<UiButton>().Where(b => b.Id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal)).Select(b => b.Label)]);
         Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(trees, ForestIds.ItemPrefix + "oak").Variant);
-        Assert.Equal("Planting", ButtonWithId(trees, ForestIds.SelectPrefix + "oak").Label);
-        Assert.False(ButtonWithId(trees, ForestIds.SelectPrefix + "oak").IsEnabled);
-        Assert.Single(Descendants(trees).OfType<UiButton>(), b => b.Id.StartsWith(ForestIds.SelectPrefix, StringComparison.Ordinal) || b.Id.StartsWith(ForestIds.UnlockPrefix, StringComparison.Ordinal) || b.Id.StartsWith(ForestIds.BuyPrefix, StringComparison.Ordinal));
-        Assert.True(HasText(trees, "Oak, Free"));
+        UiButton planting = Assert.Single(ShopActions(trees));
+        Assert.Equal(("Planting", ForestIds.SelectPrefix + "oak", false), (planting.Label, planting.Id, planting.IsEnabled));
+        Assert.True(HasText(trees, "Oak"));
+        Assert.DoesNotContain(Descendants(trees).OfType<UiText>(), t => t.Text.StartsWith("Need", StringComparison.Ordinal));
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "pine"), CancellationToken.None);
         UiPage pine = await RenderPageAsync(ctx);
-        Assert.True(ButtonWithId(pine, ForestIds.SelectPrefix + "pine").IsEnabled);
+        UiButton plantNext = Assert.Single(ShopActions(pine));
+        Assert.Equal(("Plant next", ForestIds.SelectPrefix + "pine", true), (plantNext.Label, plantNext.Id, plantNext.IsEnabled));
+        Assert.True(HasText(pine, "Pine"));
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "birch"), CancellationToken.None);
-        Assert.True(ButtonWithId(await RenderPageAsync(ctx), ForestIds.UnlockPrefix + "birch").IsEnabled);
+        UiPage birch = await RenderPageAsync(ctx);
+        UiButton unlock = Assert.Single(ShopActions(birch));
+        Assert.Equal(("Unlock", ForestIds.UnlockPrefix + "birch", true), (unlock.Label, unlock.Id, unlock.IsEnabled));
+        Assert.True(HasText(birch, "Birch · 150"));
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "maple"), CancellationToken.None);
         UiPage maple = await RenderPageAsync(ctx);
-        Assert.False(ButtonWithId(maple, ForestIds.UnlockPrefix + "maple").IsEnabled);
-        Assert.True(HasText(maple, "Need 90 more coins"));
+        Assert.False(Assert.Single(ShopActions(maple)).IsEnabled);
+        Assert.True(HasText(maple, "Autumn maple · 250"));
+        Assert.DoesNotContain(Descendants(maple).OfType<UiText>(), t => t.Text.StartsWith("Need", StringComparison.Ordinal));
 
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.UnlockPrefix + "birch"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "birch"), CancellationToken.None);
+        UiPage unlocked = await RenderPageAsync(ctx);
+        Assert.Equal("Plant next", Assert.Single(ShopActions(unlocked)).Label);
+        Assert.True(HasText(unlocked, "Birch"));
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.SelectPrefix + "birch"), CancellationToken.None);
 
         UiPage after = await RenderPageAsync(ctx);
-        Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(after, ForestIds.ChipPrefix + "birch").Variant);
+        Assert.Equal("birch", (await LoadAsync(ctx)).GetView().Chosen);
+        Assert.Equal(("Planting", false), (Assert.Single(ShopActions(after)).Label, Assert.Single(ShopActions(after)).IsEnabled));
     }
 
     [Fact]
-    public async Task Decorations_show_owned_counts_and_disable_buy_when_unaffordable()
+    public async Task A_locked_species_cannot_be_planted_next()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.SelectPrefix + "birch"), CancellationToken.None);
+
+        Assert.Equal("oak", (await LoadAsync(ctx)).GetView().Chosen);
+    }
+
+    [Fact]
+    public async Task Decorations_show_owned_counts_and_disable_buy_when_unaffordable_without_a_need_sentence()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(200);
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(ShopCategory.Decorations)), CancellationToken.None);
-        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "rock"), CancellationToken.None);
-
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "rock"), CancellationToken.None);
-        Assert.True(HasText(await RenderPageAsync(ctx), "Owned ×1"));
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "rock"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.Cancel), CancellationToken.None);
+
+        UiPage rock = await RenderPageAsync(ctx);
+        Assert.Equal("Mossy rock ×1", ButtonWithId(rock, ForestIds.ItemPrefix + "rock").Label);
+        Assert.True(HasText(rock, "Mossy rock"));
+        Assert.Equal("Place", Assert.Single(ShopActions(rock)).Label);
+
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "cabin"), CancellationToken.None);
         UiPage cabin = await RenderPageAsync(ctx);
-        Assert.True(HasText(cabin, "Need 740 more coins"));
-        Assert.False(ButtonWithId(cabin, ForestIds.BuyPrefix + "cabin").IsEnabled);
+        Assert.True(HasText(cabin, "Cabin · 900"));
+        UiButton buyCabin = Assert.Single(ShopActions(cabin));
+        Assert.Equal(("Buy", ForestIds.BuyPrefix + "cabin", false), (buyCabin.Label, buyCabin.Id, buyCabin.IsEnabled));
+        Assert.DoesNotContain(Descendants(cabin).OfType<UiText>(), t => t.Text.StartsWith("Need", StringComparison.Ordinal));
+
         await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ItemPrefix + "bench"), CancellationToken.None);
-        Assert.True(ButtonWithId(await RenderPageAsync(ctx), ForestIds.BuyPrefix + "bench").IsEnabled);
+        Assert.True(Assert.Single(ShopActions(await RenderPageAsync(ctx))).IsEnabled);
     }
 
     [Fact]
@@ -553,7 +561,6 @@ public sealed class ForestUiTests
             UiPage page = Ui.Page("Forest", [.. ForestLayout.Body(view, TimeZoneInfo.Utc, false, category)]);
 
             Assert.True(UiTreeValidator.Validate(page).IsValid);
-            Assert.Null(FindButton(page, ForestIds.Arrange));
             Assert.False(Garden(page).AllowPick);
             Assert.True(Encoding.UTF8.GetByteCount(UiJson.Serialize(page)) <= UiJson.MaxDocumentBytes);
         }

@@ -489,21 +489,36 @@ public sealed class ForestTests
     }
 
     [Fact]
-    public async Task The_field_stops_at_sixteen_and_the_forest_stops_taking_plants_when_it_is_full()
+    public async Task The_field_grows_past_sixteen_and_keeps_every_plant()
     {
         FakePluginContext ctx = await StartAsync();
-        for (int i = 0; i < ForestLimits.MaxObjects + 4; i++)
+        for (int i = 0; i < 260; i++)
         {
             await RunSessionAsync(ctx, 1);
         }
 
         ForestView view = (await LoadAsync(ctx)).GetView();
 
-        Assert.Equal(ForestLimits.MaxSize, view.Size);
-        Assert.Equal((ForestLimits.MaxSize * ForestLimits.MaxSize) - 1, view.Objects.Count);   // every tile but the plaza
+        Assert.True(view.Size > ForestLimits.MaxSize);
+        Assert.Equal(260, view.Objects.Count);
         Assert.Equal(view.Objects.Count, view.Objects.Select(o => (o.Column, o.Row)).Distinct().Count());
-        Assert.Contains(ctx.FakeLogger.Entries, e => e.Level == PluginLogLevel.Warning);
+        Assert.DoesNotContain(ctx.FakeLogger.Entries, e => e.Level == PluginLogLevel.Warning);
         Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
+    }
+
+    [Fact]
+    public async Task A_decoration_can_be_placed_next_to_the_plaza_while_another_approach_stays_free()
+    {
+        ForestStore store = await NewStoreAsync();
+        await GiveCoinsAsync(store, 130);
+        await store.BuyDecorationAsync("bench", CancellationToken.None);
+        int size = store.GetView().Size;
+        store.TogglePlacing("bench");
+
+        bool placed = await store.PickAsync((size / 2) + 1, size / 2, CancellationToken.None);
+
+        Assert.True(placed);
+        Assert.Contains(store.GetView().Objects, o => (o.Column, o.Row) == ((size / 2) + 1, size / 2));
     }
 
     // ---- village: paths, pins, arranging -------------------------------------------------------------------------
@@ -563,7 +578,7 @@ public sealed class ForestTests
     // The free tile (not the plaza) nearest to the wanted one.
     private static (int Column, int Row) FreeTileNear(ForestView view, int column, int row)
     {
-        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), (view.Size / 2, view.Size / 2)];
+        HashSet<(int, int)> taken = [.. view.Objects.Select(o => (o.Column, o.Row)), .. PathTilesOf(view), (view.Size / 2, view.Size / 2)];
         return Enumerable.Range(0, view.Size * view.Size)
             .Select(i => (Column: i % view.Size, Row: i / view.Size))
             .Where(t => !taken.Contains(t))
@@ -856,6 +871,17 @@ public sealed class ForestTests
     }
 
     [Fact]
+    public async Task A_field_without_the_old_size_cap_is_stored_in_a_format_older_versions_only_read()
+    {
+        FakePluginContext ctx = await StartAsync();
+
+        await RunSessionAsync(ctx, 30);
+
+        using JsonDocument doc = JsonDocument.Parse((await ctx.Storage.ReadAsync(ForestStore.DataKey, CancellationToken.None))!);
+        Assert.True(doc.RootElement.GetProperty("v").GetInt32() > 1);
+    }
+
+    [Fact]
     public async Task The_stored_document_is_versioned_and_compact()
     {
         FakePluginContext ctx = await StartAsync();
@@ -919,7 +945,7 @@ public sealed class ForestTests
     [Fact]
     public async Task Data_of_a_newer_version_is_shown_but_never_overwritten()
     {
-        const string json = """{"v":2,"c":77,"o":[{"i":1,"k":"oak","g":2,"c":1,"r":1,"m":50}]}""";
+        const string json = """{"v":3,"c":77,"o":[{"i":1,"k":"oak","g":2,"c":1,"r":1,"m":50}]}""";
         FakePluginContext ctx = await StartAsync(c => c.Storage.WriteAsync(ForestStore.DataKey, json, CancellationToken.None));
         await RunSessionAsync(ctx, 30);
         ForestStore store = await LoadAsync(ctx);
