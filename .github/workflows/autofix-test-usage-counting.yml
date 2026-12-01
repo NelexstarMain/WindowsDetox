@@ -46,6 +46,7 @@ jobs:
             Start-Process $agentExe -ArgumentList '--agent' -RedirectStandardOutput artifacts/usage/agent.out.txt -RedirectStandardError artifacts/usage/agent.err.txt
             Remove-Item Env:Logging__LogLevel__Default
           }
+          Start-Process notepad
           $registered = $false
           for ($i = 0; $i -lt 90 -and -not $registered; $i++) {
             Start-Sleep -Seconds 1
@@ -63,6 +64,10 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Select-Object ProcessId, SessionId, CommandLine | Format-List
           '--- agent stdout'; Get-Content artifacts/usage/agent.out.txt -ErrorAction SilentlyContinue | Select-Object -Last 40
           '--- agent stderr'; Get-Content artifacts/usage/agent.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 40
+      - name: Diag survival
+        shell: pwsh
+        run: |
+          foreach ($i in 1..6) { Get-Date -Format o; (Get-Process Blocker.UI, notepad -ErrorAction SilentlyContinue | Select-Object Name, Id | Out-String); Start-Sleep -Seconds 3 }
       - name: Time pool counts an app that stays in the foreground
         timeout-minutes: 15
         shell: bash
