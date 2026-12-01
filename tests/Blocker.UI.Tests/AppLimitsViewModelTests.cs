@@ -127,7 +127,7 @@ public sealed class AppLimitsViewModelTests
         Assert.Same(Item(vm, "Spotify"), vm.Editing);
         Assert.Equal((int)AppBudgetMode.Weekly, vm.BudgetModeIndex);
         Assert.True(vm.IsDirty);
-        Assert.Equal(1.0, vm.UsageFraction);
+        Assert.Equal(0.0, vm.UsageFraction);
     }
 
     [Fact]
@@ -149,6 +149,35 @@ public sealed class AppLimitsViewModelTests
     }
 
     [Fact]
+    public async Task The_usage_text_is_time_left_over_the_limit_in_hours_and_minutes_never_in_min()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
+
+        _statuses = [_statuses[0], new AppRuleStatusDto(Spotify, AppRuleState.Allowed, 215 * 60, 85 * 60, null)];
+        await vm.PollStatusAsync();
+
+        Assert.Equal("1:25 / 5:00 h", vm.UsageText);
+        Assert.Equal(85.0 / 300, vm.UsageFraction, 3);
+    }
+
+    [Fact]
+    public async Task The_usage_bar_has_minute_resolution_and_empties_as_time_is_used()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+        vm.SelectedItem = Item(vm, "Spotify");
+
+        _statuses = [_statuses[0], new AppRuleStatusDto(Spotify, AppRuleState.Allowed, 2 * 3600 + 30 * 60 + 40, 2 * 3600 + 29 * 60 + 20, null)];
+        await vm.PollStatusAsync();
+        double before = vm.UsageFraction;
+        _statuses = [_statuses[0], new AppRuleStatusDto(Spotify, AppRuleState.Allowed, 2 * 3600 + 31 * 60 + 40, 2 * 3600 + 28 * 60 + 20, null)];
+        await vm.PollStatusAsync();
+
+        Assert.Equal("2:29 / 5:00 h", vm.UsageText);
+        Assert.True(vm.UsageFraction < before);
+    }
+
+    [Fact]
     public async Task Selecting_an_app_loads_its_blocks_and_pool()
     {
         AppLimitsViewModel vm = await CreateAsync();
@@ -166,7 +195,8 @@ public sealed class AppLimitsViewModelTests
         Assert.Equal((int)AppBudgetMode.Daily, vm.BudgetModeIndex);
         Assert.Equal((1.0, 0.0), (vm.DailyHours, vm.DailyMinutes));
         Assert.True(vm.HasUsage);
-        Assert.Equal("42/60 min", vm.UsageText);
+        Assert.Equal("0:18 / 1:00 h", vm.UsageText);
+        Assert.Equal(0.3, vm.UsageFraction, 3);
     }
 
     [Fact]
