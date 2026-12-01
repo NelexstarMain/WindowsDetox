@@ -32,8 +32,13 @@ jobs:
             "$name $($svc.Status)"
             if ($svc.Status -ne 'Running') { throw "$name is not running" }
           }
-      - name: Start the agent in the interactive session and wait for it to register
+      - name: Build the probe
+        shell: bash
+        run: dotnet publish tests/Blocker.UsageProbe -c Release -o artifacts/usageprobe -v quiet -nologo
+      - name: Time pool counts an app that stays in the foreground
+        # The runner kills every process a step leaves behind, so the agent is started in the very step that runs the probe.
         # Debug logging on and console output captured: the agent writes nothing to a file, and the evidence must be readable from the job log.
+        timeout-minutes: 15
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts/usage | Out-Null
@@ -63,15 +68,8 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name = 'Blocker.UI.exe'" | Select-Object ProcessId, SessionId, CommandLine | Format-List
           '--- agent stdout'; Get-Content artifacts/usage/agent.out.txt -ErrorAction SilentlyContinue | Select-Object -Last 40
           '--- agent stderr'; Get-Content artifacts/usage/agent.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 40
-      - name: Time pool counts an app that stays in the foreground
-        timeout-minutes: 15
-        shell: bash
-        run: |
-          set -uo pipefail
-          mkdir -p artifacts/usage
-          dotnet publish tests/Blocker.UsageProbe -c Release -o artifacts/usageprobe -v quiet -nologo
-          artifacts/usageprobe/Blocker.UsageProbe.exe 2>&1 | tee artifacts/usage/probe.txt
-          exit "${PIPESTATUS[0]}"
+          & artifacts/usageprobe/Blocker.UsageProbe.exe 2>&1 | Tee-Object artifacts/usage/probe.txt
+          exit $LASTEXITCODE
       - name: Print the evidence (service log, agent output, application errors)
         if: always()
         continue-on-error: true
