@@ -165,6 +165,7 @@ public sealed partial class BlockerServiceApp
     /// <summary>
     /// Installs each package in the install directory's <c>bundled-plugins</c> folder once, through the normal pipeline (evaluation in the
     /// restricted host). Offered packages are remembered, so a plugin the user removed stays removed. Waits while a session runs.
+    /// A package that fails is retried later (quickly at first, then every <see cref="BundledLaterRetryDelay"/>) and never blocks the others.
     /// </summary>
     private async Task InstallBundledPluginsAsync(CancellationToken cancellationToken)
     {
@@ -177,95 +178,90 @@ public sealed partial class BlockerServiceApp
         HashSet<string> offered = fs.File.Exists(_paths.BundledPluginsMarkerPath)
             ? [.. await fs.File.ReadAllLinesAsync(_paths.BundledPluginsMarkerPath, cancellationToken).ConfigureAwait(false)]
             : [];
-        foreach (string path in fs.Directory.GetFiles(_paths.BundledPluginsDirectory, "*.zip").Order(StringComparer.OrdinalIgnoreCase))
+        List<string> pending = [.. fs.Directory.GetFiles(_paths.BundledPluginsDirectory, "*.zip").Order(StringComparer.OrdinalIgnoreCase)];
+        for (int pass = 1; pending.Count > 0; pass++)
         {
-            string name = fs.Path.GetFileName(path);
-            if (offered.Contains(name))
+            List<string> unfinished = [];
+            foreach (string path in pending)
             {
-                await UpgradeBundledPluginAsync(path, name, cancellationToken).ConfigureAwait(false);
-                continue;
-            }
-
-            byte[] package = await fs.File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-            for (int attempt = 1; ; attempt++)
-            {
-                while (Coordinator.IsSessionActive)
-                {
-                    await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
-                }
-
+                string name = fs.Path.GetFileName(path);
                 try
                 {
-                    InstallPluginResponse result = await _handlers.InstallBundledAsync(package, cancellationToken).ConfigureAwait(false);
-                    LogBundledPlugin(_logger, name, result.Success, string.Join(" | ", result.Errors));
-                    if (!result.Success && attempt < BundledAttempts)
+                    if (!await TryInstallOrUpgradeBundledAsync(path, name, offered, cancellationToken).ConfigureAwait(false))
                     {
-                        // Most often the plugin host is not ready yet: wait and try again.
-                        await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
-                        continue;
+                        unfinished.Add(path);
                     }
-
-                    if (result.Success)
-                    {
-                        offered.Add(name);
-                        await fs.File.AppendAllLinesAsync(_paths.BundledPluginsMarkerPath, [name], cancellationToken).ConfigureAwait(false);
-                    }
-
-                    break;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException && attempt < BundledAttempts)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    // The plugin host may still be starting: try again shortly.
-                    LogBundledPluginRetry(_logger, ex, name, attempt);
-                    await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
+                    LogBundledPluginRetry(_logger, ex, name, pass);
+                    unfinished.Add(path);
                 }
             }
 
+            pending = unfinished;
+            if (pending.Count > 0)
+            {
+                await Task.Delay(pass < BundledAttempts ? BundledRetryDelay : BundledLaterRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
+            }
         }
+    }
+
+    private async Task<bool> TryInstallOrUpgradeBundledAsync(string path, string name, HashSet<string> offered, CancellationToken cancellationToken)
+    {
+        IFileSystem fs = _ports.FileSystem;
+        byte[] package = await fs.File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+        Version? upgradeFrom = null;
+        if (offered.Contains(name))
+        {
+            upgradeFrom = await FindOlderInstalledVersionAsync(package, cancellationToken).ConfigureAwait(false);
+            if (upgradeFrom is null)
+            {
+                return true;
+            }
+        }
+
+        while (Coordinator.IsSessionActive)
+        {
+            await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
+        }
+
+        InstallPluginResponse result = await _handlers.InstallBundledAsync(package, cancellationToken).ConfigureAwait(false);
+        string errors = string.Join(" | ", result.Errors);
+        if (upgradeFrom is null)
+        {
+            LogBundledPlugin(_logger, name, result.Success, errors);
+        }
+        else
+        {
+            LogBundledUpgrade(_logger, name, upgradeFrom.ToString(), result.Success, errors);
+        }
+
+        if (result.Success && upgradeFrom is null)
+        {
+            offered.Add(name);
+            await fs.File.AppendAllLinesAsync(_paths.BundledPluginsMarkerPath, [name], cancellationToken).ConfigureAwait(false);
+        }
+
+        return result.Success;
     }
 
     /// <summary>
     /// A bundled package that was offered before is not offered again, so a fixed or extended bundled plugin would never reach an existing
-    /// install. When the plugin is still installed and enabled and the shipped package has a higher version, install it over the old one
-    /// (through the same pipeline, so evaluation, lock votes and "no session" apply). A removed or disabled plugin is left alone.
+    /// install. When the plugin is still installed and enabled and the shipped package has a higher version, the installed (older) version
+    /// is returned so the shipped one is installed over it (through the same pipeline, so evaluation, lock votes and "no session" apply).
+    /// A removed or disabled plugin is left alone.
     /// </summary>
-    private async Task UpgradeBundledPluginAsync(string path, string name, CancellationToken cancellationToken)
+    private async Task<Version?> FindOlderInstalledVersionAsync(byte[] package, CancellationToken cancellationToken)
     {
-        IFileSystem fs = _ports.FileSystem;
-        byte[] package = await fs.File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-        for (int attempt = 1; attempt <= BundledAttempts; attempt++)
-        {
-            try
-            {
-                using var stream = new MemoryStream(package, writable: false);
-                PluginPackageReadResult read = await PluginPackageReader.ReadAsync(stream, cancellationToken).ConfigureAwait(false);
-                if (read.Package?.Manifest is not { } manifest
-                    || await _handlers.ResolvePluginAsync(manifest.Id.Value, cancellationToken).ConfigureAwait(false) is not { } installed
-                    || !Version.TryParse(installed.Version, out Version? have)
-                    || have >= manifest.Version)
-                {
-                    return;
-                }
-
-                while (Coordinator.IsSessionActive)
-                {
-                    await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
-                }
-
-                InstallPluginResponse result = await _handlers.InstallBundledAsync(package, cancellationToken).ConfigureAwait(false);
-                LogBundledUpgrade(_logger, name, have.ToString(), manifest.Version.ToString(), result.Success, string.Join(" | ", result.Errors));
-                if (result.Success)
-                {
-                    return;
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException && attempt < BundledAttempts)
-            {
-                LogBundledPluginRetry(_logger, ex, name, attempt);
-            }
-
-            await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
-        }
+        using var stream = new MemoryStream(package, writable: false);
+        PluginPackageReadResult read = await PluginPackageReader.ReadAsync(stream, cancellationToken).ConfigureAwait(false);
+        return read.Package?.Manifest is { } manifest
+            && await _handlers.ResolvePluginAsync(manifest.Id.Value, cancellationToken).ConfigureAwait(false) is { } installed
+            && Version.TryParse(installed.Version, out Version? have)
+            && have < manifest.Version
+                ? have
+                : null;
     }
 
     private async Task ScanOnceAsync(CancellationToken cancellationToken)
@@ -304,8 +300,8 @@ public sealed partial class BlockerServiceApp
     [LoggerMessage(Level = LogLevel.Information, Message = "Bundled plugin {Package}: installed={Success} {Errors}")]
     private static partial void LogBundledPlugin(ILogger logger, string package, bool success, string errors);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bundled plugin {Package}: upgrade {From} to {To}: installed={Success} {Errors}")]
-    private static partial void LogBundledUpgrade(ILogger logger, string package, string from, string to, bool success, string errors);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bundled plugin {Package}: upgrade from {From}: installed={Success} {Errors}")]
+    private static partial void LogBundledUpgrade(ILogger logger, string package, string from, bool success, string errors);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Installing bundled plugin {Package} failed (attempt {Attempt}); retrying.")]
     private static partial void LogBundledPluginRetry(ILogger logger, Exception exception, string package, int attempt);

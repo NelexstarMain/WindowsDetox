@@ -176,6 +176,26 @@ public sealed class AppLimitsWebsitesViewModelTests
     }
 
     [Fact]
+    public async Task Saving_sends_every_added_website_not_only_the_open_one()
+    {
+        AppLimitsViewModel vm = await CreateAsync();
+        foreach (string domain in new[] { "first.example.net", "second.example.net", "third.example.net" })
+        {
+            vm.SiteText = domain;
+            vm.AddSiteCommand.Execute(null);
+        }
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        AppRulesDto sent = Assert.Single(_savedRules);
+        Assert.Equal(
+            ["example.com", "first.example.net", "news.example.org", "second.example.net", "third.example.net"],
+            sent.Sites!.Select(s => s.Domain).Order(StringComparer.Ordinal));
+        Assert.All(sent.Sites!.Where(s => s.Domain.EndsWith(".example.net", StringComparison.Ordinal)), static s => Assert.Equal(7, s.BlockedRanges.Count));
+        Assert.All(vm.SiteItems, static i => Assert.NotNull(i.Rule));
+    }
+
+    [Fact]
     public async Task A_new_website_can_be_narrowed_with_a_preset_before_it_is_saved()
     {
         AppLimitsViewModel vm = await CreateAsync();

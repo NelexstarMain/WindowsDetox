@@ -169,4 +169,43 @@ public sealed class BundledPluginInstallTests
 
     [Fact]
     public async Task A_disabled_plugin_is_not_upgraded_or_switched_on() => Assert.Equal(0, await EvaluationsOfSampleAsync(enabled: false, installed: "1.0.0"));
+
+    [Fact]
+    public async Task A_failing_upgrade_is_retried_later_instead_of_given_up_for_good()
+    {
+        int evaluations = 0;
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync(arrange: harness =>
+        {
+            ShipPackage(harness);
+            InstallEarlier(harness, "1.0.0", enabled: true);
+            harness.Plugins.Evaluate = _ => ++evaluations <= 20
+                ? new PluginInstallReportDto(PluginInstallStageDto.Host, ["The plugin check did not complete. Try again."], null, null, null, null, [], 0, 0)
+                : FakePluginHost.Ready("com.test.sample");
+        });
+
+        await h.AdvanceUntilAsync(() => evaluations > 20);
+        await h.AdvanceUntilAsync(() => h.Plugins.Reloads > 0);
+
+        Assert.Equal("1.2.3", await InstalledVersionAsync(h));
+    }
+
+    [Fact]
+    public async Task A_package_that_keeps_throwing_does_not_stop_the_remaining_packages()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync(arrange: harness =>
+        {
+            ShipPackage(harness);
+            ShipSecondPackage(harness);
+            Func<ReadOnlyMemory<byte>, PluginInstallReportDto> inner = harness.Plugins.Evaluate;
+            harness.Plugins.Evaluate = package =>
+            {
+                PluginInstallReportDto report = inner(package);
+                return report.PluginId == "com.test.sample" ? throw new IOException("The plugin host pipe broke.") : report;
+            };
+        });
+
+        await h.AdvanceUntilAsync(() => h.Fs.File.Exists(h.Paths.BundledPluginsMarkerPath) && h.Fs.File.ReadAllLines(h.Paths.BundledPluginsMarkerPath).Contains("com.test.second.zip"));
+
+        Assert.Equal(["com.test.second.zip"], h.Fs.File.ReadAllLines(h.Paths.BundledPluginsMarkerPath));
+    }
 }

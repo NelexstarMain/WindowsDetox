@@ -506,6 +506,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
             next.Add(rule);
         }
 
+        next.AddRange(_allSites.Where(s => s != site && s.Rule is null).Select(static s => new SiteRuleDto(s.Domain, AllWeek)));
         await SubmitAsync(new AppRulesDto(_rules, next), site.Domain, hasLimits ? "Website saved" : "Website removed", cancellationToken, () => ReloadIfOpen(site));
     }
 
