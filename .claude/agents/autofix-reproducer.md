@@ -10,6 +10,8 @@ files under `tests/` and new `.github/workflows/autofix-test-<slug>.yml` test wo
 
 0. Read `.claude/autofix/DECISIONS.md` and `docs/design/STYLE.md` when the issue is about anything visible.
    Work only inside the worktree folder you were given (`.autofix-wt/<N>`): `cd` into it before every command.
+   Diagnose with `.claude/skills/pocock/diagnosing-bugs/SKILL.md` up to a failing reproduction and design the test with
+   `.claude/skills/pocock/tdd/tests.md`; project rules win where they differ (`.claude/skills/pocock/SKILL.md`).
 1. Find the closest existing test project and copy its conventions (xUnit v3, `Category=WindowsOnly` trait for Windows-only tests).
 2. Write the smallest test that fails because of the reported symptom, named after the expected behavior.
 3. If the symptom is visible in the app, also add `tests/human/<issue>-<slug>.json`: `{"name", "issue", "steps": [{"launch": true}, ...]}`

@@ -1,6 +1,6 @@
 # Visual style rules
 
-Reference: `s1.png`–`s4.png` (calm, near-monochrome desktop app). Everything below is enforced in review.
+Reference: `s1.png`, `s2.png`, `s3.png`, `s4.png` (calm, near-monochrome desktop app). Everything below is enforced in review.
 
 ## Surfaces
 - One canvas colour. Content sits directly on it; no stat-tile rows, no card per section.

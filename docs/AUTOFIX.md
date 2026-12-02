@@ -29,6 +29,7 @@ App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
 | --- | --- |
 | Runbook of the weekly session | `.claude/autofix/orchestrator.md` |
 | Rules for the loop / for testing | `.claude/rules/04-autofix-loop.md`, `.claude/rules/05-testing.md` |
+| Expert skills used by the agents (triage, diagnosis, tests, seams, retro) | `.claude/skills/pocock/SKILL.md` |
 | Subagents | `.claude/agents/autofix-reproducer.md`, `autofix-fixer.md`, `autofix-verifier.md` |
 | Memory updated from verdicts | `.claude/autofix/STYLE.md`, `.claude/autofix/AGENT.md` (append-only, capped, sanitized) |
 | Owner decisions (binding) | `.claude/autofix/DECISIONS.md`; owner comments on issues reach the agent as trusted `<owner-comment>` |
