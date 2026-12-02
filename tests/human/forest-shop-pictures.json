@@ -2,8 +2,11 @@
   "name": "forest shop pictures",
   "steps": [
     { "launch": true },
-    { "expect": "Forest", "timeoutSeconds": 90 },
-    { "click": "Forest" },
+    { "expect": "Session", "timeoutSeconds": 30 },
+    { "expect": "Insights", "timeoutSeconds": 90 },
+    { "expect": "Goals", "timeoutSeconds": 60 },
+    { "expect": "Calendar", "timeoutSeconds": 60 },
+    { "click": "Forest", "timeoutSeconds": 60 },
     { "expect": "Picture of Oak", "timeoutSeconds": 60 },
     { "screenshot": "forest-shop-trees" },
     { "click": "Decorations" },
