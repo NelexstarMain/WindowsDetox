@@ -100,6 +100,9 @@ internal sealed class FakePolicyStore : IRegistryPolicyStore
 
     public void WriteValue(string keyPath, string name, PolicyValue value) => Seed(keyPath, name, value);
 
+    public IReadOnlyList<string> ValueNames(string keyPath) =>
+        [.. _values.Keys.Where(k => k.Key == keyPath.ToUpperInvariant()).Select(static k => k.Name)];
+
     public void DeleteValue(string keyPath, string name) => _values.Remove((keyPath.ToUpperInvariant(), name.ToUpperInvariant()));
 
     public bool DeleteKeyIfEmpty(string keyPath)

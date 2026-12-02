@@ -50,6 +50,7 @@ internal static class WindowsServicePorts
             UserSessionLauncher = new WtsUserSessionLauncher(),
             SignatureVerifier = new AuthenticodeVerifier(),
             BrowserFirewall = new WfpBrowserFirewall(),
+            BrowserBlocklist = new RegistryBrowserBlocklist(),
             AppScanner = new AppInventoryScanner(),
             ChangePlanner = new WindowsChangePlanner(CriticalImageNames()),
             CreateChangeHandlers = installId => CreateChangeHandlers(installId, paths),

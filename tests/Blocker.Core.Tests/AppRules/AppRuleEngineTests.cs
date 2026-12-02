@@ -43,6 +43,9 @@ public sealed class AppRuleEngineTests
     private static async Task<IReadOnlyList<string>> SetAsync(AppRuleEngine engine, params AppRuleDto[] rules) =>
         await engine.SetAsync(new AppRulesDto(rules), Ct);
 
+    private static async Task<IReadOnlyList<string>> SetSitesAsync(AppRuleEngine engine, params SiteRuleDto[] sites) =>
+        await engine.SetAsync(new AppRulesDto([], sites), Ct);
+
     private void SetLocal(DateTime local) => _utc = new DateTimeOffset(local, TimeSpan.Zero);
 
     [Fact]
@@ -393,5 +396,146 @@ public sealed class AppRuleEngineTests
 
         Assert.Empty(await SetAsync(engine, Rule() with { Precedence = [AppRuleKind.TimePool, AppRuleKind.Session, AppRuleKind.ScheduledBlock] }));
         Assert.False(engine.CanBlockDuringSession);
+    }
+
+    [Fact]
+    public async Task Websites_are_stored_normalized_and_survive_a_restart()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+
+        IReadOnlyList<string> errors = await SetSitesAsync(engine, Site(" Example.COM ", Range(0, 600, 700), Range(0, 650, 800)));
+        AppRuleEngine restarted = await LoadedEngineAsync();
+
+        Assert.Empty(errors);
+        SiteRuleDto site = Assert.Single(restarted.Rules.Sites!);
+        Assert.Equal("example.com", site.Domain);
+        Assert.Equal([new WeeklyRangeDto(0, 600, 800)], site.BlockedRanges);
+    }
+
+    [Fact]
+    public async Task Rules_stored_before_websites_existed_load_with_no_websites()
+    {
+        var rulesStore = new AppRulesStore(_store, _fs.Path.Combine(Root, "rules.bin"), NullLogger<AppRulesStore>.Instance);
+        await rulesStore.SaveAsync(new StoredAppRules(new AppRulesDto([Rule(Daily(30))]), "UTC"), Ct);
+
+        AppRuleEngine engine = await LoadedEngineAsync();
+
+        Assert.Single(engine.Rules.Rules);
+        Assert.Empty(engine.Rules.Sites!);
+        Assert.Empty(engine.BlockedSites());
+    }
+
+    [Fact]
+    public async Task Only_the_websites_inside_a_blocked_range_right_now_are_blocked()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await SetSitesAsync(
+            engine,
+            Site("work.example.com", Range(0, 9 * 60, 17 * 60)),
+            Site("*.wild.example", Range(0, 0, 1440)),
+            Site("evening.example.com", Range(0, 20 * 60, 21 * 60)),
+            Site("other-day.example.com", Range(1, 0, 1440)),
+            Site("unscheduled.example.com")));
+
+        Assert.Equal(["work.example.com", "wild.example"], engine.BlockedSites());
+        SetLocal(At(0, 20, 30));
+        Assert.Equal(["wild.example", "evening.example.com"], engine.BlockedSites());
+        SetLocal(At(1, 0));
+        Assert.Equal(["other-day.example.com"], engine.BlockedSites());
+    }
+
+    [Fact]
+    public async Task Websites_are_read_in_the_frozen_zone()
+    {
+        _zone = "Asia/Kolkata"; // 10:00 UTC is 15:30 there
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await SetSitesAsync(engine, Site("example.com", Range(0, 15 * 60, 18 * 60))));
+        _zone = "Pacific/Kiritimati";
+
+        Assert.Equal(["example.com"], (await LoadedEngineAsync()).BlockedSites());
+    }
+
+    [Fact]
+    public async Task A_website_that_is_blocked_right_now_cannot_be_removed()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await SetSitesAsync(engine, Site("example.com", Range(0, 9 * 60, 17 * 60)), Site("later.example.com", Range(0, 20 * 60, 21 * 60))));
+
+        IReadOnlyList<string> removed = await SetSitesAsync(engine, Site("later.example.com", Range(0, 20 * 60, 21 * 60)));
+        IReadOnlyList<string> replaced = await SetSitesAsync(engine, Site("renamed.example.com", Range(0, 9 * 60, 17 * 60)), Site("later.example.com", Range(0, 20 * 60, 21 * 60)));
+
+        Assert.Contains(removed, static e => e.Contains("example.com", StringComparison.Ordinal) && e.Contains("cannot be removed", StringComparison.Ordinal));
+        Assert.NotEmpty(replaced);
+        Assert.Equal(2, engine.Rules.Sites!.Count);
+    }
+
+    [Fact]
+    public async Task A_website_that_is_blocked_right_now_can_only_get_stricter()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await SetSitesAsync(engine, Site("example.com", Range(0, 9 * 60, 17 * 60))));
+
+        IReadOnlyList<string> shorter = await SetSitesAsync(engine, Site("example.com", Range(0, 9 * 60, 16 * 60)));
+        IReadOnlyList<string> otherDay = await SetSitesAsync(engine, Site("example.com", Range(1, 9 * 60, 17 * 60)));
+        IReadOnlyList<string> none = await SetSitesAsync(engine, Site("example.com"));
+        IReadOnlyList<string> same = await SetSitesAsync(engine, Site("example.com", Range(0, 9 * 60, 17 * 60)));
+        IReadOnlyList<string> wildcard = await SetSitesAsync(engine, Site("*.example.com", Range(0, 9 * 60, 17 * 60), Range(2, 0, 60)));
+        IReadOnlyList<string> longer = await SetSitesAsync(engine, Site("example.com", Range(0, 8 * 60, 18 * 60), Range(1, 0, 60), Range(2, 0, 60)));
+
+        Assert.Contains(shorter, static e => e.Contains("stricter", StringComparison.Ordinal));
+        Assert.NotEmpty(otherDay);
+        Assert.NotEmpty(none);
+        Assert.Empty(same);
+        Assert.Empty(wildcard);
+        Assert.Empty(longer);
+        Assert.Equal([new WeeklyRangeDto(0, 480, 1080), new WeeklyRangeDto(1, 0, 60), new WeeklyRangeDto(2, 0, 60)], Assert.Single(engine.Rules.Sites!).BlockedRanges);
+    }
+
+    [Fact]
+    public async Task A_website_outside_its_blocked_range_can_be_loosened_or_removed_freely()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await SetSitesAsync(engine, Site("example.com", Range(0, 12 * 60, 17 * 60))));
+
+        Assert.Empty(await SetSitesAsync(engine, Site("example.com", Range(0, 13 * 60, 14 * 60))));
+        Assert.Empty(await SetSitesAsync(engine));
+        Assert.Empty(engine.Rules.Sites!);
+    }
+
+    [Fact]
+    public async Task Other_websites_stay_editable_while_one_is_blocked()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await SetSitesAsync(engine, Site("example.com", Range(0, 0, 1440)), Site("calm.example.com", Range(0, 20 * 60, 21 * 60))));
+
+        IReadOnlyList<string> errors = await SetSitesAsync(engine, Site("example.com", Range(0, 0, 1440)), Site("calm.example.com"), Site("new.example.com", Range(3, 0, 60)));
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public async Task A_blocked_website_does_not_stop_the_apps_from_being_edited_and_the_zone_stays_frozen()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        Assert.Empty(await engine.SetAsync(new AppRulesDto([Rule(Daily(60))], [Site("example.com", Range(0, 0, 1440))]), Ct));
+        _zone = "Pacific/Kiritimati";
+
+        IReadOnlyList<string> errors = await engine.SetAsync(new AppRulesDto([Rule(Daily(10))], [Site("example.com", Range(0, 0, 1440))]), Ct);
+
+        Assert.Empty(errors);
+        Assert.Equal("UTC", engine.ZoneId);
+        Assert.Equal(10, Assert.Single(engine.Rules.Rules).Budget.DailyMinutes);
+    }
+
+    [Fact]
+    public async Task Saving_websites_raises_the_change_event()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        int raised = 0;
+        engine.RulesChanged += (_, _) => raised++;
+
+        _ = await SetSitesAsync(engine, Site("example.com", Range(0, 0, 60)));
+
+        Assert.Equal(1, raised);
     }
 }

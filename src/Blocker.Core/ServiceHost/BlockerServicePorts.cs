@@ -52,6 +52,9 @@ public sealed record BlockerServicePorts
     /// <summary>Gets the browser firewall.</summary>
     public required IBrowserFirewall BrowserFirewall { get; init; }
 
+    /// <summary>Gets the writer of the browser policies that block websites outside sessions.</summary>
+    public required IBrowserBlocklist BrowserBlocklist { get; init; }
+
     /// <summary>Gets the application scanner of the allowlist picker.</summary>
     public required IAppInventoryScanner AppScanner { get; init; }
 

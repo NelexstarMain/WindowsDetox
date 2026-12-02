@@ -233,6 +233,12 @@ internal sealed partial class SetupEngine(IProgress<string> progress)
         }
 
         StopOwnProcesses();
+        progress.Report("Lifting website blocks...");
+        if (!BrowserBlocklistCleanup.Clear())
+        {
+            progress.Report("Some website blocks could not be lifted. Remove the URLBlocklist policy values of your browsers by hand.");
+        }
+
         progress.Report("Removing shortcuts...");
         using (RegistryKey run = OpenMachineKey(RunKeyPath))
         {

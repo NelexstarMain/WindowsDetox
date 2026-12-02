@@ -24,6 +24,13 @@ internal sealed partial class AppLimitsPage : Page
         InitializeComponent();
         ICollectionView view = CollectionViewSource.GetDefaultView(viewModel.Items);
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AppLimitItemViewModel.GroupName)));
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppLimitsViewModel.IsWebsitesMode))
+            {
+                EditorTabs.SelectedIndex = 0;
+            }
+        };
         _statusTimer = new DispatcherTimer(StatusInterval, DispatcherPriority.Background, OnStatusTick, Dispatcher);
         _statusTimer.Stop();
         Loaded += (_, _) =>

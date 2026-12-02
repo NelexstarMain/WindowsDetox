@@ -43,6 +43,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
     private readonly AppScanCache _scanCache;
     private readonly AppRuleEngine _appRules;
     private readonly AppRuleEnforcer _appEnforcer;
+    private readonly SiteBlockEnforcer _siteEnforcer;
     private readonly SupervisionStatusFile _supervisionFile;
     private readonly IPluginHostGateway _gateway;
     private readonly IpcServer? _pluginServer;
@@ -149,6 +150,8 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
             ports.Time,
             loggers.CreateLogger<AppRuleEnforcer>(),
             _blockNotice);
+
+        _siteEnforcer = new SiteBlockEnforcer(_appRules, ports.BrowserBlocklist, ports.Time, loggers.CreateLogger<SiteBlockEnforcer>());
 
         Server = new IpcServer(
             ports.ServicePipeName,
@@ -358,6 +361,8 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
         _background.Add(RunGuardedAsync("Status", StatusLoopAsync));
         await StartAppEnforcerAsync(cancellationToken).ConfigureAwait(false);
         _background.Add(RunGuardedAsync("App rules", _appEnforcer.RunAsync));
+        _siteEnforcer.Start();
+        _background.Add(RunGuardedAsync("Website blocks", _siteEnforcer.RunAsync));
         if (_ports.ServiceControl is { } control && _ports.ProcessWaiter is { } waiter)
         {
             var supervisor = new MutualSupervisor(

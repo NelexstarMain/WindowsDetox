@@ -34,10 +34,19 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <summary>Pool length offered for "Per week" when an app has none yet, in minutes.</summary>
     public const int DefaultWeeklyMinutes = 300;
 
+    /// <summary>Value of <see cref="ModeIndex"/> while apps are listed.</summary>
+    public const int AppsMode = 0;
+
+    /// <summary>Value of <see cref="ModeIndex"/> while websites are listed.</summary>
+    public const int WebsitesMode = 1;
+
     private const string BlockPrefix = "block-";
     private const int MaxDailyMinutes = WeeklyBlockSchedule.MinutesPerDay;
     private const int MaxWeeklyMinutes = MaxDailyMinutes * WeeklyBlockSchedule.DaysPerWeek;
     private const int DefaultScrollMinute = 480;
+
+    private static readonly WeeklyRangeDto[] AllWeek =
+        [.. Enumerable.Range(0, WeeklyBlockSchedule.DaysPerWeek).Select(static day => new WeeklyRangeDto(day, 0, WeeklyBlockSchedule.MinutesPerDay))];
 
     private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -46,6 +55,8 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     private readonly List<AppLimitItemViewModel> _allApps = [];
     private List<AppRuleDto> _rules = [];
     private List<AppRuleStatusDto> _statuses = [];
+    private List<SiteRuleDto> _sites = [];
+    private readonly List<SiteLimitItemViewModel> _allSites = [];
     private WeeklyBlockSchedule _schedule = new([]);
     private bool _appsLoaded;
     private bool _loadingEditor;
@@ -54,6 +65,23 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     [ObservableProperty]
     private string _searchText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWebsitesMode), nameof(HasEditing), nameof(HasNoEditing))]
+    private int _modeIndex = AppsMode;
+
+    [ObservableProperty]
+    private string _siteText = string.Empty;
+
+    [ObservableProperty]
+    private string? _siteMessage;
+
+    [ObservableProperty]
+    private SiteLimitItemViewModel? _selectedSite;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEditing), nameof(HasNoEditing))]
+    private SiteLimitItemViewModel? _editingSite;
 
     [ObservableProperty]
     private AppLimitItemViewModel? _selectedItem;
@@ -125,14 +153,23 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     /// <summary>Gets the apps that match the search, rule holders first.</summary>
     public ObservableCollection<AppLimitItemViewModel> Items { get; } = [];
 
+    /// <summary>Gets the websites, in name order; the ones only added and not saved yet are included.</summary>
+    public ObservableCollection<SiteLimitItemViewModel> SiteItems { get; } = [];
+
+    /// <summary>Gets whether websites are listed instead of apps.</summary>
+    public bool IsWebsitesMode => ModeIndex == WebsitesMode;
+
+    /// <summary>Gets whether there is no website.</summary>
+    public bool HasNoSites => SiteItems.Count == 0;
+
     /// <summary>Gets the per-weekday inputs of the "Each day" pool.</summary>
     public ObservableCollection<WeekdayBudgetViewModel> WeekdayBudgets { get; } = [];
 
-    /// <summary>Gets whether an app is open in the editor.</summary>
-    public bool HasEditing => Editing is not null;
+    /// <summary>Gets whether an app or, in websites mode, a website is open in the editor.</summary>
+    public bool HasEditing => IsWebsitesMode ? EditingSite is not null : Editing is not null;
 
-    /// <summary>Gets whether no app is open in the editor.</summary>
-    public bool HasNoEditing => Editing is null;
+    /// <summary>Gets whether nothing is open in the editor.</summary>
+    public bool HasNoEditing => !HasEditing;
 
     /// <summary>Gets whether the list is empty (before the first scan or when nothing matches).</summary>
     public bool HasNoApps => Items.Count == 0;
@@ -195,6 +232,10 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     public AppRuleDto? BuildRule() =>
         Editing is { } item ? new AppRuleDto(item.Rule?.App ?? item.App.ToEntry(), _schedule.Ranges, BuildBudget(), BuildPrecedence()) : null;
 
+    /// <summary>Builds the rule the editor currently describes for the open website.</summary>
+    /// <returns>The rule, or <see langword="null"/> when no website is open.</returns>
+    public SiteRuleDto? BuildSiteRule() => EditingSite is { } site ? new SiteRuleDto(site.Domain, _schedule.Ranges) : null;
+
     /// <summary>Moves a step of the precedence strip into the slot of another one.</summary>
     /// <param name="dragged">The step being moved.</param>
     /// <param name="target">The step whose slot it takes.</param>
@@ -219,7 +260,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     public void HandleGridAction(UiAction action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (Editing is null)
+        if (!HasEditing)
         {
             return;
         }
@@ -290,6 +331,30 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         LoadEditor(value);
     }
 
+    partial void OnSiteTextChanged(string value) => SiteMessage = null;
+
+    partial void OnModeIndexChanged(int value)
+    {
+        ErrorMessage = null;
+        SiteMessage = null;
+        ReloadEditor();
+        RemoveRuleCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSelectedSiteChanged(SiteLimitItemViewModel? value)
+    {
+        if (_rebuildingList || value is null || value == EditingSite)
+        {
+            return;
+        }
+
+        EditingSite = value;
+        ErrorMessage = null;
+        LoadSiteEditor(value);
+    }
+
+    partial void OnEditingSiteChanged(SiteLimitItemViewModel? value) => RemoveRuleCommand.NotifyCanExecuteChanged();
+
     partial void OnBudgetModeIndexChanged(int value) => OnEditorChanged();
 
     partial void OnDailyHoursChanged(double value) => OnEditorChanged();
@@ -355,8 +420,10 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
 
         _rules = [.. rules.Rules];
+        _sites = [.. rules.Sites ?? []];
         _statuses = [.. status.Items];
         ApplyRules();
+        ApplySites();
     }
 
     [RelayCommand]
@@ -404,6 +471,12 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
+        if (IsWebsitesMode)
+        {
+            await SaveSiteAsync(cancellationToken);
+            return;
+        }
+
         if (Editing is not { } item || BuildRule() is not { } rule)
         {
             return;
@@ -416,14 +489,37 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
             next.Add(rule);
         }
 
-        await SubmitAsync(next, item, hasLimits ? "Limits saved" : "Limits removed", cancellationToken);
+        await SubmitAsync(new AppRulesDto(next, _sites), item.App.DisplayName, hasLimits ? "Limits saved" : "Limits removed", cancellationToken, () => ReloadIfOpen(item));
     }
 
-    private bool CanSave() => Editing is not null && IsDirty && Connection.IsConnected;
+    private async Task SaveSiteAsync(CancellationToken cancellationToken)
+    {
+        if (EditingSite is not { } site || BuildSiteRule() is not { } rule)
+        {
+            return;
+        }
+
+        bool hasLimits = rule.BlockedRanges.Count > 0;
+        List<SiteRuleDto> next = [.. _sites.Where(s => !IsSame(s.Domain, site.Domain))];
+        if (hasLimits)
+        {
+            next.Add(rule);
+        }
+
+        await SubmitAsync(new AppRulesDto(_rules, next), site.Domain, hasLimits ? "Website saved" : "Website removed", cancellationToken, () => ReloadIfOpen(site));
+    }
+
+    private bool CanSave() => HasEditing && IsDirty && Connection.IsConnected;
 
     [RelayCommand(CanExecute = nameof(CanRemoveRule))]
     private async Task RemoveRuleAsync(CancellationToken cancellationToken)
     {
+        if (IsWebsitesMode)
+        {
+            await RemoveSiteAsync(cancellationToken);
+            return;
+        }
+
         if (Editing is not { } item)
         {
             return;
@@ -437,16 +533,73 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
             cancellationToken);
         if (confirmed)
         {
-            await SubmitAsync([.. _rules.Where(r => !item.App.Matches(r.App))], item, "Limits removed", cancellationToken);
+            await SubmitAsync(new AppRulesDto([.. _rules.Where(r => !item.App.Matches(r.App))], _sites), item.App.DisplayName, "Limits removed", cancellationToken, () => ReloadIfOpen(item));
         }
     }
 
-    private bool CanRemoveRule() => Editing is { HasRule: true };
+    private async Task RemoveSiteAsync(CancellationToken cancellationToken)
+    {
+        if (EditingSite is not { } site)
+        {
+            return;
+        }
 
-    private async Task SubmitAsync(IReadOnlyList<AppRuleDto> rules, AppLimitItemViewModel item, string successTitle, CancellationToken cancellationToken)
+        if (site.Rule is null)
+        {
+            _ = _allSites.Remove(site);
+            EditingSite = null;
+            ReloadEditor();
+            RebuildSites();
+            return;
+        }
+
+        bool confirmed = await _dialogs.ConfirmAsync(
+            string.Create(CultureInfo.InvariantCulture, $"Stop blocking {site.Domain}?"),
+            "Its schedule is deleted. The service refuses this while the website is blocked.",
+            "Remove website",
+            "Keep it",
+            cancellationToken);
+        if (confirmed)
+        {
+            await SubmitAsync(new AppRulesDto(_rules, [.. _sites.Where(s => !IsSame(s.Domain, site.Domain))]), site.Domain, "Website removed", cancellationToken, () => ReloadIfOpen(site));
+        }
+    }
+
+    private bool CanRemoveRule() => IsWebsitesMode ? EditingSite is not null : Editing is { HasRule: true };
+
+    [RelayCommand]
+    private void AddSite()
+    {
+        string text = SiteText.Trim();
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        DomainValidation validation = DomainPatternValidator.Validate(text);
+        if (!validation.IsValid)
+        {
+            SiteMessage = validation.Message;
+            return;
+        }
+
+        string domain = validation.Normalized.StartsWith("*.", StringComparison.Ordinal) ? validation.Normalized[2..] : validation.Normalized;
+        SiteLimitItemViewModel? item = _allSites.Find(s => IsSame(s.Domain, domain));
+        if (item is null)
+        {
+            item = new SiteLimitItemViewModel(domain, null);
+            _allSites.Add(item);
+        }
+
+        SiteText = string.Empty;
+        RebuildSites();
+        SelectedSite = item;
+    }
+
+    private async Task SubmitAsync(AppRulesDto request, string subject, string successTitle, CancellationToken cancellationToken, Action afterRefresh)
     {
         OperationResponse? response = null;
-        bool done = await TryAsync(async () => response = await Connection.SetAppRulesAsync(new AppRulesDto(rules), cancellationToken), "Could not save the limits");
+        bool done = await TryAsync(async () => response = await Connection.SetAppRulesAsync(request, cancellationToken), "Could not save the limits");
         if (!done || response is null)
         {
             return;
@@ -460,13 +613,27 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
         ErrorMessage = null;
         await RefreshAsync(cancellationToken);
+        afterRefresh();
+        Snackbar.Show(successTitle, subject, NotificationSeverity.Success);
+    }
+
+    private void ReloadIfOpen(AppLimitItemViewModel item)
+    {
         if (Editing == item)
         {
             LoadEditor(item);
         }
-
-        Snackbar.Show(successTitle, item.App.DisplayName, NotificationSeverity.Success);
     }
+
+    private void ReloadIfOpen(SiteLimitItemViewModel site)
+    {
+        if (EditingSite == site)
+        {
+            LoadSiteEditor(site);
+        }
+    }
+
+    private static bool IsSame(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private void ApplyRules()
     {
@@ -488,6 +655,55 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         OnPropertyChanged(nameof(UsageText));
         OnPropertyChanged(nameof(UsageFraction));
         OnPropertyChanged(nameof(HasUsage));
+        RemoveRuleCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ApplySites()
+    {
+        foreach (SiteRuleDto rule in _sites)
+        {
+            if (_allSites.Find(s => IsSame(s.Domain, rule.Domain)) is { } known)
+            {
+                known.Rule = rule;
+            }
+            else
+            {
+                _allSites.Add(new SiteLimitItemViewModel(rule.Domain, rule));
+            }
+        }
+
+        _ = _allSites.RemoveAll(s => s.Rule is not null && !_sites.Exists(r => IsSame(r.Domain, s.Domain)));
+        if (EditingSite is not null && !_allSites.Contains(EditingSite))
+        {
+            EditingSite = null;
+            ReloadEditor();
+        }
+
+        RebuildSites();
+    }
+
+    private void RebuildSites()
+    {
+        List<SiteLimitItemViewModel> next = [.. _allSites.OrderBy(s => s.Domain, StringComparer.OrdinalIgnoreCase)];
+        if (!SiteItems.SequenceEqual(next))
+        {
+            _rebuildingList = true;
+            try
+            {
+                SiteItems.Clear();
+                foreach (SiteLimitItemViewModel site in next)
+                {
+                    SiteItems.Add(site);
+                }
+            }
+            finally
+            {
+                _rebuildingList = false;
+            }
+        }
+
+        SelectedSite = EditingSite is not null && SiteItems.Contains(EditingSite) ? EditingSite : null;
+        OnPropertyChanged(nameof(HasNoSites));
         RemoveRuleCommand.NotifyCanExecuteChanged();
     }
 
@@ -524,6 +740,33 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
         SelectedItem = Editing is not null && Items.Contains(Editing) ? Editing : null;
         OnPropertyChanged(nameof(HasNoApps));
+    }
+
+    private void ReloadEditor()
+    {
+        if (IsWebsitesMode && EditingSite is { } site)
+        {
+            LoadSiteEditor(site);
+        }
+        else if (!IsWebsitesMode && Editing is { } item)
+        {
+            LoadEditor(item);
+        }
+        else
+        {
+            _schedule = new WeeklyBlockSchedule([]);
+            SelectedRange = null;
+            BuildGrid();
+            UpdateDirty();
+        }
+    }
+
+    private void LoadSiteEditor(SiteLimitItemViewModel site)
+    {
+        _schedule = new WeeklyBlockSchedule(site.Rule?.BlockedRanges ?? AllWeek);
+        SelectedRange = null;
+        BuildGrid();
+        UpdateDirty();
     }
 
     private void LoadEditor(AppLimitItemViewModel item)
@@ -570,6 +813,13 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     private void UpdateDirty()
     {
+        if (IsWebsitesMode)
+        {
+            IsDirty = EditingSite is { } site && !new WeeklyBlockSchedule(site.Rule?.BlockedRanges ?? []).Ranges.SequenceEqual(_schedule.Ranges);
+            SaveCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
         if (Editing is not { } item)
         {
             IsDirty = false;

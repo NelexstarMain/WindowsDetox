@@ -23,6 +23,10 @@ internal static class AppRuleTestData
 
     public static WeeklyRangeDto Range(int day, int startMinute, int endMinute) => new(day, startMinute, endMinute);
 
+    public static SiteRuleDto Site(string domain, params WeeklyRangeDto[] ranges) => new(domain, ranges);
+
+    public static WeeklyRangeDto[] AllWeek { get; } = [.. Enumerable.Range(0, 7).Select(static day => new WeeklyRangeDto(day, 0, 1440))];
+
     public static AppRuleDto Rule(AppBudgetDto? budget = null, params WeeklyRangeDto[] ranges) => new(Game, ranges, budget ?? NoBudget);
 
     public static AppRuleDto RuleFor(AllowlistEntryDto app, AppBudgetDto? budget = null, params WeeklyRangeDto[] ranges) => new(app, ranges, budget ?? NoBudget);

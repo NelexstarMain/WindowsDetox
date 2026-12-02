@@ -9,6 +9,7 @@ using Blocker.Core.Tests.Journal;
 using Blocker.Core.Tests.Orchestration;
 using Blocker.Core.Tests.Security;
 using Blocker.Core.Tests.Supervision;
+using Blocker.Core.Tests.TestSupport;
 using Blocker.Sdk.Events;
 using Blocker.Sdk.Extensions;
 using Blocker.Sdk.Model;
@@ -258,6 +259,8 @@ internal sealed class ServiceHostHarness : IAsyncDisposable
 
     public FakeBrowserFirewall Firewall { get; }
 
+    public FakeBrowserBlocklist Blocklist { get; } = new();
+
     public FakePlanner Planner { get; } = new();
 
     public FakePluginHost Plugins { get; } = new();
@@ -363,6 +366,7 @@ internal sealed class ServiceHostHarness : IAsyncDisposable
         UserSessionLauncher = Launcher,
         SignatureVerifier = Signatures,
         BrowserFirewall = Firewall,
+        BrowserBlocklist = Blocklist,
         AppScanner = new FakeAppScanner(OrchestrationHarness.Settings.ScannedApps),
         ChangePlanner = Planner,
         CreateChangeHandlers = installId => [new Journal.FakeHandler(System, installId)],
