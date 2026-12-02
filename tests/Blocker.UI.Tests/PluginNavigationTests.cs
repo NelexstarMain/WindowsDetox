@@ -60,8 +60,7 @@ public sealed class PluginNavigationTests
         Assert.Equal(3, calls);
     }
 
-    // Each Advance fires only the timers already due; a delay scheduled by a continuation starts from the advanced clock.
-    private void AdvanceInSteps(TimeSpan duration)
+    private void AdvanceOneSecondAtATime(TimeSpan duration)
     {
         for (TimeSpan done = TimeSpan.Zero; done < duration; done += TimeSpan.FromSeconds(1))
         {
@@ -78,11 +77,11 @@ public sealed class PluginNavigationTests
             _ => new GetContributionsResponse(UiSlot.Page, [new UiContributionDto("goals", "page-a", "Goals", UiJson.Serialize(Ui.Page(pageTitle)), null)]));
         PluginsViewModel plugins = new(_connection, new FakeDialogService(), new FakeAppDialogs(), new FakeFileDialogs(), new FakeSnackbarService());
         ShellViewModel shell = new(_connection, plugins, new FakeSnackbarService(), _time);
-        AdvanceInSteps(TimeSpan.FromMinutes(2));
+        AdvanceOneSecondAtATime(TimeSpan.FromMinutes(2));
         Assert.Equal(UiJson.Serialize(Ui.Page("Old page")), UiJson.Serialize(shell.FindPluginPage("goals")!.Node));
         pageTitle = "New page";
 
-        AdvanceInSteps(TimeSpan.FromMinutes(5));
+        AdvanceOneSecondAtATime(TimeSpan.FromMinutes(5));
 
         Assert.Equal(UiJson.Serialize(Ui.Page("New page")), UiJson.Serialize(shell.FindPluginPage("goals")!.Node));
     }
