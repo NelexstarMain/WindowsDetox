@@ -142,7 +142,8 @@ internal sealed class StubServiceConnection : IServiceConnection
         new AppSetDto("Writing", [Entry("Obsidian"), Entry("Microsoft Word")], []),
     ]);
 
-    // Discord is blocked on weekdays 9-17 (it is Monday 10:30 in every render), Spotify has a 60 minute pool, Steam a weekly one.
+    // Discord is blocked on weekdays 9-17 (it is Monday 10:30 in every render), Spotify has a 60 minute pool, Steam a weekly one;
+    // youtube.com is blocked on weekdays 9-17, reddit.com in the evenings, x.com all week.
     private static AppRulesDto SeedRules() => new(
     [
         new AppRuleDto(
@@ -151,6 +152,11 @@ internal sealed class StubServiceConnection : IServiceConnection
             new AppBudgetDto(AppBudgetMode.None, 0, null, 0)),
         new AppRuleDto(Entry("Spotify"), [], new AppBudgetDto(AppBudgetMode.Daily, 60, null, 0)),
         new AppRuleDto(Entry("Steam"), [new WeeklyRangeDto(5, 10 * 60, 12 * 60)], new AppBudgetDto(AppBudgetMode.Weekly, 0, null, 300)),
+    ],
+    [
+        new SiteRuleDto("youtube.com", [.. Enumerable.Range(0, 5).Select(day => new WeeklyRangeDto(day, 9 * 60, 17 * 60))]),
+        new SiteRuleDto("reddit.com", [.. Enumerable.Range(0, 7).Select(day => new WeeklyRangeDto(day, 18 * 60, 23 * 60))]),
+        new SiteRuleDto("x.com", [.. Enumerable.Range(0, 7).Select(day => new WeeklyRangeDto(day, 0, 24 * 60))]),
     ]);
 
     private static AppRuleStatusDto RuleStatus(AppRuleDto rule) => rule.App.DisplayName switch

@@ -278,6 +278,10 @@ internal sealed class ScenarioRunner
         {
             await Interaction.DragAsync(window, from, to, frame);
         }
+        else if (step.RightDrag is [{ Length: 2 } rightFrom, { Length: 2 } rightTo])
+        {
+            await Interaction.DragAsync(window, rightFrom, rightTo, frame, rightButton: true);
+        }
         else if (step.Move is { Length: 2 } move)
         {
             await Interaction.HoverAsync(window, move[0], move[1]);
@@ -293,7 +297,7 @@ internal sealed class ScenarioRunner
         }
         else
         {
-            throw new InvalidOperationException("A step needs one of action, click, drag, move, wheel or wait.");
+            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel or wait.");
         }
     }
 

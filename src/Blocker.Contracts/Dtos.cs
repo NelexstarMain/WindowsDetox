@@ -161,9 +161,15 @@ public static class AppRulePrecedence
 /// <param name="Precedence">Every kind of rule once, strongest first; <see langword="null"/> means <see cref="AppRulePrecedence.Default"/>.</param>
 public sealed record AppRuleDto(AllowlistEntryDto App, IReadOnlyList<WeeklyRangeDto> BlockedRanges, AppBudgetDto Budget, IReadOnlyList<AppRuleKind>? Precedence = null);
 
-/// <summary>Every per-app rule.</summary>
+/// <summary>A website that is blocked in the browsers during its weekly ranges.</summary>
+/// <param name="Domain">The domain; the block covers it and every subdomain.</param>
+/// <param name="BlockedRanges">Weekly ranges during which the website is blocked.</param>
+public sealed record SiteRuleDto(string Domain, IReadOnlyList<WeeklyRangeDto> BlockedRanges);
+
+/// <summary>Every per-app rule and every website rule.</summary>
 /// <param name="Rules">The rules, at most one per app.</param>
-public sealed record AppRulesDto(IReadOnlyList<AppRuleDto> Rules);
+/// <param name="Sites">The website rules, at most one per domain; <see langword="null"/> or absent means none.</param>
+public sealed record AppRulesDto(IReadOnlyList<AppRuleDto> Rules, IReadOnlyList<SiteRuleDto>? Sites = null);
 
 /// <summary>What currently decides about an app with a rule.</summary>
 public enum AppRuleState

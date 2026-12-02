@@ -1,0 +1,11 @@
+{
+  "name": "websites tab",
+  "steps": [
+    { "launch": true },
+    { "expect": "Session", "timeoutSeconds": 30 },
+    { "click": "App limits", "timeoutSeconds": 60 },
+    { "click": "Websites", "timeoutSeconds": 60 },
+    { "expect": "Add website", "timeoutSeconds": 30 },
+    { "screenshot": "websites-tab" }
+  ]
+}
