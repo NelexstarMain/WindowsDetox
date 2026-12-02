@@ -68,17 +68,11 @@ public abstract class ForestContribution : IUiContribution
     protected void Remember(UiRenderContext context) => Volatile.Write(ref _surface, context.Surface);
 }
 
-/// <summary>The Forest page: scene, selection panel, planting choice, inventory and shop. Requires "ui.page".</summary>
+/// <summary>The Forest page: the scene (click an object to pick it up, click a tile to put it down) and one compact shop. Requires "ui.page".</summary>
 public sealed class ForestPage(ForestStore store) : ForestContribution(store), IUiPagePlugin
 {
-    /// <summary>How long "Release all pins and arrange" waits for its confirming second click.</summary>
-    public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(10);
-
     private int _shopCategory;
     private string? _shopItem;
-    private int _movingObject;   // id of the object waiting for a tile, 0 = none (ids start at 1)
-    private long _releaseArmedAt;
-    private int _releaseArmed;
 
     /// <inheritdoc/>
     public UiNavigationItem Navigation { get; } = new("Forest", UiIcon.Leaf);
@@ -88,8 +82,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
     {
         Remember(context);
         ForestView view = Store.GetView();
-        var state = new ForestUiState(view.SelectedObject is { } id && id == Volatile.Read(ref _movingObject), ReleaseArmed());
-        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state, Volatile.Read(ref _shopItem));
+        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), Volatile.Read(ref _shopItem));
         return ValueTask.FromResult(new UiPage("Forest", ForestLayout.Summary(view), body));
     }
 
@@ -101,7 +94,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
             && action.FormValues.TryGetValue("column", out string? column) && int.TryParse(column, NumberStyles.None, CultureInfo.InvariantCulture, out int c)
             && action.FormValues.TryGetValue("row", out string? row) && int.TryParse(row, NumberStyles.None, CultureInfo.InvariantCulture, out int r))
         {
-            await PickTileAsync(c, r, cancellationToken);
+            await Store.PickAsync(c, r, cancellationToken);
             return;
         }
 
@@ -140,7 +133,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
                 && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int pathColumn)
                 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int pathRow))
             {
-                await PickTileAsync(pathColumn, pathRow, cancellationToken);
+                await Store.PickAsync(pathColumn, pathRow, cancellationToken);
             }
 
             return;
@@ -149,64 +142,14 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         switch (id)
         {
             case ForestIds.Cancel:
-                if (Interlocked.Exchange(ref _movingObject, 0) != 0 && Store.GetView().PlacingDecoration is null)
-                {
-                    context.Surface.RequestRender();   // back to the selected state
-                }
-                else
-                {
-                    Store.CancelSelection();
-                }
-
-                return;
-            case ForestIds.Close:
-                Volatile.Write(ref _movingObject, 0);
                 Store.CancelSelection();
                 return;
-            case ForestIds.Move:
-                if (Store.GetView().SelectedObject is { } toMove)
-                {
-                    Volatile.Write(ref _movingObject, toMove);
-                    context.Surface.RequestRender();
-                }
-
-                return;
-            case ForestIds.Pin:
-                if (Store.GetView() is { SelectedObject: { } selectedId } view && view.Objects.FirstOrDefault(o => o.Id == selectedId) is { } target)
-                {
-                    await Store.SetPinnedAsync(selectedId.ToString(CultureInfo.InvariantCulture), !target.Pinned, cancellationToken);
-                }
-
-                return;
             case ForestIds.Remove:
-                if (Store.GetView().SelectedObject is { } selected)
+                if (Store.GetView().SelectedObject is { } selected && !await Store.RemoveDecorationAsync(selected, cancellationToken))
                 {
-                    // A decoration goes back to the inventory; anything else is a withered plant cleared for a fee.
-                    if (!await Store.RemoveDecorationAsync(selected, cancellationToken))
-                    {
-                        await Store.RemoveWitheredAsync(selected, cancellationToken);
-                    }
+                    await Store.RemoveWitheredAsync(selected, cancellationToken);
                 }
 
-                return;
-            case ForestIds.Arrange:
-                Volatile.Write(ref _releaseArmed, 0);
-                await Store.ArrangeAsync(unpinAll: false, cancellationToken);
-                context.Surface.RequestRender();
-                return;
-            case ForestIds.Release:
-                if (ReleaseArmed())
-                {
-                    Volatile.Write(ref _releaseArmed, 0);
-                    await Store.ArrangeAsync(unpinAll: true, cancellationToken);
-                }
-                else
-                {
-                    Volatile.Write(ref _releaseArmedAt, Store.Time.GetTimestamp());
-                    Volatile.Write(ref _releaseArmed, 1);
-                }
-
-                context.Surface.RequestRender();
                 return;
         }
 
@@ -214,7 +157,6 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         {
             if (int.TryParse(id.AsSpan(ForestIds.ObjectPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int objectId))
             {
-                Volatile.Write(ref _movingObject, 0);
                 Store.ToggleSelect(objectId);
             }
         }
@@ -226,39 +168,19 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         {
             await Store.SelectSpeciesAsync(id[ForestIds.SelectPrefix.Length..], cancellationToken);
         }
-        else if (id.StartsWith(ForestIds.ChipPrefix, StringComparison.Ordinal))
-        {
-            await Store.SelectSpeciesAsync(id[ForestIds.ChipPrefix.Length..], cancellationToken);
-        }
         else if (id.StartsWith(ForestIds.BuyPrefix, StringComparison.Ordinal))
         {
-            await Store.BuyDecorationAsync(id[ForestIds.BuyPrefix.Length..], cancellationToken);
+            string decoration = id[ForestIds.BuyPrefix.Length..];
+            if (await Store.BuyDecorationAsync(decoration, cancellationToken))
+            {
+                Store.TogglePlacing(decoration);
+            }
         }
         else if (id.StartsWith(ForestIds.PlacePrefix, StringComparison.Ordinal))
         {
-            Volatile.Write(ref _movingObject, 0);
             Store.TogglePlacing(id[ForestIds.PlacePrefix.Length..]);
         }
     }
-
-    // A tile click only does something while an object is being moved or a decoration is being placed; the store ignores the rest.
-    private async ValueTask PickTileAsync(int column, int row, CancellationToken cancellationToken)
-    {
-        ForestView view = Store.GetView();
-        bool moving = view.SelectedObject is { } id && id == Volatile.Read(ref _movingObject);
-        if (view.PlacingDecoration is null && !moving)
-        {
-            return;
-        }
-
-        if (await Store.PickAsync(column, row, cancellationToken))
-        {
-            Volatile.Write(ref _movingObject, 0);
-        }
-    }
-
-    private bool ReleaseArmed() =>
-        Volatile.Read(ref _releaseArmed) == 1 && Store.Time.GetElapsedTime(Volatile.Read(ref _releaseArmedAt)) < ConfirmWindow;
 }
 
 /// <summary>Dashboard widget: coins, plants and a mini forest. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>

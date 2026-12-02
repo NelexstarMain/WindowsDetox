@@ -8,6 +8,8 @@ namespace FocusForest.Tests;
 /// <summary>Tests of the village layout algorithm, the path pieces and the scene made of them.</summary>
 public sealed class ForestWorldTests
 {
+    private const int FormerSizeCap = 16;
+
     private static readonly string[] Trees = ["oak", "pine", "birch", "maple"];
     private static readonly string[] Decorations = ["cabin", "well", "pond", "bench", "lantern", "flowers", "bench", "rock", "mushrooms", "lantern"];
 
@@ -278,28 +280,27 @@ public sealed class ForestWorldTests
     }
 
     [Fact]
-    public void The_largest_field_does_not_grow_and_takes_what_fits()
+    public void A_full_field_keeps_growing_past_the_old_maximum_and_places_everything()
     {
         List<WorldObject> objects = Mixed(300, 0);
 
-        WorldLayout layout = ForestWorld.Arrange(ForestLimits.MaxSize, objects);
+        WorldLayout layout = ForestWorld.Arrange(FormerSizeCap, objects);
 
-        Assert.Equal(ForestLimits.MaxSize, layout.Size);
-        Assert.Equal((ForestLimits.MaxSize * ForestLimits.MaxSize) - 1, layout.Positions.Count);   // every tile but the plaza
-        Assert.Single(layout.Paths);
+        Assert.True(layout.Size > FormerSizeCap);
+        Assert.Equal(objects.Count, layout.Positions.Count);
     }
 
     [Fact]
     public void A_full_arrange_of_two_hundred_objects_on_the_largest_field_is_fast()
     {
         List<WorldObject> objects = Mixed(165, 35);
-        ForestWorld.Arrange(ForestLimits.MaxSize, objects);   // JIT warm-up
+        ForestWorld.Arrange(FormerSizeCap, objects);   // JIT warm-up
 
         // The host gives a plugin test 5 seconds: 40 layouts must stay far below that (about 8 ms each on a developer machine).
-        WorldLayout layout = ForestWorld.Arrange(ForestLimits.MaxSize, objects);
+        WorldLayout layout = ForestWorld.Arrange(FormerSizeCap, objects);
         for (int i = 0; i < 40; i++)
         {
-            layout = ForestWorld.Arrange(ForestLimits.MaxSize, objects);
+            layout = ForestWorld.Arrange(FormerSizeCap, objects);
         }
 
         Assert.Equal(objects.Count, layout.Positions.Count);

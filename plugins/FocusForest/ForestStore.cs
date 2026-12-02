@@ -1,7 +1,7 @@
 // Game state of the Focus Forest: coins, unlocked species, inventory and the objects standing on the growing field.
 //
 // A completed session earns coins and plants one tree or bush; a session ended with break-glass plants a withered one.
-// The state is small and bounded (at most 16 x 16 objects), kept in memory and written through to plugin storage after
+// The state is bounded only by a sanity limit (the field grows as it fills), kept in memory and written through to plugin storage after
 // every change. Selection state (which object is being moved, which decoration is being placed) is never persisted.
 //
 // Positions come from ForestWorld: a new object is placed by the layout, a manual move pins the object where the user put it,
@@ -22,14 +22,14 @@ public static class ForestLimits
     /// <summary>Edge length of the field of a new forest.</summary>
     public const int StartSize = 6;
 
-    /// <summary>Largest field edge.</summary>
-    public const int MaxSize = 16;
+    /// <summary>Sanity bound of the field edge, for validating stored data and keeping a layout fast; never reached in normal play.</summary>
+    public const int SanityMaxSize = 256;
 
     /// <summary>How much the edge grows when the field fills up; objects stay centred.</summary>
     public const int GrowStep = 2;
 
-    /// <summary>Hard cap of stored objects; in practice the paths and the free share of a field allow fewer.</summary>
-    public const int MaxObjects = MaxSize * MaxSize;
+    /// <summary>Sanity bound of stored objects, for validating stored data; the paths and the free share of a field allow fewer.</summary>
+    public const int SanityMaxObjects = SanityMaxSize * SanityMaxSize;
 
     /// <summary>Coins charged for removing a withered plant.</summary>
     public const int WitheredRemovalFee = 10;
@@ -123,7 +123,7 @@ public sealed class PendingSession
 public sealed class ForestData
 {
     /// <summary>The schema version this build reads and writes. Newer documents are shown but never overwritten.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>Schema version.</summary>
     [JsonPropertyName("v")]
@@ -625,14 +625,23 @@ public sealed class ForestStore
     // Callers hold _gate.
     private bool IsFree(int column, int row) =>
         column >= 0 && row >= 0 && column < _data.Size && row < _data.Size
-        && !ForestWorld.IsPlazaApproach(_data.Size, new GridTile(column, row))
+        && new GridTile(column, row) != ForestWorld.Plaza(_data.Size)
         && !_paths.Any(p => p.Column == column && p.Row == row)
-        && !_data.Objects.Any(o => o.Column == column && o.Row == row);
+        && !_data.Objects.Any(o => o.Column == column && o.Row == row)
+        && (!ForestWorld.IsPlazaApproach(_data.Size, new GridTile(column, row)) || PlazaKeepsAnotherApproach(new GridTile(column, row)));
+
+    // Callers hold _gate. The plaza stays reachable while one of its four neighbours, other than the tile in question, holds no object.
+    private bool PlazaKeepsAnotherApproach(GridTile taking)
+    {
+        GridTile plaza = ForestWorld.Plaza(_data.Size);
+        return new GridTile[] { new(plaza.Column + 1, plaza.Row), new(plaza.Column, plaza.Row + 1), new(plaza.Column - 1, plaza.Row), new(plaza.Column, plaza.Row - 1) }
+            .Any(a => a != taking && !_data.Objects.Any(o => o.Column == a.Column && o.Row == a.Row));
+    }
 
     // Callers hold _gate. Adds the object and lays the field out again; it is placed by the layout unless its column is set (>= 0). Returns false, changing nothing, when everything does not fit.
     private bool TryAdd(ForestObject o)
     {
-        if (_data.Objects.Count >= ForestLimits.MaxObjects)
+        if (_data.Objects.Count >= ForestLimits.SanityMaxObjects)
         {
             return false;
         }
@@ -783,7 +792,7 @@ public sealed class ForestStore
             return Fresh();
         }
 
-        int size = loaded.Size is >= ForestLimits.StartSize and <= ForestLimits.MaxSize ? loaded.Size - ((loaded.Size - ForestLimits.StartSize) % ForestLimits.GrowStep) : ForestLimits.StartSize;
+        int size = loaded.Size is >= ForestLimits.StartSize and <= ForestLimits.SanityMaxSize ? loaded.Size - ((loaded.Size - ForestLimits.StartSize) % ForestLimits.GrowStep) : ForestLimits.StartSize;
         HashSet<string> unlocked = [.. FreeSpecies()];
         foreach (string id in loaded.Unlocked ?? [])
         {
@@ -809,7 +818,7 @@ public sealed class ForestStore
         foreach (ForestObject o in loaded.Objects ?? [])
         {
             if (o is not null
-                && objects.Count < ForestLimits.MaxObjects
+                && objects.Count < ForestLimits.SanityMaxObjects
                 && o.Id > 0
                 && ForestCatalog.Find(o.Species ?? string.Empty) is { } species
                 && Enum.IsDefined(o.StageValue)

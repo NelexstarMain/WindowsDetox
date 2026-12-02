@@ -6,7 +6,7 @@
 //     small bushes lining the paths, a little seeded jitter, and a margin of grass around the plaza.
 //   * Objects that already have a position keep it. Paths depend only on the decorations and pinned objects, so adding a plant moves
 //     nothing and adding a decoration moves only the plants its new path crosses.
-//   * When fewer than 35% of the tiles would stay free the field grows (up to ForestLimits.MaxSize) and everything shifts to stay centred.
+//   * When fewer than 35% of the tiles would stay free the field grows (without a maximum, only a sanity bound) and everything shifts to stay centred.
 
 namespace FocusForest;
 
@@ -35,7 +35,7 @@ public static class ForestWorld
     /// <summary>The plaza tile of a field.</summary>
     public static GridTile Plaza(int size) => new(size / 2, size / 2);
 
-    /// <summary>Whether the tile is the plaza or one of the four tiles next to it. Nothing may be placed there by hand or by the layout, or it could cut the plaza off from the paths.</summary>
+    /// <summary>Whether the tile is the plaza or one of the four tiles next to it. The layout never places a decoration there, and a hand placement must leave one of them free, or it could cut the plaza off from the paths.</summary>
     public static bool IsPlazaApproach(int size, GridTile tile) =>
         Math.Abs(tile.Column - Plaza(size).Column) + Math.Abs(tile.Row - Plaza(size).Row) <= 1;
 
@@ -46,13 +46,13 @@ public static class ForestWorld
     /// </summary>
     public static WorldLayout Arrange(int size, IReadOnlyList<WorldObject> objects, int seed = DefaultSeed)
     {
-        size = Math.Clamp(size, ForestLimits.StartSize, ForestLimits.MaxSize);
+        size = Math.Clamp(size, ForestLimits.StartSize, ForestLimits.SanityMaxSize);
         Dictionary<int, GridTile> kept = objects.Where(o => o.Position is not null).ToDictionary(o => o.Id, o => o.Position!.Value);
         while (true)
         {
-            bool canGrow = size < ForestLimits.MaxSize;
+            bool canGrow = size < ForestLimits.SanityMaxSize;
             WorldLayout? layout = canGrow && objects.Count > Budget(size) ? null : new Planner(size, objects, kept, seed).Run();
-            if (layout is not null && !(canGrow && objects.Count + layout.Paths.Count > Budget(size)))
+            if (layout is not null && !(canGrow && (layout.Positions.Count < objects.Count || objects.Count + layout.Paths.Count > Budget(size))))
             {
                 return layout;
             }
@@ -63,7 +63,7 @@ public static class ForestWorld
                 kept[id] = new GridTile(kept[id].Column + shift, kept[id].Row + shift);
             }
 
-            size = Math.Min(ForestLimits.MaxSize, size + ForestLimits.GrowStep);
+            size = Math.Min(ForestLimits.SanityMaxSize, size + ForestLimits.GrowStep);
         }
     }
 

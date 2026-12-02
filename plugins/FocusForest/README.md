@@ -1,21 +1,20 @@
 # Focus Forest
 
-First-party Blocker plugin (`com.windowsdetox.forest`, version 1.0.0). Every finished detox session grows a small isometric forest.
+First-party Blocker plugin (`com.windowsdetox.forest`, version 1.2.0). Every finished detox session grows a small isometric forest.
 It was split out of Focus Insights 1.1.0; no data migration is needed because the forest had shipped only hours earlier.
 
 ## How it works
 
 * A session that runs to its planned end earns 1 coin per minute and plants one tree or bush of the species chosen under "Planting next" (default oak). The stage follows the real session length: under 25 min sapling, 25-49 young, 50-89 mature, 90+ majestic.
 * A session ended with break-glass earns no coins and plants a withered plant of that species; it can be removed for 10 coins. Other ends change nothing.
-* Shop: trees and bushes are unlocked once with coins and then selectable; decorations are bought per piece, then placed by choosing them in the inventory and clicking an empty tile.
-* New plants take the free tile nearest to the centre. Click a plant or decoration, choose Move, then click an empty tile to move it (a moved object is pinned).
+* Shop: trees and bushes are unlocked once with coins and then selectable; decorations are bought per piece; buying one starts placing it ("Pick a tile"), and an owned piece is placed with "Place".
+* New plants take the free tile nearest to the centre. Click a plant or decoration to pick it up, then click an empty tile to put it there (a moved object is pinned); click it again or Cancel to put it down.
 * The field starts at 6x6 and grows by 2 (up to 16x16) when it is 75% full; objects stay centred. A full 16x16 field plants nothing more (coins are still earned).
 
 ## What it shows
 
-* Page "Forest": stat tiles (coins, plants, streak, field size); the big forest scene with a hint line and the "Arrange world" buttons; a selection panel when an object is clicked; "Planting next" (species chips); the inventory of owned decorations; the shop (tabs Trees, Bushes, Decorations with thumbnails, prices and states). An empty forest shows how the forest grows and a small preview instead of the scene.
-* Selection panel: name, stage, planted date, session minutes, pinned state and the buttons Move (then click an empty tile; the object ends up pinned), Pin/Unpin, Remove (withered plants, for the fee) and Close. A growing sapling says it finishes when the session ends.
-* "Arrange world" lays the world out again and keeps pins; "Release all pins and arrange" asks for a second click within 10 seconds.
+* Page "Forest": the big forest scene and one compact shop (tabs Trees, Bushes, Decorations; a grid of names; one short line and one button for the selected entry: Plant next, Planting, Unlock, Buy or Place). An empty forest shows a small preview instead of the scene.
+* While an object is picked up or a decoration is being placed, one row under the scene reads "Pick a tile" with Cancel, plus "Put away" for a decoration or "Remove (10 coins)" for a withered plant.
 * Dashboard widget (small): plants, coins and a mini forest; tapping it opens the page.
 * Settings "Focus Forest": "Reset forest" (asks for a second click within 10 seconds) starts a fresh forest.
 

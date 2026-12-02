@@ -99,4 +99,41 @@ public sealed class RegistryIntegrationTests
             Registry.CurrentUser.DeleteSubKeyTree(TestRoot, throwOnMissingSubKey: false);
         }
     }
+
+    [Fact]
+    public void Browser_blocklist_is_written_shrunk_and_removed_in_the_test_hive()
+    {
+        Registry.CurrentUser.DeleteSubKeyTree(TestRoot, throwOnMissingSubKey: false);
+        string firefox = TestRoot + @"\Policies\Mozilla\Firefox";
+        var writer = new RegistryBrowserBlocklist(new RegistryPolicyStore(RegistryHive.CurrentUser), [Chrome], firefox);
+        try
+        {
+            writer.Apply(["a.example.com", "b.example.com"]);
+            using (RegistryKey list = Registry.CurrentUser.OpenSubKey(Chrome + @"\URLBlocklist")!)
+            {
+                Assert.Equal(["1", "2"], list.GetValueNames().Order().ToArray());
+                Assert.Equal("b.example.com", list.GetValue("2"));
+            }
+
+            using (RegistryKey block = Registry.CurrentUser.OpenSubKey(firefox + @"\WebsiteFilter\Block")!)
+            {
+                Assert.Equal(4, block.ValueCount);
+                Assert.Equal("*://*.a.example.com/*", block.GetValue("2"));
+            }
+
+            writer.Apply(["a.example.com"]);
+            using (RegistryKey list = Registry.CurrentUser.OpenSubKey(Chrome + @"\URLBlocklist")!)
+            {
+                Assert.Equal(["1"], list.GetValueNames());
+            }
+
+            writer.Apply([]);
+            Assert.Null(Registry.CurrentUser.OpenSubKey(Chrome + @"\URLBlocklist"));
+            Assert.Null(Registry.CurrentUser.OpenSubKey(firefox + @"\WebsiteFilter"));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(TestRoot, throwOnMissingSubKey: false);
+        }
+    }
 }

@@ -41,6 +41,9 @@ internal interface IRegistryPolicyStore
     /// <summary>Writes a value, creating the key chain.</summary>
     void WriteValue(string keyPath, string name, PolicyValue value);
 
+    /// <summary>Names of the values of the key; empty when the key is absent.</summary>
+    IReadOnlyList<string> ValueNames(string keyPath);
+
     /// <summary>Deletes a value if present.</summary>
     void DeleteValue(string keyPath, string name);
 

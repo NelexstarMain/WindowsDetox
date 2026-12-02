@@ -19,7 +19,7 @@ internal sealed record BrowserPolicyEntry(string Target, PolicyValue Desired)
 /// </summary>
 internal static class BrowserPolicyPlan
 {
-    private static readonly string[] ChromiumRoots =
+    internal static readonly string[] ChromiumRoots =
     [
         @"SOFTWARE\Policies\Google\Chrome",
         @"SOFTWARE\Policies\Microsoft\Edge",
@@ -28,7 +28,7 @@ internal static class BrowserPolicyPlan
 
     private const string BraveRoot = @"SOFTWARE\Policies\BraveSoftware\Brave";
 
-    private const string FirefoxRoot = @"SOFTWARE\Policies\Mozilla\Firefox";
+    internal const string FirefoxRoot = @"SOFTWARE\Policies\Mozilla\Firefox";
 
     /// <summary>Builds the policy list for a PAC served on <c>127.0.0.1:<paramref name="proxyPort"/></c>.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The port is not in 1..65535.</exception>

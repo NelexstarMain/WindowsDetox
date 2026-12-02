@@ -11,17 +11,20 @@ using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
 namespace Blocker.UI.Controls.Rendering;
 
-/// <summary>Host rendering of a <see cref="UiScene"/>: the drawn world plus, when allowed, two buttons that turn the camera.</summary>
+/// <summary>Host rendering of a <see cref="UiScene"/>: the drawn world plus, when allowed, two buttons that turn the camera by a quarter and a right-drag that turns it freely.</summary>
 internal sealed class SceneElement : Grid
 {
     /// <summary>Initializes a new instance of the <see cref="SceneElement"/> class.</summary>
     /// <param name="scene">The node to render.</param>
     /// <param name="raise">Receives the actions for the plugin.</param>
-    /// <param name="turns">Camera turn per scene id, kept across re-renders.</param>
-    public SceneElement(UiScene scene, Action<UiAction> raise, Dictionary<string, int> turns)
+    /// <param name="yaws">Camera yaw in degrees per scene id, kept across re-renders.</param>
+    public SceneElement(UiScene scene, Action<UiAction> raise, Dictionary<string, double> yaws)
     {
         Height = scene.Height;
-        var surface = new SceneSurface(scene, raise, turns.GetValueOrDefault(scene.Id));
+        var surface = new SceneSurface(scene, raise, yaws.GetValueOrDefault(scene.Id))
+        {
+            YawChanged = yaw => yaws[scene.Id] = yaw,
+        };
         AutomationProperties.SetName(surface, scene.Label ?? string.Empty);
         AutomationProperties.SetAutomationId(surface, scene.Id);
         Children.Add(surface);
@@ -36,11 +39,11 @@ internal sealed class SceneElement : Grid
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
         };
-        buttons.Children.Add(TurnButton(SymbolRegular.ArrowRotateCounterclockwise24, "Turn view left", 1));
-        buttons.Children.Add(TurnButton(SymbolRegular.ArrowRotateClockwise24, "Turn view right", 3));
+        buttons.Children.Add(TurnButton(SymbolRegular.ArrowRotateCounterclockwise24, "Turn view left", counterClockwise: true));
+        buttons.Children.Add(TurnButton(SymbolRegular.ArrowRotateClockwise24, "Turn view right", counterClockwise: false));
         Children.Add(buttons);
 
-        Button TurnButton(SymbolRegular symbol, string name, int delta)
+        Button TurnButton(SymbolRegular symbol, string name, bool counterClockwise)
         {
             var button = new Button
             {
@@ -54,17 +57,12 @@ internal sealed class SceneElement : Grid
             };
             button.SetResourceReference(StyleProperty, "Blocker.Button.Subtle");
             AutomationProperties.SetName(button, name);
-            button.Click += (_, _) =>
-            {
-                int turn = (surface.Turns + delta) & 3;
-                turns[scene.Id] = turn;
-                surface.Turns = turn;
-            };
+            button.Click += (_, _) => surface.SetYaw(SceneCamera.NextQuarter(surface.Yaw, counterClockwise));
             return button;
         }
     }
 
-    /// <summary>Draws the projected polygons and turns mouse input into item clicks and tile picks.</summary>
+    /// <summary>Draws the projected polygons and turns mouse input into item clicks, tile picks and, with the right button, camera yaw.</summary>
     private sealed class SceneSurface : FrameworkElement
     {
         private const double Inset = 8;
@@ -85,20 +83,23 @@ internal sealed class SceneElement : Grid
         private readonly Dictionary<string, UiSceneItem> _itemsById;
         private readonly HashSet<(int, int)> _occupied;
         private SceneProjection _projection;
-        private int _turns;
+        private double _yaw;
+        private double _dragStartX;
+        private double _dragStartYaw;
+        private bool _dragging;
         private double _scale = 1;
         private Vector _offset;
         private (int Column, int Row)? _hoverTile;
         private string? _hoverItem;
 
-        public SceneSurface(UiScene scene, Action<UiAction> raise, int turns)
+        public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw)
         {
             _scene = scene;
             _raise = raise;
-            _turns = turns & 3;
+            _yaw = SceneCamera.Normalize(yaw);
             _itemsById = scene.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
             _occupied = [.. scene.Items.Select(i => (i.Column, i.Row))];
-            _projection = SceneMath.Project(scene, _turns);
+            _projection = SceneMath.Project(scene, _yaw);
             Focusable = false;
         }
 
@@ -121,17 +122,18 @@ internal sealed class SceneElement : Grid
             return brush;
         }
 
-        public int Turns
+        public Action<double>? YawChanged { get; init; }
+
+        public double Yaw => _yaw;
+
+        public void SetYaw(double yaw)
         {
-            get => _turns;
-            set
-            {
-                _turns = value & 3;
-                _projection = SceneMath.Project(_scene, _turns);
-                _hoverTile = null;
-                _hoverItem = null;
-                InvalidateVisual();
-            }
+            _yaw = SceneCamera.Normalize(yaw);
+            _projection = SceneMath.Project(_scene, _yaw);
+            _hoverTile = null;
+            _hoverItem = null;
+            YawChanged?.Invoke(_yaw);
+            InvalidateVisual();
         }
 
         protected override Size MeasureOverride(Size availableSize) =>
@@ -176,6 +178,12 @@ internal sealed class SceneElement : Grid
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            if (_dragging)
+            {
+                SetYaw(SceneCamera.Dragged(_dragStartYaw, e.GetPosition(this).X - _dragStartX));
+                return;
+            }
+
             string? item = ItemAt(e.GetPosition(this));
             (int, int)? tile = item is null && _scene.AllowPick ? FreeTileAt(e.GetPosition(this)) : null;
             if (item != _hoverItem || tile != _hoverTile)
@@ -185,6 +193,42 @@ internal sealed class SceneElement : Grid
                 Cursor = item is not null || tile is not null ? Cursors.Hand : null;
                 ToolTip = item is not null ? _itemsById[item].Label : null;
                 InvalidateVisual();
+            }
+        }
+
+        protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+        {
+            base.OnMouseRightButtonDown(e);
+            if (!_scene.AllowRotate || !CaptureMouse())
+            {
+                return;
+            }
+
+            _dragging = true;
+            _dragStartX = e.GetPosition(this).X;
+            _dragStartYaw = _yaw;
+            Cursor = Cursors.SizeWE;
+            ToolTip = null;
+            e.Handled = true;
+        }
+
+        protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseRightButtonUp(e);
+            if (_dragging)
+            {
+                ReleaseMouseCapture();
+                e.Handled = true;
+            }
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            base.OnLostMouseCapture(e);
+            if (_dragging)
+            {
+                _dragging = false;
+                Cursor = null;
             }
         }
 
@@ -253,7 +297,7 @@ internal sealed class SceneElement : Grid
             }
         }
 
-        private Geometry Tile(int column, int row) => Geometry(SceneMath.TileOutline(_scene.Columns, _scene.Rows, _turns, column, row));
+        private Geometry Tile(int column, int row) => Geometry(SceneMath.TileOutline(_scene.Columns, _scene.Rows, _yaw, column, row));
 
         private string? ItemAt(Point position)
         {
@@ -273,7 +317,7 @@ internal sealed class SceneElement : Grid
         private (int Column, int Row)? FreeTileAt(Point position)
         {
             Point world = new((position.X - _offset.X) / _scale, (position.Y - _offset.Y) / _scale);
-            return SceneMath.TileAt(_scene.Columns, _scene.Rows, _turns, world) is { } tile && !_occupied.Contains(tile) ? tile : null;
+            return SceneMath.TileAt(_scene.Columns, _scene.Rows, _yaw, world) is { } tile && !_occupied.Contains(tile) ? tile : null;
         }
 
         private StreamGeometry Geometry(Point[] points)

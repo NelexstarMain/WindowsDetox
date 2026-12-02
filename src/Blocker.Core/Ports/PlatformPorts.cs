@@ -159,6 +159,14 @@ public interface IBrowserFirewall : IAsyncDisposable
     bool IsEnabled { get; }
 }
 
+/// <summary>Makes the browsers refuse a set of websites (browser policies on Windows).</summary>
+public interface IBrowserBlocklist
+{
+    /// <summary>Replaces the blocked websites. Each domain also covers its subdomains. An empty list lifts every block this port set earlier; anything else in the browser policies stays as it is.</summary>
+    /// <param name="domains">Normalized hosts such as <c>example.com</c>.</param>
+    void Apply(IReadOnlyList<string> domains);
+}
+
 /// <summary>Installs/removes Windows services via the SCM (never sc.exe).</summary>
 public interface IServiceInstaller
 {

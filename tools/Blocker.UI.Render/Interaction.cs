@@ -16,6 +16,8 @@ internal static partial class Interaction
 {
     private const uint LeftDown = 0x0002;
     private const uint LeftUp = 0x0004;
+    private const uint RightDown = 0x0008;
+    private const uint RightUp = 0x0010;
     private const uint Wheel = 0x0800;
 
     /// <summary>Waits until pending dispatcher work (bindings, layout, async commands that already completed) has run.</summary>
@@ -96,11 +98,12 @@ internal static partial class Interaction
     /// <param name="from">Start in window coordinates.</param>
     /// <param name="to">End in window coordinates.</param>
     /// <param name="frame">Called after the press and after every intermediate move, to capture the drag as it happens.</param>
+    /// <param name="rightButton">Drags with the right button instead of the left one.</param>
     /// <returns>A task that completes when the drag was processed.</returns>
-    public static async Task DragAsync(Window window, double[] from, double[] to, Func<Task>? frame = null)
+    public static async Task DragAsync(Window window, double[] from, double[] to, Func<Task>? frame = null, bool rightButton = false)
     {
         await MoveAsync(window, from[0], from[1]);
-        mouse_event(LeftDown, 0, 0, 0, 0);
+        mouse_event(rightButton ? RightDown : LeftDown, 0, 0, 0, 0);
         await PauseAsync(window);
         await (frame?.Invoke() ?? Task.CompletedTask);
         const int Steps = 8;
@@ -110,7 +113,7 @@ internal static partial class Interaction
             await (frame?.Invoke() ?? Task.CompletedTask);
         }
 
-        mouse_event(LeftUp, 0, 0, 0, 0);
+        mouse_event(rightButton ? RightUp : LeftUp, 0, 0, 0, 0);
         await PauseAsync(window);
         await SettleAsync(window);
     }
