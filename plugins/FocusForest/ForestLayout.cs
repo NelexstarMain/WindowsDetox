@@ -92,7 +92,7 @@ public sealed record ForestUiState(bool Moving = false, bool ReleaseArmed = fals
 /// <summary>Builds the Forest page body.</summary>
 public static class ForestLayout
 {
-    private const double ThumbnailHeight = 150;
+    private const double ThumbnailHeight = 130;
     private const double SceneHeight = 600;
     private const double PreviewHeight = 340;
     private const double MiniSceneHeight = 120;
@@ -313,12 +313,14 @@ public static class ForestLayout
         ForestSpecies selected = items.FirstOrDefault(s => s.Id == itemId) ?? items.FirstOrDefault(s => s.Id == v.Chosen) ?? items[0];
         UiNode[] rows =
         [
-            .. items.Select(s => (UiNode)new UiButton(
-                ForestIds.ItemPrefix + s.Id,
-                s.Price == 0 ? s.Name : string.Create(CultureInfo.InvariantCulture, $"{s.Name}, {s.Price} coins"),
-                s.Id == selected.Id ? UiButtonVariant.Secondary : UiButtonVariant.Subtle,
-                null,
-                interactive)),
+            .. items.Select(s => (UiNode)Ui.Column(
+                Thumbnail(s, ForestIds.Thumbnail(s.Id), ThumbnailHeight),
+                new UiButton(
+                    ForestIds.ItemPrefix + s.Id,
+                    s.Price == 0 ? s.Name : string.Create(CultureInfo.InvariantCulture, $"{s.Name}, {s.Price} coins"),
+                    s.Id == selected.Id ? UiButtonVariant.Secondary : UiButtonVariant.Subtle,
+                    null,
+                    interactive))),
         ];
         return Ui.Column(
             new UiStack(tabs, UiOrientation.Horizontal),
@@ -373,7 +375,7 @@ public static class ForestLayout
         }
 
         string price = s.Price == 0 ? "Free" : string.Create(CultureInfo.InvariantCulture, $"{s.Price} coins");
-        List<UiNode> entry = [Thumbnail(s, ForestIds.Thumbnail(s.Id), ThumbnailHeight), Ui.Text($"{s.Name}, {price}", UiTextStyle.Subtitle)];
+        List<UiNode> entry = [Ui.Text($"{s.Name}, {price}", UiTextStyle.Subtitle)];
         if (state.Length > 0)
         {
             entry.Add(Ui.Text(state, UiTextStyle.Caption));

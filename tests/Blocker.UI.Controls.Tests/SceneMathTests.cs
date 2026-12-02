@@ -32,18 +32,57 @@ public sealed class SceneMathTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void TileAt_inverts_the_tile_outline_for_every_camera_turn(int turns)
+    public void TileAt_inverts_the_tile_outline_for_every_quarter_turn(int turns)
     {
         for (int row = 0; row < 3; row++)
         {
             for (int column = 0; column < 5; column++)
             {
-                Point[] outline = SceneMath.TileOutline(5, 3, turns, column, row);
+                Point[] outline = SceneMath.TileOutline(5, 3, turns * 90, column, row);
                 var centre = new Point(outline.Average(p => p.X), outline.Average(p => p.Y));
 
-                Assert.Equal((column, row), SceneMath.TileAt(5, 3, turns, centre));
+                Assert.Equal((column, row), SceneMath.TileAt(5, 3, turns * 90, centre));
             }
         }
+    }
+
+    [Theory]
+    [InlineData(37)]
+    [InlineData(213)]
+    public void TileAt_inverts_the_tile_outline_between_quarter_turns(double yaw)
+    {
+        for (int row = 0; row < 3; row++)
+        {
+            for (int column = 0; column < 5; column++)
+            {
+                Point[] outline = SceneMath.TileOutline(5, 3, yaw, column, row);
+                var centre = new Point(outline.Average(p => p.X), outline.Average(p => p.Y));
+
+                Assert.Equal((column, row), SceneMath.TileAt(5, 3, yaw, centre));
+            }
+        }
+    }
+
+    [Fact]
+    public void Items_are_drawn_back_to_front_at_45_degrees()
+    {
+        var cube = new UiSceneModel("m", [new UiSceneFace([-0.3, 0.5, -0.3, -0.3, 0.5, 0.3, 0.3, 0.5, 0.3, 0.3, 0.5, -0.3], "#336633")]);
+        var scene = new UiScene("s", 4, 4, [cube], [new UiSceneItem("near", "m", 3, 1), new UiSceneItem("far", "m", 0, 2)], ShowGround: false);
+
+        string?[] order = [.. SceneMath.Project(scene, 45).Polygons.Select(p => p.ItemId)];
+
+        Assert.Equal(["far", "near"], order);
+    }
+
+    [Fact]
+    public void A_rotatable_scene_keeps_the_same_bounds_at_every_yaw()
+    {
+        var scene = new UiScene("s", 5, 3, [], []);
+
+        Rect reference = SceneMath.Project(scene, 0).Bounds;
+
+        Assert.Equal(reference, SceneMath.Project(scene, 37).Bounds);
+        Assert.Equal(reference, SceneMath.Project(scene, 213).Bounds);
     }
 
     [Fact]
@@ -59,7 +98,7 @@ public sealed class SceneMathTests
         string?[] order = [.. SceneMath.Project(scene, 0).Polygons.Select(p => p.ItemId)];
 
         Assert.Equal(["back", "front"], order);
-        Assert.Equal(["front", "back"], SceneMath.Project(scene, 2).Polygons.Select(p => p.ItemId));
+        Assert.Equal(["front", "back"], SceneMath.Project(scene, 180).Polygons.Select(p => p.ItemId));
     }
 
     [Fact]
@@ -82,9 +121,9 @@ public sealed class SceneMathTests
         var cube = new UiSceneModel("m", [new UiSceneFace([-0.3, 0.5, -0.3, -0.3, 0.5, 0.3, 0.3, 0.5, 0.3, 0.3, 0.5, -0.3], "#336633")]);
         var scene = new UiScene("s", 3, 3, [cube], [new UiSceneItem("a", "m", 0, 0), new UiSceneItem("b", "m", 2, 1)]);
 
-        SceneProjection first = SceneMath.Project(scene, 1);
+        SceneProjection first = SceneMath.Project(scene, 90);
 
         Assert.Equal(2, first.Shadows.Count);
-        Assert.Equal(first.Polygons.Select(p => p.Fill), SceneMath.Project(scene, 1).Polygons.Select(p => p.Fill));
+        Assert.Equal(first.Polygons.Select(p => p.Fill), SceneMath.Project(scene, 90).Polygons.Select(p => p.Fill));
     }
 }
