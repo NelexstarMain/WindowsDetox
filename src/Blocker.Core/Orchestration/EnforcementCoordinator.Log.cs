@@ -73,8 +73,6 @@ public sealed partial class EnforcementCoordinator
     [LoggerMessage(Level = LogLevel.Debug, Message = "The monitor reported no image path for process {ProcessId}; the system named it {Image}.")]
     private static partial void LogImageResolved(ILogger logger, int processId, string image);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "No user is logged on; the block screen for a blocked process was not shown.")]
-    private static partial void LogNoUserSession(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Plugin interceptors exceeded their budget for process {ProcessId}; ignored.")]
     private static partial void LogInterceptorTimedOut(ILogger logger, int processId);

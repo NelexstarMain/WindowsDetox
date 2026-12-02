@@ -55,7 +55,6 @@ public sealed partial class EnforcementCoordinator(
     private EnforcementSettings _settings = Validated(settings);
     private readonly Func<int, CancellationToken, Task<bool>> _closeGracefully =
         closeGracefully ?? ((pid, ct) => controller.TryCloseGracefullyAsync(pid, GracefulCloseBudget, ct));
-    private readonly BlockNoticeSwitch _blockNotice = blockNotice ?? new BlockNoticeSwitch();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ProgressCounter _ticks = new();
     private SessionRuntime? _runtime;
@@ -620,7 +619,7 @@ public sealed partial class EnforcementCoordinator(
 
         await GuardedAsync("Clearing the saved session policy", () => policyStore.ClearAsync(CancellationToken.None).AsTask()).ConfigureAwait(false);
         runtime?.Work.Reset();
-        ForgetStubLaunches();
+        _admission.ForgetBlockScreens();
         if (!fromTickLoop)
         {
             runtime?.Dispose();

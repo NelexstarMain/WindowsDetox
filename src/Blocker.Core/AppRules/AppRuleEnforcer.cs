@@ -53,22 +53,17 @@ internal sealed partial class AppRuleEnforcer(
     internal static readonly TimeSpan ReconcileInterval = TimeSpan.FromSeconds(5);
 
     /// <summary>Longest an image is hashed for an app rule before it counts as unrecognized.</summary>
-    internal static readonly TimeSpan HashTimeout = TimeSpan.FromSeconds(2);
+    internal static readonly TimeSpan HashTimeout = ProcessAdmission.HashTimeout;
 
     /// <summary>Largest image that is hashed for an app rule; a bigger one is not recognized by hash.</summary>
-    internal const long MaxHashBytes = 512L * 1024 * 1024;
+    internal const long MaxHashBytes = ProcessAdmission.MaxHashBytes;
 
     private const int QueueCapacity = 4096;
     private const int MaxHandled = 4096;
-    private const int MaxStubLaunches = 256;
-    private const int MaxHashGiveUps = 256;
     private const int MaxTerminateAttempts = 3;
     private static readonly TimeSpan PersistInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxMeterStep = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan StubDedupeWindow = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan HashRetryDelay = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan QueueFullWarningInterval = TimeSpan.FromMinutes(1);
-    private static readonly long MaxFileTime = DateTime.MaxValue.ToFileTimeUtc();
 
     private readonly SemaphoreSlim _tickGate = new(1, 1);
     private readonly SemaphoreSlim _reconcileGate = new(1, 1);
@@ -82,10 +77,7 @@ internal sealed partial class AppRuleEnforcer(
     private readonly Dictionary<ProcessKey, int> _failedAttempts = [];
     private readonly Lock _warnGate = new();
     private long? _queueFullWarnedAt;
-    private readonly Lock _stubGate = new();
-    private readonly Dictionary<string, long> _stubLaunches = new(StringComparer.Ordinal);
-    private readonly Lock _hashGate = new();
-    private readonly Dictionary<string, long> _hashGiveUps = new(StringComparer.Ordinal);
+    private readonly ProcessAdmission _admission = new(controller, launcher, hasher, blockNotice ?? new BlockNoticeSwitch(), time, logger);
     private Task _consumer = Task.CompletedTask;
     private ForegroundState? _foreground;
     private volatile bool _idle;
@@ -393,7 +385,7 @@ internal sealed partial class AppRuleEnforcer(
         if (string.IsNullOrEmpty(process.ImagePath))
         {
             // Fail open for a process that cannot be named (as the session pipeline does): it is judged again by the next reconcile pass.
-            if (TryResolveImage(process) is not { } resolved)
+            if (_admission.TryResolveImage(process) is not { } resolved)
             {
                 return;
             }
@@ -407,10 +399,10 @@ internal sealed partial class AppRuleEnforcer(
         }
 
         // The cheap identities first: an image that its path or package already names is not hashed at all.
-        string? package = matcher.NeedsPackage ? TryGetPackage(process.ProcessId) : null;
+        string? package = matcher.NeedsPackage ? _admission.TryGetPackage(process.ProcessId) : null;
         string? sha256 = null;
         IReadOnlyList<string> keys = matcher.Match(process.ImagePath, null, package);
-        if (keys.Count == 0 && matcher.NeedsHash && await HashAsync(process.ImagePath, cancellationToken).ConfigureAwait(false) is { } hash)
+        if (keys.Count == 0 && matcher.NeedsHash && await _admission.HashWithinLimitsAsync(process.ImagePath, critical, cancellationToken).ConfigureAwait(false) is { } hash)
         {
             sha256 = hash;
             keys = matcher.Match(process.ImagePath, hash, package);
@@ -444,7 +436,7 @@ internal sealed partial class AppRuleEnforcer(
             LogStepFailed(logger, ex, "Terminating a process");
         }
 
-        ProcessDescriptor descriptor = Describe(process, sha256, package);
+        ProcessDescriptor descriptor = _admission.Describe(process, sha256, package);
         if (!EndAttempt(key, terminated, out int failures))
         {
             LogTerminateRetry(logger, descriptor.ImageName, process.ProcessId, failures, MaxTerminateAttempts);
@@ -453,7 +445,7 @@ internal sealed partial class AppRuleEnforcer(
 
         VerdictReason reason = rule.State == AppRuleState.ScheduledBlock ? VerdictReason.AppScheduledBlock : VerdictReason.AppBudgetExhausted;
         LogBlocked(logger, descriptor.ImageName, process.ProcessId, reason, terminated);
-        LaunchStub(process.ImagePath, reason);
+        _admission.ShowBlockScreen(stubExecutablePath, process.ImagePath, process.ProcessId, reason);
         try
         {
             // The plugin SDK has no reason for app rules yet; the closest existing one is reported.
@@ -505,7 +497,7 @@ internal sealed partial class AppRuleEnforcer(
     private async ValueTask<ForegroundState> MatchForegroundAsync(string imagePath, string? package, CancellationToken cancellationToken)
     {
         AppRuleMatcher matcher = engine.Matcher;
-        string? sha256 = matcher.NeedsHash && imagePath.Length > 0 ? await HashAsync(imagePath, cancellationToken).ConfigureAwait(false) : null;
+        string? sha256 = matcher.NeedsHash && imagePath.Length > 0 ? await _admission.HashWithinLimitsAsync(imagePath, critical, cancellationToken).ConfigureAwait(false) : null;
         var state = new ForegroundState(imagePath, package, matcher, matcher.Match(imagePath, sha256, package));
         Volatile.Write(ref _foreground, state);
         return state;
@@ -588,143 +580,6 @@ internal sealed partial class AppRuleEnforcer(
         }
     }
 
-    private void LaunchStub(string imagePath, VerdictReason reason)
-    {
-        if (blockNotice is { Enabled: false })
-        {
-            return;
-        }
-
-        if (!TryReserveStubLaunch(WinPath.Normalize(imagePath)))
-        {
-            return;
-        }
-
-        try
-        {
-            string arguments = $"--blocked \"{imagePath.Replace("\"", string.Empty, StringComparison.Ordinal)}\" --reason {reason}";
-            if (launcher.LaunchInActiveSession(stubExecutablePath, arguments) is null)
-            {
-                LogNoUserSession(logger);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Launching the block screen");
-        }
-    }
-
-    private bool TryReserveStubLaunch(string key)
-    {
-        long now = time.GetTimestamp();
-        lock (_stubGate)
-        {
-            if (_stubLaunches.TryGetValue(key, out long last) && time.GetElapsedTime(last, now) < StubDedupeWindow)
-            {
-                return false;
-            }
-
-            _stubLaunches[key] = now;
-            if (_stubLaunches.Count > MaxStubLaunches)
-            {
-                foreach (string stale in _stubLaunches.Where(p => time.GetElapsedTime(p.Value, now) >= StubDedupeWindow).Select(static p => p.Key).ToList())
-                {
-                    _ = _stubLaunches.Remove(stale);
-                }
-            }
-
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// Hashes an image for a hash rule, within limits: only a file on a local drive (a share or device path is never opened) and outside the
-    /// system directory (never enforced, so never worth recognizing), no larger than
-    /// <see cref="MaxHashBytes"/>, and for no longer than <see cref="HashTimeout"/>. An image that timed out is not tried again for a minute, so
-    /// a stalled disk does not cost the timeout on every pass. No hash means no hash rule matches: the app is not recognized.
-    /// </summary>
-    private async ValueTask<string?> HashAsync(string path, CancellationToken cancellationToken)
-    {
-        if (!WinPath.IsLocalDrivePath(path) || critical.IsInTrustedSystemDirectory(path) || IsHashGivenUp(path))
-        {
-            return null;
-        }
-
-        using var timeout = new CancellationTokenSource(HashTimeout, time);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
-        try
-        {
-            return await hasher.GetSha256Async(path, MaxHashBytes, linked.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-            GiveUpHashing(path);
-            LogHashTimedOut(logger, path, HashTimeout.TotalSeconds);
-            return null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Hashing an image");
-            return null;
-        }
-    }
-
-    private bool IsHashGivenUp(string path)
-    {
-        lock (_hashGate)
-        {
-            return _hashGiveUps.TryGetValue(WinPath.Normalize(path), out long since) && time.GetElapsedTime(since) < HashRetryDelay;
-        }
-    }
-
-    private void GiveUpHashing(string path)
-    {
-        lock (_hashGate)
-        {
-            if (_hashGiveUps.Count >= MaxHashGiveUps)
-            {
-                _hashGiveUps.Clear(); // bounded: forgetting at worst repeats one timeout
-            }
-
-            _hashGiveUps[WinPath.Normalize(path)] = time.GetTimestamp();
-        }
-    }
-
-    private string? TryResolveImage(ProcessInfo process)
-    {
-        try
-        {
-            return controller.TryGetImagePath(process.ProcessId, process.StartTimeTicks) is { Length: > 0 } image ? image : null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Resolving an image path by process id");
-            return null;
-        }
-    }
-
-    private string? TryGetPackage(int processId)
-    {
-        try
-        {
-            return controller.GetPackageFamilyName(processId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Reading the package family name");
-            return null;
-        }
-    }
-
-    private ProcessDescriptor Describe(ProcessInfo process, string? sha256, string? package)
-    {
-        string path = process.ImagePath;
-        DateTimeOffset started = process.StartTimeTicks > 0 && process.StartTimeTicks <= MaxFileTime
-            ? new DateTimeOffset(DateTime.FromFileTimeUtc(process.StartTimeTicks), TimeSpan.Zero)
-            : time.GetUtcNow();
-        return new ProcessDescriptor(process.ProcessId, process.ParentProcessId, path[(path.LastIndexOfAny(['\\', '/']) + 1)..], path, sha256, package, started);
-    }
-
     [LoggerMessage(Level = LogLevel.Debug, Message = "The app rule process pipeline stopped.")]
     private static partial void LogLoopStopped(ILogger logger);
 
@@ -737,8 +592,6 @@ internal sealed partial class AppRuleEnforcer(
     [LoggerMessage(Level = LogLevel.Warning, Message = "The process monitor could not be started for the app rules; running programs are still checked every few seconds.")]
     private static partial void LogMonitorFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Hashing {Image} took longer than {Seconds} s and was given up; it is not recognized by hash for a minute.")]
-    private static partial void LogHashTimedOut(ILogger logger, string image, double seconds);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The app rule queue is full; the next reconcile pass finds the process that did not fit (this warning is logged at most once a minute).")]
     private static partial void LogQueueFull(ILogger logger);
@@ -752,6 +605,4 @@ internal sealed partial class AppRuleEnforcer(
     [LoggerMessage(Level = LogLevel.Error, Message = "{Step} failed.")]
     private static partial void LogStepFailed(ILogger logger, Exception exception, string step);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "No user is logged on; the block screen for an app rule was not shown.")]
-    private static partial void LogNoUserSession(ILogger logger);
 }
