@@ -34,4 +34,10 @@ public sealed class BundledPluginUpgradeTests
     {
         Assert.True(ManifestVersion(folder) > Version.Parse(shippedIn159), $"{folder} still has version {ManifestVersion(folder)}, so 1.5.9 installs keep their old pages.");
     }
+
+    [Fact]
+    public void Installs_that_took_the_1_2_0_Forest_from_a_latest_build_receive_the_shop_with_pictures()
+    {
+        Assert.True(ManifestVersion("FocusForest") > new Version(1, 2, 0), $"FocusForest has version {ManifestVersion("FocusForest")}, so installs with the 1.2.0 latest-build Forest keep the shop without pictures.");
+    }
 }

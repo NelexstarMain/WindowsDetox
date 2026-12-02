@@ -463,6 +463,17 @@ public sealed class ForestUiTests
     }
 
     [Fact]
+    public async Task Shop_pictures_are_announced_as_pictures_of_their_item()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync(160);
+
+        UiPage shop = await RenderPageAsync(ctx);
+
+        UiScene oak = Assert.Single(Descendants(shop).OfType<UiScene>(), s => s.Id == "forest-thumb-oak");
+        Assert.Equal("Picture of Oak", oak.Label);
+    }
+
+    [Fact]
     public async Task The_shop_lists_entries_as_rows_and_shows_one_detail_with_one_action_for_the_selection()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(160);
