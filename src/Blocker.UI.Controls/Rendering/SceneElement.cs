@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -136,6 +137,8 @@ internal sealed class SceneElement : Grid
             YawChanged?.Invoke(_yaw);
             InvalidateVisual();
         }
+
+        protected override AutomationPeer OnCreateAutomationPeer() => new SceneAutomationPeer(this);
 
         protected override Size MeasureOverride(Size availableSize) =>
             new(double.IsInfinity(availableSize.Width) ? _scene.Height : availableSize.Width, _scene.Height);
@@ -533,5 +536,12 @@ internal sealed class SceneElement : Grid
 
             return brush;
         }
+    }
+
+    private sealed class SceneAutomationPeer(FrameworkElement owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
+
+        protected override string GetClassNameCore() => nameof(SceneElement);
     }
 }
