@@ -12,6 +12,9 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\src\Blocker.UI.Controls\Rendering\SceneCamera.cs" Link="UiControls\SceneCamera.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Blocker.SDK\Blocker.SDK.csproj" />
     <ProjectReference Include="..\..\src\Blocker.UI.SDK\Blocker.UI.SDK.csproj" />
   </ItemGroup>

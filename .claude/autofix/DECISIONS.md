@@ -5,6 +5,8 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Forest keeps its asset graphics: shop items and the selected item show their model picture, never a name-only list. The world
+  turns freely with a right-button drag, plus the quarter-turn buttons. (owner, 2026-12-02; conflicts with the name-only shop in #29)
 - No orange anywhere. Warning tone is muted steel blue `#9DB1C4`; warning buttons are neutral outlines. (#15)
 - Insights intensity heatmap is grey to white only: neutral `#262626` (empty) to `#F2F2F2`, interpolated in OKLab, no tint. (#13, #21)
 - No decorative icons in plugins: no icons on text buttons, headings or tiles; only icon-only controls and the navigation keep them. (#20)
