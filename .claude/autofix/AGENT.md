@@ -11,3 +11,6 @@ Process rules learned from verifier verdicts. Appended by `eng/autofix/autofix.p
 - When a symptom from the report does not reproduce red at commit 1, do not change the related production code; ask the reporter for steps instead (autofix:needs-info). (#28)
 - Split feature requests bundled into a bug report out of the fix PR; changing a pinned product limit needs an owner decision recorded in DECISIONS.md before the tests that pin it are rewritten. (#28)
 - When a plugin's version is bumped for a fix, use the next patch number or explain in the commit message why one was skipped. (#28)
+- Hand a branch to the verifier only after every check on the head commit has completed, and re-run any red job first. (#36)
+- One FakeTimeProvider.Advance fires only the timers already due; a delay a continuation schedules starts from the advanced clock. Step through chained delays (1 s steps), or the reproduction passes on unfixed code. (#36)
+- Seen flipping once on unchanged Core code (not fixed by weakening): PluginHostSupervisorTests.A_load_the_host_could_not_answer_is_retried_so_plugins_still_appear (30 s spin timeout, windows) and IpcServerClientTests.Run_reconnects_after_the_server_restarts (Expected 2, Actual 3, ubuntu). (#36)

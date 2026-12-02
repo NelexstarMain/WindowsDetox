@@ -11,3 +11,4 @@ The base rules stay in `.claude/rules/` and `/dotnet` (`csharp-clean-code`).
 - Services that depend on a hosted connection must not be injected back into that connection's constructor. Resolve them lazily from IServiceProvider. (#27)
 - Derive displayed limits from the configured rule, not from runtime counters such as used+remaining, which drift when a state override applies. (#27)
 - When a limit is removed, remove or rename its constant instead of keeping a 'Max' name whose doc says it is no limit. (#28)
+- Do not add doc comments on private members or // comments in tests. Put the explanation in a descriptive name such as BundledPluginUpgradePollInterval. (#36)

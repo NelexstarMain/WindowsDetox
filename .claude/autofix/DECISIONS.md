@@ -19,4 +19,5 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching pills on one row. (#15)
 
 ## Product
+- After a requested change is green, merge it and release a new version with everything asked for; do not wait for another go-ahead. (owner, 2026-12-02)
 - Releases go out only from a green ci run; the version in every release file must equal the tag. (#19)
