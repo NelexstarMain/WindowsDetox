@@ -18,6 +18,8 @@ internal sealed partial class ShellViewModel : ServiceViewModel
     private static readonly TimeSpan[] EmptyPagesRetryDelays =
         [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30)];
 
+    private static readonly TimeSpan BundledPluginUpgradePollInterval = TimeSpan.FromSeconds(30);
+
     private readonly TimeProvider _time;
     private int _loadGeneration;
 
@@ -115,6 +117,12 @@ internal sealed partial class ShellViewModel : ServiceViewModel
             }
 
             await Task.Delay(delay, _time);
+            await RefreshPagesAsync(CancellationToken.None);
+        }
+
+        while (generation == _loadGeneration && Connection.IsConnected)
+        {
+            await Task.Delay(BundledPluginUpgradePollInterval, _time);
             await RefreshPagesAsync(CancellationToken.None);
         }
     }

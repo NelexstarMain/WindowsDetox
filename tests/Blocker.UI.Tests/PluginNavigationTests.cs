@@ -60,6 +60,32 @@ public sealed class PluginNavigationTests
         Assert.Equal(3, calls);
     }
 
+    private void AdvanceOneSecondAtATime(TimeSpan duration)
+    {
+        for (TimeSpan done = TimeSpan.Zero; done < duration; done += TimeSpan.FromSeconds(1))
+        {
+            _time.Advance(TimeSpan.FromSeconds(1));
+        }
+    }
+
+    [Fact]
+    public void Plugin_pages_pick_up_a_plugin_replaced_after_the_startup_retries()
+    {
+        string pageTitle = "Old page";
+        _connection.On<GetContributionsRequest, GetContributionsResponse>(
+            IpcMethods.UiGetContributions,
+            _ => new GetContributionsResponse(UiSlot.Page, [new UiContributionDto("goals", "page-a", "Goals", UiJson.Serialize(Ui.Page(pageTitle)), null)]));
+        PluginsViewModel plugins = new(_connection, new FakeDialogService(), new FakeAppDialogs(), new FakeFileDialogs(), new FakeSnackbarService());
+        ShellViewModel shell = new(_connection, plugins, new FakeSnackbarService(), _time);
+        AdvanceOneSecondAtATime(TimeSpan.FromMinutes(2));
+        Assert.Equal(UiJson.Serialize(Ui.Page("Old page")), UiJson.Serialize(shell.FindPluginPage("goals")!.Node));
+        pageTitle = "New page";
+
+        AdvanceOneSecondAtATime(TimeSpan.FromMinutes(5));
+
+        Assert.Equal(UiJson.Serialize(Ui.Page("New page")), UiJson.Serialize(shell.FindPluginPage("goals")!.Node));
+    }
+
     [Fact]
     public void The_navigator_forwards_plugin_page_requests_to_the_shell()
     {
