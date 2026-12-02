@@ -239,8 +239,8 @@ public sealed partial class BlockerServiceApp
 
         if (result.Success && upgradeFrom is null)
         {
-            offered.Add(name);
             await fs.File.AppendAllLinesAsync(_paths.BundledPluginsMarkerPath, [name], cancellationToken).ConfigureAwait(false);
+            offered.Add(name);
         }
 
         return result.Success;
