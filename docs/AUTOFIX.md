@@ -29,7 +29,8 @@ App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
 | --- | --- |
 | Runbook of the weekly session | `.claude/autofix/orchestrator.md` |
 | Rules for the loop / for testing | `.claude/rules/04-autofix-loop.md`, `.claude/rules/05-testing.md` |
-| Expert skills used by the agents (triage, diagnosis, tests, seams, retro) | `.claude/skills/pocock/SKILL.md` |
+| Expert skills used by the agents (triage, diagnosis, tests, seams, review, PR, retro) | `.claude/skills/pocock/SKILL.md` |
+| Agent workflow, smart zone, merge danger, determinism | `.claude/rules/07-agent-workflow.md` |
 | Subagents | `.claude/agents/autofix-reproducer.md`, `autofix-fixer.md`, `autofix-verifier.md` |
 | Memory updated from verdicts | `.claude/autofix/STYLE.md`, `.claude/autofix/AGENT.md` (append-only, capped, sanitized) |
 | Owner decisions (binding) | `.claude/autofix/DECISIONS.md`; owner comments on issues reach the agent as trusted `<owner-comment>` |
@@ -51,7 +52,13 @@ App --report--> issue relay (Worker + token) --> GitHub issue [user-report]
 ## Schedule
 Claude Code scheduled task "WindowsDetox weekly autofix" (cron `17 3 * * 6`, new session per run). Change, pause or run it at once from
 the Claude app (scheduled tasks). Labels: `user-report`, `autofix:in-progress`, `autofix:retry`, `autofix:needs-human`, `autofix:done`,
-`autofix:needs-info`, `autofix:needs-review`, `autofix:skip` (opt an issue out).
+`autofix:needs-info`, `autofix:needs-review`, `autofix:skip` (opt an issue out), `autofix:sample` (every fifth agent merge, for an owner spot check).
+
+## Software factory
+The loop is the repository's software factory: a trigger starts a fresh sandboxed session, the agent triages, reproduces, fixes, opens
+a PR, passes the deterministic gates (build, analyzers, slopwatch, `eng/layout`, `autofix guard`, CI on Windows) and an independent
+verifier, and merges two-way-door changes itself. Triggers today: the weekly scheduled task. More triggers (a daily run, a run per
+new `user-report` issue) are added as further scheduled tasks by the owner; they reuse `orchestrator.md` unchanged.
 
 ## Real Windows checks
 `.github/workflows/release-smoke.yml` (logic in `eng/release-smoke/*.ps1`) checks the release and update path on real Windows, so nobody has to notice a broken release by hand.

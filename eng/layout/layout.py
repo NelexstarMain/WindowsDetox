@@ -7,12 +7,13 @@ from pathlib import Path
 
 ALLOWED_TOP_LEVEL = {
     ".claude", ".claude-plugin", ".config", ".github", ".slopwatch", "docs", "eng", "plugins", "site", "src",
-    "templates", "tests", "tools", ".editorconfig", ".gitignore", "CLAUDE.md", "README.md", "WindowsDetox.slnx",
+    "templates", "tests", "tools", ".editorconfig", ".gitignore", "CLAUDE.md", "GLOSSARY.md", "README.md", "WindowsDetox.slnx",
     "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json",
 }
 GENERATED = re.compile(r"(^|/)(bin|obj|__pycache__)/|^\.claude/cost-ledger/|^artifacts/|^out/|\.log$")
 DESIGN_IMAGE = re.compile(r"^docs/design/[^/]+\.(png|jpg|gif|svg)$")
 GRANDFATHERED_PLUGIN_FOLDERS = {"Calendar": "CalendarPlanner"}
+ADR_NAME = re.compile(r"^docs/adr/(\d{4})-[a-z0-9]+(-[a-z0-9]+)*\.md$")
 
 
 def unknown_top_level(paths):
@@ -32,6 +33,14 @@ def mismatched_plugin_folders(entry_types):
                   if entry.split(".", 1)[0] not in (folder, GRANDFATHERED_PLUGIN_FOLDERS.get(folder)))
 
 
+def adr_violations(adrs):
+    named = {p: ADR_NAME.match(p) for p in sorted(adrs)}
+    numbers = sorted(int(m.group(1)) for m in named.values() if m)
+    return ([f"ADR name must be NNNN-slug.md: {p}" for p, m in named.items() if not m]
+            + [f"ADR has no '# ' title on its first line: {p}" for p, m in named.items() if m and not adrs[p].startswith("# ")]
+            + ([f"ADR numbers must run 0001.. without gaps or repeats: {numbers}"] if numbers != list(range(1, len(numbers) + 1)) else []))
+
+
 def check(root, paths):
     style = (root / "docs/design/STYLE.md").read_text(encoding="utf-8")
     entry_types = {p.split("/")[1]: json.loads((root / p).read_text(encoding="utf-8"))["entryType"]
@@ -39,7 +48,8 @@ def check(root, paths):
     return ([f"unknown top-level entry {p} (add it to the rule first)" for p in unknown_top_level(paths)]
             + [f"generated output tracked: {p}" for p in generated_output(paths)]
             + [f"design image not referenced in docs/design/STYLE.md: {p}" for p in unreferenced_design_images(paths, style)]
-            + [f"plugin folder {f} does not match its entryType namespace" for f in mismatched_plugin_folders(entry_types)])
+            + [f"plugin folder {f} does not match its entryType namespace" for f in mismatched_plugin_folders(entry_types)]
+            + adr_violations({p: (root / p).read_text(encoding="utf-8") for p in paths if p.startswith("docs/adr/")}))
 
 
 def main():

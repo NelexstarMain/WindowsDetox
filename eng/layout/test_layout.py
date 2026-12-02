@@ -46,6 +46,20 @@ class PluginFolderTests(unittest.TestCase):
         self.assertEqual(layout.mismatched_plugin_folders({"Calendar": "CalendarPlanner.CalendarPlugin"}), [])
 
 
+class AdrTests(unittest.TestCase):
+    def test_numbered_slug_files_with_a_title_pass(self):
+        adrs = {"docs/adr/0001-files.md": "# Files\n", "docs/adr/0002-hash.md": "# Hash\n"}
+        self.assertEqual(layout.adr_violations(adrs), [])
+
+    def test_bad_name_gap_and_missing_title_are_reported(self):
+        adrs = {"docs/adr/0001-files.md": "# Files\n", "docs/adr/0003-hash.md": "no title", "docs/adr/notes.md": "# Notes\n"}
+        self.assertEqual(layout.adr_violations(adrs), [
+            "ADR name must be NNNN-slug.md: docs/adr/notes.md",
+            "ADR has no '# ' title on its first line: docs/adr/0003-hash.md",
+            "ADR numbers must run 0001.. without gaps or repeats: [1, 3]",
+        ])
+
+
 class RepositoryTests(unittest.TestCase):
     def test_repository_follows_the_layout_rules(self):
         self.assertEqual(layout.check(ROOT, tracked_files()), [])
