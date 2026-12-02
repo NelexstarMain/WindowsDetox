@@ -31,6 +31,9 @@ public sealed class CalendarStore
     private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
 
     private readonly IPluginStorage _storage;
+    private readonly VersionedJsonDocument<CalendarData> _dataDocument;
+    private readonly VersionedJsonDocument<CalendarHistory> _historyDocument;
+    private readonly VersionedJsonDocument<CalendarSettings> _settingsDocument;
     private readonly IPluginLogger _logger;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _writeGate = new(1, 1);
@@ -49,6 +52,9 @@ public sealed class CalendarStore
         _storage = storage;
         Time = time;
         _logger = logger;
+        _dataDocument = Document<CalendarData>(DataKey, CalendarData.CurrentVersion, data => data.Version, "v");
+        _historyDocument = Document<CalendarHistory>(HistoryKey, CalendarHistory.CurrentVersion, history => history.Version, "v");
+        _settingsDocument = Document<CalendarSettings>(SettingsKey, int.MaxValue, _ => 0, null);
     }
 
     /// <summary>Raised after every change so contributions can ask for a new render.</summary>
@@ -120,10 +126,16 @@ public sealed class CalendarStore
     /// <summary>Loads persisted data. Missing data starts empty; unreadable data starts empty too and is kept (shortened, for a while) under a separate key.</summary>
     public async ValueTask LoadAsync(CancellationToken cancellationToken)
     {
-        bool newer = false;
-        CalendarData? data = await ReadAsync<CalendarData>(DataKey, CalendarData.CurrentVersion, () => newer = true, cancellationToken);
-        CalendarHistory? history = await ReadAsync<CalendarHistory>(HistoryKey, CalendarHistory.CurrentVersion, () => newer = true, cancellationToken);
-        CalendarSettings? settings = await ReadAsync<CalendarSettings>(SettingsKey, int.MaxValue, () => { }, cancellationToken);
+        VersionedJsonLoad<CalendarData> dataLoad = await _dataDocument.LoadAsync(cancellationToken);
+        VersionedJsonLoad<CalendarHistory> historyLoad = await _historyDocument.LoadAsync(cancellationToken);
+        VersionedJsonLoad<CalendarSettings> settingsLoad = await _settingsDocument.LoadAsync(cancellationToken);
+        ReportUnreadable(DataKey, dataLoad.Unreadable, dataLoad.Problem, dataLoad.KeepFailure);
+        ReportUnreadable(HistoryKey, historyLoad.Unreadable, historyLoad.Problem, historyLoad.KeepFailure);
+        ReportUnreadable(SettingsKey, settingsLoad.Unreadable, settingsLoad.Problem, settingsLoad.KeepFailure);
+        bool newer = dataLoad.ReadOnly || historyLoad.ReadOnly;
+        CalendarData? data = dataLoad.Value;
+        CalendarHistory? history = historyLoad.Value;
+        CalendarSettings? settings = settingsLoad.Value;
         await PurgeUnreadableAsync(cancellationToken);
         lock (_gate)
         {
@@ -132,14 +144,14 @@ public sealed class CalendarStore
             {
                 (IReadOnlyList<CalendarEntry> entries, nextFromData, bool unknown) = Sanitize(data);
                 _entries = entries;
-                newer |= unknown || data.Version > CalendarData.CurrentVersion;
+                newer |= unknown;
             }
 
             if (history is not null)
             {
                 IReadOnlyList<HistoryRecord> raw = history.Records ?? [];
                 _history = SanitizeHistory(raw, Time.GetUtcNow().ToUnixTimeSeconds());
-                newer |= history.Version > CalendarHistory.CurrentVersion || raw.Any(r => r is not null && !Enum.IsDefined(r.Outcome));
+                newer |= raw.Any(r => r is not null && !Enum.IsDefined(r.Outcome));
             }
 
             if (settings is not null)
@@ -562,21 +574,21 @@ public sealed class CalendarStore
         {
             if (_dirtyData)
             {
-                data = JsonSerializer.Serialize(new CalendarData { NextId = _nextId, Entries = [.. _entries] }, JsonOptions);
+                data = _dataDocument.Serialize(new CalendarData { NextId = _nextId, Entries = [.. _entries] });
             }
 
             if (_dirtyHistory)
             {
-                history = JsonSerializer.Serialize(new CalendarHistory { Records = [.. _history] }, JsonOptions);
+                history = _historyDocument.Serialize(new CalendarHistory { Records = [.. _history] });
             }
 
             if (_dirtySettings)
             {
-                settings = JsonSerializer.Serialize(_settings, JsonOptions);
+                settings = _settingsDocument.Serialize(_settings);
             }
         }
 
-        if (data is not null && await TryWriteAsync(DataKey, data, cancellationToken))
+        if (data is not null && await TryWriteAsync(_dataDocument, DataKey, data, cancellationToken))
         {
             lock (_gate)
             {
@@ -584,7 +596,7 @@ public sealed class CalendarStore
             }
         }
 
-        if (history is not null && await TryWriteAsync(HistoryKey, history, cancellationToken))
+        if (history is not null && await TryWriteAsync(_historyDocument, HistoryKey, history, cancellationToken))
         {
             lock (_gate)
             {
@@ -592,7 +604,7 @@ public sealed class CalendarStore
             }
         }
 
-        if (settings is not null && await TryWriteAsync(SettingsKey, settings, cancellationToken))
+        if (settings is not null && await TryWriteAsync(_settingsDocument, SettingsKey, settings, cancellationToken))
         {
             lock (_gate)
             {
@@ -601,11 +613,18 @@ public sealed class CalendarStore
         }
     }
 
-    private async ValueTask<bool> TryWriteAsync(string key, string json, CancellationToken cancellationToken)
+    private ValueTask<bool> TryWriteAsync(string key, string json, CancellationToken cancellationToken) =>
+        TryAsync(key, () => _storage.WriteAsync(key, json, cancellationToken));
+
+    private ValueTask<bool> TryWriteAsync<T>(VersionedJsonDocument<T> document, string key, string json, CancellationToken cancellationToken)
+        where T : class =>
+        TryAsync(key, async () => _ = await document.WriteAsync(json, cancellationToken));
+
+    private async ValueTask<bool> TryAsync(string key, Func<ValueTask> write)
     {
         try
         {
-            await _storage.WriteAsync(key, json, cancellationToken);
+            await write();
             return true;
         }
         catch (PluginStorageException ex)
@@ -616,49 +635,33 @@ public sealed class CalendarStore
     }
 
     // A document with a higher version than this build writes is never replaced, whether or not it still parses.
-    private async ValueTask<T?> ReadAsync<T>(string key, int currentVersion, Action markNewer, CancellationToken cancellationToken)
-        where T : class
-    {
-        string? json = await _storage.ReadAsync(key, cancellationToken);
-        if (json is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<T>(json, JsonOptions) ?? throw new JsonException("The document is empty.");
-        }
-        catch (JsonException ex)
-        {
-            if (PeekVersion(json) > currentVersion)
+    private VersionedJsonDocument<T> Document<T>(string key, int currentVersion, Func<T, int> versionOf, string? versionProperty)
+        where T : class =>
+        new(
+            _storage,
+            new VersionedJsonDocumentOptions<T>
             {
-                markNewer();
-                return null;
-            }
+                Key = key,
+                UnreadableKey = key + CorruptSuffix,
+                CurrentVersion = currentVersion,
+                VersionOf = versionOf,
+                Json = JsonOptions,
+                VersionProperty = versionProperty,
+                FormatUnreadableCopy = text => KeptCopy(Time.GetUtcNow().ToUnixTimeSeconds(), text),
+            });
 
-            RecoveredFromCorruption = true;
-            _logger.Warn($"The stored calendar document '{key}' is unreadable and was replaced by an empty one: {ex.Message}");
-            string kept = KeptCopy(Time.GetUtcNow().ToUnixTimeSeconds(), json);
-            _ = await TryWriteAsync(key + CorruptSuffix, kept, cancellationToken);
-            return null;
-        }
-    }
-
-    private static int PeekVersion(string json)
+    private void ReportUnreadable(string key, bool unreadable, string? problem, string? keepFailure)
     {
-        try
+        if (!unreadable)
         {
-            using JsonDocument document = JsonDocument.Parse(json);
-            return document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty("v", out JsonElement version)
-                && version.TryGetInt32(out int number)
-                    ? number
-                    : 0;
+            return;
         }
-        catch (JsonException)
+
+        RecoveredFromCorruption = true;
+        _logger.Warn($"The stored calendar document '{key}' is unreadable and was replaced by an empty one: {problem}");
+        if (keepFailure is not null)
         {
-            return 0;
+            _logger.Warn($"The calendar could not be saved ({key + CorruptSuffix}): {keepFailure}");
         }
     }
 

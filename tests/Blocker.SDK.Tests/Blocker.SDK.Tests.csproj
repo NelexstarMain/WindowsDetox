@@ -17,5 +17,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Blocker.SDK\Blocker.SDK.csproj" />
     <ProjectReference Include="..\..\src\Blocker.UI.SDK\Blocker.UI.SDK.csproj" />
+    <ProjectReference Include="..\..\src\Blocker.Plugin.Testing\Blocker.Plugin.Testing.csproj" />
   </ItemGroup>
 </Project>

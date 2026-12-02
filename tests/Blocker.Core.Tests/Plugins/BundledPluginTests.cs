@@ -45,7 +45,7 @@ public sealed class BundledPluginTests
         Assert.Equal(PluginInstallStage.Ready, report.Stage);
         PluginManifest manifest = Assert.IsType<PluginManifest>(report.Manifest);
         Assert.Equal("com.windowsdetox.insights", manifest.Id.Value);
-        Assert.Equal(new Version(1, 2, 1), manifest.Version);
+        Assert.Equal(new Version(1, 2, 2), manifest.Version);
         Assert.Equal("FocusInsights.InsightsPlugin", manifest.EntryType);
         Assert.True(Blocker.UI.Sdk.UiTreeValidator.IsValidPathData(manifest.Icon));
         PluginTestReport tests = Assert.IsType<PluginTestReport>(report.TestReport);
@@ -81,7 +81,7 @@ public sealed class BundledPluginTests
         PluginManifest manifest = Assert.IsType<PluginManifest>(report.Manifest);
         Assert.Equal("com.windowsdetox.forest", manifest.Id.Value);
         Assert.Equal("Focus Forest", manifest.Name);
-        Assert.Equal(new Version(1, 3, 0), manifest.Version);
+        Assert.Equal(new Version(1, 3, 1), manifest.Version);
         Assert.Equal("FocusForest.ForestPlugin", manifest.EntryType);
         Assert.True(Blocker.UI.Sdk.UiTreeValidator.IsValidPathData(manifest.Icon));
         Assert.NotEqual(FocusInsightsIcon(), manifest.Icon);
@@ -108,7 +108,7 @@ public sealed class BundledPluginTests
         PluginManifest manifest = Assert.IsType<PluginManifest>(report.Manifest);
         Assert.Equal("com.windowsdetox.goals", manifest.Id.Value);
         Assert.Equal("Goals & Tasks", manifest.Name);
-        Assert.Equal(new Version(1, 0, 2), manifest.Version);
+        Assert.Equal(new Version(1, 0, 3), manifest.Version);
         Assert.Equal("GoalsTasks.GoalsPlugin", manifest.EntryType);
         Assert.True(Blocker.UI.Sdk.UiTreeValidator.IsValidPathData(manifest.Icon));
         Assert.NotEqual(FocusInsightsIcon(), manifest.Icon);
@@ -135,7 +135,7 @@ public sealed class BundledPluginTests
         PluginManifest manifest = Assert.IsType<PluginManifest>(report.Manifest);
         Assert.Equal("com.windowsdetox.calendar", manifest.Id.Value);
         Assert.Equal("Calendar", manifest.Name);
-        Assert.Equal(new Version(1, 1, 1), manifest.Version);
+        Assert.Equal(new Version(1, 1, 2), manifest.Version);
         Assert.Equal("CalendarPlanner.CalendarPlugin", manifest.EntryType);
         Assert.True(Blocker.UI.Sdk.UiTreeValidator.IsValidPathData(manifest.Icon));
         Assert.NotEqual(FocusInsightsIcon(), manifest.Icon);

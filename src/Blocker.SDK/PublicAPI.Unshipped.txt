@@ -298,6 +298,44 @@ Blocker.Sdk.Storage.PluginStorageException.PluginStorageException(string! messag
 Blocker.Sdk.Storage.PluginStorageException.PluginStorageException(string! message, System.Exception! innerException) -> void
 Blocker.Sdk.Storage.PluginStorageExtensions
 Blocker.Sdk.Storage.PluginStorageKey
+Blocker.Sdk.Storage.VersionedJsonDocument<T>
+Blocker.Sdk.Storage.VersionedJsonDocument<T>.LoadAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Blocker.Sdk.Storage.VersionedJsonLoad<T!>>
+Blocker.Sdk.Storage.VersionedJsonDocument<T>.ReadOnly.get -> bool
+Blocker.Sdk.Storage.VersionedJsonDocument<T>.Serialize(T! value) -> string!
+Blocker.Sdk.Storage.VersionedJsonDocument<T>.VersionedJsonDocument(Blocker.Sdk.Storage.IPluginStorage! storage, Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T!>! options) -> void
+Blocker.Sdk.Storage.VersionedJsonDocument<T>.WriteAsync(string! json, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.CurrentVersion.get -> int
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.CurrentVersion.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.FormatUnreadableCopy.get -> System.Func<string!, string!>?
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.FormatUnreadableCopy.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.Json.get -> System.Text.Json.JsonSerializerOptions!
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.Json.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.Key.get -> string!
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.Key.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.MaxUnreadableChars.get -> int
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.MaxUnreadableChars.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.UnreadableKey.get -> string!
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.UnreadableKey.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.VersionOf.get -> System.Func<T!, int>!
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.VersionOf.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.VersionProperty.get -> string?
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.VersionProperty.init -> void
+Blocker.Sdk.Storage.VersionedJsonDocumentOptions<T>.VersionedJsonDocumentOptions() -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Deconstruct(out T? Value, out bool ReadOnly, out bool Unreadable, out string? Problem, out string? KeepFailure) -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.KeepFailure.get -> string?
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.KeepFailure.init -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Problem.get -> string?
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Problem.init -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.ReadOnly.get -> bool
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.ReadOnly.init -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Unreadable.get -> bool
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Unreadable.init -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Value.get -> T?
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.Value.init -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.VersionedJsonLoad() -> void
+Blocker.Sdk.Storage.VersionedJsonLoad<T>.VersionedJsonLoad(T? Value, bool ReadOnly, bool Unreadable, string? Problem, string? KeepFailure) -> void
 const Blocker.Sdk.BlockerSdk.CallbackBudgetMilliseconds = 50 -> int
 const Blocker.Sdk.BlockerSdk.MaxPayloadBytes = 65536 -> int
 const Blocker.Sdk.Notifications.PluginNotifierLimits.MaxMessageLength = 200 -> int
@@ -350,6 +388,7 @@ override Blocker.Sdk.Session.SessionSnapshot.ToString() -> string!
 override Blocker.Sdk.Sessions.SessionStartResult.Equals(object? obj) -> bool
 override Blocker.Sdk.Sessions.SessionStartResult.GetHashCode() -> int
 override Blocker.Sdk.Sessions.SessionStartResult.ToString() -> string!
+override Blocker.Sdk.Storage.VersionedJsonLoad<T>.GetHashCode() -> int
 static Blocker.Sdk.BlockerSdk.Version.get -> System.Version!
 static Blocker.Sdk.Diagnostics.PluginLoggerExtensions.Error(this Blocker.Sdk.Diagnostics.IPluginLogger! logger, string! message, System.Exception? exception = null) -> void
 static Blocker.Sdk.Diagnostics.PluginLoggerExtensions.Info(this Blocker.Sdk.Diagnostics.IPluginLogger! logger, string! message) -> void
@@ -405,8 +444,13 @@ static Blocker.Sdk.Storage.PluginStorageKey.IsValid(string? key) -> bool
 static Blocker.Sdk.Storage.PluginStorageKey.ThrowIfInvalid(string? key) -> void
 static readonly Blocker.Sdk.Sessions.SessionLaunchLimits.MaxDuration -> System.TimeSpan
 static readonly Blocker.Sdk.Sessions.SessionLaunchLimits.MinDuration -> System.TimeSpan
+~Blocker.Sdk.Storage.VersionedJsonLoad<T>.Equals(Blocker.Sdk.Storage.VersionedJsonLoad<T> other) -> bool
 ~override Blocker.Sdk.Extensions.InterceptDecision.Equals(object obj) -> bool
 ~override Blocker.Sdk.Extensions.InterceptDecision.ToString() -> string
 ~override Blocker.Sdk.Extensions.LockVote.Equals(object obj) -> bool
 ~override Blocker.Sdk.Extensions.LockVote.ToString() -> string
 ~override Blocker.Sdk.PluginId.Equals(object obj) -> bool
+~override Blocker.Sdk.Storage.VersionedJsonLoad<T>.Equals(object obj) -> bool
+~override Blocker.Sdk.Storage.VersionedJsonLoad<T>.ToString() -> string
+~static Blocker.Sdk.Storage.VersionedJsonLoad<T>.operator !=(Blocker.Sdk.Storage.VersionedJsonLoad<T> left, Blocker.Sdk.Storage.VersionedJsonLoad<T> right) -> bool
+~static Blocker.Sdk.Storage.VersionedJsonLoad<T>.operator ==(Blocker.Sdk.Storage.VersionedJsonLoad<T> left, Blocker.Sdk.Storage.VersionedJsonLoad<T> right) -> bool
