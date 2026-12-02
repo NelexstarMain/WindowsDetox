@@ -1,0 +1,13 @@
+{
+  "name": "forest shop pictures",
+  "steps": [
+    { "launch": true },
+    { "expect": "Forest", "timeoutSeconds": 90 },
+    { "click": "Forest" },
+    { "expect": "Picture of Oak", "timeoutSeconds": 60 },
+    { "screenshot": "forest-shop-trees" },
+    { "click": "Decorations" },
+    { "expect": "Picture of Mossy rock", "timeoutSeconds": 30 },
+    { "screenshot": "forest-shop-decorations" }
+  ]
+}

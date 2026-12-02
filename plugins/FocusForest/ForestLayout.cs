@@ -279,7 +279,7 @@ public static class ForestLayout
     private static UiScene Thumbnail(ForestSpecies s, string id, double height)
     {
         UiSceneItem item = new(id + "-item", ForestCatalog.ModelKey(s, ForestStage.Mature), 0, 0);
-        return new UiScene(id, 1, 1, [ForestModels.For(s, ForestStage.Mature)], [item], height, ShowGround: false, AllowRotate: false, Label: s.Name);
+        return new UiScene(id, 1, 1, [ForestModels.For(s, ForestStage.Mature)], [item], height, ShowGround: false, AllowRotate: false, Label: $"Picture of {s.Name}");
     }
 
     // ---- inventory and shop ----------------------------------------------------------------------------------------
