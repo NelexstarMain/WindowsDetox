@@ -74,9 +74,12 @@ internal static class WindowsServicePorts
                     loggers.CreateLogger<WindowsCallerIdentityResolver>(),
                     trustedImagesOnly: true),
             },
-            ServiceInstaller = new ScmServiceInstaller(),
-            ServiceControl = new ScmServiceControl(),
-            ProcessWaiter = new ProcessWaiter(),
+            Watchdog = new WatchdogPorts
+            {
+                Installer = new ScmServiceInstaller(),
+                Control = new ScmServiceControl(),
+                Waiter = new ProcessWaiter(),
+            },
             TimeSources =
             [
                 .. TimeServers.Select(host => (INetworkTimeSource)new SntpTimeSource(host, udp, clock)),

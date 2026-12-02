@@ -25,6 +25,19 @@ public sealed record PluginHostPorts
     public required ICallerIdentityResolver IdentityResolver { get; init; }
 }
 
+/// <summary>What the service needs to keep the watchdog running while a session runs and to supervise it (and be supervised by it).</summary>
+public sealed record WatchdogPorts
+{
+    /// <summary>Gets the service installer that starts the watchdog service when a session begins.</summary>
+    public required IServiceInstaller Installer { get; init; }
+
+    /// <summary>Gets the service control port used to watch and restart the watchdog.</summary>
+    public required IServiceControl Control { get; init; }
+
+    /// <summary>Gets the process wait port used to notice the watchdog exiting.</summary>
+    public required IProcessWaiter Waiter { get; init; }
+}
+
 /// <summary>
 /// Every platform dependency of the service, so the whole composition (<see cref="BlockerServiceApp"/>) runs on Linux against fakes and on
 /// Windows against the Win32 implementations. Nothing in here is optional unless stated.
@@ -76,14 +89,8 @@ public sealed record BlockerServicePorts
     /// <summary>Gets a ready plugin host gateway (tests); when set, no plugin host process is supervised.</summary>
     public IPluginHostGateway? PluginHostGateway { get; init; }
 
-    /// <summary>Gets the service installer used to start the watchdog while a session runs; <see langword="null"/> skips that.</summary>
-    public IServiceInstaller? ServiceInstaller { get; init; }
-
-    /// <summary>Gets the service control port for supervising the watchdog; <see langword="null"/> skips mutual supervision.</summary>
-    public IServiceControl? ServiceControl { get; init; }
-
-    /// <summary>Gets the process wait port for supervising the watchdog; <see langword="null"/> skips mutual supervision.</summary>
-    public IProcessWaiter? ProcessWaiter { get; init; }
+    /// <summary>Gets the watchdog ports; <see langword="null"/> runs without a watchdog (no start while a session runs, no mutual supervision).</summary>
+    public WatchdogPorts? Watchdog { get; init; }
 
     /// <summary>Gets the independent network time sources (SNTP and HTTPS mix).</summary>
     public required IReadOnlyList<INetworkTimeSource> TimeSources { get; init; }

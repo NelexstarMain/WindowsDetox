@@ -113,7 +113,7 @@ public sealed partial class BlockerServiceApp
             }
         }
 
-        if (active && !_watchdogEnsured && _ports.ServiceInstaller is { } installer)
+        if (active && !_watchdogEnsured && _ports.Watchdog is { Installer: var installer })
         {
             try
             {
