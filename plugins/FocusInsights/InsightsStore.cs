@@ -182,9 +182,18 @@ public sealed class InsightsStore
 
     private const int MaxSessionSeconds = 7 * 24 * 3600;
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
+    private static readonly VersionedJsonDocumentOptions<InsightsData> DocumentOptions = new()
+    {
+        Key = DataKey,
+        UnreadableKey = UnreadableKey,
+        CurrentVersion = InsightsData.CurrentVersion,
+        VersionOf = data => data.Version,
+        Json = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault },
+        MaxUnreadableChars = MaxUnreadableChars,
+    };
 
     private readonly IPluginStorage _storage;
+    private readonly VersionedJsonDocument<InsightsData> _document;
     private readonly IPluginLogger _logger;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _writeGate = new(1, 1);
@@ -202,6 +211,7 @@ public sealed class InsightsStore
     public InsightsStore(IPluginStorage storage, TimeProvider time, IPluginLogger logger)
     {
         _storage = storage;
+        _document = new VersionedJsonDocument<InsightsData>(storage, DocumentOptions);
         Time = time;
         _logger = logger;
     }
@@ -236,24 +246,20 @@ public sealed class InsightsStore
     /// </summary>
     public async ValueTask LoadAsync(CancellationToken cancellationToken)
     {
-        InsightsData? loaded = null;
-        bool readOnly = false;
-        string? json = await _storage.ReadAsync(DataKey, cancellationToken);
-        if (json is not null)
+        VersionedJsonLoad<InsightsData> load = await _document.LoadAsync(cancellationToken);
+        InsightsData? loaded = load.Value;
+        bool readOnly = load.ReadOnly;
+        if (load.ReadOnly)
         {
-            try
+            _logger.Warn($"Recorded data uses format version {loaded!.Version}, newer than {InsightsData.CurrentVersion}; it is shown read-only and changes are not saved.");
+        }
+
+        if (load.Unreadable)
+        {
+            _logger.Warn($"Recorded data is unreadable and was ignored: {load.Problem}");
+            if (load.KeepFailure is not null)
             {
-                loaded = JsonSerializer.Deserialize<InsightsData>(json, JsonOptions);
-                if (loaded is { Version: > InsightsData.CurrentVersion })
-                {
-                    readOnly = true;
-                    _logger.Warn($"Recorded data uses format version {loaded.Version}, newer than {InsightsData.CurrentVersion}; it is shown read-only and changes are not saved.");
-                }
-            }
-            catch (JsonException ex)
-            {
-                _logger.Warn($"Recorded data is unreadable and was ignored: {ex.Message}");
-                await KeepUnreadableCopyAsync(json, cancellationToken);
+                _logger.Warn($"A copy of the unreadable recorded data could not be kept: {load.KeepFailure}");
             }
         }
 
@@ -586,7 +592,7 @@ public sealed class InsightsStore
                 return;
             }
 
-            json = JsonSerializer.Serialize(_data, JsonOptions);
+            json = _document.Serialize(_data);
             version = ++_version;
             _flushedOnce = true;
             _lastFlush = Time.GetTimestamp();
@@ -597,7 +603,7 @@ public sealed class InsightsStore
         {
             if (version > _written)
             {
-                await _storage.WriteAsync(DataKey, json, cancellationToken);
+                _ = await _document.WriteAsync(json, cancellationToken);
                 _written = version;
                 lock (_gate)
                 {
@@ -620,22 +626,6 @@ public sealed class InsightsStore
         finally
         {
             _writeGate.Release();
-        }
-    }
-
-    // Keeps the first unreadable document only: later corruption must not eat the quota again or replace the original evidence.
-    private async ValueTask KeepUnreadableCopyAsync(string raw, CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (await _storage.ReadAsync(UnreadableKey, cancellationToken) is null)
-            {
-                await _storage.WriteAsync(UnreadableKey, raw.Length > MaxUnreadableChars ? raw[..MaxUnreadableChars] : raw, cancellationToken);
-            }
-        }
-        catch (IOException ex)
-        {
-            _logger.Warn($"A copy of the unreadable recorded data could not be kept: {ex.Message}");
         }
     }
 
