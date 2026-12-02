@@ -446,14 +446,29 @@ public sealed class ForestUiTests
     // ---- shop ----------------------------------------------------------------------------------------------------
 
     [Fact]
+    public async Task Every_shop_item_shows_a_picture_of_what_you_buy()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(160);
+
+        foreach (ShopCategory category in Enum.GetValues<ShopCategory>())
+        {
+            await ctx.SendActionAsync(page, UiAction.Click(ForestIds.ShopTab(category)), CancellationToken.None);
+            UiPage shop = await RenderPageAsync(ctx);
+            string[] pictures = [.. Descendants(shop).OfType<UiScene>().Where(s => s.Id.StartsWith("forest-thumb-", StringComparison.Ordinal)).Select(s => s.Id)];
+            string[] items = [.. Descendants(shop).OfType<UiButton>().Where(b => b.Id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal)).Select(b => "forest-thumb-" + b.Id[ForestIds.ItemPrefix.Length..])];
+
+            Assert.NotEmpty(items);
+            Assert.Equal(items, pictures);
+        }
+    }
+
+    [Fact]
     public async Task The_shop_lists_entries_as_rows_and_shows_one_detail_with_one_action_for_the_selection()
     {
         (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(160);
 
         UiPage trees = await RenderPageAsync(ctx);
 
-        UiScene thumbnail = Assert.Single(Descendants(trees).OfType<UiScene>(), s => s.Id.StartsWith("forest-thumb-", StringComparison.Ordinal));
-        Assert.Equal(("forest-thumb-oak", 1, 1, false, false, 150d), (thumbnail.Id, thumbnail.Columns, thumbnail.Rows, thumbnail.ShowGround, thumbnail.AllowRotate, thumbnail.Height));
         Assert.Equal(ForestCatalog.All.Count(s => s.Kind == ForestKind.Tree), Descendants(trees).OfType<UiButton>().Count(b => b.Id.StartsWith(ForestIds.ItemPrefix, StringComparison.Ordinal)));
         Assert.Equal(UiButtonVariant.Secondary, ButtonWithId(trees, ForestIds.ItemPrefix + "oak").Variant);
         Assert.Equal("Planting", ButtonWithId(trees, ForestIds.SelectPrefix + "oak").Label);
