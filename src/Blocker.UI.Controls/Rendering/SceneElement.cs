@@ -87,6 +87,7 @@ internal sealed class SceneElement : Grid
         private double _dragStartX;
         private double _dragStartYaw;
         private bool _dragging;
+        private Point? _leftPress;
         private double _scale = 1;
         private Vector _offset;
         private (int Column, int Row)? _hoverTile;
@@ -178,6 +179,11 @@ internal sealed class SceneElement : Grid
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            if (_leftPress is { } press && !_dragging && SceneCamera.IsTurnDrag(e.GetPosition(this).X - press.X, e.GetPosition(this).Y - press.Y))
+            {
+                StartTurn(press.X);
+            }
+
             if (_dragging)
             {
                 SetYaw(SceneCamera.Dragged(_dragStartYaw, e.GetPosition(this).X - _dragStartX));
@@ -204,12 +210,26 @@ internal sealed class SceneElement : Grid
                 return;
             }
 
+            StartTurn(e.GetPosition(this).X);
+            e.Handled = true;
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            base.OnMouseLeftButtonDown(e);
+            if (_scene.AllowRotate && CaptureMouse())
+            {
+                _leftPress = e.GetPosition(this);
+            }
+        }
+
+        private void StartTurn(double x)
+        {
             _dragging = true;
-            _dragStartX = e.GetPosition(this).X;
+            _dragStartX = x;
             _dragStartYaw = _yaw;
             Cursor = Cursors.SizeWE;
             ToolTip = null;
-            e.Handled = true;
         }
 
         protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
@@ -225,6 +245,7 @@ internal sealed class SceneElement : Grid
         protected override void OnLostMouseCapture(MouseEventArgs e)
         {
             base.OnLostMouseCapture(e);
+            _leftPress = null;
             if (_dragging)
             {
                 _dragging = false;
@@ -243,6 +264,17 @@ internal sealed class SceneElement : Grid
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonUp(e);
+            bool turned = _dragging;
+            if (_leftPress is not null)
+            {
+                ReleaseMouseCapture();
+            }
+
+            if (turned)
+            {
+                return;
+            }
+
             Point position = e.GetPosition(this);
             if (ItemAt(position) is { } item)
             {

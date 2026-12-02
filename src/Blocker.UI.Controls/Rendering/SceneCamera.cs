@@ -92,6 +92,12 @@ internal static class SceneCamera
         return Normalize(next * 90);
     }
 
+    /// <summary>How far, in pixels, a left press may wander and still count as a click rather than a turn.</summary>
+    public const double ClickSlop = 4;
+
+    /// <summary>Whether a left press that moved by (<paramref name="deltaX"/>, <paramref name="deltaY"/>) pixels turns the view instead of clicking.</summary>
+    public static bool IsTurnDrag(double deltaX, double deltaY) => Math.Abs(deltaX) > ClickSlop || Math.Abs(deltaY) > ClickSlop;
+
     /// <summary>The yaw after dragging <paramref name="deltaX"/> pixels horizontally from <paramref name="startYaw"/>.</summary>
     public static double Dragged(double startYaw, double deltaX) => Normalize(startYaw - (deltaX * DegreesPerPixel));
 

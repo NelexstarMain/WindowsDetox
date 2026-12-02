@@ -126,4 +126,16 @@ public sealed class SceneCameraTests
         Assert.Equal(4 * SceneCamera.Cos30, halfWidth, Tolerance);
         Assert.Equal(2.0, halfHeight, Tolerance);
     }
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(3, 2, false)]
+    [InlineData(-3, -3, false)]
+    [InlineData(5, 0, true)]
+    [InlineData(-6, 1, true)]
+    [InlineData(0, 8, true)]
+    public void A_left_press_turns_the_view_only_once_it_moved_past_the_click_slop(double deltaX, double deltaY, bool turns)
+    {
+        Assert.Equal(turns, SceneCamera.IsTurnDrag(deltaX, deltaY));
+    }
 }
