@@ -45,6 +45,9 @@ jobs:
       - name: Self-repair loop policy tests (eng/autofix)
         if: runner.os == 'Linux'
         run: python3 -m unittest discover -s eng/autofix -v
+      - name: Repository layout rules (eng/layout, .claude/rules/06-repo-structure.md)
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s eng/layout -v
       - name: Autofix guard (autofix/* branches, policy taken from main)
         # Hard gate independent of the agents (docs/AUTOFIX.md): protected paths, test-first commit, safe autofix-test-* workflows.
         if: runner.os == 'Linux' && startsWith(github.head_ref || github.ref_name, 'autofix/')

@@ -6,10 +6,11 @@ Distraction blocker for Windows 10/11 (.NET 10, WPF, Windows service, plugin SDK
 - Reply to the user in **Polish**. Code, identifiers, comments, this file, `.claude/handoff.md` and commits in **English**.
 
 ## Rules and workflow (Claude Code Hygiene System, vendored from NelexstarMain/ClaudeCode)
-- Follow every rule in `.claude/rules/` (discipline/YAGNI, pragmatic TDD, clean repo).
-- Skills in `.claude/skills/`: `/workflow` (`kickoff`, `tdd-and-gates`, `memory-and-wrapup`), `/dotnet` (`csharp-clean-code`, `windows-security-and-interop`, `build-and-diagnostics`), `/windowsdetox-plugins` (`authoring`, `ui-and-widgets`, `icon`), `/ui-render`.
+- Follow every rule in `.claude/rules/` (discipline/YAGNI, pragmatic TDD, clean repo, autofix, testing, repo structure, agent workflow). How work flows (grill -> spec -> tickets -> implement -> review -> PR -> retro, smart zone, determinism): `.claude/rules/07-agent-workflow.md`. Where things live and how the repo may grow: `.claude/rules/06-repo-structure.md` (checked by `python3 -m unittest discover -s eng/layout -v`).
+- Skills in `.claude/skills/`: `/workflow` (`kickoff`, `tdd-and-gates`, `memory-and-wrapup`), `/dotnet` (`csharp-clean-code`, `windows-security-and-interop`, `build-and-diagnostics`), `/windowsdetox-plugins` (`authoring`, `ui-and-widgets`, `icon`), `/ui-render`, `/pocock` (vendored Matt Pocock skills: `grilling`, `diagnosing-bugs`, `tdd`, `codebase-design`, `improve-codebase-architecture`, `triage`, `retro`; project rules win).
 - Hooks in `.claude/settings.json`: Stop is a TDD gate — after editing production code, run a build or test before ending the turn.
-- At >= 50% context: finish the step, run `/workflow` (`memory-and-wrapup` -> `.claude/handoff.md`), then `/clear`.
+- Domain language: `GLOSSARY.md`; hard-to-reverse decisions: `docs/adr/`; review standards: `docs/CODING_STANDARDS.md`.
+- At ~150k tokens or >= 50% context (whichever first): finish the step, run `/workflow` (`memory-and-wrapup` -> `.claude/handoff.md`), then `/clear`.
 - Hook self-tests: `python3 -m unittest discover -s .claude/tests -v`.
 
 ## Self-repair loop
@@ -24,7 +25,7 @@ Distraction blocker for Windows 10/11 (.NET 10, WPF, Windows service, plugin SDK
 - Subagents (isolated multi-file modules, tests, reading references, independent review): Sonnet (`model: sonnet`).
 - Delegate only well-scoped multi-file or parallel work with exact paths, acceptance criteria and an output ceiling
   (<= 20 lines, `file:line` refs); no subagents for single-file fixes. Read-only unless an isolated write is assigned.
-- Effort per task: low/medium for scaffolding, high/xhigh for ETW, WFP, DACL, Rollback Journal, Roslyn, security audits.
+- Effort per task: medium by default (exploration, implementation, scaffolding); high/xhigh only for verifying the app works, debugging, performance, and ETW, WFP, DACL, Rollback Journal, Roslyn, security audits.
 - End of each stage: verify with `dotnet slopwatch analyze -d . --fail-on warning`, `dotnet test` (`/workflow` `tdd-and-gates`), and `/dotnet` (`windows-security-and-interop`).
 
 ## Build and test

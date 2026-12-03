@@ -16,3 +16,6 @@ out/
 .claude/hygiene-report.md
 .claude/settings.local.json
 __pycache__/
+
+# Claude Code session cost output (tools/claude-mods/cost-meter)
+.claude/cost-ledger/

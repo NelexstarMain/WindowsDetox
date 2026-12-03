@@ -364,7 +364,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
         _background.Add(RunGuardedAsync("App rules", _appEnforcer.RunAsync));
         _siteEnforcer.Start();
         _background.Add(RunGuardedAsync("Website blocks", _siteEnforcer.RunAsync));
-        if (_ports.ServiceControl is { } control && _ports.ProcessWaiter is { } waiter)
+        if (_ports.Watchdog is { Control: var control, Waiter: var waiter })
         {
             var supervisor = new MutualSupervisor(
                 BlockerServiceNames.Watchdog,

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Blocker.Contracts;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Sdk;
@@ -29,10 +30,10 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     public const string GridId = "limit-grid";
 
     /// <summary>Pool length offered when an app has none yet, in minutes per day.</summary>
-    public const int DefaultDailyMinutes = 60;
+    public const int DefaultDailyMinutes = AppRuleEditor.DefaultDailyMinutes;
 
     /// <summary>Pool length offered for "Per week" when an app has none yet, in minutes.</summary>
-    public const int DefaultWeeklyMinutes = 300;
+    public const int DefaultWeeklyMinutes = AppRuleEditor.DefaultWeeklyMinutes;
 
     /// <summary>Value of <see cref="ModeIndex"/> while apps are listed.</summary>
     public const int AppsMode = 0;
@@ -41,8 +42,6 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     public const int WebsitesMode = 1;
 
     private const string BlockPrefix = "block-";
-    private const int MaxDailyMinutes = WeeklyBlockSchedule.MinutesPerDay;
-    private const int MaxWeeklyMinutes = MaxDailyMinutes * WeeklyBlockSchedule.DaysPerWeek;
     private const int DefaultScrollMinute = 480;
 
     private static readonly WeeklyRangeDto[] AllWeek =
@@ -57,7 +56,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     private List<AppRuleStatusDto> _statuses = [];
     private List<SiteRuleDto> _sites = [];
     private readonly List<SiteLimitItemViewModel> _allSites = [];
-    private WeeklyBlockSchedule _schedule = new([]);
+    private readonly AppRuleEditor _editor = new();
     private bool _appsLoaded;
     private bool _loadingEditor;
     private bool _rebuildingList;
@@ -101,22 +100,6 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     private UiNode? _scheduleNode;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDailyMode), nameof(IsPerWeekdayMode), nameof(IsWeeklyMode))]
-    private int _budgetModeIndex;
-
-    [ObservableProperty]
-    private double _dailyHours = 1;
-
-    [ObservableProperty]
-    private double _dailyMinutes;
-
-    [ObservableProperty]
-    private double _weeklyHours = 5;
-
-    [ObservableProperty]
-    private double _weeklyMinutes;
-
-    [ObservableProperty]
     private bool _isDirty;
 
     [ObservableProperty]
@@ -137,13 +120,23 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
             WeekdayBudgets.Add(new WeekdayBudgetViewModel(day));
         }
 
-        foreach (WeekdayBudgetViewModel weekday in WeekdayBudgets)
+        for (int day = 0; day < WeekdayBudgets.Count; day++)
         {
-            weekday.PropertyChanged += (_, _) => OnEditorChanged();
+            int index = day;
+            WeekdayBudgetViewModel weekday = WeekdayBudgets[index];
+            weekday.PropertyChanged += (_, _) =>
+            {
+                if (!_loadingEditor)
+                {
+                    _editor.WeekdayMinutes[index] = weekday.Minutes;
+                }
+
+                OnEditorChanged();
+            };
         }
 
         connection.ConnectionChanged += (_, _) => _ = RefreshAsync(CancellationToken.None);
-        ResetPrecedence(AppRulePrecedence.Default);
+        ShowPrecedence();
         BuildGrid();
     }
 
@@ -161,6 +154,49 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     /// <summary>Gets whether there is no website.</summary>
     public bool HasNoSites => SiteItems.Count == 0;
+
+    /// <summary>Gets or sets the pool mode, a value of <see cref="AppBudgetMode"/>.</summary>
+    public int BudgetModeIndex
+    {
+        get => _editor.BudgetModeIndex;
+        set
+        {
+            if (_editor.BudgetModeIndex != value)
+            {
+                _editor.BudgetModeIndex = value;
+                NotifyBudgetModeChanged();
+                OnEditorChanged();
+            }
+        }
+    }
+
+    /// <summary>Gets or sets the hours of the "Every day" pool.</summary>
+    public double DailyHours
+    {
+        get => _editor.DailyHours;
+        set => SetEditorValue(_editor.DailyHours, value, static (editor, v) => editor.DailyHours = v);
+    }
+
+    /// <summary>Gets or sets the minutes of the "Every day" pool.</summary>
+    public double DailyMinutes
+    {
+        get => _editor.DailyMinutes;
+        set => SetEditorValue(_editor.DailyMinutes, value, static (editor, v) => editor.DailyMinutes = v);
+    }
+
+    /// <summary>Gets or sets the hours of the "Per week" pool.</summary>
+    public double WeeklyHours
+    {
+        get => _editor.WeeklyHours;
+        set => SetEditorValue(_editor.WeeklyHours, value, static (editor, v) => editor.WeeklyHours = v);
+    }
+
+    /// <summary>Gets or sets the minutes of the "Per week" pool.</summary>
+    public double WeeklyMinutes
+    {
+        get => _editor.WeeklyMinutes;
+        set => SetEditorValue(_editor.WeeklyMinutes, value, static (editor, v) => editor.WeeklyMinutes = v);
+    }
 
     /// <summary>Gets the per-weekday inputs of the "Each day" pool.</summary>
     public ObservableCollection<WeekdayBudgetViewModel> WeekdayBudgets { get; } = [];
@@ -229,12 +265,11 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     /// <summary>Builds the rule the editor currently describes for the open app.</summary>
     /// <returns>The rule, or <see langword="null"/> when no app is open.</returns>
-    public AppRuleDto? BuildRule() =>
-        Editing is { } item ? new AppRuleDto(item.Rule?.App ?? item.App.ToEntry(), _schedule.Ranges, BuildBudget(), BuildPrecedence()) : null;
+    public AppRuleDto? BuildRule() => Editing is { } item ? _editor.BuildApp(item.Rule?.App ?? item.App.ToEntry()) : null;
 
     /// <summary>Builds the rule the editor currently describes for the open website.</summary>
     /// <returns>The rule, or <see langword="null"/> when no website is open.</returns>
-    public SiteRuleDto? BuildSiteRule() => EditingSite is { } site ? new SiteRuleDto(site.Domain, _schedule.Ranges) : null;
+    public SiteRuleDto? BuildSiteRule() => EditingSite is { } site ? _editor.BuildSite(site.Domain) : null;
 
     /// <summary>Moves a step of the precedence strip into the slot of another one.</summary>
     /// <param name="dragged">The step being moved.</param>
@@ -245,7 +280,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         ArgumentNullException.ThrowIfNull(target);
         int from = Precedence.IndexOf(dragged);
         int to = Precedence.IndexOf(target);
-        if (from < 0 || to < 0 || from == to)
+        if (from < 0 || to < 0 || !_editor.MovePrecedence(from, to))
         {
             return;
         }
@@ -270,11 +305,11 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
             case UiActionKind.Schedule when TryReadSlot(action.FormValues, out int day, out int start, out int end):
                 if (action.ElementId == GridId)
                 {
-                    SelectedRange = _schedule.Add(day, start, end);
+                    SelectedRange = _editor.Schedule.Add(day, start, end);
                 }
                 else if (TryFindBlock(action.ElementId, out WeeklyRangeDto? old))
                 {
-                    SelectedRange = _schedule.Replace(old, day, start, end) ?? SelectedRange;
+                    SelectedRange = _editor.Schedule.Replace(old, day, start, end) ?? SelectedRange;
                 }
 
                 break;
@@ -355,16 +390,6 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     partial void OnEditingSiteChanged(SiteLimitItemViewModel? value) => RemoveRuleCommand.NotifyCanExecuteChanged();
 
-    partial void OnBudgetModeIndexChanged(int value) => OnEditorChanged();
-
-    partial void OnDailyHoursChanged(double value) => OnEditorChanged();
-
-    partial void OnDailyMinutesChanged(double value) => OnEditorChanged();
-
-    partial void OnWeeklyHoursChanged(double value) => OnEditorChanged();
-
-    partial void OnWeeklyMinutesChanged(double value) => OnEditorChanged();
-
     partial void OnIsDirtyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
 
     partial void OnEditingChanged(AppLimitItemViewModel? value)
@@ -429,7 +454,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
     [RelayCommand]
     private void RemoveSelectedBlock()
     {
-        if (SelectedRange is { } range && _schedule.Remove(range))
+        if (SelectedRange is { } range && _editor.Schedule.Remove(range))
         {
             SelectedRange = null;
             BuildGrid();
@@ -445,19 +470,19 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
             case "work":
                 for (int day = 0; day < 5; day++)
                 {
-                    _ = _schedule.Add(day, 9 * 60, 17 * 60);
+                    _ = _editor.Schedule.Add(day, 9 * 60, 17 * 60);
                 }
 
                 break;
             case "evenings":
                 for (int day = 0; day < WeeklyBlockSchedule.DaysPerWeek; day++)
                 {
-                    _ = _schedule.Add(day, 18 * 60, 23 * 60);
+                    _ = _editor.Schedule.Add(day, 18 * 60, 23 * 60);
                 }
 
                 break;
             case "clear":
-                _schedule.Clear();
+                _editor.Schedule.Clear();
                 break;
             default:
                 return;
@@ -755,7 +780,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
         else
         {
-            _schedule = new WeeklyBlockSchedule([]);
+            _editor.Clear();
             SelectedRange = null;
             BuildGrid();
             UpdateDirty();
@@ -764,7 +789,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     private void LoadSiteEditor(SiteLimitItemViewModel site)
     {
-        _schedule = new WeeklyBlockSchedule(site.Rule?.BlockedRanges ?? AllWeek);
+        _editor.LoadSite(site.Rule, AllWeek);
         SelectedRange = null;
         BuildGrid();
         UpdateDirty();
@@ -775,22 +800,19 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         _loadingEditor = true;
         try
         {
-            AppRuleDto? rule = item.Rule;
-            _schedule = new WeeklyBlockSchedule(rule?.BlockedRanges ?? []);
-            ResetPrecedence(rule is null ? AppRulePrecedence.Default : AppRulePrecedence.Of(rule));
+            _editor.LoadApp(item.Rule);
+            ShowPrecedence();
             SelectedRange = null;
-            AppBudgetDto budget = rule?.Budget ?? NoBudget;
-            BudgetModeIndex = (int)budget.Mode;
-            SplitMinutes(budget.DailyMinutes > 0 ? budget.DailyMinutes : DefaultDailyMinutes, out double dailyHours, out double dailyMinutes);
-            DailyHours = dailyHours;
-            DailyMinutes = dailyMinutes;
-            SplitMinutes(budget.WeeklyMinutes > 0 ? budget.WeeklyMinutes : DefaultWeeklyMinutes, out double weeklyHours, out double weeklyMinutes);
-            WeeklyHours = weeklyHours;
-            WeeklyMinutes = weeklyMinutes;
             for (int day = 0; day < WeekdayBudgets.Count; day++)
             {
-                WeekdayBudgets[day].Minutes = budget.PerWeekdayMinutes is { Count: WeeklyBlockSchedule.DaysPerWeek } perDay ? perDay[day] : DefaultDailyMinutes;
+                WeekdayBudgets[day].Minutes = _editor.WeekdayMinutes[day];
             }
+
+            NotifyBudgetModeChanged();
+            OnPropertyChanged(nameof(DailyHours));
+            OnPropertyChanged(nameof(DailyMinutes));
+            OnPropertyChanged(nameof(WeeklyHours));
+            OnPropertyChanged(nameof(WeeklyMinutes));
         }
         finally
         {
@@ -814,39 +836,34 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
 
     private void UpdateDirty()
     {
-        if (IsWebsitesMode)
-        {
-            IsDirty = EditingSite is { } site && !new WeeklyBlockSchedule(site.Rule?.BlockedRanges ?? []).Ranges.SequenceEqual(_schedule.Ranges);
-            SaveCommand.NotifyCanExecuteChanged();
-            return;
-        }
-
-        if (Editing is not { } item)
-        {
-            IsDirty = false;
-            return;
-        }
-
-        AppRuleDto? saved = item.Rule;
-        AppBudgetDto budget = BuildBudget();
-        bool storesNothing = _schedule.Ranges.Count == 0 && budget.Mode == AppBudgetMode.None;
-        bool same = new WeeklyBlockSchedule(saved?.BlockedRanges ?? []).Ranges.SequenceEqual(_schedule.Ranges)
-            && BudgetEquals(saved?.Budget ?? NoBudget, budget)
-            && (storesNothing || (saved is null ? AppRulePrecedence.Default : AppRulePrecedence.Of(saved)).SequenceEqual(Precedence.Select(s => s.Kind)));
-        IsDirty = !same;
+        IsDirty = _editor.IsDirty;
         SaveCommand.NotifyCanExecuteChanged();
     }
 
-    private IReadOnlyList<AppRuleKind>? BuildPrecedence()
+    private void SetEditorValue(double current, double value, Action<AppRuleEditor, double> assign, [CallerMemberName] string? name = null)
     {
-        AppRuleKind[] order = [.. Precedence.Select(s => s.Kind)];
-        return AppRulePrecedence.Default.SequenceEqual(order) ? null : order;
+        if (current == value)
+        {
+            return;
+        }
+
+        assign(_editor, value);
+        OnPropertyChanged(name);
+        OnEditorChanged();
     }
 
-    private void ResetPrecedence(IReadOnlyList<AppRuleKind> order)
+    private void NotifyBudgetModeChanged()
+    {
+        OnPropertyChanged(nameof(BudgetModeIndex));
+        OnPropertyChanged(nameof(IsDailyMode));
+        OnPropertyChanged(nameof(IsPerWeekdayMode));
+        OnPropertyChanged(nameof(IsWeeklyMode));
+    }
+
+    private void ShowPrecedence()
     {
         Precedence.Clear();
-        foreach (AppRuleKind kind in order)
+        foreach (AppRuleKind kind in _editor.Precedence)
         {
             Precedence.Add(new PrecedenceStepViewModel(kind));
         }
@@ -878,37 +895,6 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
     }
 
-    private static AppBudgetDto NoBudget { get; } = new(AppBudgetMode.None, 0, null, 0);
-
-    private AppBudgetDto BuildBudget() => (AppBudgetMode)Math.Clamp(BudgetModeIndex, 0, 3) switch
-    {
-        AppBudgetMode.Daily => new AppBudgetDto(AppBudgetMode.Daily, JoinMinutes(DailyHours, DailyMinutes, MaxDailyMinutes), null, 0),
-        AppBudgetMode.PerWeekday => new AppBudgetDto(AppBudgetMode.PerWeekday, 0, [.. WeekdayBudgets.Select(w => ClampMinutes(w.Minutes, MaxDailyMinutes))], 0),
-        AppBudgetMode.Weekly => new AppBudgetDto(AppBudgetMode.Weekly, 0, null, JoinMinutes(WeeklyHours, WeeklyMinutes, MaxWeeklyMinutes)),
-        _ => NoBudget,
-    };
-
-    // Only the fields of the chosen mode count, so a stored rule with leftovers in the others does not look edited.
-    private static bool BudgetEquals(AppBudgetDto a, AppBudgetDto b) =>
-        a.Mode == b.Mode
-        && a.Mode switch
-        {
-            AppBudgetMode.Daily => a.DailyMinutes == b.DailyMinutes,
-            AppBudgetMode.PerWeekday => (a.PerWeekdayMinutes ?? []).SequenceEqual(b.PerWeekdayMinutes ?? []),
-            AppBudgetMode.Weekly => a.WeeklyMinutes == b.WeeklyMinutes,
-            _ => true,
-        };
-
-    private static int ClampMinutes(double minutes, int max) => (int)Math.Clamp(Math.Round(minutes), 0, max);
-
-    private static int JoinMinutes(double hours, double minutes, int max) => (int)Math.Clamp((Math.Round(hours) * 60) + Math.Round(minutes), 0, max);
-
-    private static void SplitMinutes(int total, out double hours, out double minutes)
-    {
-        hours = total / 60;
-        minutes = total % 60;
-    }
-
     private static string FormatMinute(int minute) => string.Create(CultureInfo.InvariantCulture, $"{minute / 60:00}:{minute % 60:00}");
 
     private static bool TryReadSlot(IReadOnlyDictionary<string, string> values, out int day, out int start, out int end)
@@ -925,12 +911,12 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         range = default!;
         if (!elementId.StartsWith(BlockPrefix, StringComparison.Ordinal)
             || !int.TryParse(elementId.AsSpan(BlockPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int index)
-            || index >= _schedule.Ranges.Count)
+            || index >= _editor.Schedule.Ranges.Count)
         {
             return false;
         }
 
-        range = _schedule.Ranges[index];
+        range = _editor.Schedule.Ranges[index];
         return true;
     }
 
@@ -940,7 +926,7 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         UiTimeGridDay[] days = [.. DayNames.Select((name, index) => new UiTimeGridDay(string.Create(CultureInfo.InvariantCulture, $"limit-day-{index}"), name, null, index == today))];
         UiTimeGridEvent[] blocks =
         [
-            .. _schedule.Ranges.Select((range, index) => new UiTimeGridEvent(
+            .. _editor.Schedule.Ranges.Select((range, index) => new UiTimeGridEvent(
                 string.Create(CultureInfo.InvariantCulture, $"{BlockPrefix}{index}"),
                 range.Day,
                 range.StartMinute,

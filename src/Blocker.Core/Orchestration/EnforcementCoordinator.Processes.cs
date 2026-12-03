@@ -16,11 +16,8 @@ public sealed partial class EnforcementCoordinator
 
     private static readonly TimeSpan InterceptorBudget = TimeSpan.FromMilliseconds(100);
     /// <summary>A respawning background program would otherwise bring the block screen back every few seconds.</summary>
-    private static readonly TimeSpan StubDedupeWindow = TimeSpan.FromMinutes(2);
-    private static readonly long MaxFileTime = DateTime.MaxValue.ToFileTimeUtc();
 
-    private readonly Lock _stubGate = new();
-    private readonly Dictionary<string, long> _stubLaunches = new(StringComparer.Ordinal);
+    private readonly ProcessAdmission _admission = new(controller, launcher, hasher, blockNotice ?? new BlockNoticeSwitch(), time, logger);
 
     /// <param name="Started">The process to decide, or <see langword="null"/> for an exit.</param>
     /// <param name="Exited">The process that exited.</param>
@@ -47,7 +44,7 @@ public sealed partial class EnforcementCoordinator
 
         var process = new ProcessInfo(processId, 0, 1, imagePath, startTimeTicks);
         var verdict = new ProcessVerdict(VerdictKind.Block, VerdictReason.PluginInterceptor, reason);
-        await BlockAsync(runtime, new BlockDecision(process, verdict, Describe(process, null, null)), graceful: false, cancellationToken).ConfigureAwait(false);
+        await BlockAsync(runtime, new BlockDecision(process, verdict, _admission.Describe(process, null, null)), graceful: false, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -267,7 +264,7 @@ public sealed partial class EnforcementCoordinator
             // source (ETW) sometimes reports no usable image, and deciding on an empty path killed allowlisted programs and system helpers. What
             // the system can name by pid is decided normally; the rest has exited (nothing to kill) or is protected (the controller could not
             // terminate it anyway). It is not recorded in the tree, so the reconcile pass, which applies this same rule, judges it again.
-            if (TryResolveImage(process) is not { } resolved)
+            if (_admission.TryResolveImage(process) is not { } resolved)
             {
                 if (runtime.FirstUnnamedReport(ProcessKey.Of(process)))
                 {
@@ -288,8 +285,8 @@ public sealed partial class EnforcementCoordinator
 
         string image = process.ImagePath ?? "";
         bool trusted = process.SessionId == 0 || runtime.Critical.IsCritical(image);
-        string? sha256 = trusted || image.Length == 0 ? null : await HashAsync(image, cancellationToken).ConfigureAwait(false);
-        string? package = trusted ? null : TryGetPackage(process.ProcessId);
+        string? sha256 = trusted || image.Length == 0 ? null : await _admission.HashAsync(image, cancellationToken).ConfigureAwait(false);
+        string? package = trusted ? null : _admission.TryGetPackage(process.ProcessId);
         var facts = new ProcessFacts(process, sha256, false, package, runtime.Tree.ParentAllowsInheritance(process, requireLiveParent: reconciled));
         ProcessVerdict core = runtime.Decision.Decide(facts);
         if (core is { Kind: VerdictKind.Block, Reason: VerdictReason.NotAllowlisted } && runtime.Decision.IsSystemBaselinePath(image) && IsMicrosoftSigned(image))
@@ -297,7 +294,7 @@ public sealed partial class EnforcementCoordinator
             core = runtime.Decision.Decide(facts with { IsMicrosoftSigned = true });
         }
 
-        ProcessDescriptor descriptor = Describe(process, sha256, package);
+        ProcessDescriptor descriptor = _admission.Describe(process, sha256, package);
         ProcessVerdict effective = core;
         if (phase == SessionPhase.EmergencyPass)
         {
@@ -348,7 +345,7 @@ public sealed partial class EnforcementCoordinator
         }
 
         LogBlocked(logger, decision.Descriptor.ImageName, process.ProcessId, decision.Verdict.Reason, terminated);
-        LaunchStub(process, decision.Verdict.Reason);
+        _admission.ShowBlockScreen(_settings.StubExecutablePath, process.ImagePath ?? "", process.ProcessId, decision.Verdict.Reason);
         try
         {
             await events.PublishAsync(
@@ -358,104 +355,6 @@ public sealed partial class EnforcementCoordinator
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogStepFailed(logger, ex, "Publishing the block event");
-        }
-    }
-
-    private void LaunchStub(ProcessInfo process, VerdictReason reason)
-    {
-        if (!_blockNotice.Enabled)
-        {
-            return;
-        }
-
-        string image = process.ImagePath ?? "";
-        string key = image.Length == 0 ? $"pid:{process.ProcessId}" : WinPath.Normalize(image);
-        if (!TryReserveStubLaunch(key))
-        {
-            return;
-        }
-
-        try
-        {
-            string arguments = $"--blocked \"{image.Replace("\"", string.Empty, StringComparison.Ordinal)}\" --reason {reason}";
-            if (launcher.LaunchInActiveSession(_settings.StubExecutablePath, arguments) is null)
-            {
-                LogNoUserSession(logger);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Launching the block screen");
-        }
-    }
-
-    private bool TryReserveStubLaunch(string key)
-    {
-        long now = time.GetTimestamp();
-        lock (_stubGate)
-        {
-            if (_stubLaunches.TryGetValue(key, out long last) && time.GetElapsedTime(last, now) < StubDedupeWindow)
-            {
-                return false;
-            }
-
-            _stubLaunches[key] = now;
-            if (_stubLaunches.Count > 256)
-            {
-                foreach (string stale in _stubLaunches.Where(p => time.GetElapsedTime(p.Value, now) >= StubDedupeWindow).Select(static p => p.Key).ToList())
-                {
-                    _ = _stubLaunches.Remove(stale);
-                }
-            }
-
-            return true;
-        }
-    }
-
-    private void ForgetStubLaunches()
-    {
-        lock (_stubGate)
-        {
-            _stubLaunches.Clear();
-        }
-    }
-
-    private async ValueTask<string?> HashAsync(string path, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await hasher.GetSha256Async(path, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Hashing an image");
-            return null; // fail closed: no hash, no hash-based allow
-        }
-    }
-
-    private string? TryResolveImage(ProcessInfo process)
-    {
-        try
-        {
-            return controller.TryGetImagePath(process.ProcessId, process.StartTimeTicks) is { Length: > 0 } image ? image : null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Resolving an image path by process id");
-            return null;
-        }
-    }
-
-    private string? TryGetPackage(int processId)
-    {
-        try
-        {
-            return controller.GetPackageFamilyName(processId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogStepFailed(logger, ex, "Reading the package family name");
-            return null;
         }
     }
 
@@ -507,16 +406,6 @@ public sealed partial class EnforcementCoordinator
         cancellationToken.ThrowIfCancellationRequested();
         _ = work.ContinueWith(static t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return new BudgetResult<T>(true, default);
-    }
-
-    private ProcessDescriptor Describe(ProcessInfo process, string? sha256, string? package)
-    {
-        string path = process.ImagePath ?? "";
-        string name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
-        DateTimeOffset started = process.StartTimeTicks > 0 && process.StartTimeTicks <= MaxFileTime
-            ? new DateTimeOffset(DateTime.FromFileTimeUtc(process.StartTimeTicks), TimeSpan.Zero)
-            : time.GetUtcNow();
-        return new ProcessDescriptor(process.ProcessId, process.ParentProcessId, name, path, sha256, package, started);
     }
 
     private static BlockReason MapReason(VerdictReason reason) => reason switch

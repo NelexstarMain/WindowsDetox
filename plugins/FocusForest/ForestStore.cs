@@ -203,9 +203,17 @@ public sealed class ForestStore
     /// <summary>Longest unreadable text that is kept; it bounds how much quota the copy can use.</summary>
     public const int MaxUnreadableChars = 64 * 1024;
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
+    private static readonly VersionedJsonDocumentOptions<ForestData> DocumentOptions = new()
+    {
+        Key = DataKey,
+        UnreadableKey = UnreadableKey,
+        CurrentVersion = ForestData.CurrentVersion,
+        VersionOf = data => data.Version,
+        Json = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault },
+        MaxUnreadableChars = MaxUnreadableChars,
+    };
 
-    private readonly IPluginStorage _storage;
+    private readonly VersionedJsonDocument<ForestData> _document;
     private readonly IPluginLogger _logger;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _writeGate = new(1, 1);
@@ -218,7 +226,7 @@ public sealed class ForestStore
     /// <summary>Creates the store on top of the plugin storage.</summary>
     public ForestStore(IPluginStorage storage, TimeProvider time, IPluginLogger logger)
     {
-        _storage = storage;
+        _document = new VersionedJsonDocument<ForestData>(storage, DocumentOptions);
         Time = time;
         _logger = logger;
     }
@@ -247,24 +255,20 @@ public sealed class ForestStore
     /// </summary>
     public async ValueTask LoadAsync(CancellationToken cancellationToken)
     {
-        ForestData? loaded = null;
-        bool readOnly = false;
-        string? json = await _storage.ReadAsync(DataKey, cancellationToken);
-        if (json is not null)
+        VersionedJsonLoad<ForestData> load = await _document.LoadAsync(cancellationToken);
+        ForestData? loaded = load.Value;
+        bool readOnly = load.ReadOnly;
+        if (load.ReadOnly)
         {
-            try
+            _logger.Warn($"Forest data uses format version {loaded!.Version}, newer than {ForestData.CurrentVersion}; it is shown read-only and changes are not saved.");
+        }
+
+        if (load.Unreadable)
+        {
+            _logger.Warn($"Forest data is unreadable and was ignored: {load.Problem}");
+            if (load.KeepFailure is not null)
             {
-                loaded = JsonSerializer.Deserialize<ForestData>(json, JsonOptions);
-                if (loaded is { Version: > ForestData.CurrentVersion })
-                {
-                    readOnly = true;
-                    _logger.Warn($"Forest data uses format version {loaded.Version}, newer than {ForestData.CurrentVersion}; it is shown read-only and changes are not saved.");
-                }
-            }
-            catch (JsonException ex)
-            {
-                _logger.Warn($"Forest data is unreadable and was ignored: {ex.Message}");
-                await KeepUnreadableCopyAsync(json, cancellationToken);
+                _logger.Warn($"A copy of the unreadable forest data could not be kept: {load.KeepFailure}");
             }
         }
 
@@ -737,10 +741,10 @@ public sealed class ForestStore
                     return;
                 }
 
-                json = JsonSerializer.Serialize(_data, JsonOptions);
+                json = _document.Serialize(_data);
             }
 
-            await _storage.WriteAsync(DataKey, json, cancellationToken);
+            _ = await _document.WriteAsync(json, cancellationToken);
         }
         catch (IOException ex)
         {
@@ -749,22 +753,6 @@ public sealed class ForestStore
         finally
         {
             _writeGate.Release();
-        }
-    }
-
-    // Keeps the first unreadable document only: later corruption must not eat the quota again or replace the original evidence.
-    private async ValueTask KeepUnreadableCopyAsync(string raw, CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (await _storage.ReadAsync(UnreadableKey, cancellationToken) is null)
-            {
-                await _storage.WriteAsync(UnreadableKey, raw.Length > MaxUnreadableChars ? raw[..MaxUnreadableChars] : raw, cancellationToken);
-            }
-        }
-        catch (IOException ex)
-        {
-            _logger.Warn($"A copy of the unreadable forest data could not be kept: {ex.Message}");
         }
     }
 
