@@ -386,6 +386,8 @@ Blocker.UI.Sdk.UiSceneFace.Deconstruct(out System.Collections.Generic.IReadOnlyL
 Blocker.UI.Sdk.UiSceneFace.Equals(Blocker.UI.Sdk.UiSceneFace? other) -> bool
 Blocker.UI.Sdk.UiSceneFace.Points.get -> System.Collections.Generic.IReadOnlyList<double>!
 Blocker.UI.Sdk.UiSceneFace.Points.init -> void
+Blocker.UI.Sdk.UiSceneFace.Transparency.get -> double
+Blocker.UI.Sdk.UiSceneFace.Transparency.init -> void
 Blocker.UI.Sdk.UiSceneFace.UiSceneFace(System.Collections.Generic.IReadOnlyList<double>! Points, string! Color) -> void
 Blocker.UI.Sdk.UiSceneItem
 Blocker.UI.Sdk.UiSceneItem.<Clone>$() -> Blocker.UI.Sdk.UiSceneItem!

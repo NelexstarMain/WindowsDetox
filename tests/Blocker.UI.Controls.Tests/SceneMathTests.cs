@@ -163,4 +163,16 @@ public sealed class SceneMathTests
         Assert.Empty(projection.Shadows);
         Assert.NotEmpty(projection.Polygons);
     }
+    [Fact]
+    public void A_translucent_face_is_drawn_see_through_and_an_opaque_one_solid()
+    {
+        UiSceneFace top = Pillar.Faces[0];
+        var cloud = new UiSceneModel("cloud", [top with { Transparency = 0.6 }]);
+        var scene = new UiScene("s", 2, 1, [cloud, Pillar], [new UiSceneItem("c", "cloud", 0, 0), new UiSceneItem("p", "pillar", 1, 0)]);
+
+        SceneProjection projection = SceneMath.Project(scene, 0);
+
+        Assert.Equal(0.4, Assert.Single(projection.Polygons, p => p.ItemId == "c").Opacity, 3);
+        Assert.Equal(1, Assert.Single(projection.Polygons, p => p.ItemId == "p").Opacity);
+    }
 }

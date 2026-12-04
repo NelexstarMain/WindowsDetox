@@ -261,7 +261,12 @@ public sealed record UiTimeGrid(
 /// </summary>
 /// <param name="Points">Vertex coordinates as x, y, z triples (3-16 vertices, so 9-48 numbers).</param>
 /// <param name="Color">Base colour as <c>"#RRGGBB"</c>; the host shades it by how much the face is turned towards a fixed light.</param>
-public sealed record UiSceneFace(IReadOnlyList<double> Points, string Color);
+public sealed record UiSceneFace(IReadOnlyList<double> Points, string Color)
+{
+    /// <summary>How much of what lies behind shows through (0 opaque, the default, up to 0.95), for clouds, mist, glass or water.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double Transparency { get; init; }
+}
 
 /// <summary>A low-poly solid that <see cref="UiSceneItem"/>s place on the ground; defined once per scene and reused by key.</summary>
 /// <param name="Key">Model key, unique within the scene (same syntax as element ids).</param>

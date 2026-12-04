@@ -25,7 +25,8 @@ internal enum SceneMaterial
 /// <param name="Fill">Shaded colour.</param>
 /// <param name="ItemId">Id of the scene item the polygon belongs to, or <see langword="null"/> for the ground.</param>
 /// <param name="Surface">Texture class.</param>
-internal sealed record ScenePolygon(Point[] Points, Color Fill, string? ItemId, SceneMaterial Surface = SceneMaterial.Item);
+/// <param name="Opacity">1 for solid faces, less for translucent ones.</param>
+internal sealed record ScenePolygon(Point[] Points, Color Fill, string? ItemId, SceneMaterial Surface = SceneMaterial.Item, double Opacity = 1);
 
 /// <summary>A soft contact shadow on the ground, in unscaled screen units.</summary>
 /// <param name="Centre">Centre of the shadow ellipse.</param>
@@ -126,7 +127,7 @@ internal static class SceneMath
                 {
                     // Ambient occlusion: faces close to the ground (trunk bases, canopy undersides near it) get less sky light.
                     fill = Scale(fill, 0.74 + (0.26 * Math.Clamp(Centroid(world).Y / 0.55, 0, 1)));
-                    faces.Add((Centroid(world).Dot(ToCamera), new ScenePolygon([.. world.Select(Screen)], fill, item.Id)));
+                    faces.Add((Centroid(world).Dot(ToCamera), new ScenePolygon([.. world.Select(Screen)], fill, item.Id, Opacity: 1 - face.Transparency)));
                 }
             }
 

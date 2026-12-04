@@ -46,7 +46,8 @@ public sealed record ForestTint(string Colour, int Amount, int Grey, int Brightn
 /// <param name="Column">Wanted tile column, 0 to size - 1.</param>
 /// <param name="Row">Wanted tile row, 0 to size - 1.</param>
 /// <param name="Tinted">Whether the scene tint applies (clouds), as opposed to sun and moon that glow.</param>
-public sealed record ForestSkyObject(string Name, string ModelKey, double Column, double Row, bool Tinted);
+/// <param name="Scale">Drawing scale of the model; clouds are drawn large.</param>
+public sealed record ForestSkyObject(string Name, string ModelKey, double Column, double Row, bool Tinted, double Scale = 1);
 
 /// <summary>The sky at one moment.</summary>
 /// <param name="Sun">Where the sun shines from while it is out in clear weather; the host casts the shadows from it.</param>
@@ -61,6 +62,7 @@ public static class ForestSky
 {
     private const int DawnBefore = 30, DawnAfter = 60, DuskBefore = 60, DuskAfter = 30;
     private const double LowestSun = 12, HighestSun = 62;
+    private const int CloudShapes = 64;
 
     private static readonly (string Colour, int Amount, int Brightness) NightLook = ("#16275F", 50, 78);
     private static readonly (string Colour, int Amount, int Brightness) DawnLook = ("#FFC8E0", 38, 100);
@@ -72,7 +74,7 @@ public static class ForestSky
 
     /// <summary>Every sky model key.</summary>
     public static IReadOnlyList<string> Keys { get; } =
-        ["sky-sun-high", "sky-sun-mid", "sky-sun-low", "sky-moon", "sky-cloud-a", "sky-cloud-b", "sky-rain-a", "sky-rain-b", "sky-snow-a", "sky-snow-b"];
+        ["sky-sun-high", "sky-sun-mid", "sky-sun-low", "sky-moon", "sky-cloud-1", "sky-cloud-2", "sky-rain-1", "sky-rain-2", "sky-snow-1", "sky-snow-2"];
 
     /// <summary>Sunrise and sunset in local minutes after midnight on a day of the year (1-366).</summary>
     public static (int Sunrise, int Sunset) SunTimes(int dayOfYear)
@@ -137,14 +139,14 @@ public static class ForestSky
         return new ForestSkyState(phase, weather, tint, objects, sun);
     }
 
-    /// <summary>The model of a sky key; unknown keys throw.</summary>
+    /// <summary>The model of a sky key (the <see cref="Keys"/>, and <c>sky-cloud-N</c>, <c>sky-rain-N</c>, <c>sky-snow-N</c> for N 1-64); unknown keys throw.</summary>
     public static UiSceneModel Model(string key)
     {
         lock (Gate)
         {
             if (!Models.TryGetValue(key, out UiSceneModel? model))
             {
-                model = Build(key).ToModel(key);
+                model = CloudOf(key) is { } cloud ? ForestClouds.Model(key, cloud.Kind, cloud.Shape) : Build(key).ToModel(key);
                 Models[key] = model;
             }
 
@@ -222,8 +224,8 @@ public static class ForestSky
             double period = 150 + (Noise(seed + 1) * 150);
             double u = ((((Noise(seed + 2) + (minutes / period)) % 1) + 1) % 1);
             double depth = (Noise(seed + 3) - 0.5) * span * 0.5;
-            string variant = Noise(seed + 4) < 0.5 ? "a" : "b";
-            yield return new ForestSkyObject($"cloud-{i + 1}", $"sky-{kind}-{variant}", Math.Clamp((u * span) + depth, 0, span), Math.Clamp(((1 - u) * span) + depth, 0, span), true);
+            int shape = 1 + (((day * 37) + (i * 23)) % CloudShapes);
+            yield return new ForestSkyObject($"cloud-{i + 1}", $"sky-{kind}-{shape}", Math.Clamp((u * span) + depth, 0, span), Math.Clamp(((1 - u) * span) + depth, 0, span), true, 1.6 + (0.4 * Noise(seed + 5)));
         }
     }
 
@@ -233,12 +235,6 @@ public static class ForestSky
         "sky-sun-mid" => Sun("#FFE27A", "#FFDE6E", 3.4, 0.55, true),
         "sky-sun-low" => Sun("#F0728E", "#F7A0B8", 3.0, 0.62, false),
         "sky-moon" => Moon(),
-        "sky-cloud-a" => Cloud(1, "#F4F6F8", 0, false),
-        "sky-cloud-b" => Cloud(2, "#E9ECEF", 0, false),
-        "sky-rain-a" => Cloud(3, "#9AA3AD", 8, false),
-        "sky-rain-b" => Cloud(4, "#8C96A1", 6, false),
-        "sky-snow-a" => Cloud(5, "#EEF2F6", 5, true),
-        "sky-snow-b" => Cloud(6, "#E3E9EF", 4, true),
         _ => throw new ArgumentException($"Unknown sky model '{key}'.", nameof(key)),
     };
 
@@ -276,32 +272,12 @@ public static class ForestSky
         return mesh;
     }
 
-    private static Mesh Cloud(int seed, Rgb colour, int fallers, bool snow)
+    private static (string Kind, int Shape)? CloudOf(string key)
     {
-        Rgb shadow = fallers > 0 && !snow ? "#4A5563" : "#8FA0B8";
-        var mesh = new Mesh();
-        (double X, double Y, double Z, double Rx, double Ry, double Rz)[] puffs = seed % 2 == 0
-            ? [(-0.4, 3.6, 0.05, 0.38, 0.28, 0.34), (0, 3.78, -0.05, 0.46, 0.36, 0.4), (0.42, 3.58, 0.08, 0.36, 0.26, 0.32), (0.05, 3.55, 0.25, 0.4, 0.24, 0.3)]
-            : [(-0.35, 3.62, -0.05, 0.42, 0.3, 0.36), (0.1, 3.8, 0.05, 0.4, 0.34, 0.38), (0.5, 3.6, -0.1, 0.32, 0.24, 0.3), (-0.05, 3.55, 0.28, 0.42, 0.25, 0.3)];
-        for (int i = 0; i < puffs.Length; i++)
-        {
-            (double x, double y, double z, double rx, double ry, double rz) = puffs[i];
-            mesh.Add(Blob(x * 1.15, 2.4 + ((y - 2.4) * 1.15), z * 1.15, rx * 1.15, ry * 1.15, rz * 1.15, colour, 0, 0.1, (seed * 10) + i, 0.04, false, shadow, "#FFFFFF", -0.4));
-        }
-
-        for (int i = 0; i < fallers; i++)
-        {
-            double x = -0.6 + (1.2 * Noise((seed * 53) + i)), z = -0.35 + (0.7 * Noise((seed * 59) + i + 40)), top = 3.4 - (0.2 * Noise((seed * 61) + i));
-            if (snow)
-            {
-                mesh.Add(Blob(x, top - (0.7 * Noise((seed * 67) + i)), z, 0.06, 0.06, 0.06, "#FFFFFF", -1, 0, i, 0, true, null, "#FFFFFF"));
-            }
-            else
-            {
-                mesh.Add(Limb(new Vec(x, top, z), new Vec(x - 0.04, top - 0.55, z), 0.025, 0.025, 3, "#9DB8D6"));
-            }
-        }
-
-        return mesh;
+        string[] parts = key.Split('-');
+        return parts.Length == 3 && parts[0] == "sky" && parts[1] is "cloud" or "rain" or "snow"
+            && int.TryParse(parts[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int shape) && shape is >= 1 and <= CloudShapes
+            ? (parts[1], shape)
+            : null;
     }
 }

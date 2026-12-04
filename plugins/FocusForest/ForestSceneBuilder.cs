@@ -75,7 +75,7 @@ public static class ForestSceneBuilder
                 {
                     taken.Add(tile);
                     placed.Add(o.ModelKey);
-                    items.Add(new UiSceneItem(string.Create(CultureInfo.InvariantCulture, $"{ForestIds.SkyPrefix}{o.Name}-{tile.Column}-{tile.Row}"), o.ModelKey, tile.Column, tile.Row) { CastsShadow = false });
+                    items.Add(new UiSceneItem(string.Create(CultureInfo.InvariantCulture, $"{ForestIds.SkyPrefix}{o.Name}-{tile.Column}-{tile.Row}"), o.ModelKey, tile.Column, tile.Row, Scale: o.Scale) { CastsShadow = false });
                 }
             }
 

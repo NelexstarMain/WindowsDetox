@@ -109,4 +109,23 @@ public class UiSceneValidatorTests
     [InlineData(400, 40)]
     public void Validate_SunOutOfRange_Rejected(double azimuth, double elevation) =>
         Assert.Contains(Errors(Scene() with { Sun = new UiSceneSun(azimuth, elevation) }), e => e.Contains("UiSceneSun", StringComparison.Ordinal));
+    [Fact]
+    public void A_translucent_face_survives_json_and_opaque_faces_do_not_grow_the_document()
+    {
+        UiScene scene = Scene() with { Models = [new UiSceneModel("bush", [Top with { Transparency = 0.6 }, Top])] };
+
+        Assert.Empty(Errors(scene));
+
+        string json = UiJson.Serialize(scene);
+        UiScene round = Assert.IsType<UiScene>(UiJson.Deserialize(json));
+        Assert.Equal([0.6, 0], round.Models[0].Faces.Select(f => f.Transparency));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(json, "transparency"));
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(0.96)]
+    [InlineData(double.NaN)]
+    public void Validate_TransparencyOutOfRange_Rejected(double transparency) =>
+        Assert.Contains(Errors(Scene() with { Models = [new UiSceneModel("bush", [Top with { Transparency = transparency }])] }), e => e.Contains("UiSceneFace.Transparency", StringComparison.Ordinal));
 }

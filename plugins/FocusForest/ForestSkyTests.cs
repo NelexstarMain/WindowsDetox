@@ -164,7 +164,7 @@ public sealed class ForestSkyTests
     [Fact]
     public void Tinted_models_keep_key_and_face_counts_and_are_cached()
     {
-        UiSceneModel model = ForestSky.Model("sky-cloud-a");
+        UiSceneModel model = ForestSky.Model("sky-cloud-1");
         ForestTint tint = new("#16275F", 55, 0, 72);
 
         UiSceneModel shifted = ForestSky.Tint(model, tint);
@@ -268,5 +268,32 @@ public sealed class ForestSkyTests
         Assert.Equal("pillar", first.Key);
         Assert.Equal(pillar.Faces.Count, first.Faces.Count);
         Assert.NotEqual(pillar.Faces[0].Color, first.Faces[0].Color);
+    }
+    [Fact]
+    public void Clouds_are_soft_see_through_round_layers_and_no_two_alike()
+    {
+        ForestSkyObject[] clouds = [.. Enumerable.Range(0, 40)
+            .Select(d => FirstDay(ForestWeather.Cloudy, 4).AddDays(d))
+            .SelectMany(d => ForestSky.At(At(d, 12), Utc, 12).Objects)
+            .Where(o => o.Name.StartsWith("cloud", StringComparison.Ordinal))];
+
+        Assert.True(clouds.Select(c => c.ModelKey).Distinct().Count() >= 12);
+        foreach (string key in clouds.Select(c => c.ModelKey).Distinct().Take(12))
+        {
+            UiSceneModel model = ForestSky.Model(key);
+            Assert.All(model.Faces, f => Assert.InRange(f.Transparency, 0.2, 0.9));
+            Assert.True(model.Faces.Count(f => f.Points.Count / 3 >= 12) >= model.Faces.Count * 0.6, $"{key} is not made of round layers");
+            Assert.True(model.Faces.Select(f => f.Transparency).Distinct().Count() >= 3, key);
+        }
+    }
+
+    [Fact]
+    public void Clouds_in_the_sky_at_one_time_all_look_different()
+    {
+        DateOnly cloudy = Enumerable.Range(0, 200).Select(d => FirstDay(ForestWeather.Cloudy, 4).AddDays(d)).First(d => ForestSky.At(At(d, 12), Utc, 12).Objects.Count(o => o.Name.StartsWith("cloud", StringComparison.Ordinal)) >= 3);
+
+        string[] keys = [.. ForestSky.At(At(cloudy, 12), Utc, 12).Objects.Where(o => o.Name.StartsWith("cloud", StringComparison.Ordinal)).Select(o => o.ModelKey)];
+
+        Assert.Equal(keys.Length, keys.Distinct().Count());
     }
 }

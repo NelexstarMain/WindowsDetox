@@ -544,6 +544,11 @@ public static partial class UiTreeValidator
             }
 
             Colour(face.Color, "UiSceneFace.Color");
+            if (!double.IsFinite(face.Transparency) || face.Transparency is < 0 or > 0.95)
+            {
+                Errors.Add("UiSceneFace.Transparency must be between 0 and 0.95.");
+            }
+
             IReadOnlyList<double>? p = face.Points;
             if (p is null || p.Count % 3 != 0 || p.Count / 3 is < 3 or > MaxSceneFaceVertices)
             {
