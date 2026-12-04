@@ -44,6 +44,11 @@ public static class ForestModels
             "pond" => Pond(),
             "well" => Well(),
             "cabin" => Cabin(),
+            "stump" => Stump(),
+            "signpost" => Signpost(),
+            "woodpile" => Woodpile(),
+            "birdhouse" => Birdhouse(),
+            "beehive" => Beehive(),
             _ when level == 0 => Sapling(species.Id),
             _ when level < 0 => Withered(species.Id),
             "oak" => Oak(level),
@@ -56,6 +61,11 @@ public static class ForestModels
             "palm" => Palm(level),
             "apple" => Apple(level),
             "cypress" => Cypress(level),
+            "rowan" => Rowan(level),
+            "ginkgo" => Ginkgo(level),
+            "magnolia" => Magnolia(level),
+            "redwood" => Redwood(level),
+            "lavender" => Lavender(level),
             "bush" => RoundBush(level),
             "rose" => Rose(level),
             "berry" => Blueberry(level),
@@ -164,6 +174,11 @@ public static class ForestModels
             "berry" => ("#53A07F", 1.0, 0.85),
             "bush" => ("#5FAE4F", 1.0, 0.85),
             "fern" => ("#7CCB5B", 1.3, 0.55),
+            "rowan" => ("#5DAE4E", 1.0, 1.0),
+            "ginkgo" => ("#E6C634", 1.0, 1.0),
+            "magnolia" => ("#F6DCE8", 1.0, 1.0),
+            "redwood" => ("#2A6B48", 1.0, 1.0),
+            "lavender" => ("#8E72C8", 1.0, 0.85),
             _ => ("#6DBB4A", 1.0, 1.0),
         };
         var mesh = new Mesh();
@@ -659,6 +674,295 @@ public static class ForestModels
         return mesh.Moved(0, 0.03, 0);
     }
 
+    private static Mesh Rowan(int level)
+    {
+        Palette leaf = new("#3E8A45", "#6DB556", "#A6D664", "#1D4A3A", "#FFF4B0");
+        Rgb bark = "#7C6F64";
+        var mesh = new Mesh();
+        (double X, double Y, double Z, double R, double S)[] blobs;
+        switch (level)
+        {
+            case 1:
+                mesh.Add(Trunk(0.3, 0.06, 0.04, bark));
+                blobs = [(0.02, 0.46, 0, 0.26, 0.85), (0.15, 0.4, 0.08, 0.16, 0.85), (-0.13, 0.43, -0.09, 0.17, 0.85)];
+                break;
+            case 2:
+                mesh.Add(Trunk(0.45, 0.09, 0.06, bark));
+                mesh.Add(Roots(0.09, bark, 3, 33));
+                blobs = [(0, 0.78, 0, 0.34, 0.8), (0.24, 0.72, 0.1, 0.2, 0.85), (-0.23, 0.76, -0.08, 0.2, 0.85), (0.04, 1.02, 0.05, 0.22, 0.85)];
+                break;
+            default:
+                mesh.Add(Trunk(0.7, 0.105, 0.07, bark));
+                mesh.Add(Branch(TrunkAt(0.7, 0, 0.7), new Vec(0.22, 1.0, 0.06), 0.04, bark));
+                mesh.Add(Branch(TrunkAt(0.7, 0, 0.75), new Vec(-0.2, 1.02, -0.06), 0.038, bark));
+                mesh.Add(Roots(0.12, bark, 3, 35));
+                blobs = [(0, 1.2, 0, 0.4, 0.78), (0.26, 1.08, 0.1, 0.22, 0.85), (-0.25, 1.12, -0.1, 0.22, 0.85), (0.05, 1.5, 0.06, 0.28, 0.85), (-0.03, 1.78, 0, 0.18, 0.9)];
+                break;
+        }
+
+        mesh.Add(Canopy(leaf, 331 + level, 0.35, level == 1 ? 0.8 : level == 2 ? 1.2 : 1.9, blobs));
+        for (int i = 0; i < level + 1; i++)
+        {
+            (Vec at, Vec outward) = OnSurface(blobs[i % blobs.Length], i, 341, 0.45, 0.85);
+            Vec centre = at + (outward.Normalized() * 0.02);
+            for (int k = 0; k < 3; k++)
+            {
+                Vec offset = Polar(0.045, (k * 120) + (i * 40), 0.015 * k);
+                mesh.Add(Fruit(centre.X + offset.X, centre.Y + offset.Y, centre.Z + offset.Z, level == 3 ? 0.05 : 0.045, (i + k) % 2 == 0 ? "#D6202E" : "#E8404A", -1));
+            }
+        }
+
+        return mesh;
+    }
+
+    private static Mesh Ginkgo(int level)
+    {
+        Palette leaf = new("#C4A01E", "#E6C634", "#FFEA7A", "#7A5A1A", "#FFF8C8");
+        Rgb bark = "#7A6A58";
+        var mesh = new Mesh();
+        (double X, double Y, double Z, double R, double S)[] blobs;
+        switch (level)
+        {
+            case 1:
+                mesh.Add(Trunk(0.36, 0.06, 0.04, bark));
+                blobs = [(0, 0.52, 0, 0.2, 1.15), (0.08, 0.7, 0.04, 0.14, 1.1)];
+                break;
+            case 2:
+                mesh.Add(Trunk(0.55, 0.085, 0.055, bark));
+                mesh.Add(Roots(0.09, bark, 3, 37));
+                blobs = [(0, 0.8, 0, 0.3, 1.15), (0.1, 1.05, 0.04, 0.22, 1.1), (-0.1, 0.72, -0.06, 0.2, 1.1), (0.02, 1.28, 0, 0.15, 1.1)];
+                break;
+            default:
+                mesh.Add(Trunk(0.75, 0.11, 0.07, bark));
+                mesh.Add(Branch(TrunkAt(0.75, 0, 0.6), new Vec(0.18, 1.05, 0.04), 0.035, bark));
+                mesh.Add(Roots(0.12, bark, 3, 39));
+                blobs = [(0, 1.05, 0, 0.36, 1.15), (0.13, 1.4, 0.05, 0.27, 1.1), (-0.12, 1.28, -0.06, 0.25, 1.1), (0.02, 1.68, 0, 0.2, 1.1), (0.16, 0.98, 0.14, 0.2, 1.05)];
+                break;
+        }
+
+        mesh.Add(Canopy(leaf, 351 + level, 0.45, level == 1 ? 0.9 : level == 2 ? 1.4 : 1.95, blobs));
+        int fans = level switch { 1 => 2, 2 => 5, _ => 9 };
+        for (int i = 0; i < fans; i++)
+        {
+            Vec p = Polar(0.14 + (0.26 * Noise(361 + i)), (i * 137) + 20, 0.01);
+            mesh.Add(Flat(p.X, 0.01, p.Z, 0.05, 3 + (i % 2), i % 2 == 0 ? "#F2D24A" : "#E0BE38", i * 47));
+        }
+
+        return mesh;
+    }
+
+    private static Mesh Magnolia(int level)
+    {
+        Palette leaf = new("#2C6238", "#3F7F48", "#68A862", "#16382A", "#E8F5C8");
+        Rgb bark = "#4A3C38";
+        var mesh = new Mesh();
+        (double X, double Y, double Z, double R, double S)[] blobs;
+        switch (level)
+        {
+            case 1:
+                mesh.Add(Trunk(0.34, 0.065, 0.04, bark, 0.04));
+                blobs = [(0.04, 0.46, 0, 0.22, 0.7), (-0.1, 0.4, -0.06, 0.14, 0.75)];
+                break;
+            case 2:
+                mesh.Add(Trunk(0.5, 0.09, 0.055, bark, 0.06));
+                mesh.Add(Roots(0.09, bark, 3, 41));
+                mesh.Add(Branch(TrunkAt(0.5, 0.06, 0.7), new Vec(0.28, 0.78, 0.06), 0.04, bark));
+                mesh.Add(Branch(TrunkAt(0.5, 0.06, 0.75), new Vec(-0.22, 0.8, -0.06), 0.036, bark));
+                blobs = [(0.05, 0.84, 0, 0.3, 0.7), (0.25, 0.82, 0.08, 0.17, 0.75), (-0.2, 0.84, -0.06, 0.17, 0.75)];
+                break;
+            default:
+                mesh.Add(Trunk(0.62, 0.12, 0.07, bark, 0.06));
+                mesh.Add(Roots(0.13, bark, 3, 43));
+                mesh.Add(Branch(TrunkAt(0.62, 0.06, 0.65), new Vec(0.28, 1.0, 0.06), 0.048, bark));
+                mesh.Add(Branch(TrunkAt(0.62, 0.06, 0.7), new Vec(-0.24, 1.04, -0.06), 0.044, bark));
+                mesh.Add(Branch(TrunkAt(0.62, 0.06, 0.85), new Vec(0.04, 1.4, 0.14), 0.034, bark));
+                blobs = [(0.02, 1.12, 0, 0.36, 0.66), (0.25, 1.1, 0.06, 0.17, 0.75), (-0.22, 1.14, -0.06, 0.17, 0.75), (0.03, 1.45, 0.05, 0.24, 0.75)];
+                break;
+        }
+
+        mesh.Add(Canopy(leaf, 371 + level, 0.35, level == 1 ? 0.6 : level == 2 ? 1.0 : 1.6, 0.1, blobs));
+        int blossoms = level switch { 1 => 2, 2 => 6, _ => 10 };
+        double size = level == 3 ? 0.075 : 0.065;
+        for (int i = 0; i < blossoms; i++)
+        {
+            (Vec at, Vec outward) = OnSurface(blobs[i % blobs.Length], i, 381, 0.5, 0.95);
+            Vec bottom = at + (outward.Normalized() * 0.02);
+            mesh.Add(Prism(6, bottom.X, bottom.Y, bottom.Z, size * 0.45, size * 1.25, size * 1.1, i % 3 == 0 ? "#FFF4F8" : "#F7B6D2", i % 3 == 0 ? "#FFFFFF" : "#FFE0EC", i * 23));
+        }
+
+        for (int i = 0; i < level + 1; i++)
+        {
+            Vec p = Polar(0.18 + (0.25 * Noise(391 + i)), (i * 71) + 10, 0);
+            mesh.Add(Flat(p.X, 0.01, p.Z, 0.04, 5, i % 2 == 0 ? "#FFD6E6" : "#FFFFFF", i * 23));
+        }
+
+        return mesh;
+    }
+
+    private static Mesh Redwood(int level)
+    {
+        Palette needles = new("#1F5238", "#2F6E48", "#5E9E70");
+        Rgb bark = "#7C4636";
+        static (double Trunk, double[] Radii, double[] Bottoms, double Height) Tiers(double trunk, double[] radii, double[] bottoms, double height) => (trunk, radii, bottoms, height);
+        (double trunk, double[] radii, double[] bottoms, double height) = level switch
+        {
+            1 => Tiers(0.5, [0.17, 0.12], [0.42, 0.66], 0.34),
+            2 => Tiers(1.0, [0.22, 0.17, 0.11], [0.72, 1.02, 1.32], 0.42),
+            _ => Tiers(1.5, [0.27, 0.22, 0.17, 0.11], [1.0, 1.28, 1.56, 1.84], 0.44),
+        };
+        var mesh = new Mesh();
+        mesh.Add(Trunk(trunk, 0.065 + (0.03 * level), 0.045 + (0.008 * level), bark));
+        if (level >= 2)
+        {
+            mesh.Add(Roots(0.13, bark, 4, 45));
+            mesh.Add(Patch(0.095, 40, trunk * 0.4, 0.05, 0.3, bark.Shade(0.8)));
+            mesh.Add(Patch(0.085, 210, trunk * 0.55, 0.05, 0.3, bark.Shade(0.8)));
+        }
+
+        for (int i = 0; i < radii.Length; i++)
+        {
+            double f = radii.Length == 1 ? 0 : i / (radii.Length - 1.0);
+            mesh.Add(Cone(7, 0, bottoms[i], 0, radii[i], height, needles.At(f), i * 25.7).Varied(0.07, i * 17));
+        }
+
+        if (level == 3)
+        {
+            mesh.Add(Tuft(0.3, 0.28, "#6BB84F"));
+            mesh.Add(Fruit(0.2, 0.04, -0.3, 0.04, "#6B3A2A", -1));
+        }
+
+        return mesh;
+    }
+
+    private static Mesh Lavender(int level)
+    {
+        (int spikes, double reach, double height) = level switch { 1 => (6, 0.14, 0.26), 2 => (11, 0.22, 0.34), _ => (17, 0.3, 0.42) };
+        Palette leaf = new("#5E8A5E", "#7DA56F", "#A6C98C", "#2F5240", "#F4FFE0");
+        var mesh = new Mesh();
+        (double X, double Y, double Z, double R, double S)[] blobs = level switch
+        {
+            1 => [(0, 0.08, 0, 0.15, 0.7)],
+            2 => [(0, 0.1, 0, 0.2, 0.7), (0.15, 0.07, 0.06, 0.12, 0.7)],
+            _ => [(0, 0.12, 0, 0.25, 0.65), (0.2, 0.08, 0.07, 0.15, 0.7), (-0.2, 0.08, -0.06, 0.15, 0.7)],
+        };
+        mesh.Add(Bush(leaf, 651, blobs));
+        for (int i = 0; i < spikes; i++)
+        {
+            double angle = (i * 137.5) + (20 * Noise(661 + i));
+            double distance = reach * (0.35 + (0.65 * Math.Sqrt((i + 1.0) / spikes)));
+            double top = height * (0.8 + (0.25 * Noise(671 + i)));
+            Vec foot = Polar(distance * 0.3, angle, 0.08);
+            Vec stemTop = Polar(distance, angle, top * 0.6);
+            mesh.Add(Limb(foot, stemTop, 0.012, 0.01, 3, "#5E8A5E", null, 0, false, false));
+            Vec tip = Polar(distance * 1.12, angle, top + 0.1);
+            mesh.Add(Limb(stemTop, tip, 0.03, 0.012, 5, i % 2 == 0 ? "#8A5CC8" : "#A47BDC", "#C9A8F0"));
+        }
+
+        return mesh;
+    }
+
+    private static Mesh Stump()
+    {
+        Rgb bark = "#7B5A3E";
+        var mesh = new Mesh();
+        mesh.Add(Roots(0.15, bark, 4, 47));
+        mesh.Add(Prism(8, 0, 0, 0, 0.3, 0.25, 0.28, bark, "#E3C390", 10));
+        mesh.Add(Flat(0, 0.285, 0, 0.19, 8, "#C49A62", 10));
+        mesh.Add(Flat(0, 0.29, 0, 0.12, 8, "#E3C390", 20));
+        mesh.Add(Flat(0, 0.295, 0, 0.05, 6, "#C49A62", 30));
+        mesh.Add(Limb(new Vec(-0.04, 0.3, 0.05), new Vec(0.22, 0.7, 0.05), 0.03, 0.022, 4, "#8A5A33", "#A87A4A"));
+        mesh.Add(Box(-0.08, 0.27, 0.05, 0.14, 0.11, 0.035, "#AEB7BF", "#D4DADF"));
+        mesh.Add(Flat(0.34, 0.01, 0.2, 0.04, 4, "#D9B382", 20));
+        mesh.Add(Flat(-0.32, 0.01, -0.28, 0.035, 4, "#C49A62", 50));
+        mesh.Add(Tuft(-0.3, 0.3, "#6BB84F"));
+        return mesh;
+    }
+
+    private static Mesh Signpost()
+    {
+        Rgb wood = "#A9764A";
+        var mesh = new Mesh();
+        mesh.Add(Blob(0, 0.04, 0, 0.17, 0.08, 0.15, "#9AA3AB", 0, 0.1, 51, 0.07));
+        mesh.Add(Box(0, 0.02, 0, 0.08, 0.86, 0.08, "#7A5438", "#8D6445"));
+        mesh.Add(Box(0.1, 0.56, 0.06, 0.42, 0.15, 0.035, wood, wood.Shade(1.12), 8));
+        mesh.Add(Prism(3, 0.33, 0.56, 0.06, 0.1, 0.1, 0.15, wood, wood.Shade(1.12), 0));
+        mesh.Add(Box(-0.1, 0.34, 0.06, 0.38, 0.14, 0.035, wood.Shade(0.92), wood.Shade(1.05), -10));
+        mesh.Add(Box(0.1, 0.61, 0.082, 0.24, 0.025, 0.01, "#4A3322", null, 8));
+        mesh.Add(Box(-0.1, 0.395, 0.082, 0.22, 0.025, 0.01, "#4A3322", null, -10));
+        mesh.Add(Prism(4, 0, 0.88, 0, 0.07, 0.03, 0.05, "#6E4A30", "#8D6445", 45));
+        mesh.Add(Tuft(0.22, 0.2, "#6BB84F"));
+        mesh.Add(Fruit(-0.25, 0.05, 0.18, 0.045, "#F06292", -1));
+        return mesh;
+    }
+
+    private static Mesh Woodpile()
+    {
+        Rgb[] bark = ["#8A6446", "#7B5A3E", "#94704F"];
+        var mesh = new Mesh();
+        (int Count, double Y, double Offset)[] rows = [(4, 0.085, -0.255), (3, 0.23, -0.17), (2, 0.375, -0.085)];
+        int n = 0;
+        foreach ((int count, double y, double offset) in rows)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                double x = offset + (0.17 * i);
+                double radius = 0.082 + (0.006 * Noise(681 + n));
+                mesh.Add(Limb(new Vec(x, y, -0.26), new Vec(x, y, 0.26), radius, radius, 6, bark[n % bark.Length], n % 2 == 0 ? "#E3C390" : "#D5AE78", n * 10, true, true));
+                n++;
+            }
+        }
+
+        foreach (double sx in new[] { -0.36, 0.36 })
+        {
+            mesh.Add(Box(sx, 0, 0.26, 0.04, 0.3, 0.04, "#6B4A2F"));
+            mesh.Add(Box(sx, 0, -0.26, 0.04, 0.3, 0.04, "#6B4A2F"));
+        }
+
+        mesh.Add(Flat(0.3, 0.01, 0.4, 0.04, 4, "#D9B382", 20));
+        mesh.Add(Tuft(-0.34, 0.4, "#6BB84F"));
+        return mesh;
+    }
+
+    private static Mesh Birdhouse()
+    {
+        Rgb wall = "#7FB3D5";
+        var mesh = new Mesh();
+        mesh.Add(Prism(6, 0, 0, 0, 0.14, 0.08, 0.06, "#8D6E4F", "#9C7E5E", 0));
+        mesh.Add(Limb(new Vec(0, 0.05, 0), new Vec(0, 0.62, 0), 0.032, 0.026, 4, "#7A5438", "#8D6445", 0, false, true));
+        mesh.Add(Box(0, 0.62, 0, 0.28, 0.26, 0.26, wall, wall.Shade(1.1)));
+        mesh.Add(Box(0, 0.7, 0.135, 0.075, 0.085, 0.02, "#2B2B2B"));
+        mesh.Add(Box(0, 0.65, 0.15, 0.03, 0.025, 0.07, "#A9764A"));
+        mesh.Add(Gable(0, 0.88, 0, 0.4, 0.36, 0.15, "#B5543C", "#A9714B"));
+        mesh.Add(Fruit(0.1, 1.06, 0, 0.05, "#4A90D9", -1));
+        mesh.Add(Tuft(0.2, 0.15, "#6BB84F"));
+        mesh.Add(Fruit(-0.22, 0.05, 0.14, 0.045, "#FFD54F", -1));
+        return mesh;
+    }
+
+    private static Mesh Beehive()
+    {
+        Rgb wood = "#9A6B42";
+        var mesh = new Mesh();
+        foreach (double sx in new[] { -0.2, 0.2 })
+        {
+            foreach (double sz in new[] { -0.2, 0.2 })
+            {
+                mesh.Add(Box(sx, 0, sz, 0.055, 0.2, 0.055, wood.Shade(0.85)));
+            }
+        }
+
+        mesh.Add(Box(0, 0.2, 0, 0.52, 0.045, 0.52, wood, wood.Shade(1.12)));
+        (double R, double Y)[] profile = [(0.27, 0.245), (0.31, 0.32), (0.32, 0.4), (0.29, 0.5), (0.21, 0.6), (0.11, 0.68), (0, 0.72)];
+        mesh.Add(Lathe(8, profile, k => k % 2 == 0 ? "#E3BE55" : "#CFA940", 0, 0, 0.02, 53, 10).Varied(0.04, 53));
+        mesh.Add(Fruit(0, 0.74, 0, 0.04, "#CFA940", -1));
+        mesh.Add(Box(0, 0.26, 0.3, 0.1, 0.075, 0.03, "#3B2A1E"));
+        mesh.Add(Fruit(0.2, 0.52, 0.3, 0.028, "#FFD54F", -1));
+        mesh.Add(Fruit(-0.18, 0.42, 0.34, 0.026, "#FFE680", -1));
+        mesh.Add(Tuft(0.33, 0.3, "#6BB84F"));
+        mesh.Add(Fruit(-0.34, 0.05, 0.28, 0.045, "#BA68C8", -1));
+        return mesh;
+    }
+
     private static Mesh Withered(string id)
     {
         var mesh = new Mesh();
@@ -672,6 +976,10 @@ public static class ForestModels
             case "pine": return DeadConifer(1.0, 0.26, "#8A7B55", 3);
             case "spruce": return DeadConifer(0.9, 0.2, "#7D7360", 3);
             case "cypress": return DeadConifer(1.15, 0.12, "#8B7A55", 3);
+            case "rowan": return Bare(0.7, "#6E6258", 0.28, 7, ["#8B6B3A", "#7A5B30"], 0.08).Add(Fruit(0.25, 0.04, -0.28, 0.04, "#7A2A2A", -1));
+            case "ginkgo": return Bare(1.0, "#6F6254", 0.22, 8, ["#B59A3A", "#9C8530"], 0.085);
+            case "magnolia": return Bare(0.7, "#4A3C38", 0.3, 9, ["#C9AFA6", "#B39A92"], 0.085);
+            case "redwood": return DeadConifer(1.3, 0.14, "#7A5A44", 3);
             case "willow":
                 mesh.Add(Bare(0.65, "#7A6A55", 0.2, 6, ["#9A8A6A", "#867757"], 0.09));
                 // Dead strands grow out of the trunk top and hang down to the ground.
@@ -704,6 +1012,7 @@ public static class ForestModels
             case "bush":
             case "rose":
             case "berry":
+            case "lavender":
                 mesh.Add(Canopy(new Palette("#7A5E34", "#8E6F3F", "#A5854E", "#3A2A18", "#E2C98A"), 591, 0.05, 0.4, (0, 0.12, 0, 0.21, 0.7), (0.17, 0.09, 0.08, 0.13, 0.7)));
                 for (int i = 0; i < 5; i++)
                 {
