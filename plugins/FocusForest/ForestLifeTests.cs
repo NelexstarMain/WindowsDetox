@@ -213,6 +213,61 @@ public sealed class ForestLifeTests
     }
 
     [Fact]
+    public void Without_a_bench_the_keeper_eats_by_a_tree_stump()
+    {
+        List<ForestCreature> end = Run(new ForestLife(), View(8, [Obj("cabin", 1, 1), Obj("stump", 6, 6), Obj("rock", 6, 2)]), At(12, 30), 40);
+
+        ForestCreature keeper = Keeper(end);
+        Assert.Equal("eat", keeper.Activity);
+        Assert.Equal(1, Math.Abs(keeper.Column - 6) + Math.Abs(keeper.Row - 6));
+    }
+
+    [Fact]
+    public void Without_a_bench_the_keeper_sits_and_reads_by_a_rock_or_in_the_shade_of_a_tree()
+    {
+        List<IReadOnlyList<ForestCreature>> history = [];
+        ForestView view = View(12, [Obj("rock", 3, 3), Obj("oak", 9, 9)]);
+
+        Run(new ForestLife(4), view, At(17), 1500, history);
+
+        List<ForestCreature> resting = [.. history.Select(Keeper).Where(k => k.Activity is "sit" or "read")];
+        Assert.NotEmpty(resting);
+        Assert.Contains(resting, k => Math.Abs(k.Column - 3) + Math.Abs(k.Row - 3) == 1);
+        Assert.Contains(resting, k => Math.Abs(k.Column - 9) + Math.Abs(k.Row - 9) == 1);
+    }
+
+    [Fact]
+    public void Without_a_woodpile_the_keeper_stacks_the_logs_by_the_cabin()
+    {
+        List<IReadOnlyList<ForestCreature>> history = [];
+        ForestView view = View(12, [Obj("cabin", 1, 1), Obj("oak", 9, 9), Obj("pine", 10, 6, ForestStage.Majestic)]);
+
+        Run(new ForestLife(5), view, At(9), 900, history);
+
+        List<ForestCreature> keeper = [.. history.Select(Keeper)];
+        int[] carryEnds = [.. Enumerable.Range(1, keeper.Count - 1).Where(i => keeper[i - 1].Activity == "carry" && keeper[i].Activity != "carry")];
+        Assert.NotEmpty(carryEnds);
+        Assert.All(carryEnds, i => Assert.Equal(1, Math.Abs(keeper[i - 1].Column - 1) + Math.Abs(keeper[i - 1].Row - 1)));
+    }
+
+    [Fact]
+    public void A_forest_without_any_decoration_still_gives_the_keeper_a_full_day()
+    {
+        List<IReadOnlyList<ForestCreature>> history = [];
+        ForestView view = View(10, Plants(8, 4, 10), [new ForestPathTile(5, 5, ForestPathShape.Straight, 0)]);
+
+        var life = new ForestLife(3);
+        foreach ((int hour, int steps) in new[] { (5, 60), (6, 30), (9, 600), (12, 60), (14, 600), (17, 900), (23, 60) })
+        {
+            Run(life, view, At(hour), steps, history);
+        }
+
+        string[] done = [.. history.Select(Keeper).Select(k => k.Activity).Distinct()];
+        Assert.Superset(new HashSet<string>(["sleep", "stretch", "eat", "sit", "read", "chop", "water", "carry", "sweep"]), new HashSet<string>(done));
+        Assert.DoesNotContain("fish", done);
+    }
+
+    [Fact]
     public void The_keeper_never_fishes_without_a_pond()
     {
         List<IReadOnlyList<ForestCreature>> history = [];

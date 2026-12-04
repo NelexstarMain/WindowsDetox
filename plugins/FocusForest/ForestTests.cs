@@ -6,6 +6,7 @@ using Blocker.Plugin.Testing;
 using Blocker.Sdk;
 using Blocker.Sdk.Diagnostics;
 using Blocker.Sdk.Events;
+using Blocker.Sdk.Extensions;
 using Blocker.UI.Sdk;
 using Xunit;
 
@@ -22,6 +23,7 @@ public sealed class ForestTests
         PluginCapability.UiPage,
         PluginCapability.UiDashboardWidget,
         PluginCapability.UiSettingsSection,
+        PluginCapability.Tick,
     ];
 
     // ---- helpers -------------------------------------------------------------------------------------------------
@@ -112,14 +114,15 @@ public sealed class ForestTests
     }
 
     [Fact]
-    public async Task Registers_page_widget_and_settings_section()
+    public async Task Registers_page_widget_settings_section_and_the_life_ticker()
     {
         FakePluginContext ctx = await StartAsync();
 
         Assert.Equal(new UiNavigationItem("Forest", UiIcon.Leaf), ctx.GetExtension<IUiPagePlugin>().Navigation);
         Assert.Equal(UiWidgetSize.Small, ctx.GetExtension<IDashboardWidgetPlugin>().Size);
         Assert.Equal("Focus Forest", ctx.GetExtension<ISettingsSectionPlugin>().Title);
-        Assert.Equal(3, ctx.RegisteredExtensions.Count);
+        Assert.Equal(ForestLife.Step, ctx.GetExtension<ITickListener>().Interval);
+        Assert.Equal(4, ctx.RegisteredExtensions.Count);
     }
 
     [Fact]

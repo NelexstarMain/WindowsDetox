@@ -97,6 +97,14 @@ public sealed class ForestLife
     private const string Sleep = "sleep";
     private static readonly (int Column, int Row)[] Directions = [(1, 0), (0, 1), (-1, 0), (0, -1)];
     private static readonly string[] HareFood = ["flowers", "berry"];
+
+    private static readonly Dictionary<string, string[]> Places = new(StringComparer.Ordinal)
+    {
+        ["eat"] = ["bench", "stump", "rock"],
+        ["sit"] = ["bench", "stump", "rock", "pond", "flowers"],
+        ["read"] = ["bench", "stump", "rock", "lantern"],
+        ["carry"] = ["woodpile", "cabin", "stump"],
+    };
     private static readonly string[] SquirrelFood = ["oak", "apple", "pine", "rowan"];
     private static readonly ForestCreatureKind[] KindOrder = [ForestCreatureKind.Hare, ForestCreatureKind.Squirrel, ForestCreatureKind.Hedgehog, ForestCreatureKind.Deer];
 
@@ -593,8 +601,8 @@ public sealed class ForestLife
                 Start(keeper, keeper.Activity == Sleep ? "stretch" : "idle", keeper.Activity == Sleep ? 4 : 15);
                 break;
             case Period.Meal:
-                int bench = NearestStand(field, keeper, Distances(field, here), field.Decor("bench"));
-                GoTo(field, keeper, bench >= 0 ? bench : field.Home, "walk", "eat", 12);
+                int table = PlaceFor(field, keeper, Distances(field, here), "eat");
+                GoTo(field, keeper, table >= 0 ? table : field.Home, "walk", "eat", 12);
                 break;
             case Period.Work:
                 DecideWork(field, keeper, here);
@@ -647,7 +655,7 @@ public sealed class ForestLife
 
     private bool StartCarry(Field field, Being keeper, int here)
     {
-        int pile = NearestStand(field, keeper, Distances(field, here), field.Decor("woodpile"));
+        int pile = PlaceFor(field, keeper, Distances(field, here), "carry");
         if (pile < 0)
         {
             int[] toHome = Distances(field, field.Home);
@@ -697,10 +705,17 @@ public sealed class ForestLife
                 GoTo(field, keeper, ponds[Pick(keeper, 7, ponds.Count)], "walk", "fish", steps);
                 break;
             default:
-                int bench = NearestStand(field, keeper, reach, field.Decor("bench"));
-                if (bench >= 0 && (option == "read" || Pick(keeper, 8, 2) == 0))
+                int seat = PlaceFor(field, keeper, reach, option);
+                int shade = NearestStand(field, keeper, reach, field.MatureTrees);
+                int spot = (option == "read" ? 0 : Pick(keeper, 8, 3)) switch
                 {
-                    GoTo(field, keeper, bench, "walk", option, steps);
+                    0 => seat >= 0 ? seat : shade,
+                    1 => shade >= 0 ? shade : seat,
+                    _ => -1,
+                };
+                if (spot >= 0)
+                {
+                    GoTo(field, keeper, spot, "walk", option, steps);
                 }
                 else
                 {
@@ -721,6 +736,21 @@ public sealed class ForestLife
         }
 
         GoTo(field, keeper, spots[Pick(keeper, 12, spots.Count)], "walk", null, 0);
+    }
+
+    // The stand next to the first kind of place in Places[activity] that the forest has; -1 sends the caller to its own fallback.
+    private int PlaceFor(Field field, Being being, int[] reach, string activity)
+    {
+        foreach (string place in Places[activity])
+        {
+            int stand = NearestStand(field, being, reach, field.Decor(place));
+            if (stand >= 0)
+            {
+                return stand;
+            }
+        }
+
+        return -1;
     }
 
     private int NearestStand(Field field, Being being, int[] reach, IEnumerable<int> objects)
