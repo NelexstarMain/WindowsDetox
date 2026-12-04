@@ -66,9 +66,15 @@ public sealed class UiNodeView : ContentControl
             return;
         }
 
+        bool arriving = Content is null;
         FrameworkElement visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState).Build(node);
-        Content = node is UiPage
+        FrameworkElement content = node is UiPage
             ? new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = visual }
             : visual;
+        Content = content;
+        if (arriving)
+        {
+            Motion.Enter(content, IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset);
+        }
     }
 }

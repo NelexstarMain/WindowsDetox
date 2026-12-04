@@ -29,10 +29,13 @@ internal sealed partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
         UpdateBanner.DataContext = updates;
-        if (!Blocker.UI.Controls.Motion.Enabled)
+        RootNavigation.Navigated += (_, e) =>
         {
-            RootNavigation.Transition = Wpf.Ui.Animations.Transition.None;
-        }
+            if (e.Page is System.Windows.UIElement page)
+            {
+                Blocker.UI.Controls.Motion.Enter(page);
+            }
+        };
 
         dialogs.SetHost(RootContentDialog);
         snackbars.SetPresenter(RootSnackbar);

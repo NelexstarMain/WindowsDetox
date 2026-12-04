@@ -92,6 +92,18 @@ internal static class SceneCamera
         return Normalize(next * 90);
     }
 
+    /// <summary>The yaw a turn from <paramref name="fromYaw"/> to <paramref name="toYaw"/> has reached at <paramref name="progress"/> (0 to 1), going the shorter way around.</summary>
+    public static double Between(double fromYaw, double toYaw, double progress)
+    {
+        if (progress >= 1)
+        {
+            return Normalize(toYaw);
+        }
+
+        double shortest = Normalize(toYaw - fromYaw + 180) - 180;
+        return Normalize(fromYaw + (shortest * Math.Max(progress, 0)));
+    }
+
     /// <summary>How far, in pixels, a left press may wander and still count as a click rather than a turn.</summary>
     public const double ClickSlop = 4;
 

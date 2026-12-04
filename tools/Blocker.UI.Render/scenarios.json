@@ -84,6 +84,13 @@
     ,{ "name": "forest-models", "target": "gallery:forest", "size": [1900, 1700] }
     ,{ "name": "forest-paths", "target": "gallery:forest:0:165:2:paths", "size": [1400, 1100] }
     ,{ "name": "forest-world", "target": "gallery:forest:0:165:2:world", "size": [1400, 1100] }
+    ,{ "name": "anim-motion-toggle", "target": "main:settings", "size": [1280, 760], "animate": true, "steps": [ { "move": [980, 658] }, { "click": [980, 658] }, { "record": 500 }, { "click": [980, 658] }, { "record": 500 } ] }
+    ,{ "name": "anim-motion-tick", "target": "plugin:goals", "size": [1280, 520], "animate": true, "steps": [ { "move": [272, 339] }, { "click": [272, 339] }, { "record": 500 }, { "click": [272, 339] }, { "record": 400 } ] }
+    ,{ "name": "anim-motion-forest-turn", "target": "plugin:forest", "size": [1280, 900], "animate": true, "steps": [ { "click": [1228, 174] }, { "record": 600 }, { "click": [1194, 174] }, { "record": 600 } ] }
+    ,{ "name": "anim-motion-rescan", "target": "main:setup", "size": [1280, 800], "scanDelay": 900, "animate": true, "steps": [ { "click": [738, 152] }, { "record": 1400 } ] }
+    ,{ "name": "anim-skeleton-tiles", "target": "skeleton:tiles", "size": [640, 250], "animate": true, "steps": [ { "record": 1700 } ] }
+    ,{ "name": "anim-skeleton-rows", "target": "skeleton:rows", "size": [320, 300], "animate": true, "steps": [ { "record": 1700 } ] }
+    ,{ "name": "anim-motion-nav", "target": "main:dashboard", "size": [1280, 700], "animate": true, "steps": [ { "click": [60, 274] }, { "record": 450 }, { "click": [60, 186] }, { "record": 450 } ] }
     ,{ "name": "forest-models-back", "target": "gallery:forest:2", "size": [1900, 1700] }
   ]
 }

@@ -82,13 +82,10 @@ internal static class ControlVisuals
 
         row.Children.Add(texts);
 
-        var toggle = new ToggleSwitch { IsChecked = node.IsOn, VerticalAlignment = VerticalAlignment.Center };
+        ToggleSwitch toggle = owner.KeepToggle(node, () => new ToggleSwitch { VerticalAlignment = VerticalAlignment.Center });
         Grid.SetColumn(toggle, 1);
         AutomationProperties.SetName(toggle, node.Label);
         AutomationProperties.SetAutomationId(toggle, node.Id);
-        string id = node.Id;
-        toggle.Checked += (_, _) => owner.Raise(UiAction.Toggle(id, true));
-        toggle.Unchecked += (_, _) => owner.Raise(UiAction.Toggle(id, false));
         row.Children.Add(toggle);
         return row;
     }
@@ -105,12 +102,10 @@ internal static class ControlVisuals
             content = new StackPanel { Children = { label, description } };
         }
 
-        var box = Styled(new CheckBox { IsChecked = node.IsOn, Content = content }, "Blocker.Check.Task");
+        CheckBox box = owner.KeepToggle(node, () => Styled(new CheckBox(), "Blocker.Check.Task"));
+        box.Content = content;
         AutomationProperties.SetName(box, node.Label);
         AutomationProperties.SetAutomationId(box, node.Id);
-        string id = node.Id;
-        box.Checked += (_, _) => owner.Raise(UiAction.Toggle(id, true));
-        box.Unchecked += (_, _) => owner.Raise(UiAction.Toggle(id, false));
         return box;
     }
 
