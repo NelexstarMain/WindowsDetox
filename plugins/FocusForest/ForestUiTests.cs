@@ -22,6 +22,7 @@ public sealed class ForestUiTests
         PluginCapability.UiPage,
         PluginCapability.UiDashboardWidget,
         PluginCapability.UiSettingsSection,
+        PluginCapability.Tick,
     ];
 
     // ---- helpers -------------------------------------------------------------------------------------------------
@@ -619,5 +620,92 @@ public sealed class ForestUiTests
 
         Assert.Contains(Descendants(card).OfType<UiText>(), t => t.Text == "Finish a session to plant your first tree.");
         Assert.Empty(Descendants(card).OfType<UiScene>());
+    }
+
+    // ---- living forest -------------------------------------------------------------------------------------------
+
+    private static UiSceneItem Keeper(UiScene scene) => Assert.Single(scene.Items, i => i.Id == ForestIds.CreaturePrefix + "keeper");
+
+    [Fact]
+    public async Task The_forest_keeper_lives_in_the_forest_from_the_very_start()
+    {
+        FakePluginContext ctx = await StartAsync();
+
+        UiPage page = await RenderPageAsync(ctx);
+
+        UiScene preview = Descendants(page).OfType<UiScene>().Single(s => s.Id == ForestIds.Preview);
+        Assert.StartsWith("Forest keeper", Keeper(preview).Label, StringComparison.Ordinal);
+        Assert.Contains(preview.Models, m => m.Key == Keeper(preview).Model);
+        Assert.True(UiTreeValidator.Validate(page).IsValid);
+    }
+
+    [Fact]
+    public async Task The_keeper_stands_on_a_free_tile_of_a_planted_forest_and_goes_on_living_between_renders()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync();
+
+        UiScene first = Garden(await RenderPageAsync(ctx));
+        ctx.FakeTime.Advance(TimeSpan.FromHours(14));
+        for (int minute = 0; minute < 10; minute++)
+        {
+            ctx.FakeTime.Advance(TimeSpan.FromMinutes(1));
+            await RenderPageAsync(ctx);
+        }
+
+        UiScene night = Garden(await RenderPageAsync(ctx));
+
+        Assert.DoesNotContain(first.Items, i => i != Keeper(first) && i.Column == Keeper(first).Column && i.Row == Keeper(first).Row);
+        Assert.Equal("keeper-sleep", Keeper(night).Model[..^2]);
+        Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
+    }
+
+    [Fact]
+    public async Task Ticks_ask_the_page_to_draw_the_forest_again()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync();
+        int before = ctx.RenderRequests;
+
+        await ctx.TickAsync(ForestLife.Step * 3, CancellationToken.None);
+
+        Assert.True(ctx.RenderRequests >= before + 3, $"{ctx.RenderRequests - before} render requests.");
+    }
+
+    [Fact]
+    public async Task Clicking_a_creature_while_placing_places_the_decoration_on_its_tile()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(60);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.PlacePrefix + "mushrooms"), CancellationToken.None);
+        UiSceneItem keeper = Keeper(Garden(await RenderPageAsync(ctx)));
+
+        await ctx.SendActionAsync(page, UiAction.Click(keeper.Id), CancellationToken.None);
+
+        UiScene done = Garden(await RenderPageAsync(ctx));
+        Assert.Contains(done.Items, i => i.Model == "mushrooms" && i.Column == keeper.Column && i.Row == keeper.Row);
+        Assert.NotEqual((keeper.Column, keeper.Row), (Keeper(done).Column, Keeper(done).Row));
+    }
+
+    [Fact]
+    public async Task Clicking_a_creature_outside_placing_changes_nothing()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync();
+        ForestView before = (await LoadAsync(ctx)).GetView();
+
+        await ctx.SendActionAsync(page, UiAction.Click(Keeper(Garden(await RenderPageAsync(ctx))).Id), CancellationToken.None);
+
+        ForestView after = (await LoadAsync(ctx)).GetView();
+        Assert.Equal(before.Objects.Select(o => (o.Id, o.Column, o.Row)), after.Objects.Select(o => (o.Id, o.Column, o.Row)));
+        Assert.Null(after.SelectedObject);
+    }
+
+    [Fact]
+    public async Task The_widget_shows_the_keeper_in_the_mini_forest()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync(30);
+
+        UiCard card = Assert.IsType<UiCard>(await ctx.RenderAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), CancellationToken.None));
+
+        UiScene mini = Assert.Single(Descendants(card).OfType<UiScene>());
+        Assert.StartsWith("Forest keeper", Keeper(mini).Label, StringComparison.Ordinal);
     }
 }
