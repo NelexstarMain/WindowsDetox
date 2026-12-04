@@ -662,7 +662,8 @@ public sealed class ForestUiTests
     [Fact]
     public async Task Ticks_ask_the_page_to_draw_the_forest_again()
     {
-        (FakePluginContext ctx, _) = await PlantedAsync();
+        FakePluginContext ctx = await StartAsync();
+        await RenderPageAsync(ctx);
         int before = ctx.RenderRequests;
 
         await ctx.TickAsync(ForestLife.Step * 3, CancellationToken.None);

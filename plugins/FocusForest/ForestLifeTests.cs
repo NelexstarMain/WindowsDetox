@@ -254,7 +254,7 @@ public sealed class ForestLifeTests
     public void A_forest_without_any_decoration_still_gives_the_keeper_a_full_day()
     {
         List<IReadOnlyList<ForestCreature>> history = [];
-        ForestView view = View(10, Plants(8, 4, 10), [new ForestPathTile(5, 5, ForestPathShape.Straight, 0)]);
+        ForestView view = View(10, [.. Plants(8, 4, 10), Obj("birch", 7, 7, ForestStage.Sapling)], [new ForestPathTile(5, 5, ForestPathShape.Straight, 0)]);
 
         var life = new ForestLife(3);
         foreach ((int hour, int steps) in new[] { (5, 60), (6, 30), (9, 600), (12, 60), (14, 600), (17, 900), (23, 60) })
