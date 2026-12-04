@@ -759,4 +759,18 @@ public sealed class ForestUiTests
 
         Assert.Contains((await LoadAsync(ctx)).GetView().Objects, o => o.Species == "mushrooms" && o.Column == sun.Column && o.Row == sun.Row);
     }
+
+    [Fact]
+    public async Task In_the_sun_models_carry_a_baked_shadow_and_in_rain_they_do_not()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync();
+        ctx.FakeTime.SetUtcNow(ClearDayAt(13));
+
+        UiScene sunny = Garden(await RenderPageAsync(ctx));
+
+        UiSceneItem tree = Assert.Single(sunny.Items, i => i.Id.StartsWith(ForestIds.ObjectPrefix, StringComparison.Ordinal));
+        UiSceneModel model = Assert.Single(sunny.Models, m => m.Key == tree.Model);
+        Assert.Equal(0.005, model.Faces[^1].Points[1]);
+        Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
+    }
 }

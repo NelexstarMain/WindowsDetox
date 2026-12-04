@@ -48,9 +48,33 @@ public sealed record ForestTint(string Colour, int Amount, int Grey, int Brightn
 /// <param name="Tinted">Whether the scene tint applies (clouds), as opposed to sun and moon that glow.</param>
 public sealed record ForestSkyObject(string Name, string ModelKey, double Column, double Row, bool Tinted);
 
-/// <summary>The sky at one moment.</summary>
-public sealed record ForestSkyState(ForestDaylight Phase, ForestWeather Weather, ForestTint Tint, IReadOnlyList<ForestSkyObject> Objects)
+/// <summary>
+/// Where the sun stands, quantised: <paramref name="Azimuth"/> in 16 steps of 22.5 degrees (the direction of the sun from the forest in x, z
+/// as (cos, sin)) and <paramref name="Elevation"/> 0-3 for 10, 22, 40 and 60 degrees. Shadows fall away from the sun.
+/// </summary>
+public sealed record ForestShadow(int Azimuth, int Elevation)
 {
+    private static readonly double[] Degrees = [10, 22, 40, 60];
+
+    /// <summary>Cache key.</summary>
+    public string Key => $"{Azimuth}.{Elevation}";
+
+    /// <summary>x of the unit direction towards the sun.</summary>
+    public double SunX => Math.Cos(Azimuth * Math.PI / 8);
+
+    /// <summary>z of the unit direction towards the sun.</summary>
+    public double SunZ => Math.Sin(Azimuth * Math.PI / 8);
+
+    /// <summary>How far a shadow reaches per unit of height.</summary>
+    public double Reach => 1 / Math.Tan(Degrees[Elevation] * Math.PI / 180);
+}
+
+/// <summary>The sky at one moment.</summary>
+public sealed record ForestSkyState(ForestDaylight Phase, ForestWeather Weather, ForestTint Tint, IReadOnlyList<ForestSkyObject> Objects, ForestShadow? Shadow = null)
+{
+    /// <summary>Colour of the baked shadows: the tinted ground, 35% darker.</summary>
+    public string ShadowColour => ((Rgb)Ground("#8BC34A")).Shade(0.65).Hex;
+
     /// <summary>Ground colour for the scene: snow covers the grass, then the tint applies.</summary>
     public string Ground(string baseHex) => Tint.Apply(Weather == ForestWeather.Snow ? ((Rgb)baseHex).Mix("#E3EBF3", 0.65).Hex : baseHex);
 }
@@ -58,7 +82,7 @@ public sealed record ForestSkyState(ForestDaylight Phase, ForestWeather Weather,
 /// <summary>Computes the <see cref="ForestSkyState"/> and builds the sky models.</summary>
 public static class ForestSky
 {
-    private const int DawnBefore = 30, DawnAfter = 60, DuskBefore = 60, DuskAfter = 30, TintsKept = 8;
+    private const int DawnBefore = 30, DawnAfter = 60, DuskBefore = 60, DuskAfter = 30;
 
     private static readonly (string Colour, int Amount, int Brightness) NightLook = ("#16275F", 50, 78);
     private static readonly (string Colour, int Amount, int Brightness) DawnLook = ("#FFC8E0", 38, 100);
@@ -67,8 +91,6 @@ public static class ForestSky
 
     private static readonly object Gate = new();
     private static readonly Dictionary<string, UiSceneModel> Models = [];
-    private static readonly List<string> TintOrder = [];
-    private static readonly Dictionary<string, Dictionary<string, UiSceneModel>> Tinted = [];
 
     /// <summary>Every sky model key.</summary>
     public static IReadOnlyList<string> Keys { get; } =
@@ -109,12 +131,17 @@ public static class ForestSky
         ForestTint tint = Combine(look, weather);
 
         List<ForestSkyObject> objects = [];
+        ForestShadow? shadow = null;
         bool precipitation = weather is ForestWeather.Rain or ForestWeather.Snow;
         if (minute >= sunrise && minute <= sunset && !precipitation)
         {
             double u = (minute - sunrise) / (sunset - sunrise);
             double height = Math.Sin(Math.PI * u);
             objects.Add(Arc("sun", height < 0.22 ? "sky-sun-low" : height < 0.6 ? "sky-sun-mid" : "sky-sun-high", u, height, size));
+            if (weather == ForestWeather.Clear)
+            {
+                shadow = ShadowOf(u, height);
+            }
         }
         else if (phase == ForestDaylight.Night && !precipitation)
         {
@@ -129,7 +156,7 @@ public static class ForestSky
             objects.AddRange(Clouds(DateOnly.FromDateTime(local).DayNumber, weather, now, size));
         }
 
-        return new ForestSkyState(phase, weather, tint, objects);
+        return new ForestSkyState(phase, weather, tint, objects, shadow);
     }
 
     /// <summary>The model of a sky key; unknown keys throw.</summary>
@@ -148,42 +175,7 @@ public static class ForestSky
     }
 
     /// <summary>A copy of <paramref name="model"/> with every colour shifted by <paramref name="tint"/>; same key, same faces. Cached per tint.</summary>
-    public static UiSceneModel Tint(UiSceneModel model, ForestTint tint)
-    {
-        if (tint.IsNone)
-        {
-            return model;
-        }
-
-        lock (Gate)
-        {
-            if (!Tinted.TryGetValue(tint.Key, out Dictionary<string, UiSceneModel>? byModel))
-            {
-                byModel = [];
-                Tinted[tint.Key] = byModel;
-                TintOrder.Add(tint.Key);
-                if (TintOrder.Count > TintsKept)
-                {
-                    Tinted.Remove(TintOrder[0]);
-                    TintOrder.RemoveAt(0);
-                }
-            }
-
-            if (!byModel.TryGetValue(model.Key, out UiSceneModel? shifted))
-            {
-                shifted = model with { Faces = [.. model.Faces.Select(f => f with { Color = IsGlowing(f.Color) ? f.Color : tint.Apply(f.Color) })] };
-                byModel[model.Key] = shifted;
-            }
-
-            return shifted;
-        }
-    }
-
-    private static bool IsGlowing(string hex)
-    {
-        Rgb c = hex;
-        return c.R >= 240 && c.G >= 225 && c.B is >= 140 and <= 210;
-    }
+    public static UiSceneModel Tint(UiSceneModel model, ForestTint tint) => ForestDress.Dress(model, tint, null, string.Empty, 0);
 
     private static (ForestDaylight, (string, int, int)) Look(double minute, int sunrise, int sunset)
     {
@@ -231,6 +223,15 @@ public static class ForestSky
     {
         double span = size - 1, back = height * span * 0.3;
         return new ForestSkyObject(name, model, Math.Clamp((u * span) - back, 0, span), Math.Clamp(((1 - u) * span) - back, 0, span), false);
+    }
+
+    // The sun sits behind the field and sweeps from its left corner to its right one, as drawn by Arc.
+    private static ForestShadow ShadowOf(double u, double height)
+    {
+        double along = (2 * u) - 1, back = 0.6;
+        double angle = Math.Atan2(-along - back, along - back);
+        int azimuth = (((int)Math.Round(angle / (2 * Math.PI) * 16)) % 16 + 16) % 16;
+        return new ForestShadow(azimuth, height < 0.2 ? 0 : height < 0.45 ? 1 : height < 0.75 ? 2 : 3);
     }
 
     private static IEnumerable<ForestSkyObject> Clouds(int day, ForestWeather weather, DateTimeOffset now, int size)
