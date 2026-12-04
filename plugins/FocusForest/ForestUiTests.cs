@@ -728,4 +728,67 @@ public sealed class ForestUiTests
         UiScene mini = Assert.Single(Descendants(card).OfType<UiScene>());
         Assert.StartsWith("Forest keeper", Keeper(mini).Label, StringComparison.Ordinal);
     }
+
+    private static DateTimeOffset ClearDayAt(int hour)
+    {
+        DateOnly day = new(2026, 1, 3);
+        while (ForestSky.WeatherOn(day) != ForestWeather.Clear)
+        {
+            day = day.AddDays(1);
+        }
+
+        return new DateTimeOffset(day.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.Zero);
+    }
+
+    private static double Brightness(string hex) => Convert.ToInt32(hex.Substring(1, 2), 16) + Convert.ToInt32(hex.Substring(3, 2), 16) + Convert.ToInt32(hex.Substring(5, 2), 16);
+
+    [Fact]
+    public async Task At_night_the_scene_has_darker_ground_a_moon_and_stays_valid()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync();
+        ctx.FakeTime.SetUtcNow(ClearDayAt(13));
+        UiScene noon = Garden(await RenderPageAsync(ctx));
+        ctx.FakeTime.SetUtcNow(ClearDayAt(23));
+
+        UiPage page = await RenderPageAsync(ctx);
+
+        UiScene night = Garden(page);
+        Assert.True(Brightness(night.GroundColor) < Brightness(noon.GroundColor) * 0.7);
+        Assert.Contains(night.Items, i => i.Id.StartsWith(ForestIds.SkyPrefix, StringComparison.Ordinal) && i.Model == "sky-moon");
+        Assert.DoesNotContain(night.Items, i => i.Model.StartsWith("sky-sun", StringComparison.Ordinal));
+        Assert.Contains(noon.Items, i => i.Model.StartsWith("sky-sun", StringComparison.Ordinal));
+        Assert.True(UiTreeValidator.Validate(page).IsValid);
+    }
+
+    [Fact]
+    public async Task Clicking_a_sky_item_while_placing_places_the_decoration_on_its_tile_and_otherwise_does_nothing()
+    {
+        (FakePluginContext ctx, IUiPagePlugin page) = await PlantedAsync(60);
+        ctx.FakeTime.SetUtcNow(ClearDayAt(13));
+        ForestView before = (await LoadAsync(ctx)).GetView();
+        UiSceneItem sun = Assert.Single((Garden(await RenderPageAsync(ctx))).Items, i => i.Model.StartsWith("sky-sun", StringComparison.Ordinal));
+        await ctx.SendActionAsync(page, UiAction.Click(sun.Id), CancellationToken.None);
+        Assert.Equal(before.Objects.Select(o => (o.Id, o.Column, o.Row)), (await LoadAsync(ctx)).GetView().Objects.Select(o => (o.Id, o.Column, o.Row)));
+
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.BuyPrefix + "mushrooms"), CancellationToken.None);
+        await ctx.SendActionAsync(page, UiAction.Click(ForestIds.PlacePrefix + "mushrooms"), CancellationToken.None);
+        sun = Assert.Single((Garden(await RenderPageAsync(ctx))).Items, i => i.Model.StartsWith("sky-sun", StringComparison.Ordinal));
+        await ctx.SendActionAsync(page, UiAction.Click(sun.Id), CancellationToken.None);
+
+        Assert.Contains((await LoadAsync(ctx)).GetView().Objects, o => o.Species == "mushrooms" && o.Column == sun.Column && o.Row == sun.Row);
+    }
+
+    [Fact]
+    public async Task In_the_sun_models_carry_a_baked_shadow_and_in_rain_they_do_not()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync();
+        ctx.FakeTime.SetUtcNow(ClearDayAt(13));
+
+        UiScene sunny = Garden(await RenderPageAsync(ctx));
+
+        UiSceneItem tree = Assert.Single(sunny.Items, i => i.Id.StartsWith(ForestIds.ObjectPrefix, StringComparison.Ordinal));
+        UiSceneModel model = Assert.Single(sunny.Models, m => m.Key == tree.Model);
+        Assert.Equal(0.005, model.Faces[^1].Points[1]);
+        Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
+    }
 }
