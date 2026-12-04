@@ -1,12 +1,13 @@
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 namespace Blocker.UI.Controls;
 
 /// <summary>
-/// The motion language of the app: a few durations, two easing curves and some limits. Every animation uses these instead of its own
-/// numbers, so the interface moves consistently: quick fades for hover and press, a short ease-out for things that move or appear and an
-/// ease-in for things that leave; no bounce, no overshoot, nothing larger than a nudge. When Windows has animations switched off every
+/// The motion language of the app: a few durations, three easing curves and some limits. Every animation uses these instead of its own
+/// numbers, so the interface moves consistently: quick fades for hover and press, a long-tailed ease-out for things that move or appear,
+/// an ease-in for things that leave and an ease-in-out for a view that turns in place; no bounce, no overshoot, nothing larger than a nudge. When Windows has animations switched off every
 /// duration collapses to zero. The same durations exist as <c>Blocker.Motion.*</c> resources for XAML storyboards.
 /// </summary>
 public static class Motion
@@ -22,6 +23,29 @@ public static class Motion
 
     /// <summary>Anything leaving; shorter than it took to enter.</summary>
     public static readonly TimeSpan Exit = TimeSpan.FromMilliseconds(160);
+
+    /// <summary>A scene turning in place by a quarter (Forest's turn buttons).</summary>
+    public static readonly TimeSpan Turn = TimeSpan.FromMilliseconds(320);
+
+    /// <summary>Scale a pressed button sinks to.</summary>
+    public const double PressScale = 0.97;
+
+    /// <summary>Scale a dialog card grows from while it fades in.</summary>
+    public const double DialogScale = 0.96;
+
+    /// <summary>Distance in DIPs a page or freshly loaded plugin content rises while it fades in.</summary>
+    public const double ContentOffset = 12;
+
+    /// <summary>Opacity content dims to while it is being refreshed (<see cref="BusyProperty"/>).</summary>
+    public const double BusyOpacity = 0.45;
+
+    /// <summary>
+    /// Identifies the <c>Motion.Busy</c> attached property: while it is <see langword="true"/> the element dims to
+    /// <see cref="BusyOpacity"/>; when it turns <see langword="false"/> the element arrives again with <see cref="Enter"/>, so content
+    /// that was just reloaded (a fresh app scan) settles into place instead of popping in.
+    /// </summary>
+    public static readonly DependencyProperty BusyProperty = DependencyProperty.RegisterAttached(
+        "Busy", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnBusyChanged));
 
     /// <summary>Largest scale a lifted widget grows to.</summary>
     public const double LiftScale = 1.03;
@@ -45,13 +69,22 @@ public static class Motion
     /// <returns><paramref name="duration"/> or <see cref="TimeSpan.Zero"/>.</returns>
     public static TimeSpan Scaled(TimeSpan duration) => Enabled ? duration : TimeSpan.Zero;
 
-    /// <summary>Cubic ease-out: fast start, gentle stop. Used for everything that appears or moves.</summary>
+    /// <summary>Quintic ease-out: a quick start and a long, soft landing. Used for everything that appears or moves.</summary>
     /// <param name="t">Linear progress from 0 to 1.</param>
     /// <returns>Eased progress from 0 to 1.</returns>
     public static double EaseOut(double t)
     {
         double rest = 1 - Math.Clamp(t, 0, 1);
-        return 1 - (rest * rest * rest);
+        return 1 - (rest * rest * rest * rest * rest);
+    }
+
+    /// <summary>Cubic ease-in-out: gentle start and stop. Used for a view that turns in place.</summary>
+    /// <param name="t">Linear progress from 0 to 1.</param>
+    /// <returns>Eased progress from 0 to 1.</returns>
+    public static double EaseInOut(double t)
+    {
+        double clamped = Math.Clamp(t, 0, 1);
+        return clamped < 0.5 ? 4 * clamped * clamped * clamped : 1 - (Math.Pow(2 - (2 * clamped), 3) / 2);
     }
 
     /// <summary>Cubic ease-in: gentle start, fast finish. Used for everything that leaves.</summary>
@@ -72,9 +105,60 @@ public static class Motion
     /// <returns>The animation.</returns>
     public static DoubleAnimation Animate(double from, double to, TimeSpan duration, bool leaving = false, bool hold = false) => new(from, to, Scaled(duration))
     {
-        EasingFunction = new CubicEase { EasingMode = leaving ? EasingMode.EaseIn : EasingMode.EaseOut },
+        EasingFunction = leaving ? new CubicEase { EasingMode = EasingMode.EaseIn } : new QuinticEase { EasingMode = EasingMode.EaseOut },
         FillBehavior = hold ? FillBehavior.HoldEnd : FillBehavior.Stop,
     };
+
+    /// <summary>
+    /// Lets an element arrive: it fades in while rising <paramref name="rise"/> DIPs into place over <see cref="Emphasis"/>. Replaces the
+    /// element's render transform; nothing happens when Windows has animations switched off.
+    /// </summary>
+    /// <param name="element">A page, panel or freshly loaded content.</param>
+    /// <param name="rise">Distance it travels upwards; <see cref="ContentOffset"/> by default.</param>
+    /// <param name="fromOpacity">Opacity it starts from; fully transparent by default.</param>
+    public static void Enter(UIElement element, double rise = ContentOffset, double fromOpacity = 0)
+    {
+        if (!Enabled)
+        {
+            return;
+        }
+
+        var shift = new TranslateTransform();
+        element.RenderTransform = shift;
+        element.BeginAnimation(UIElement.OpacityProperty, Animate(fromOpacity, 1, Emphasis));
+        shift.BeginAnimation(TranslateTransform.YProperty, Animate(rise, 0, Emphasis));
+    }
+
+    /// <summary>Gets whether <paramref name="element"/> shows as busy.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The value of the attached property.</returns>
+    public static bool GetBusy(DependencyObject element) => (bool)element.GetValue(BusyProperty);
+
+    /// <summary>Sets whether <paramref name="element"/> shows as busy.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="value">Whether it is being refreshed.</param>
+    public static void SetBusy(DependencyObject element, bool value) => element.SetValue(BusyProperty, value);
+
+    private static void OnBusyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not UIElement element)
+        {
+            return;
+        }
+
+        if ((bool)e.NewValue)
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, Animate(element.Opacity, BusyOpacity, Normal, hold: true));
+        }
+        else if (Enabled)
+        {
+            Enter(element, FlyoutOffset, element.Opacity);
+        }
+        else
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+        }
+    }
 
     /// <summary>
     /// Writes the shared timings into the <c>Blocker.Motion.*</c> resources of a dictionary tree (zero when Windows has animations
@@ -97,6 +181,9 @@ public static class Motion
 
         Set(resources, ResourcePrefix + "PanelOffset", Enabled ? PanelOffset : 0d);
         Set(resources, ResourcePrefix + "FlyoutOffset", Enabled ? FlyoutOffset : 0d);
+        Set(resources, ResourcePrefix + "ContentOffset", Enabled ? ContentOffset : 0d);
+        Set(resources, ResourcePrefix + "PressScale", Enabled ? PressScale : 1d);
+        Set(resources, ResourcePrefix + "DialogScale", Enabled ? DialogScale : 1d);
     }
 
     private static void Set(ResourceDictionary resources, string key, object value)

@@ -128,15 +128,19 @@
     <CornerRadius x:Key="Blocker.Radius.Pill">20</CornerRadius>
 
     <!-- ============================== Motion ============================== -->
-    <!-- The values mirror the Motion class, which rewrites them at startup (zero when Windows has animations off). Enter and
-         move: ease-out; leave: ease-in; no overshoot anywhere. -->
+    <!-- The values mirror the Motion class, which rewrites them at startup (zero, or no scale, when Windows has animations off).
+         Enter and move: long-tailed ease-out; leave: ease-in; no overshoot anywhere. Control states animate through
+         VisualStateManager transitions, so a re-rendered control lands in its state without replaying the animation. -->
     <Duration x:Key="Blocker.Motion.Fast">0:0:0.12</Duration>
     <Duration x:Key="Blocker.Motion.Normal">0:0:0.18</Duration>
     <Duration x:Key="Blocker.Motion.Emphasis">0:0:0.24</Duration>
     <Duration x:Key="Blocker.Motion.Exit">0:0:0.16</Duration>
     <sys:Double x:Key="Blocker.Motion.PanelOffset">20</sys:Double>
     <sys:Double x:Key="Blocker.Motion.FlyoutOffset">8</sys:Double>
-    <CubicEase x:Key="Blocker.Motion.EaseOut" EasingMode="EaseOut" />
+    <sys:Double x:Key="Blocker.Motion.ContentOffset">12</sys:Double>
+    <sys:Double x:Key="Blocker.Motion.PressScale">0.97</sys:Double>
+    <sys:Double x:Key="Blocker.Motion.DialogScale">0.96</sys:Double>
+    <QuinticEase x:Key="Blocker.Motion.EaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="Blocker.Motion.EaseIn" EasingMode="EaseIn" />
 
     <!-- ============================== WPF-UI palette overrides ============================== -->
@@ -341,11 +345,15 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{StaticResource Blocker.Radius.Control}"
+                            RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="Press" />
+                        </Border.RenderTransform>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0:0:0.12" />
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -356,6 +364,8 @@
                                 <VisualState x:Name="Pressed">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Overlay" Storyboard.TargetProperty="Opacity" To="0.2" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="{StaticResource Blocker.Motion.PressScale}" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="{StaticResource Blocker.Motion.PressScale}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
@@ -416,11 +426,15 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{StaticResource Blocker.Radius.Pill}"
+                            RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="Press" />
+                        </Border.RenderTransform>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0:0:0.12" />
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -431,6 +445,8 @@
                                 <VisualState x:Name="Pressed">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Overlay" Storyboard.TargetProperty="Opacity" To="0.2" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="{StaticResource Blocker.Motion.PressScale}" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="{StaticResource Blocker.Motion.PressScale}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
@@ -514,16 +530,34 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Chrome" Background="Transparent" CornerRadius="12">
+                    <Grid Background="Transparent">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="HotGlyph" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="HotGlyph" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Chrome" Background="#14FFFFFF" CornerRadius="12" Opacity="0" />
                         <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Blocker.Text.Muted}" StrokeThickness="1.4"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Chrome" Property="Background" Value="#14FFFFFF" />
-                            <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Blocker.Text.Primary}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
+                        <Path x:Name="HotGlyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Blocker.Text.Primary}" StrokeThickness="1.4" Opacity="0"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -595,14 +629,22 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ui:ContentDialog">
-                    <Grid Background="#B3000000">
-                        <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding DialogMargin}"
+                    <Grid>
+                        <Border x:Name="Scrim" Background="#B3000000" />
+                        <Border x:Name="Card" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding DialogMargin}"
+                                RenderTransformOrigin="0.5,0.5"
                                 MinWidth="360" MaxWidth="{TemplateBinding DialogMaxWidth}" MaxHeight="{TemplateBinding DialogMaxHeight}"
                                 Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1"
                                 CornerRadius="16" SnapsToDevicePixels="True">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.55" Color="#000000" />
                             </Border.Effect>
+                            <Border.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="CardScale" />
+                                    <TranslateTransform x:Name="CardShift" />
+                                </TransformGroup>
+                            </Border.RenderTransform>
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="*" />
@@ -647,6 +689,22 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="Scrim" Storyboard.TargetProperty="Opacity" From="0" To="1"
+                                                     Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <DoubleAnimation Storyboard.TargetName="Card" Storyboard.TargetProperty="Opacity" From="0" To="1"
+                                                     Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" From="{StaticResource Blocker.Motion.DialogScale}" To="1"
+                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" From="{StaticResource Blocker.Motion.DialogScale}" To="1"
+                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <DoubleAnimation Storyboard.TargetName="CardShift" Storyboard.TargetProperty="Y" From="{StaticResource Blocker.Motion.FlyoutOffset}" To="0"
+                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
                         <Trigger Property="CloseButtonText" Value="">
                             <Setter TargetName="CloseButton" Property="Visibility" Value="Collapsed" />
                         </Trigger>
@@ -702,31 +760,70 @@
     <Style x:Key="Blocker.Chip" TargetType="RadioButton">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Root"
-                            Padding="14,5"
-                            Background="Transparent"
-                            BorderBrush="{DynamicResource Blocker.Border.Strong}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource Blocker.Radius.Pill}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </Border>
+                    <Grid SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="{StaticResource Blocker.Motion.PressScale}" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="{StaticResource Blocker.Motion.PressScale}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="Press" />
+                        </Grid.RenderTransform>
+                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Card}" CornerRadius="{StaticResource Blocker.Radius.Pill}" Opacity="0" />
+                        <Border x:Name="Root"
+                                Padding="14,5"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource Blocker.Border.Strong}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource Blocker.Radius.Pill}">
+                            <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True">
+                                <TextElement.Foreground>
+                                    <SolidColorBrush Color="{StaticResource Blocker.Text.Secondary.Color}" />
+                                </TextElement.Foreground>
+                            </ContentPresenter>
+                        </Border>
+                        <Border x:Name="Selected" Background="{DynamicResource Blocker.Accent.Soft}" BorderBrush="#40FFFFFF" BorderThickness="1"
+                                CornerRadius="{StaticResource Blocker.Radius.Pill}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Focus" BorderBrush="{DynamicResource Blocker.Text.Primary}" BorderThickness="1"
+                                CornerRadius="{StaticResource Blocker.Radius.Pill}" Visibility="Collapsed" IsHitTestVisible="False" />
+                    </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Blocker.Bg.Card}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                            <Setter TargetName="Root" Property="BorderBrush" Value="#40FFFFFF" />
-                            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-                        </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Blocker.Text.Primary}" />
+                            <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -771,10 +868,12 @@
                 <ControlTemplate TargetType="ContentControl">
                     <Border x:Name="Box"
                             Background="#0FFFFFFF"
-                            BorderBrush="#2E2E33"
                             BorderThickness="1"
                             CornerRadius="2"
                             SnapsToDevicePixels="True">
+                        <Border.BorderBrush>
+                            <SolidColorBrush Color="#2E2E33" />
+                        </Border.BorderBrush>
                         <TextBlock Text="?"
                                    FontFamily="{DynamicResource Blocker.Font.Ui}"
                                    FontSize="9"
@@ -785,7 +884,23 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ColorAnimation Storyboard.TargetName="Box" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Accent.Color}" Duration="{StaticResource Blocker.Motion.Fast}"
+                                                        EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ColorAnimation Storyboard.TargetName="Box" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
+                                                        Duration="{StaticResource Blocker.Motion.Exit}" EasingFunction="{StaticResource Blocker.Motion.EaseIn}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -823,22 +938,81 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:ToggleSwitch">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="Track"
-                                Width="42"
-                                Height="22"
-                                CornerRadius="5"
-                                Background="#12FFFFFF"
-                                BorderBrush="#2E2E33"
-                                BorderThickness="1"
-                                VerticalAlignment="Center">
-                            <Border x:Name="Thumb"
-                                    Width="14"
-                                    Height="14"
-                                    CornerRadius="3"
-                                    Background="{DynamicResource Blocker.Text.Secondary}"
-                                    HorizontalAlignment="Left"
-                                    Margin="3,0,0,0" />
-                        </Border>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="0.86" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="0.86" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbShift" Storyboard.TargetProperty="X" To="20" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Track" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)" To="#1FFFFFFF" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Track" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)" To="#33FFFFFF" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Accent.Text.Color}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid VerticalAlignment="Center">
+                            <Border x:Name="Track"
+                                    Width="42"
+                                    Height="22"
+                                    CornerRadius="5"
+                                    BorderThickness="1">
+                                <Border.Background>
+                                    <SolidColorBrush Color="#12FFFFFF" />
+                                </Border.Background>
+                                <Border.BorderBrush>
+                                    <SolidColorBrush Color="#2E2E33" />
+                                </Border.BorderBrush>
+                                <!-- Unchecked the thumb rests 3 px from the left; checked it slides 20 px to rest 3 px from the right. -->
+                                <Border x:Name="Thumb"
+                                        Width="14"
+                                        Height="14"
+                                        CornerRadius="3"
+                                        HorizontalAlignment="Left"
+                                        Margin="3,0,0,0"
+                                        RenderTransformOrigin="0.5,0.5">
+                                    <Border.Background>
+                                        <SolidColorBrush Color="{StaticResource Blocker.Text.Secondary.Color}" />
+                                    </Border.Background>
+                                    <Border.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="ThumbScale" />
+                                            <TranslateTransform x:Name="ThumbShift" />
+                                        </TransformGroup>
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                            <Border x:Name="HoverEdge"
+                                    CornerRadius="5"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource Blocker.Border.Strong}"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                        </Grid>
                         <ContentPresenter x:Name="Label"
                                           Margin="12,0,0,0"
                                           VerticalAlignment="Center"
@@ -849,16 +1023,6 @@
                         <!-- A switch without a label must not reserve the label gap, or it sits short of the right edge its row aligns to. -->
                         <Trigger Property="Content" Value="{x:Null}">
                             <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="#1FFFFFFF" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="#33FFFFFF" />
-                            <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
-                            <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0" />
-                            <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource Blocker.Accent.Text}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
@@ -937,36 +1101,80 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="Box"
-                                Width="20"
-                                Height="20"
-                                VerticalAlignment="Center"
-                                Background="Transparent"
-                                BorderBrush="{DynamicResource Blocker.Border.Strong}"
-                                BorderThickness="1.5"
-                                CornerRadius="6">
-                            <Path x:Name="Tick"
-                                  Data="M 5,10 L 8.5,13.5 L 14.5,6.5"
-                                  Stroke="{DynamicResource Blocker.Accent.Text}"
-                                  StrokeThickness="2"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  StrokeLineJoin="Round"
-                                  Visibility="Collapsed" />
-                        </Border>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleX" To="0.9" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleY" To="0.9" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Checked" GeneratedDuration="{StaticResource Blocker.Motion.Emphasis}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <ColorAnimation Storyboard.TargetName="Box" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Accent.Text.Color}" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="StrokeDashOffset" To="0" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid Width="20" Height="20" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="BoxScale" />
+                            </Grid.RenderTransform>
+                            <Border x:Name="Box"
+                                    Background="Transparent"
+                                    BorderThickness="1.5"
+                                    CornerRadius="6">
+                                <Border.BorderBrush>
+                                    <SolidColorBrush Color="{StaticResource Blocker.Border.Strong.Color}" />
+                                </Border.BorderBrush>
+                                <!-- The dash is as long as the tick (about 7.1 stroke widths): offset by one dash it is hidden, at zero it is drawn. -->
+                                <Path x:Name="Tick"
+                                      Data="M 5,10 L 8.5,13.5 L 14.5,6.5"
+                                      Stroke="{DynamicResource Blocker.Accent.Text}"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeDashCap="Round"
+                                      StrokeLineJoin="Round"
+                                      StrokeDashArray="7.5 7.5"
+                                      StrokeDashOffset="7.5"
+                                      Opacity="0" />
+                            </Border>
+                            <Border x:Name="HoverEdge"
+                                    BorderBrush="{DynamicResource Blocker.Accent.Text}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="6"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                        </Grid>
                         <ContentPresenter Grid.Column="1"
                                           Margin="12,0,0,0"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
-                            <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
-                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
                         </Trigger>

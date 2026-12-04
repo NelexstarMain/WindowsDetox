@@ -5,6 +5,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
+      xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
       Title="Session setup" Background="Transparent">
     <!-- DataContext is the SetupViewModel (length, passes, summary). The picker and the saved-set row take the allowlist and set view models in code-behind. -->
     <!-- The navigation host measures pages without a height limit, so the page takes the visible height itself: the lists and panels
@@ -70,7 +71,37 @@
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
-                            <ui:SymbolIcon Symbol="ArrowSync24" AutomationProperties.Name="Rescan" />
+                            <!-- The arrows turn while a scan runs and finish their last turn when it ends. -->
+                            <Grid RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <RotateTransform />
+                                </Grid.RenderTransform>
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsScanning}" Value="True">
+                                                <DataTrigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle" From="0" To="360" Duration="0:0:0.9"
+                                                                             RepeatBehavior="Forever" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </DataTrigger.EnterActions>
+                                                <DataTrigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle" To="360" FillBehavior="Stop"
+                                                                             Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </DataTrigger.ExitActions>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <ui:SymbolIcon Symbol="ArrowSync24" AutomationProperties.Name="Rescan" />
+                            </Grid>
                         </Button>
                         <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Margin="8,0,0,0" Command="{Binding SaveCommand}"
                                 Content="Save as default"
@@ -196,7 +227,7 @@
                     <Grid Grid.Row="2" Margin="0,8,0,0">
                         <!-- Tiles toggle IsSelected on the view model directly (code-behind); the ListBox selection stays unused because a
                              two-way container binding would deselect apps whenever the search filter rebuilds the list. -->
-                        <ListBox ItemsSource="{Binding FilteredApps}" Background="Transparent" BorderThickness="0"
+                        <ListBox ItemsSource="{Binding FilteredApps}" Background="Transparent" BorderThickness="0" bc:Motion.Busy="{Binding IsScanning}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionMode="Single"
                                  AutomationProperties.Name="Apps">
                             <ListBox.ItemsPanel>
@@ -305,17 +336,14 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Visibility="{Binding HasNoApps, Converter={StaticResource BoolToVisible}}">
-                            <ui:ProgressRing IsIndeterminate="True" Width="32" Height="32"
-                                             Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
-                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextAlignment="Center"
-                                       Text="Scanning..."
-                                       Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
-                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextAlignment="Center"
+                        <!-- While the first scan runs, faint tile shapes with a sweeping light stand in for the apps. -->
+                        <Grid Visibility="{Binding HasNoApps, Converter={StaticResource BoolToVisible}}">
+                            <bc:SkeletonPlaceholder Shape="Tiles" AutomationProperties.Name="Scanning apps"
+                                                    Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
+                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Text="No apps"
                                        Visibility="{Binding IsScanning, Converter={StaticResource BoolToCollapsed}}" />
-                        </StackPanel>
+                        </Grid>
                     </Grid>
                 </Grid>
 

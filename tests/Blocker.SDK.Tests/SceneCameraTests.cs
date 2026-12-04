@@ -138,4 +138,26 @@ public sealed class SceneCameraTests
     {
         Assert.Equal(turns, SceneCamera.IsTurnDrag(deltaX, deltaY));
     }
+
+    [Theory]
+    [InlineData(0, 90, 0.5, 45)]
+    [InlineData(90, 0, 0.5, 45)]
+    [InlineData(350, 10, 0.5, 0)]
+    [InlineData(10, 350, 0.25, 5)]
+    [InlineData(270, 0, 0.5, 315)]
+    [InlineData(0, 270, 0.5, 315)]
+    public void A_turn_takes_the_shorter_way_around(double from, double to, double progress, double expected)
+    {
+        Assert.Equal(expected, SceneCamera.Between(from, to, progress), Tolerance);
+    }
+
+    [Theory]
+    [InlineData(0, 90)]
+    [InlineData(350, 80)]
+    [InlineData(180, 90)]
+    public void A_turn_starts_at_its_origin_and_lands_exactly_on_its_target(double from, double to)
+    {
+        Assert.Equal(SceneCamera.Normalize(from), SceneCamera.Between(from, to, 0), Tolerance);
+        Assert.Equal(to, SceneCamera.Between(from, to, 1));
+    }
 }

@@ -58,7 +58,7 @@ internal sealed class SceneElement : Grid
             };
             button.SetResourceReference(StyleProperty, "Blocker.Button.Subtle");
             AutomationProperties.SetName(button, name);
-            button.Click += (_, _) => surface.SetYaw(SceneCamera.NextQuarter(surface.Yaw, counterClockwise));
+            button.Click += (_, _) => surface.TurnTo(SceneCamera.NextQuarter(surface.TargetYaw, counterClockwise));
             return button;
         }
     }
@@ -93,6 +93,10 @@ internal sealed class SceneElement : Grid
         private Vector _offset;
         private (int Column, int Row)? _hoverTile;
         private string? _hoverItem;
+        private double _turnFrom;
+        private double _turnTo;
+        private TimeSpan? _turnStart;
+        private bool _turning;
 
         public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw)
         {
@@ -103,6 +107,7 @@ internal sealed class SceneElement : Grid
             _occupied = [.. scene.Items.Select(i => (i.Column, i.Row))];
             _projection = SceneMath.Project(scene, _yaw);
             Focusable = false;
+            Unloaded += (_, _) => StopTurning();
         }
 
         private static Brush Frozen(Brush brush)
@@ -127,6 +132,49 @@ internal sealed class SceneElement : Grid
         public Action<double>? YawChanged { get; init; }
 
         public double Yaw => _yaw;
+
+        /// <summary>Gets the yaw the view is turning to, or the current yaw when it is still.</summary>
+        public double TargetYaw => _turning ? _turnTo : _yaw;
+
+        /// <summary>Turns the view to <paramref name="yaw"/> the shorter way around, eased over <see cref="Motion.Turn"/>.</summary>
+        public void TurnTo(double yaw)
+        {
+            if (!Motion.Enabled)
+            {
+                SetYaw(yaw);
+                return;
+            }
+
+            _turnFrom = _yaw;
+            _turnTo = SceneCamera.Normalize(yaw);
+            _turnStart = null;
+            if (!_turning)
+            {
+                _turning = true;
+                CompositionTarget.Rendering += OnTurnFrame;
+            }
+        }
+
+        private void OnTurnFrame(object? sender, EventArgs e)
+        {
+            TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
+            _turnStart ??= now;
+            double progress = (now - _turnStart.Value) / Motion.Turn;
+            SetYaw(SceneCamera.Between(_turnFrom, _turnTo, Motion.EaseInOut(progress)));
+            if (progress >= 1)
+            {
+                StopTurning();
+            }
+        }
+
+        private void StopTurning()
+        {
+            if (_turning)
+            {
+                _turning = false;
+                CompositionTarget.Rendering -= OnTurnFrame;
+            }
+        }
 
         public void SetYaw(double yaw)
         {
@@ -228,6 +276,7 @@ internal sealed class SceneElement : Grid
 
         private void StartTurn(double x)
         {
+            StopTurning();
             _dragging = true;
             _dragStartX = x;
             _dragStartYaw = _yaw;

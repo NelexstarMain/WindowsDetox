@@ -5,6 +5,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
+      xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
       xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       Title="App limits" Background="Transparent">
@@ -149,7 +150,7 @@
                     <ui:TextBox Grid.Row="0" PlaceholderText="Search apps" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                 AutomationProperties.Name="Search apps" />
                     <Grid Grid.Row="1" Margin="0,12,0,0">
-                        <ListBox x:Name="AppList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                        <ListBox x:Name="AppList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}" bc:Motion.Busy="{Binding IsScanning}"
                                  Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="Apps">
                             <ListBox.GroupStyle>
@@ -203,14 +204,14 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Visibility="{Binding HasNoApps, Converter={StaticResource BoolToVisible}}">
-                            <ui:ProgressRing IsIndeterminate="True" Width="32" Height="32"
-                                             Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
-                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" TextAlignment="Center" Foreground="{DynamicResource Blocker.Text.Muted}"
-                                       Text="No apps"
+                        <!-- While the first scan runs, faint row shapes with a sweeping light stand in for the apps. -->
+                        <Grid Visibility="{Binding HasNoApps, Converter={StaticResource BoolToVisible}}">
+                            <bc:SkeletonPlaceholder Shape="Rows" AutomationProperties.Name="Scanning apps"
+                                                    Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisible}}" />
+                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Blocker.Text.Muted}" Text="No apps"
                                        Visibility="{Binding IsScanning, Converter={StaticResource BoolToCollapsed}}" />
-                        </StackPanel>
+                        </Grid>
                     </Grid>
                 </Grid>
 

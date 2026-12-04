@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Blocker.UI.Sdk;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
@@ -17,6 +18,8 @@ internal sealed class UiVisualBuilder
 
     private readonly Action<UiAction> _raise;
     private readonly TimeGridViewState _timeGridState;
+    private readonly Dictionary<string, KeptToggle> _previousToggles;
+    private readonly Dictionary<string, KeptToggle> _toggles = [];
 
     /// <summary>Initializes a new instance of the <see cref="UiVisualBuilder"/> class.</summary>
     /// <param name="raise">Called when the user interacts with a button, toggle or form.</param>
@@ -31,6 +34,8 @@ internal sealed class UiVisualBuilder
         _raise = raise;
         Flat = flat;
         _timeGridState = timeGridState ?? new TimeGridViewState();
+        _previousToggles = _timeGridState.Toggles;
+        _timeGridState.Toggles = _toggles;
     }
 
     internal bool Flat { get; }
@@ -38,6 +43,57 @@ internal sealed class UiVisualBuilder
     internal bool InPopover { get; private set; }
 
     internal void Raise(UiAction action) => _raise(action);
+
+    /// <summary>
+    /// Returns the control for <paramref name="node"/>: the one the previous render made for the same id (taken out of the old tree), or
+    /// a new one from <paramref name="create"/>. The plugin's state is written without raising an action; a user's flip raises one.
+    /// </summary>
+    internal T KeepToggle<T>(UiToggle node, Func<T> create)
+        where T : ToggleButton
+    {
+        string id = node.Id;
+        if (_toggles.ContainsKey(id) || !_previousToggles.TryGetValue(id, out KeptToggle? kept) || kept.Control is not T)
+        {
+            kept = new KeptToggle(create());
+            KeptToggle wired = kept;
+            kept.Control.Checked += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, true));
+            kept.Control.Unchecked += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, false));
+        }
+        else
+        {
+            Detach(kept.Control);
+        }
+
+        kept.Settling = true;
+        kept.Control.IsChecked = node.IsOn;
+        kept.Settling = false;
+        _toggles[id] = kept;
+        return (T)kept.Control;
+    }
+
+    private void RaiseUnlessSettling(KeptToggle toggle, UiAction action)
+    {
+        if (!toggle.Settling)
+        {
+            Raise(action);
+        }
+    }
+
+    private static void Detach(FrameworkElement element)
+    {
+        switch (element.Parent)
+        {
+            case Panel panel:
+                panel.Children.Remove(element);
+                break;
+            case Decorator decorator:
+                decorator.Child = null;
+                break;
+            case ContentControl host:
+                host.Content = null;
+                break;
+        }
+    }
 
     /// <summary>Builds the visual for <paramref name="node"/>.</summary>
     /// <param name="node">The node.</param>
