@@ -656,8 +656,26 @@ public sealed class ForestUiTests
 
         Assert.DoesNotContain(first.Items, i => i != Keeper(first) && i.Column == Keeper(first).Column && i.Row == Keeper(first).Row);
         Assert.DoesNotContain(night.Items, i => i.Id == ForestIds.CreaturePrefix + "keeper");
-        Assert.Equal("hut-night-a", Assert.Single(night.Items, i => i.Id == ForestIds.CreaturePrefix + "hut").Model);
+        Assert.StartsWith("hut-night-a", Assert.Single(night.Items, i => i.Id == ForestIds.CreaturePrefix + "hut").Model, StringComparison.Ordinal);
         Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
+    }
+
+    [Fact]
+    public async Task Creatures_are_drawn_where_they_stand_inside_their_tile_and_facing_where_they_go()
+    {
+        (FakePluginContext ctx, _) = await PlantedAsync();
+        List<UiSceneItem> seen = [];
+
+        for (int step = 0; step < 40; step++)
+        {
+            ctx.FakeTime.Advance(ForestLife.Step);
+            UiScene scene = Garden(await RenderPageAsync(ctx));
+            seen.AddRange(scene.Items.Where(i => i.Id == ForestIds.CreaturePrefix + "keeper"));
+            Assert.All(scene.Items.Where(i => i.Id.StartsWith(ForestIds.CreaturePrefix, StringComparison.Ordinal)), i => Assert.Contains(scene.Models, m => m.Key == i.Model));
+        }
+
+        Assert.All(seen, i => Assert.Equal(0, i.Rotation));
+        Assert.Contains(seen, i => i.Model.Contains("_h", StringComparison.Ordinal));
     }
 
     [Fact]

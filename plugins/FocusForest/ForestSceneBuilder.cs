@@ -19,13 +19,13 @@ public static class ForestSceneBuilder
     /// The scene of the view. Path tiles come first (<c>path-column-row</c>, unlabelled, drawn at <see cref="ForestPaths.ItemScale"/>);
     /// <paramref name="selectedObjectId"/> is the scene item id of the selected object (<see cref="ForestIds.ObjectPrefix"/> and its
     /// number). Labels are the tooltips of <see cref="ForestLayout.LabelOf"/> when a time zone is given, else just the name.
-    /// <paramref name="creatures"/> stand on the tiles left free (<see cref="ForestIds.CreaturePrefix"/> and their id); one on a taken tile, or indoors, is left out.
+    /// <paramref name="creatures"/> stand on the tiles left free (<see cref="ForestIds.CreaturePrefix"/> and their id); one on a taken tile, or indoors, is left out; each is drawn at its offset and heading inside its tile.
     /// </summary>
     public static UiScene Build(ForestView view, string sceneId, double height, bool allowPick, string? selectedObjectId, TimeZoneInfo? zone = null,
         IReadOnlyList<ForestCreature>? creatures = null)
     {
         ForestCreature[] living = [.. (creatures ?? []).Where(c => !c.IsIndoors && c.Column < view.Size && c.Row < view.Size)];
-        UiSceneModel[] creatureModels = [.. living.Select(c => c.ModelKey).Distinct().Select(ForestCreatures.For)];
+        UiSceneModel[] creatureModels = [.. living.Select(Placed).DistinctBy(m => m.Key)];
         List<UiSceneModel> models =
         [
             .. view.Paths.Select(p => p.Shape).Distinct().Order().Select(ForestPaths.Model),
@@ -55,8 +55,9 @@ public static class ForestSceneBuilder
         ];
         HashSet<(int Column, int Row)> taken = [.. items.Select(i => (i.Column, i.Row))];
         ForestCreature[] standing = [.. living.Where(c => taken.Add((c.Column, c.Row)))];
-        models.AddRange(creatureModels.Where(m => standing.Any(c => c.ModelKey == m.Key)));
-        items.AddRange(standing.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, c.ModelKey, c.Column, c.Row, c.Rotation, Label: c.Label)));
+        HashSet<string> drawn = [.. standing.Select(c => Placed(c).Key)];
+        models.AddRange(creatureModels.Where(m => drawn.Contains(m.Key)));
+        items.AddRange(standing.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, Placed(c).Key, c.Column, c.Row, Label: c.Label)));
         return new UiScene(sceneId, view.Size, view.Size, models, items, height, AllowPick: allowPick, Label: "Your focus forest");
     }
 
@@ -65,6 +66,8 @@ public static class ForestSceneBuilder
 
     // Only models that are used are sent. Every used species gets one model first (its most used stage), so that no species is missing from
     // the scene; the other stages follow, most used first, as many as fit the budget. The first model is always sent.
+    private static UiSceneModel Placed(ForestCreature c) => ForestCreatures.Placed(c.ModelKey, c.X - c.Column, c.Z - c.Row, c.Heading);
+
     private static int SizeOf(UiSceneModel model) =>
         ModelSizes.GetOrAdd(model.Key, _ => UiJson.Serialize(new UiScene("m", 1, 1, [model], [])).Length);
 
