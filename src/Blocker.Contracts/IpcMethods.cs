@@ -150,7 +150,7 @@ public static class IpcMethods
     /// <summary>Service asks the host to shut its plugins down and exit. Service to host.</summary>
     public const string HostShutdown = "host.shutdown";
 
-    /// <summary>Subscribes the connection to server pushes (<see cref="EventSessionChanged"/>, <see cref="EventNotification"/>).</summary>
+    /// <summary>Subscribes the connection to server pushes (<see cref="EventSessionChanged"/>, <see cref="EventNotification"/>, <see cref="EventUpdateChanged"/>, <see cref="EventPluginRender"/>).</summary>
     public const string EventsSubscribe = "events.subscribe";
 
     /// <summary>Server push: a <see cref="SessionStatusDto"/> after every state change.</summary>
@@ -161,6 +161,9 @@ public static class IpcMethods
 
     /// <summary>Server push: an <see cref="UpdateStatusDto"/> after every change of the update state.</summary>
     public const string EventUpdateChanged = "events.updateChanged";
+
+    /// <summary>Server push: a <see cref="RenderRequestedNotification"/> when a plugin contribution asked to be drawn again (throttled per contribution).</summary>
+    public const string EventPluginRender = "events.pluginRender";
 
     /// <summary>Longest accepted method name.</summary>
     public const int MaxMethodLength = 192;

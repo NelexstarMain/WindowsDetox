@@ -62,6 +62,9 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
     public event EventHandler? SessionChanged;
 
     /// <inheritdoc />
+    /// <inheritdoc/>
+    public event EventHandler<RenderRequestedNotification>? PluginRenderRequested;
+
     public event EventHandler<NotificationEventArgs>? NotificationReceived;
 
     /// <inheritdoc />
@@ -169,6 +172,10 @@ internal sealed partial class ServiceConnection : BackgroundService, IServiceCon
                     break;
                 case IpcMethods.EventUpdateChanged:
                     ApplyUpdate(IpcJson.FromElement<UpdateStatusDto>(e.Parameters));
+                    break;
+                case IpcMethods.EventPluginRender:
+                    RenderRequestedNotification render = IpcJson.FromElement<RenderRequestedNotification>(e.Parameters);
+                    _dispatcher.Post(() => PluginRenderRequested?.Invoke(this, render));
                     break;
                 case IpcMethods.EventNotification:
                     NotificationDto notification = IpcJson.FromElement<NotificationDto>(e.Parameters);

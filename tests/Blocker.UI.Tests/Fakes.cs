@@ -26,6 +26,8 @@ internal sealed class FakeServiceConnection : IServiceConnection
 
     public event EventHandler? UpdateChanged;
 
+    public event EventHandler<RenderRequestedNotification>? PluginRenderRequested;
+
     public bool IsConnected { get; private set; } = true;
 
     public SessionSnapshot Session { get; private set; } = SessionSnapshot.Idle;
@@ -61,6 +63,8 @@ internal sealed class FakeServiceConnection : IServiceConnection
     }
 
     public void Notify(NotificationDto notification) => NotificationReceived?.Invoke(this, new NotificationEventArgs(notification));
+
+    public void PushRender(string pluginId, string contributionId) => PluginRenderRequested?.Invoke(this, new RenderRequestedNotification(pluginId, contributionId));
 
     public int CallCount(string method) => Calls.Count(c => c.Method == method);
 
