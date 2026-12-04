@@ -70,6 +70,16 @@ public static class ForestCatalog
         new("pond", "Pond", ForestKind.Decoration, 250),
         new("well", "Well", ForestKind.Decoration, 350),
         new("cabin", "Cabin", ForestKind.Decoration, 900),
+        new("rowan", "Rowan", ForestKind.Tree, 500),
+        new("ginkgo", "Ginkgo", ForestKind.Tree, 700),
+        new("magnolia", "Magnolia", ForestKind.Tree, 1000),
+        new("redwood", "Redwood", ForestKind.Tree, 1200),
+        new("lavender", "Lavender", ForestKind.Bush, 350),
+        new("stump", "Tree stump", ForestKind.Decoration, 30),
+        new("signpost", "Signpost", ForestKind.Decoration, 90),
+        new("woodpile", "Woodpile", ForestKind.Decoration, 100),
+        new("birdhouse", "Birdhouse", ForestKind.Decoration, 140),
+        new("beehive", "Beehive", ForestKind.Decoration, 220),
     ];
 
     /// <summary>Finds an entry by id.</summary>
