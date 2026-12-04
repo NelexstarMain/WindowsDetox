@@ -1,4 +1,4 @@
-// Life of the Focus Forest: a forest keeper and a few small animals that move tile by tile and change activities over the day.
+// Life of the Focus Forest: a forest keeper and a few small animals that walk smooth curved routes between free tiles and change activities over the day.
 // Pure and deterministic: time is passed in, nothing is drawn here; the scene maps each creature to a model by its ModelKey.
 
 namespace FocusForest;
@@ -29,12 +29,21 @@ public enum ForestCreatureKind
 /// <param name="Id">Stable id such as "keeper" or "hare-1".</param>
 /// <param name="Kind">Who it is.</param>
 /// <param name="Activity">What it does (the models exist only for the activities of its kind).</param>
-/// <param name="Column">Tile column.</param>
-/// <param name="Row">Tile row.</param>
-/// <param name="Rotation">Quarter turns (0-3) of the last move; models face +x at 0.</param>
+/// <param name="Column">Tile column: the tile containing <see cref="X"/>.</param>
+/// <param name="Row">Tile row: the tile containing <see cref="Z"/>.</param>
+/// <param name="Rotation">The heading rounded to quarter turns (0-3); models face +x at 0.</param>
 /// <param name="Frame">Animation frame, 'a' or 'b'; alternates every step while an activity runs.</param>
 public sealed record ForestCreature(string Id, ForestCreatureKind Kind, string Activity, int Column, int Row, int Rotation, char Frame)
 {
+    /// <summary>Continuous position in tile units; the centre of column c is X == c and X is at most 0.4 from it.</summary>
+    public double X { get; init; }
+
+    /// <summary>Continuous position along the rows in tile units.</summary>
+    public double Z { get; init; }
+
+    /// <summary>Degrees in [0, 360): the creature faces (cos h, sin h) in (x, z); 0 is +x, 90 is +z.</summary>
+    public double Heading { get; init; }
+
     /// <summary>Scene model key, for example "keeper-chop-a".</summary>
     public string ModelKey => $"{Kind.ToString().ToLowerInvariant()}-{Activity}-{Frame}";
 
@@ -211,6 +220,7 @@ public sealed class ForestLife
             foreach (Being being in _beings)
             {
                 being.Phase ^= 1;
+                being.Moved = false;
                 if (being.Kind == ForestCreatureKind.Keeper)
                 {
                     StepKeeper(field, being, PeriodOf(hour));
@@ -219,21 +229,25 @@ public sealed class ForestLife
                 {
                     StepAnimal(field, being, hour);
                 }
+
+                Settle(field, being, false);
             }
         }
     }
 
     private IReadOnlyList<ForestCreature> Snapshot()
     {
-        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, b.Rotation, b.Activity == Indoors || b.Phase == 0 ? 'a' : 'b'))];
+        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, QuarterTurns(b.Heading), b.Activity == Indoors || b.Phase == 0 ? 'a' : 'b') { X = b.X, Z = b.Z, Heading = b.Heading })];
         if (_hut is { } hut && all.Count > 0)
         {
             bool asleep = all.Any(c => c.IsIndoors);
-            all.Add(new ForestCreature("hut", ForestCreatureKind.Hut, asleep ? "night" : "day", hut.Column, hut.Row, hut.Rotation, 'a'));
+            all.Add(new ForestCreature("hut", ForestCreatureKind.Hut, asleep ? "night" : "day", hut.Column, hut.Row, hut.Rotation, 'a') { X = hut.Column, Z = hut.Row, Heading = hut.Rotation * 90.0 });
         }
 
         return all;
     }
+
+    private static int QuarterTurns(double heading) => (int)Math.Round(heading / 90) % 4;
 
     private static int DoorRotation(Field field) =>
         Math.Max(0, Array.IndexOf(Directions, ((field.Home % field.Size) - (field.Hut % field.Size), (field.Home / field.Size) - (field.Hut / field.Size))));
@@ -257,6 +271,8 @@ public sealed class ForestLife
 
                 being.Column = tile % field.Size;
                 being.Row = tile / field.Size;
+                being.X = being.Column;
+                being.Z = being.Row;
                 being.Reset();
             }
 
@@ -346,7 +362,11 @@ public sealed class ForestLife
 
         being.Column = tile % field.Size;
         being.Row = tile / field.Size;
+        being.X = being.Column;
+        being.Z = being.Row;
+        being.Heading = Roll(being, 42) * 360;
         _beings.Add(being);
+        Settle(field, being, true);
     }
 
     private static IEnumerable<int> SpawnTiles(Field field, ForestCreatureKind kind) => kind switch
@@ -438,15 +458,6 @@ public sealed class ForestLife
 
     private static int TileOf(Field field, Being being) => (being.Row * field.Size) + being.Column;
 
-    private static void MoveTo(Field field, Being being, int tile)
-    {
-        int dc = (tile % field.Size) - being.Column;
-        int dr = (tile / field.Size) - being.Row;
-        being.Rotation = Math.Max(0, Array.IndexOf(Directions, (dc, dr)));
-        being.Column += dc;
-        being.Row += dr;
-    }
-
     private static void Start(Being being, string activity, int steps)
     {
         being.Set(activity);
@@ -462,9 +473,17 @@ public sealed class ForestLife
         }
 
         being.Goal = tile;
+        being.Route = null;
         being.MoveActivity = moveActivity;
         being.Arrival = arrival;
         being.ArrivalSteps = steps;
+    }
+
+    private void Walk(Field field, Being being, int tile)
+    {
+        being.Reset();
+        GoTo(field, being, tile, MoveActivity(being.Kind), null, 0);
+        AdvanceGoal(field, being);
     }
 
     private bool AdvanceGoal(Field field, Being being)
@@ -475,7 +494,7 @@ public sealed class ForestLife
         }
 
         int here = TileOf(field, being);
-        if (here == being.Goal)
+        if (being.Route is null ? here == being.Goal : being.Route.Finished)
         {
             string? arrival = being.Arrival;
             int steps = being.ArrivalSteps;
@@ -489,32 +508,59 @@ public sealed class ForestLife
             return true;
         }
 
-        int next = field.IsFree(being.Goal % field.Size, being.Goal / field.Size) ? NextToward(field, being, here) : -1;
-        if (next < 0)
+        Route? route = field.IsFree(being.Goal % field.Size, being.Goal / field.Size) ? being.Route ?? PlanRoute(field, being, here) : null;
+        if (route is null)
         {
             being.Reset();
             return false;
         }
 
+        being.Route = route;
         being.Set(being.MoveActivity);
-        Being? blocker = _beings.FirstOrDefault(o => o != being && TileOf(field, o) == next);
-        if (blocker is not null)
+        (bool advanced, Being? blocker) = Travel(field, being, route, here);
+        if (advanced)
         {
-            blocker.Yield = blocker.Kind != ForestCreatureKind.Keeper;
-            if (++being.Blocked >= 3)
-            {
-                being.Reset();
-            }
-
+            being.Blocked = 0;
             return true;
         }
 
-        being.Blocked = 0;
-        MoveTo(field, being, next);
+        if (blocker is not null)
+        {
+            blocker.Yield = blocker.Kind != ForestCreatureKind.Keeper;
+        }
+        else
+        {
+            being.Route = null;
+        }
+
+        if (++being.Blocked >= 3)
+        {
+            being.Reset();
+        }
+
         return true;
     }
 
-    private int NextToward(Field field, Being being, int here)
+    private Route? PlanRoute(Field field, Being being, int here)
+    {
+        List<int> tiles = TilePath(field, being, here);
+        if (tiles.Count < 2)
+        {
+            return null;
+        }
+
+        List<(double X, double Z)> waypoints = [(being.X, being.Z)];
+        for (int i = 1; i < tiles.Count; i++)
+        {
+            double wobble = i == tiles.Count - 1 ? 0.15 : 0.22;
+            int key = unchecked((_seed * 31) + (being.Index * 104729) + ((int)being.Kind * 1299709) + (tiles[i] * 7919) + (being.Goal * 15485863));
+            waypoints.Add(((tiles[i] % field.Size) + ((ForestMeshes.Noise(key) - 0.5) * 2 * wobble), (tiles[i] / field.Size) + ((ForestMeshes.Noise(key + 1) - 0.5) * 2 * wobble)));
+        }
+
+        return Route.Through(waypoints);
+    }
+
+    private List<int> TilePath(Field field, Being being, int here)
     {
         int[] toGoal = Distances(field, being.Goal, t => t != here && IsOccupied(field, t, being));
         if (toGoal[here] < 0)
@@ -522,24 +568,195 @@ public sealed class ForestLife
             toGoal = Distances(field, being.Goal);
         }
 
+        List<int> path = [here];
         if (toGoal[here] <= 0)
         {
-            return -1;
+            return path;
         }
 
-        int offset = (int)((_tick + being.Index) % 4);
-        for (int i = 0; i < 4; i++)
+        int current = here;
+        int previous = -1;
+        while (current != being.Goal)
         {
-            (int dc, int dr) = Directions[(i + offset) % 4];
-            int column = being.Column + dc;
-            int row = being.Row + dr;
-            if (field.IsFree(column, row) && toGoal[(row * field.Size) + column] == toGoal[here] - 1)
+            List<int> options = [.. FreeNeighbors(field, current).Where(n => toGoal[n] == toGoal[current] - 1)];
+            int ahead = previous < 0 ? -1 : (2 * current) - previous;
+            bool straight = options.Contains(ahead) && ForestMeshes.Noise(unchecked((_seed * 17) + (current * 7919) + (being.Index * 31))) < 0.7;
+            int next = straight ? ahead : options[(int)((_tick + being.Index + path.Count) % options.Count)];
+            path.Add(next);
+            previous = current;
+            current = next;
+        }
+
+        return path;
+    }
+
+    private (bool Advanced, Being? Blocker) Travel(Field field, Being being, Route route, int here)
+    {
+        double speed = SpeedOf(being);
+        double aim = Math.Min(route.Length, route.Position + speed);
+        foreach (double s in Candidates(route, aim, speed))
+        {
+            (double x, double z) = route.At(s);
+            int column = (int)Math.Floor(x + 0.5);
+            int row = (int)Math.Floor(z + 0.5);
+            int tile = (row * field.Size) + column;
+            bool sameTile = tile == here;
+            bool neighbor = Math.Abs(column - being.Column) + Math.Abs(row - being.Row) == 1 && field.IsFree(column, row);
+            if (Math.Abs(x - column) > MaxOffset || Math.Abs(z - row) > MaxOffset || !(sameTile || neighbor))
             {
-                return (row * field.Size) + column;
+                continue;
+            }
+
+            Being? other = sameTile ? null : _beings.FirstOrDefault(o => o != being && TileOf(field, o) == tile);
+            if (other is not null)
+            {
+                return (false, other);
+            }
+
+            if (Math.Abs(x - being.X) + Math.Abs(z - being.Z) > 1e-6)
+            {
+                Turn(being, AngleTo(being.X, being.Z, x, z), MaxTurn);
+            }
+
+            (being.X, being.Z, route.Position) = (x, z, s);
+            (being.Column, being.Row, being.Moved) = (column, row, true);
+            return (true, null);
+        }
+
+        return (false, null);
+    }
+
+    private static IEnumerable<double> Candidates(Route route, double aim, double speed)
+    {
+        for (double extra = 0; extra <= 0.3; extra += 0.02)
+        {
+            yield return Math.Min(route.Length, aim + extra);
+        }
+
+        for (double back = 0.05; back < speed; back += 0.05)
+        {
+            yield return Math.Max(route.Position, aim - back);
+        }
+    }
+
+    private static double SpeedOf(Being being) => being.Kind switch
+    {
+        ForestCreatureKind.Keeper => being.Activity == "carry" ? 0.35 : 0.45,
+        ForestCreatureKind.Hare => 0.7,
+        ForestCreatureKind.Squirrel => 0.8,
+        ForestCreatureKind.Deer => 0.5,
+        _ => 0.2,
+    };
+
+    // ---- heading and standing still --------------------------------------------------------------------------------
+
+    private const double MaxTurn = 70;
+    private const double MaxOffset = 0.39;
+    private const double MaxSpotOffset = 0.3;
+
+    private static double AngleTo(double fromX, double fromZ, double toX, double toZ) => Math.Atan2(toZ - fromZ, toX - fromX) * 180 / Math.PI;
+
+    private static void Turn(Being being, double desired, double limit)
+    {
+        double delta = (((desired - being.Heading) % 360) + 540) % 360 - 180;
+        being.Heading = (((being.Heading + Math.Clamp(delta, -limit, limit)) % 360) + 360) % 360;
+    }
+
+    private static bool Restless(string activity) => activity is "idle" or "sit" or "read" or "eat" or "graze" or "sniff" or "stretch";
+
+    private void Settle(Field field, Being being, bool instant)
+    {
+        if (being.Moved)
+        {
+            being.Settled = null;
+            return;
+        }
+
+        if (being.Settled != being.Activity)
+        {
+            being.Settled = being.Activity;
+            bool inside = being.Activity == Indoors;
+            being.SpotX = inside ? 0 : (Roll(being, 40) - 0.5) * 0.5;
+            being.SpotZ = inside ? 0 : (Roll(being, 41) - 0.5) * 0.5;
+        }
+        else if (Restless(being.Activity) && Roll(being, 33) < 0.15)
+        {
+            being.SpotX = Math.Clamp(being.SpotX + ((Roll(being, 34) - 0.5) * 0.2), -MaxSpotOffset, MaxSpotOffset);
+            being.SpotZ = Math.Clamp(being.SpotZ + ((Roll(being, 35) - 0.5) * 0.2), -MaxSpotOffset, MaxSpotOffset);
+        }
+
+        double reach = instant ? double.MaxValue : 0.25;
+        (being.X, being.Z) = (Approach(being.X, being.Column + being.SpotX, reach), Approach(being.Z, being.Row + being.SpotZ, reach));
+
+        if (FacingTarget(field, being) is var (x, z))
+        {
+            Turn(being, AngleTo(being.X, being.Z, x, z), instant ? 360 : MaxTurn);
+        }
+        else if (Restless(being.Activity) && Roll(being, 31) < 0.25)
+        {
+            Turn(being, being.Heading + ((Roll(being, 32) - 0.5) * 70), MaxTurn);
+        }
+    }
+
+    private static double Approach(double value, double target, double reach) => value + Math.Clamp(target - value, -reach, reach);
+
+    private (double X, double Z)? FacingTarget(Field field, Being being)
+    {
+        if (being.Kind == ForestCreatureKind.Keeper && being.Activity == Indoors)
+        {
+            IEnumerable<int> home = field.Hut >= 0 ? [field.Hut] : field.Decor("cabin");
+            return Nearest(field, being, home, field.Size);
+        }
+
+        if (being.Activity is "feed" or "wave")
+        {
+            return NearestBeing(being, b => b.Kind != ForestCreatureKind.Keeper, being.Activity == "wave" ? 3 : 2);
+        }
+
+        if (being.Activity == "alert")
+        {
+            return NearestBeing(being, b => b.Kind == ForestCreatureKind.Keeper, 4);
+        }
+
+        IEnumerable<int> targets = (being.Kind, being.Activity) switch
+        {
+            (ForestCreatureKind.Keeper, "chop") => field.MatureTrees,
+            (ForestCreatureKind.Keeper, "water") => field.YoungPlants,
+            (ForestCreatureKind.Keeper, "plant") => field.Plants,
+            (ForestCreatureKind.Keeper, "fish") => field.Decor("pond"),
+            (ForestCreatureKind.Keeper, "sweep") => field.PathTiles,
+            (ForestCreatureKind.Keeper, "sit" or "read" or "eat") => Places[being.Activity].SelectMany(field.Decor).Concat(field.Trees),
+            (not ForestCreatureKind.Keeper, "eat" or "graze" or "sniff") => field.Plants,
+            _ => [],
+        };
+
+        return Nearest(field, being, targets, 2);
+    }
+
+    private static (double X, double Z)? Nearest(Field field, Being being, IEnumerable<int> tiles, int radius)
+    {
+        (double X, double Z)? best = null;
+        double bestDistance = double.MaxValue;
+        foreach (int tile in tiles)
+        {
+            int column = tile % field.Size;
+            int row = tile / field.Size;
+            double distance = Math.Sqrt(Math.Pow(column - being.X, 2) + Math.Pow(row - being.Z, 2));
+            if (Math.Max(Math.Abs(column - being.Column), Math.Abs(row - being.Row)) <= radius && distance < bestDistance)
+            {
+                best = (column, row);
+                bestDistance = distance;
             }
         }
 
-        return -1;
+        return best;
+    }
+
+    private (double X, double Z)? NearestBeing(Being being, Func<Being, bool> match, int radius)
+    {
+        Being? best = _beings.Where(o => o != being && match(o) && Math.Max(Math.Abs(o.Column - being.Column), Math.Abs(o.Row - being.Row)) <= radius)
+            .MinBy(o => Math.Pow(o.X - being.X, 2) + Math.Pow(o.Z - being.Z, 2));
+        return best is null ? null : (best.X, best.Z);
     }
 
     // ---- keeper --------------------------------------------------------------------------------------------------
@@ -760,7 +977,7 @@ public sealed class ForestLife
 
     private void Wander(Field field, Being keeper, int[] reach)
     {
-        List<int> spots = [.. field.FreeTiles.Where(t => reach[t] > 0 && !IsOccupied(field, t, keeper))];
+        List<int> spots = [.. WanderTiles(field).Where(t => reach[t] > 0 && !IsOccupied(field, t, keeper))];
         if (spots.Count == 0 || Pick(keeper, 9, 2) == 0)
         {
             Start(keeper, "idle", Range(keeper, 10, 2, 5));
@@ -768,6 +985,12 @@ public sealed class ForestLife
         }
 
         GoTo(field, keeper, spots[Pick(keeper, 12, spots.Count)], "walk", null, 0);
+    }
+
+    private static IReadOnlyList<int> WanderTiles(Field field)
+    {
+        List<int> beside = NeighborsOfAll(field, field.Plants);
+        return beside.Count > 0 ? beside : field.FreeTiles;
     }
 
     // The stand next to the first kind of place in Places[activity] that the forest has; -1 sends the caller to its own fallback.
@@ -886,9 +1109,7 @@ public sealed class ForestLife
         List<int> options = [.. FreeNeighbors(field, TileOf(field, animal)).Where(t => !IsOccupied(field, t, animal))];
         if (options.Count > 0)
         {
-            animal.Reset();
-            animal.Set(MoveActivity(animal.Kind));
-            MoveTo(field, animal, options[Pick(animal, 14, options.Count)]);
+            Walk(field, animal, options[Pick(animal, 14, options.Count)]);
         }
     }
 
@@ -933,8 +1154,7 @@ public sealed class ForestLife
 
         if (best >= 0)
         {
-            animal.Set(MoveActivity(animal.Kind));
-            MoveTo(field, animal, best);
+            Walk(field, animal, best);
         }
     }
 
@@ -962,7 +1182,7 @@ public sealed class ForestLife
         {
             ForestCreatureKind.Hare when field.Plants.Count > 0 => NeighborsOfAll(field, field.Plants),
             ForestCreatureKind.Squirrel when field.Trees.Count > 0 => NeighborsOfAll(field, field.Trees),
-            _ => field.FreeTiles,
+            _ => WanderTiles(field),
         };
 
         List<int> spots = [.. pool.Where(t => t != here && t != field.Home && reach[t] > 0 && !IsOccupied(field, t, animal))];
@@ -1029,6 +1249,63 @@ public sealed class ForestLife
         public bool IsAlive => Species.Kind != ForestKind.Decoration && Object.StageValue != ForestStage.Withered;
     }
 
+    private sealed class Route
+    {
+        private readonly List<(double X, double Z)> _points;
+        private readonly List<double> _lengths = [0];
+
+        private Route(List<(double X, double Z)> points)
+        {
+            _points = points;
+            for (int i = 1; i < points.Count; i++)
+            {
+                _lengths.Add(_lengths[i - 1] + Math.Sqrt(Math.Pow(points[i].X - points[i - 1].X, 2) + Math.Pow(points[i].Z - points[i - 1].Z, 2)));
+            }
+        }
+
+        public double Position { get; set; }
+
+        public double Length => _lengths[^1];
+
+        public bool Finished => Position >= Length - 1e-9;
+
+        public static Route Through(List<(double X, double Z)> waypoints)
+        {
+            List<(double X, double Z)> points = [waypoints[0]];
+            for (int i = 1; i < waypoints.Count - 1; i++)
+            {
+                (double X, double Z) from = Mid(waypoints[i - 1], waypoints[i]);
+                (double X, double Z) to = Mid(waypoints[i], waypoints[i + 1]);
+                for (int step = 0; step <= 6; step++)
+                {
+                    double t = step / 6.0;
+                    double a = (1 - t) * (1 - t);
+                    double b = 2 * t * (1 - t);
+                    double c = t * t;
+                    points.Add(((a * from.X) + (b * waypoints[i].X) + (c * to.X), (a * from.Z) + (b * waypoints[i].Z) + (c * to.Z)));
+                }
+            }
+
+            points.Add(waypoints[^1]);
+            return new Route(points);
+        }
+
+        public (double X, double Z) At(double distance)
+        {
+            int i = 1;
+            while (i < _lengths.Count - 1 && _lengths[i] < distance)
+            {
+                i++;
+            }
+
+            double span = _lengths[i] - _lengths[i - 1];
+            double t = span <= 1e-12 ? 1 : Math.Clamp((distance - _lengths[i - 1]) / span, 0, 1);
+            return (_points[i - 1].X + ((_points[i].X - _points[i - 1].X) * t), _points[i - 1].Z + ((_points[i].Z - _points[i - 1].Z) * t));
+        }
+
+        private static (double X, double Z) Mid((double X, double Z) a, (double X, double Z) b) => ((a.X + b.X) / 2, (a.Z + b.Z) / 2);
+    }
+
     private sealed class Being(string id, ForestCreatureKind kind, int index)
     {
         public string Id { get; } = id;
@@ -1041,7 +1318,21 @@ public sealed class ForestLife
 
         public int Row { get; set; }
 
-        public int Rotation { get; set; }
+        public double X { get; set; }
+
+        public double Z { get; set; }
+
+        public double Heading { get; set; }
+
+        public Route? Route { get; set; }
+
+        public bool Moved { get; set; }
+
+        public string? Settled { get; set; }
+
+        public double SpotX { get; set; }
+
+        public double SpotZ { get; set; }
 
         public string Activity { get; set; } = "idle";
 
@@ -1081,6 +1372,7 @@ public sealed class ForestLife
         public void Reset()
         {
             Goal = -1;
+            Route = null;
             Arrival = null;
             Remaining = 0;
             Blocked = 0;

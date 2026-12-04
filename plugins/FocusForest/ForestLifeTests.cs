@@ -120,6 +120,136 @@ public sealed class ForestLifeTests
         }
     }
 
+    // ---- free movement -------------------------------------------------------------------------------------------
+
+    private static ForestView FreeMovementView() =>
+        View(12, Busy(12), [new ForestPathTile(3, 6, ForestPathShape.Single, 0), new ForestPathTile(3, 7, ForestPathShape.Single, 0), new ForestPathTile(5, 9, ForestPathShape.Single, 0)]);
+
+    private static List<IReadOnlyList<ForestCreature>> FreeMovementHistory(int hour = 9, int steps = 600)
+    {
+        List<IReadOnlyList<ForestCreature>> history = [];
+        Run(new ForestLife(3), FreeMovementView(), At(hour), steps, history);
+        return history;
+    }
+
+    private static double TurnBetween(double from, double to) => Math.Abs((((to - from) % 360) + 540) % 360 - 180);
+
+    private static double AngleTo(double fromX, double fromZ, double toX, double toZ) => Math.Atan2(toZ - fromZ, toX - fromX) * 180 / Math.PI;
+
+    [Fact]
+    public void Positions_stay_on_their_own_free_tile_and_hop_between_neighbours_over_600_steps()
+    {
+        ForestView view = FreeMovementView();
+        HashSet<(int, int)> taken = Taken(view);
+        List<IReadOnlyList<ForestCreature>> history = FreeMovementHistory();
+
+        for (int i = 0; i < history.Count; i++)
+        {
+            Assert.Equal(history[i].Count, history[i].Select(c => (c.Column, c.Row)).Distinct().Count());
+            foreach (ForestCreature c in history[i])
+            {
+                Assert.Equal((c.Column, c.Row), ((int)Math.Floor(c.X + 0.5), (int)Math.Floor(c.Z + 0.5)));
+                Assert.InRange(c.X - c.Column, -0.4, 0.4);
+                Assert.InRange(c.Z - c.Row, -0.4, 0.4);
+                Assert.DoesNotContain((c.Column, c.Row), taken);
+                Assert.InRange(c.Heading, 0, 359.999999);
+                Assert.Equal(((int)Math.Round(c.Heading / 90)) % 4, c.Rotation);
+                if (i > 0 && c.Kind != ForestCreatureKind.Hut)
+                {
+                    Assert.True(Distance(history[i - 1].Single(b => b.Id == c.Id), c) <= 1, $"{c.Id} jumped");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void The_hut_stands_on_its_tile_centre_facing_its_door()
+    {
+        IReadOnlyList<ForestCreature> all = new ForestLife(3).Update(View(8, Plants(10, 6, 8)), At(10), TimeZoneInfo.Utc);
+
+        ForestCreature hut = Hut(all);
+        Assert.Equal((double)hut.Column, hut.X);
+        Assert.Equal((double)hut.Row, hut.Z);
+        Assert.Equal(hut.Rotation * 90.0, hut.Heading);
+    }
+
+    [Fact]
+    public void Headings_take_any_value_and_turn_smoothly()
+    {
+        List<IReadOnlyList<ForestCreature>> history = FreeMovementHistory();
+        int oblique = 0;
+
+        for (int i = 1; i < history.Count; i++)
+        {
+            foreach (ForestCreature c in history[i].Where(c => c.Kind != ForestCreatureKind.Hut))
+            {
+                ForestCreature before = history[i - 1].Single(b => b.Id == c.Id);
+                Assert.True(TurnBetween(before.Heading, c.Heading) <= 70.0001, $"{c.Id} turned {TurnBetween(before.Heading, c.Heading):F0} degrees");
+                if (Math.Abs(c.Heading - (Math.Round(c.Heading / 90) * 90)) > 10)
+                {
+                    oblique++;
+                }
+            }
+        }
+
+        Assert.True(oblique > 200, $"only {oblique} oblique headings");
+    }
+
+    [Fact]
+    public void Walkers_stand_between_tile_centres()
+    {
+        List<IReadOnlyList<ForestCreature>> history = FreeMovementHistory();
+
+        IEnumerable<ForestCreature> walkers = history.SelectMany(h => h).Where(c => Movers.Contains(c.Activity));
+
+        Assert.Contains(walkers, c => Math.Abs(c.X - Math.Round(c.X)) > 0.15);
+        Assert.Contains(walkers, c => Math.Abs(c.Z - Math.Round(c.Z)) > 0.15);
+    }
+
+    [Fact]
+    public void Walks_wander_sideways_off_the_straight_line_between_tile_centres()
+    {
+        List<IReadOnlyList<ForestCreature>> history = FreeMovementHistory();
+        int sideways = 0;
+
+        for (int i = 1; i < history.Count; i++)
+        {
+            foreach (ForestCreature c in history[i].Where(c => Movers.Contains(c.Activity)))
+            {
+                ForestCreature before = history[i - 1].Single(b => b.Id == c.Id);
+                bool alongRow = c.Column != before.Column && c.Row == before.Row;
+                bool alongColumn = c.Row != before.Row && c.Column == before.Column;
+                if ((alongRow && Math.Abs(c.Z - c.Row) > 0.1) || (alongColumn && Math.Abs(c.X - c.Column) > 0.1))
+                {
+                    sideways++;
+                }
+            }
+        }
+
+        Assert.True(sideways >= 10, $"only {sideways} sideways steps");
+    }
+
+    [Fact]
+    public void The_keeper_faces_the_tree_he_chops()
+    {
+        ForestView view = FreeMovementView();
+        List<(double X, double Z)> trees = [.. view.Objects.Where(o => o.Species is "oak" or "pine" && o.Stage >= (int)ForestStage.Mature).Select(o => ((double)o.Column, (double)o.Row))];
+        List<IReadOnlyList<ForestCreature>> history = FreeMovementHistory();
+        int checkedSteps = 0;
+
+        for (int i = 3; i < history.Count; i++)
+        {
+            if (Enumerable.Range(i - 3, 4).All(j => Keeper(history[j]).Activity == "chop"))
+            {
+                ForestCreature keeper = Keeper(history[i]);
+                Assert.Contains(trees, t => Math.Sqrt(Math.Pow(t.X - keeper.X, 2) + Math.Pow(t.Z - keeper.Z, 2)) < 1.9 && TurnBetween(keeper.Heading, AngleTo(keeper.X, keeper.Z, t.X, t.Z)) <= 30);
+                checkedSteps++;
+            }
+        }
+
+        Assert.True(checkedSteps > 0, "the keeper never chopped for four steps");
+    }
+
     [Fact]
     public void The_frame_alternates_while_an_activity_runs()
     {
@@ -502,6 +632,8 @@ public sealed class ForestLifeTests
         {
             Assert.Equal(a[i], b[i]);
         }
+
+        Assert.Contains(a[^1], c => c.Kind != ForestCreatureKind.Hut && c.X > 0);
     }
 
     [Fact]
