@@ -7,7 +7,7 @@ namespace FocusForest.Tests;
 /// <summary>Deterministic tests of the keeper and the animals: explicit clock, UTC, views built by hand.</summary>
 public sealed class ForestLifeTests
 {
-    private static readonly string[] KeeperActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sit", "read", "eat", "sleep", "stretch", "wave", "fish", "sweep", "feed"];
+    private static readonly string[] KeeperActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sit", "read", "eat", "sleep", "stretch", "wave", "fish", "sweep", "feed", "indoors"];
     private static readonly string[] WorkActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sweep", "feed"];
     private static readonly string[] Movers = ["walk", "hop", "run", "carry"];
 
@@ -18,6 +18,7 @@ public sealed class ForestLifeTests
         [ForestCreatureKind.Squirrel] = ["idle", "run", "eat", "sleep"],
         [ForestCreatureKind.Hedgehog] = ["walk", "sniff", "curl"],
         [ForestCreatureKind.Deer] = ["walk", "graze", "alert", "rest"],
+        [ForestCreatureKind.Hut] = ["day", "night"],
     };
 
     private static DateTimeOffset At(int hour, int minute = 0) => new(2026, 1, 1, hour, minute, 0, TimeSpan.Zero);
@@ -52,6 +53,8 @@ public sealed class ForestLifeTests
     }
 
     private static ForestCreature Keeper(IEnumerable<ForestCreature> all) => all.Single(c => c.Kind == ForestCreatureKind.Keeper);
+
+    private static ForestCreature Hut(IEnumerable<ForestCreature> all) => all.Single(c => c.Kind == ForestCreatureKind.Hut);
 
     private static int Count(IEnumerable<ForestCreature> all, ForestCreatureKind kind) => all.Count(c => c.Kind == kind);
 
@@ -125,8 +128,8 @@ public sealed class ForestLifeTests
 
         for (int i = 2; i < history.Count; i++)
         {
-            ForestCreature before = Keeper(history[i - 1]);
-            ForestCreature now = Keeper(history[i]);
+            ForestCreature before = history[i - 1].Single(c => c.Id == "hare-1");
+            ForestCreature now = history[i].Single(c => c.Id == "hare-1");
             Assert.Equal("sleep", now.Activity);
             Assert.NotEqual(before.Frame, now.Frame);
         }
@@ -146,15 +149,48 @@ public sealed class ForestLifeTests
     // ---- the keeper's day ----------------------------------------------------------------------------------------
 
     [Fact]
-    public void The_keeper_sleeps_at_home_next_to_the_cabin_at_23_00()
+    public void The_keeper_sleeps_inside_the_cabin_at_23_00_and_needs_no_hut_of_his_own()
     {
         ForestView view = View(8, [Obj("cabin", 3, 3)]);
 
         List<ForestCreature> end = Run(new ForestLife(), view, At(23), 20);
 
         ForestCreature keeper = Keeper(end);
-        Assert.Equal("sleep", keeper.Activity);
+        Assert.True(keeper.IsIndoors);
+        Assert.Equal("Forest keeper · asleep at home", keeper.Label);
         Assert.Equal(1, Math.Abs(keeper.Column - 3) + Math.Abs(keeper.Row - 3));
+        Assert.DoesNotContain(end, c => c.Kind == ForestCreatureKind.Hut);
+    }
+
+    [Fact]
+    public void Without_a_cabin_the_keeper_lives_in_his_own_hut_from_the_first_update()
+    {
+        ForestView view = View(6, [Obj("oak", 2, 2)]);
+
+        IReadOnlyList<ForestCreature> first = new ForestLife().Update(view, At(10), TimeZoneInfo.Utc);
+
+        ForestCreature hut = Hut(first);
+        Assert.Equal(("hut-day-a", "Keeper's hut"), (hut.ModelKey, hut.Label));
+        Assert.DoesNotContain((hut.Column, hut.Row), Taken(view));
+        Assert.Equal(1, Distance(hut, Keeper(first)));
+    }
+
+    [Fact]
+    public void At_night_the_keeper_sleeps_inside_his_hut_and_its_window_is_lit()
+    {
+        ForestView view = View(10, Plants(8, 0, 10));
+        ForestLife life = new(2);
+        ForestCreature morning = Hut(Run(life, view, At(12, 30), 5));
+
+        List<ForestCreature> night = Run(life, view, At(22), 90);
+
+        ForestCreature keeper = Keeper(night);
+        ForestCreature hut = Hut(night);
+        Assert.True(keeper.IsIndoors);
+        Assert.Equal((morning.Column, morning.Row), (hut.Column, hut.Row));
+        Assert.Equal(("hut-night-a", "Keeper's hut · the keeper is asleep"), (hut.ModelKey, hut.Label));
+        Assert.Equal(1, Distance(hut, keeper));
+        Assert.Equal("stretch", Keeper(Run(life, view, At(6), 2)).Activity);
     }
 
     [Fact]
@@ -167,7 +203,7 @@ public sealed class ForestLifeTests
         List<ForestCreature> end = Run(life, view, At(22), 60);
 
         ForestCreature keeper = Keeper(end);
-        Assert.Equal("sleep", keeper.Activity);
+        Assert.True(keeper.IsIndoors);
         Assert.Equal(1, Math.Abs(keeper.Column - 1) + Math.Abs(keeper.Row - 1));
     }
 
@@ -263,7 +299,7 @@ public sealed class ForestLifeTests
         }
 
         string[] done = [.. history.Select(Keeper).Select(k => k.Activity).Distinct()];
-        Assert.Superset(new HashSet<string>(["sleep", "stretch", "eat", "sit", "read", "chop", "water", "carry", "sweep"]), new HashSet<string>(done));
+        Assert.Superset(new HashSet<string>(["indoors", "stretch", "eat", "sit", "read", "chop", "water", "carry", "sweep"]), new HashSet<string>(done));
         Assert.DoesNotContain("fish", done);
     }
 
@@ -329,11 +365,11 @@ public sealed class ForestLifeTests
     }
 
     [Fact]
-    public void Animal_ids_are_stable()
+    public void Creature_ids_are_stable()
     {
         IReadOnlyList<ForestCreature> creatures = new ForestLife().Update(View(12, Plants(15, 12, 12)), At(10), TimeZoneInfo.Utc);
 
-        Assert.Equal(["keeper", "hare-1", "hare-2", "hare-3", "squirrel-1", "squirrel-2", "hedgehog-1", "deer-1"], creatures.Select(c => c.Id));
+        Assert.Equal(["keeper", "hare-1", "hare-2", "hare-3", "squirrel-1", "squirrel-2", "hedgehog-1", "deer-1", "hut"], creatures.Select(c => c.Id));
     }
 
     [Fact]

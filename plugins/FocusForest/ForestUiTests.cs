@@ -640,7 +640,7 @@ public sealed class ForestUiTests
     }
 
     [Fact]
-    public async Task The_keeper_stands_on_a_free_tile_of_a_planted_forest_and_goes_on_living_between_renders()
+    public async Task The_keeper_stands_on_a_free_tile_and_at_night_sleeps_inside_his_hut()
     {
         (FakePluginContext ctx, _) = await PlantedAsync();
 
@@ -655,7 +655,8 @@ public sealed class ForestUiTests
         UiScene night = Garden(await RenderPageAsync(ctx));
 
         Assert.DoesNotContain(first.Items, i => i != Keeper(first) && i.Column == Keeper(first).Column && i.Row == Keeper(first).Row);
-        Assert.Equal("keeper-sleep", Keeper(night).Model[..^2]);
+        Assert.DoesNotContain(night.Items, i => i.Id == ForestIds.CreaturePrefix + "keeper");
+        Assert.Equal("hut-night-a", Assert.Single(night.Items, i => i.Id == ForestIds.CreaturePrefix + "hut").Model);
         Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
     }
 

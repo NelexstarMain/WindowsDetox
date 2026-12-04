@@ -20,6 +20,9 @@ public enum ForestCreatureKind
 
     /// <summary>Walks and grazes in larger forests.</summary>
     Deer,
+
+    /// <summary>The keeper's own hut, standing where the forest has no cabin; its window is lit while he sleeps inside.</summary>
+    Hut,
 }
 
 /// <summary>One creature at one moment: where it stands, what it does and which way it faces.</summary>
@@ -37,6 +40,9 @@ public sealed record ForestCreature(string Id, ForestCreatureKind Kind, string A
 
     /// <summary>Short text for a tooltip, for example "Forest keeper · chopping wood".</summary>
     public string Label => ForestCreatureLabels.Of(Kind, Activity);
+
+    /// <summary>Whether the keeper sleeps inside his hut or the cabin: he stands at its door and is not drawn.</summary>
+    public bool IsIndoors => Kind == ForestCreatureKind.Keeper && Activity == ForestLife.Indoors;
 }
 
 internal static class ForestCreatureLabels
@@ -58,6 +64,8 @@ internal static class ForestCreatureLabels
         ["keeper-fish"] = "fishing",
         ["keeper-sweep"] = "sweeping the path",
         ["keeper-feed"] = "feeding the animals",
+        ["keeper-indoors"] = "asleep at home",
+        ["hut-night"] = "the keeper is asleep",
         ["hare-idle"] = "sitting",
         ["hare-hop"] = "hopping",
         ["hare-eat"] = "eating",
@@ -78,7 +86,12 @@ internal static class ForestCreatureLabels
 
     public static string Of(ForestCreatureKind kind, string activity)
     {
-        string name = kind == ForestCreatureKind.Keeper ? "Forest keeper" : kind.ToString();
+        string name = kind switch
+        {
+            ForestCreatureKind.Keeper => "Forest keeper",
+            ForestCreatureKind.Hut => "Keeper's hut",
+            _ => kind.ToString(),
+        };
         string key = $"{kind.ToString().ToLowerInvariant()}-{activity}";
         return Texts.TryGetValue(key, out string? text) ? $"{name} · {text}" : name;
     }
@@ -93,6 +106,9 @@ public sealed class ForestLife
     /// <summary>Time between two moves.</summary>
     public static readonly TimeSpan Step = TimeSpan.FromSeconds(2);
 
+    /// <summary>The keeper's activity while he sleeps inside his hut or the cabin.</summary>
+    public const string Indoors = "indoors";
+
     private const int MaxCatchUp = 30;
     private const string Sleep = "sleep";
     private static readonly (int Column, int Row)[] Directions = [(1, 0), (0, 1), (-1, 0), (0, -1)];
@@ -104,11 +120,13 @@ public sealed class ForestLife
         ["sit"] = ["bench", "stump", "rock", "pond", "flowers"],
         ["read"] = ["bench", "stump", "rock", "lantern"],
         ["carry"] = ["woodpile", "cabin", "stump"],
+        [Sleep] = [],
     };
     private static readonly string[] SquirrelFood = ["oak", "apple", "pine", "rowan"];
     private static readonly ForestCreatureKind[] KindOrder = [ForestCreatureKind.Hare, ForestCreatureKind.Squirrel, ForestCreatureKind.Hedgehog, ForestCreatureKind.Deer];
 
     private readonly object _gate = new();
+    private (int Column, int Row, int Rotation)? _hut;
     private readonly int _seed;
     private readonly List<Being> _beings = [];
     private DateTimeOffset _clock;
@@ -136,6 +154,7 @@ public sealed class ForestLife
         lock (_gate)
         {
             Field field = new(view);
+            _hut = field.Hut < 0 ? null : (field.Hut % field.Size, field.Hut / field.Size, DoorRotation(field));
             if (field.FreeTiles.Count == 0)
             {
                 _beings.Clear();
@@ -204,8 +223,20 @@ public sealed class ForestLife
         }
     }
 
-    private IReadOnlyList<ForestCreature> Snapshot() =>
-        [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, b.Rotation, b.Phase == 0 ? 'a' : 'b'))];
+    private IReadOnlyList<ForestCreature> Snapshot()
+    {
+        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, b.Rotation, b.Activity == Indoors || b.Phase == 0 ? 'a' : 'b'))];
+        if (_hut is { } hut && all.Count > 0)
+        {
+            bool asleep = all.Any(c => c.IsIndoors);
+            all.Add(new ForestCreature("hut", ForestCreatureKind.Hut, asleep ? "night" : "day", hut.Column, hut.Row, hut.Rotation, 'a'));
+        }
+
+        return all;
+    }
+
+    private static int DoorRotation(Field field) =>
+        Math.Max(0, Array.IndexOf(Directions, ((field.Home % field.Size) - (field.Hut % field.Size), (field.Home / field.Size) - (field.Hut / field.Size))));
 
     // ---- population ----------------------------------------------------------------------------------------------
 
@@ -294,7 +325,7 @@ public sealed class ForestLife
         {
             tile = field.Home;
             being.Period = period;
-            being.Activity = period == Period.Sleep ? Sleep : "idle";
+            being.Activity = period == Period.Sleep ? Indoors : "idle";
         }
         else
         {
@@ -595,10 +626,11 @@ public sealed class ForestLife
         switch (period)
         {
             case Period.Sleep:
-                GoTo(field, keeper, field.Home, "walk", Sleep, 10);
+                GoTo(field, keeper, field.Home, "walk", Indoors, 10);
                 break;
             case Period.Wake:
-                Start(keeper, keeper.Activity == Sleep ? "stretch" : "idle", keeper.Activity == Sleep ? 4 : 15);
+                bool waking = keeper.Activity is Indoors or Sleep;
+                Start(keeper, waking ? "stretch" : "idle", waking ? 4 : 15);
                 break;
             case Period.Meal:
                 int table = PlaceFor(field, keeper, Distances(field, here), "eat");
@@ -685,7 +717,7 @@ public sealed class ForestLife
         }
 
         List<int> ponds = [.. NeighborsOfAll(field, field.Decor("pond")).Where(t => Reachable(field, keeper, reach, t))];
-        List<string> options = ["sit", "read", "idle", "wander"];
+        List<string> options = ["sit", "read", "idle", "wander", "sit", Sleep];
         if (ponds.Count > 0)
         {
             options.AddRange(["fish", "fish"]);
@@ -785,7 +817,7 @@ public sealed class ForestLife
         }
 
         Being? keeper = _beings.FirstOrDefault(b => b.Kind == ForestCreatureKind.Keeper);
-        if (keeper is not null && keeper.Activity != Sleep && Chebyshev(keeper, animal) <= 1)
+        if (keeper is not null && keeper.Activity is not (Sleep or Indoors) && Chebyshev(keeper, animal) <= 1)
         {
             React(field, animal, keeper);
             return;
@@ -1098,7 +1130,12 @@ public sealed class ForestLife
                 MarkNearPlant(plant);
             }
 
-            Home = ChooseHome();
+            (Hut, Home) = ChooseHome();
+            if (Hut >= 0)
+            {
+                Blocked[Hut] = true;
+                FreeTiles.Remove(Hut);
+            }
         }
 
         public int Size { get; }
@@ -1124,6 +1161,8 @@ public sealed class ForestLife
         public List<int> PathTiles { get; } = [];
 
         public int Home { get; }
+
+        public int Hut { get; }
 
         public bool Inside(int column, int row) => column >= 0 && row >= 0 && column < Size && row < Size;
 
@@ -1178,11 +1217,11 @@ public sealed class ForestLife
             }
         }
 
-        private int ChooseHome()
+        private (int Hut, int Door) ChooseHome()
         {
             if (FreeTiles.Count == 0)
             {
-                return -1;
+                return (-1, -1);
             }
 
             foreach (int cabin in Decor("cabin"))
@@ -1190,14 +1229,21 @@ public sealed class ForestLife
                 List<int> around = NeighborsOfAll(this, [cabin]);
                 if (around.Count > 0)
                 {
-                    return around[0];
+                    return (-1, around[0]);
                 }
             }
 
             int EdgeDistance(int tile) => Math.Min(Math.Min(tile % Size, tile / Size), Math.Min(Size - 1 - (tile % Size), Size - 1 - (tile / Size)));
-            int edge = FreeTiles.Min(EdgeDistance);
-            List<int> nearEdge = [.. FreeTiles.Where(t => EdgeDistance(t) == edge)];
-            return nearEdge[(int)(ForestMeshes.Noise(Size * 977) * nearEdge.Count)];
+            List<int> sites = [.. FreeTiles.Where(t => FreeNeighbors(this, t).Any())];
+            if (sites.Count == 0)
+            {
+                return (-1, FreeTiles[0]);
+            }
+
+            int edge = sites.Min(EdgeDistance);
+            List<int> nearEdge = [.. sites.Where(t => EdgeDistance(t) == edge)];
+            int hut = nearEdge[(int)(ForestMeshes.Noise(Size * 977) * nearEdge.Count)];
+            return (hut, FreeNeighbors(this, hut).OrderByDescending(EdgeDistance).First());
         }
     }
 }

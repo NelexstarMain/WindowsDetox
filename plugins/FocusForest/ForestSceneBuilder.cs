@@ -19,7 +19,7 @@ public static class ForestSceneBuilder
     /// The scene of the view. Path tiles come first (<c>path-column-row</c>, unlabelled, drawn at <see cref="ForestPaths.ItemScale"/>);
     /// <paramref name="selectedObjectId"/> is the scene item id of the selected object (<see cref="ForestIds.ObjectPrefix"/> and its
     /// number). Labels are the tooltips of <see cref="ForestLayout.LabelOf"/> when a time zone is given, else just the name.
-    /// <paramref name="creatures"/> stand on the tiles left free (<see cref="ForestIds.CreaturePrefix"/> and their id); one on a taken tile is left out.
+    /// <paramref name="creatures"/> stand on the tiles left free (<see cref="ForestIds.CreaturePrefix"/> and their id); one on a taken tile, or indoors, is left out.
     /// </summary>
     public static UiScene Build(ForestView view, string sceneId, double height, bool allowPick, string? selectedObjectId, TimeZoneInfo? zone = null,
         IReadOnlyList<ForestCreature>? creatures = null)
@@ -48,7 +48,7 @@ public static class ForestSceneBuilder
             }),
         ];
         HashSet<(int Column, int Row)> taken = [.. items.Select(i => (i.Column, i.Row))];
-        ForestCreature[] living = [.. (creatures ?? []).Where(c => c.Column < view.Size && c.Row < view.Size && taken.Add((c.Column, c.Row)))];
+        ForestCreature[] living = [.. (creatures ?? []).Where(c => !c.IsIndoors && c.Column < view.Size && c.Row < view.Size && taken.Add((c.Column, c.Row)))];
         models.AddRange(living.Select(c => c.ModelKey).Distinct().Select(ForestCreatures.For));
         items.AddRange(living.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, c.ModelKey, c.Column, c.Row, c.Rotation, Label: c.Label)));
         return new UiScene(sceneId, view.Size, view.Size, models, items, height, AllowPick: allowPick, Label: "Your focus forest");
