@@ -13,6 +13,8 @@ public static class ForestSceneBuilder
     // drawn with the closest model that did fit. The path models (about 3 KiB each) are sent in any case and are not part of the budget.
     private const int SceneModelBudgetChars = 300_000;
 
+    private const string DefaultGround = "#8BC34A";
+
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> ModelSizes = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -20,16 +22,19 @@ public static class ForestSceneBuilder
     /// <paramref name="selectedObjectId"/> is the scene item id of the selected object (<see cref="ForestIds.ObjectPrefix"/> and its
     /// number). Labels are the tooltips of <see cref="ForestLayout.LabelOf"/> when a time zone is given, else just the name.
     /// <paramref name="creatures"/> stand on the tiles left free (<see cref="ForestIds.CreaturePrefix"/> and their id); one on a taken tile, or indoors, is left out.
+    /// <paramref name="sky"/> tints every model and the ground, and adds its sun, moon and clouds last on the free tiles nearest to where they belong (<see cref="ForestIds.SkyPrefix"/>).
     /// </summary>
     public static UiScene Build(ForestView view, string sceneId, double height, bool allowPick, string? selectedObjectId, TimeZoneInfo? zone = null,
-        IReadOnlyList<ForestCreature>? creatures = null)
+        IReadOnlyList<ForestCreature>? creatures = null, ForestSkyState? sky = null)
     {
+        ForestSkyObject[] skyObjects = [.. sky?.Objects ?? []];
+        UiSceneModel[] skyModels = [.. skyObjects.Select(o => o.ModelKey).Distinct().Select(ForestSky.Model)];
         ForestCreature[] living = [.. (creatures ?? []).Where(c => !c.IsIndoors && c.Column < view.Size && c.Row < view.Size)];
         UiSceneModel[] creatureModels = [.. living.Select(c => c.ModelKey).Distinct().Select(ForestCreatures.For)];
         List<UiSceneModel> models =
         [
             .. view.Paths.Select(p => p.Shape).Distinct().Order().Select(ForestPaths.Model),
-            .. ModelsFor(view.Objects, SceneModelBudgetChars - creatureModels.Sum(SizeOf)),
+            .. ModelsFor(view.Objects, SceneModelBudgetChars - creatureModels.Sum(SizeOf) - skyModels.Sum(SizeOf)),
         ];
         List<UiSceneItem> items =
         [
@@ -57,7 +62,44 @@ public static class ForestSceneBuilder
         ForestCreature[] standing = [.. living.Where(c => taken.Add((c.Column, c.Row)))];
         models.AddRange(creatureModels.Where(m => standing.Any(c => c.ModelKey == m.Key)));
         items.AddRange(standing.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, c.ModelKey, c.Column, c.Row, c.Rotation, Label: c.Label)));
-        return new UiScene(sceneId, view.Size, view.Size, models, items, height, AllowPick: allowPick, Label: "Your focus forest");
+        if (sky is not null)
+        {
+            HashSet<string> placed = [];
+            foreach (ForestSkyObject o in skyObjects)
+            {
+                if (NearestFree(taken, view.Size, o.Column, o.Row) is { } tile)
+                {
+                    taken.Add(tile);
+                    placed.Add(o.ModelKey);
+                    items.Add(new UiSceneItem(string.Create(CultureInfo.InvariantCulture, $"{ForestIds.SkyPrefix}{o.Name}-{tile.Column}-{tile.Row}"), o.ModelKey, tile.Column, tile.Row));
+                }
+            }
+
+            HashSet<string> glowing = [.. skyObjects.Where(o => !o.Tinted).Select(o => o.ModelKey)];
+            models = [.. models.Select(m => glowing.Contains(m.Key) ? m : ForestSky.Tint(m, sky.Tint)), .. skyModels.Where(m => placed.Contains(m.Key)).Select(m => glowing.Contains(m.Key) ? m : ForestSky.Tint(m, sky.Tint))];
+        }
+
+        return new UiScene(sceneId, view.Size, view.Size, models, items, height, sky is null ? DefaultGround : sky.Ground(DefaultGround), AllowPick: allowPick, Label: "Your focus forest");
+    }
+
+    private static (int Column, int Row)? NearestFree(HashSet<(int Column, int Row)> taken, int size, double column, double row)
+    {
+        (int Column, int Row)? best = null;
+        double bestDistance = double.MaxValue;
+        for (int r = 0; r < size; r++)
+        {
+            for (int c = 0; c < size; c++)
+            {
+                double distance = ((c - column) * (c - column)) + ((r - row) * (r - row));
+                if (distance < bestDistance && !taken.Contains((c, r)))
+                {
+                    bestDistance = distance;
+                    best = (c, r);
+                }
+            }
+        }
+
+        return best;
     }
 
     private static string ModelKeyOf(ForestObject o) =>

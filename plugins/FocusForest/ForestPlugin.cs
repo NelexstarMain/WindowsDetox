@@ -69,6 +69,9 @@ public abstract class ForestContribution : IUiContribution
     protected IReadOnlyList<ForestCreature> Creatures(ForestView view) =>
         _life?.Update(view.Objects.Count == 0 ? ForestSampleData.Preview(view) : view, Store.Time.GetUtcNow(), Store.Time.LocalTimeZone) ?? [];
 
+    /// <summary>The sky over the forest of <paramref name="view"/> as of now.</summary>
+    protected ForestSkyState Sky(ForestView view) => ForestSky.At(Store.Time.GetUtcNow(), Store.Time.LocalTimeZone, view.Objects.Count == 0 ? ForestSampleData.Preview(view).Size : view.Size);
+
     /// <summary>The creature drawn as scene item <paramref name="itemId"/> at the last update, if any.</summary>
     protected ForestCreature? CreatureOf(string itemId) =>
         _life?.Current.FirstOrDefault(c => ForestIds.CreaturePrefix + c.Id == itemId);
@@ -108,7 +111,7 @@ public sealed class ForestPage(ForestStore store, ForestLife life) : ForestContr
         Remember(context);
         ForestView view = Store.GetView();
         var state = new ForestUiState(view.SelectedObject is { } id && id == Volatile.Read(ref _movingObject), ReleaseArmed());
-        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state, Volatile.Read(ref _shopItem), Creatures(view));
+        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state, Volatile.Read(ref _shopItem), Creatures(view), Sky(view));
         return ValueTask.FromResult(new UiPage("Forest", ForestLayout.Summary(view), body));
     }
 
@@ -157,6 +160,19 @@ public sealed class ForestPage(ForestStore store, ForestLife life) : ForestContr
             if (CreatureOf(id) is { } creature)
             {
                 await PickTileAsync(creature.Column, creature.Row, cancellationToken);
+            }
+
+            return;
+        }
+
+        if (id.StartsWith(ForestIds.SkyPrefix, StringComparison.Ordinal))
+        {
+            string[] skyParts = id.Split('-');
+            if (skyParts.Length >= 2
+                && int.TryParse(skyParts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out int skyColumn)
+                && int.TryParse(skyParts[^1], NumberStyles.None, CultureInfo.InvariantCulture, out int skyRow))
+            {
+                await PickTileAsync(skyColumn, skyRow, cancellationToken);
             }
 
             return;
@@ -305,7 +321,7 @@ public sealed class ForestWidget(ForestStore store, ForestLife life) : ForestCon
         List<UiNode> body = [Ui.Stat("Forest", ForestFormat.Count(plants, "plant"), ForestFormat.Count(view.Coins, "coin"), UiTone.Neutral)];
         body.Add(plants == 0
             ? Ui.Text("Finish a session to plant your first tree.", UiTextStyle.Caption)
-            : ForestLayout.MiniScene(view, Creatures(view)));
+            : ForestLayout.MiniScene(view, Creatures(view), Sky(view)));
         return ValueTask.FromResult(Ui.Card([.. body]));
     }
 }
