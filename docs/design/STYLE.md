@@ -43,6 +43,15 @@ Reference: `s1.png`, `s2.png`, `s3.png`, `s4.png` (calm, near-monochrome desktop
 - All dialogs are in-app and themed (dimmed overlay, raised card, pill buttons). No OS message boxes.
 - Notices are quiet: a small ghost pill or a faint note box, never a banner, coloured dot or toast with colour.
 
+## Motion
+- Every animation takes its timing and curve from `Motion` (`Blocker.Motion.*` in XAML): fades 120 ms, moves 180 ms, entrances 240 ms,
+  exits 160 ms, a scene turn 320 ms; long-tailed ease-out for arriving, ease-in for leaving, ease-in-out for turning. No bounce, no overshoot.
+- Movement is a nudge: pages and loaded content rise 12 px while fading in, dialogs grow from 96 %, pressed buttons sink to 97 %.
+- Control states (hover, press, on/off, ticked) animate through VisualStateManager transitions, never trigger setters, so a re-rendered
+  control lands in its state without replaying; plugin toggles keep their control across re-renders so the change itself animates.
+- Loading lists show faint placeholder shapes with one soft sweeping light (`SkeletonPlaceholder`), not a spinner; refreshed content dims
+  while busy and settles back in (`Motion.Busy`). With Windows animations off everything lands at once.
+
 ## Judging appearance requests (agents)
 A report about looks ("ugly", "remove the orange", "remove all icons") is a design request, not a bug. Decide in this order:
 1. It contradicts `.claude/autofix/DECISIONS.md` -> do not change it; answer with the decision (`NOT_A_BUG: conflicts with decision ...`).

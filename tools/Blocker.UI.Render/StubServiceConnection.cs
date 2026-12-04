@@ -106,8 +106,22 @@ internal sealed class StubServiceConnection : IServiceConnection
         return (TResponse)response;
     }
 
+    /// <summary>Gets or sets how long an app scan takes to answer.</summary>
+    public TimeSpan ScanDelay { get; set; }
+
+    private async ValueTask<TResponse> SlowScanAsync<TResponse>(CancellationToken cancellationToken)
+    {
+        await Task.Delay(ScanDelay, cancellationToken);
+        return (TResponse)(object)new ScanAppsResponse(InstalledApps);
+    }
+
     public ValueTask<TResponse> InvokeAsync<TResponse>(string method, CancellationToken cancellationToken)
     {
+        if (method == IpcMethods.AllowlistScanApps && ScanDelay > TimeSpan.Zero)
+        {
+            return SlowScanAsync<TResponse>(cancellationToken);
+        }
+
         object response = method switch
         {
             IpcMethods.PluginsList => new ListPluginsResponse(PluginList()),

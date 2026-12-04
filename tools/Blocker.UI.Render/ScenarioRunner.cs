@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Blocker.Core.Feedback;
+using Blocker.UI.Controls;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,8 @@ namespace Blocker.UI.Render;
 /// <summary>Builds the shell once and renders every scenario in the same process.</summary>
 internal sealed class ScenarioRunner
 {
+    private const string SkeletonTarget = "skeleton:";
+
     /// <summary>The frozen "now" of every render: Monday 23 November 2026, 10:30, UTC being the local time zone.</summary>
     public static readonly DateTimeOffset Now = new(2026, 11, 23, 10, 30, 0, TimeSpan.Zero);
 
@@ -59,6 +62,7 @@ internal sealed class ScenarioRunner
                 _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
                 connection.SetSession(shot.Session ?? "idle");
                 connection.SetUpdate(shot.Update ?? "none");
+                connection.ScanDelay = TimeSpan.FromMilliseconds(shot.ScanDelay);
                 await shell.RefreshPluginsAsync();
                 if (shot.Target == BlockNoticeShot.Target)
                 {
@@ -88,6 +92,13 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (shot.Target.StartsWith(SkeletonTarget, StringComparison.Ordinal))
+                {
+                    await RenderSkeletonAsync(shot, shot.Target[SkeletonTarget.Length..]);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ForestGallery.TryParse(shot.Target, out int galleryTurns, out double galleryHeight, out int galleryColumns, out string[] galleryIds))
                 {
                     await RenderForestGalleryAsync(shot, galleryTurns, galleryHeight, galleryColumns, galleryIds);
@@ -106,7 +117,7 @@ internal sealed class ScenarioRunner
                 }
 
                 await Interaction.SettleAsync(window);
-                Save(window, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+                await SaveSettledAsync(window, shot.Name);
                 log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or InvalidDataException or ArgumentException)
@@ -127,6 +138,34 @@ internal sealed class ScenarioRunner
         window.Height = size is { Length: 2 } ? size[1] : 700;
     }
 
+    // The loading placeholder of the app lists, alone on the canvas colour, so its shimmer can be filmed without a slow scan.
+    private async Task RenderSkeletonAsync(Scenario shot, string shape)
+    {
+        var host = new Window
+        {
+            Width = shot.Size is { Length: 2 } ? shot.Size[0] : 600,
+            Height = shot.Size is { Length: 2 } ? shot.Size[1] : 300,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = 0,
+            Top = 0,
+            ShowInTaskbar = false,
+            WindowStyle = WindowStyle.None,
+            Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x10)),
+            Content = new SkeletonPlaceholder { Shape = Enum.Parse<SkeletonShape>(shape, ignoreCase: true), Margin = new Thickness(24) },
+        };
+        host.Show();
+        await Interaction.SettleAsync(host);
+        Func<Task>? frame = shot.Animate ? StartFrames(host, shot.Name) : null;
+        await (frame?.Invoke() ?? Task.CompletedTask);
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(host, step, frame);
+        }
+
+        await SaveSettledAsync(host, shot.Name);
+        host.Close();
+    }
+
     // The Focus Forest model sheet is not a plugin page: it is drawn in a window of its own so that every model can be reviewed at once.
     private async Task RenderForestGalleryAsync(Scenario shot, int turns, double height, int columns, string[] ids)
     {
@@ -143,7 +182,7 @@ internal sealed class ScenarioRunner
         };
         gallery.Show();
         await Interaction.SettleAsync(gallery);
-        Save(gallery, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        await SaveSettledAsync(gallery, shot.Name);
         gallery.Close();
     }
 
@@ -169,7 +208,7 @@ internal sealed class ScenarioRunner
         }
 
         await Interaction.SettleAsync(shell.Window);
-        Save(shell.Window, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        await SaveSettledAsync(shell.Window, shot.Name);
         cancel.Cancel();
         _ = await Task.WhenAny(shown);
         await Interaction.SettleAsync(shell.Window);
@@ -196,7 +235,7 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(shell.Window);
         await Task.Delay(600);
         await Interaction.SettleAsync(shell.Window);
-        Save(shell.Window, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        await SaveSettledAsync(shell.Window, shot.Name);
     }
 
     private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)
@@ -204,7 +243,7 @@ internal sealed class ScenarioRunner
         Window report = ReportProblemShot.Create(shell.Services.GetRequiredService<IIssueRelay>(), variant);
         report.Show();
         await Interaction.SettleAsync(report);
-        Save(report, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        await SaveSettledAsync(report, shot.Name);
         report.Close();
     }
 
@@ -224,7 +263,7 @@ internal sealed class ScenarioRunner
         }
 
         await Interaction.SettleAsync(notice);
-        Save(notice, Path.Combine(_options.OutputDirectory, shot.Name + ".png"));
+        await SaveSettledAsync(notice, shot.Name);
         notice.Close();
     }
 
@@ -295,10 +334,26 @@ internal sealed class ScenarioRunner
             await Task.Delay(wait);
             await Interaction.SettleAsync(window);
         }
+        else if (step.Record is { } record)
+        {
+            Stopwatch clock = Stopwatch.StartNew();
+            while (frame is not null && clock.ElapsedMilliseconds < record)
+            {
+                await frame();
+            }
+        }
         else
         {
-            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel or wait.");
+            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel, wait or record.");
         }
+    }
+
+    // Entrance and state animations run on the real clock, so a still waits until the longest of them (a scene turn) has landed.
+    private async Task SaveSettledAsync(Window window, string name)
+    {
+        await Task.Delay(Motion.Turn + TimeSpan.FromMilliseconds(80));
+        await Interaction.SettleAsync(window);
+        Save(window, Path.Combine(_options.OutputDirectory, name + ".png"));
     }
 
     // Rendering through a VisualBrush keeps the picture independent of where the window sits on the screen.

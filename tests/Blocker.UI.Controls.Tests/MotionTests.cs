@@ -52,4 +52,26 @@ public sealed class MotionTests
         Assert.InRange(Motion.FlyoutOffset, 4, 12);
         Assert.InRange(Motion.ScrimOpacity, 0, 0.5);
     }
+
+    [Fact]
+    public void Ease_in_out_is_symmetric_and_stays_within_its_ends()
+    {
+        Assert.Equal(0, Motion.EaseInOut(0));
+        Assert.Equal(1, Motion.EaseInOut(1));
+        Assert.Equal(0.5, Motion.EaseInOut(0.5), 9);
+        for (double t = 0; t <= 0.5; t += 0.05)
+        {
+            Assert.Equal(1 - Motion.EaseInOut(1 - t), Motion.EaseInOut(t), 9);
+        }
+    }
+
+    [Fact]
+    public void Press_and_dialog_scales_are_only_a_nudge()
+    {
+        Assert.InRange(Motion.PressScale, 0.95, 0.99);
+        Assert.InRange(Motion.DialogScale, 0.94, 0.99);
+        Assert.InRange(Motion.ContentOffset, 8, 16);
+        Assert.InRange(Motion.BusyOpacity, 0.3, 0.6);
+        Assert.InRange(Motion.Turn, Motion.Emphasis, TimeSpan.FromMilliseconds(400));
+    }
 }

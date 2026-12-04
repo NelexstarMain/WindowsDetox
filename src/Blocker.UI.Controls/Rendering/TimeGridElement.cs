@@ -27,6 +27,17 @@ internal sealed class TimeGridViewState
 
     /// <summary>Gets the camera yaw in degrees chosen per <see cref="UiScene"/> id.</summary>
     public Dictionary<string, double> SceneYaws { get; } = [];
+
+    /// <summary>Gets or sets the toggle controls of the latest render per <see cref="UiToggle"/> id, reused by the next render.</summary>
+    public Dictionary<string, KeptToggle> Toggles { get; set; } = [];
+}
+
+/// <summary>A toggle control kept across re-renders, so a state change animates and hover stays instead of starting over.</summary>
+/// <param name="Control">The control.</param>
+internal sealed record KeptToggle(ToggleButton Control)
+{
+    /// <summary>Gets or sets whether the host is writing the plugin's state into the control, which is not the user's flip.</summary>
+    public bool Settling { get; set; }
 }
 
 /// <summary>

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Blocker.UI.Controls;
 
 namespace Blocker.Stub;
 
@@ -11,8 +12,6 @@ internal sealed partial class BlockWindow : Window
 {
     private const double ScreenMargin = 16;
     private const double TabWidth = 300;
-
-    private static readonly Duration SlideDuration = new(TimeSpan.FromMilliseconds(260));
 
     private readonly BlockScreenViewModel _viewModel;
 
@@ -26,7 +25,18 @@ internal sealed partial class BlockWindow : Window
         PlaceInCorner();
         viewModel.CloseRequested += (_, _) => Close();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        Loaded += (_, _) => BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
+        Loaded += (_, _) =>
+        {
+            BeginAnimation(OpacityProperty, Motion.Animate(0, 1, Motion.Normal, hold: true));
+            Motion.Enter(Card);
+        };
+        Details.IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true)
+            {
+                Motion.Enter(Details, Motion.FlyoutOffset);
+            }
+        };
         Card.MouseEnter += (_, _) => viewModel.IsPointerOver = true;
         Card.MouseLeave += (_, _) => viewModel.IsPointerOver = false;
     }
@@ -48,9 +58,11 @@ internal sealed partial class BlockWindow : Window
 
     private void Slide(double revealed)
     {
-        IEasingFunction ease = new CubicEase { EasingMode = revealed > 0 ? EasingMode.EaseOut : EasingMode.EaseIn };
-        TabClip.BeginAnimation(WidthProperty, new DoubleAnimation(revealed, SlideDuration) { EasingFunction = ease });
-        ((TranslateTransform)Tab.RenderTransform).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(TabWidth - revealed, SlideDuration) { EasingFunction = ease });
+        bool leaving = revealed == 0;
+        TimeSpan duration = leaving ? Motion.Exit : Motion.Emphasis;
+        var shift = (TranslateTransform)Tab.RenderTransform;
+        TabClip.BeginAnimation(WidthProperty, Motion.Animate(TabClip.Width, revealed, duration, leaving, hold: true));
+        shift.BeginAnimation(TranslateTransform.XProperty, Motion.Animate(shift.X, TabWidth - revealed, duration, leaving, hold: true));
     }
 
     private void OnHeaderClicked(object sender, MouseButtonEventArgs e)

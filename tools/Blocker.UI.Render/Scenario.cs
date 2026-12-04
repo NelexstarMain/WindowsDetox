@@ -10,10 +10,11 @@ namespace Blocker.UI.Render;
 /// <param name="Steps">Interactions executed in order.</param>
 /// <param name="Animate">Also saves a frame before the first step, after every step and during clicks and drags (<c>anim/&lt;name&gt;/NNN.png</c>).</param>
 /// <param name="Update">Update state the banner and the Updates section show: <c>none</c> (default), <c>downloading</c>, <c>ready</c>, <c>installing</c>, <c>failed</c> or <c>checkFailed</c>.</param>
-internal sealed record Scenario(string Name, string Target, int[]? Size, string? Session, IReadOnlyList<ScenarioStep>? Steps, bool Animate = false, string? Update = null);
+/// <param name="ScanDelay">Milliseconds the stubbed service takes to answer an app scan, to show the scanning state; 0 answers at once.</param>
+internal sealed record Scenario(string Name, string Target, int[]? Size, string? Session, IReadOnlyList<ScenarioStep>? Steps, bool Animate = false, string? Update = null, int ScanDelay = 0);
 
 /// <summary>
-/// One interaction. Exactly one of <see cref="Action"/>, <see cref="Click"/>, <see cref="Drag"/>, <see cref="RightDrag"/>, <see cref="Move"/>, <see cref="Wheel"/> or <see cref="Wait"/> is set.
+/// One interaction. Exactly one of <see cref="Action"/>, <see cref="Click"/>, <see cref="Drag"/>, <see cref="RightDrag"/>, <see cref="Move"/>, <see cref="Wheel"/>, <see cref="Wait"/> or <see cref="Record"/> is set.
 /// <c>action</c> goes through the view model command of the view that shows the element (the same path as a real click);
 /// <c>click</c>, <c>drag</c>, <c>rightDrag</c> and <c>wheel</c> inject real mouse input at window coordinates.
 /// </summary>
@@ -48,6 +49,9 @@ internal sealed record ScenarioStep
 
     /// <summary>Gets a pause in milliseconds.</summary>
     public int? Wait { get; init; }
+
+    /// <summary>Gets a span in milliseconds during which an animated shot saves frames as fast as it can, to film a running animation.</summary>
+    public int? Record { get; init; }
 }
 
 /// <summary>The scenario file.</summary>
