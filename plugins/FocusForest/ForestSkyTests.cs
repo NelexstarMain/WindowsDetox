@@ -214,91 +214,59 @@ public sealed class ForestSkyTests
         Assert.Empty(UiTreeValidator.Validate(Ui.Page("Test", scene)).Errors);
     }
 
-    private static readonly UiSceneModel Pillar = new("pillar",
-    [
-        new UiSceneFace([-0.1, 0, 0.1, 0.1, 0, 0.1, 0.1, 2, 0.1, -0.1, 2, 0.1], "#888888"),
-        new UiSceneFace([-0.1, 2, -0.1, -0.1, 2, 0.1, 0.1, 2, 0.1, 0.1, 2, -0.1], "#999999"),
-    ]);
-
-    private static UiSceneFace? ShadowOf(UiSceneModel model) => model.Faces.Count == 0 ? null : model.Faces.LastOrDefault(f => f.Points.Count > 0 && f.Points[1] == 0.005);
-
-    private static (double X, double Z) Centroid(UiSceneFace face)
-    {
-        int count = face.Points.Count / 3;
-        return (Enumerable.Range(0, count).Average(i => face.Points[3 * i]), Enumerable.Range(0, count).Average(i => face.Points[(3 * i) + 2]));
-    }
-
-    private static double Reach(UiSceneFace face) => Enumerable.Range(0, face.Points.Count / 3).Max(i => Math.Sqrt((face.Points[3 * i] * face.Points[3 * i]) + (face.Points[(3 * i) + 2] * face.Points[(3 * i) + 2])));
+    private static (double X, double Z) Towards(UiSceneSun sun) => (Math.Cos(sun.Azimuth * Math.PI / 180), Math.Sin(sun.Azimuth * Math.PI / 180));
 
     [Fact]
-    public void The_shadow_points_away_from_the_sun_and_adds_exactly_one_face()
+    public void The_sun_shines_from_where_it_is_drawn_so_shadows_fall_away_from_it()
     {
         DateOnly day = FirstDay(ForestWeather.Clear, 4);
         foreach (int hour in new[] { 8, 11, 15, 18 })
         {
-            ForestShadow shadow = Assert.IsType<ForestShadow>(ForestSky.At(At(day, hour), Utc, 12).Shadow);
+            ForestSkyState sky = ForestSky.At(At(day, hour), Utc, 12);
+            UiSceneSun sun = Assert.IsType<UiSceneSun>(sky.Sun);
+            ForestSkyObject drawn = Assert.Single(sky.Objects, o => o.Name == "sun");
 
-            UiSceneModel dressed = ForestDress.Dress(Pillar, ForestTint.None, shadow, "#556B2F", 0);
-
-            Assert.Equal(Pillar.Faces.Count + 1, dressed.Faces.Count);
-            UiSceneFace face = dressed.Faces[^1];
-            (double x, double z) = Centroid(face);
-            Assert.True((x * shadow.SunX) + (z * shadow.SunZ) < -0.05, $"hour {hour}");
-            Assert.Equal("#556B2F", face.Color);
-            Assert.InRange(face.Points.Count / 3, 3, 16);
-            Assert.All(face.Points.Where((_, i) => i % 3 != 1), v => Assert.InRange(v, -1, 1));
+            (double x, double z) = Towards(sun);
+            Assert.True((x * (drawn.Column - 5.5)) + (z * (drawn.Row - 5.5)) > 0, $"hour {hour}");
+            Assert.InRange(sun.Azimuth, 0, 360);
         }
     }
 
     [Fact]
-    public void A_turned_item_gets_its_shadow_turned_back_so_it_still_points_away_from_the_sun()
-    {
-        ForestShadow shadow = new(10, 2);
-
-        for (int turns = 0; turns < 4; turns++)
-        {
-            UiSceneFace face = ForestDress.Dress(Pillar, ForestTint.None, shadow, "#556B2F", turns).Faces[^1];
-            (double x, double z) = Centroid(face);
-            (double wx, double wz) = turns switch { 1 => (-z, x), 2 => (-x, -z), 3 => (z, -x), _ => (x, z) };
-            Assert.True((wx * shadow.SunX) + (wz * shadow.SunZ) < -0.05, $"turns {turns}");
-        }
-
-        Assert.Equal("pillar_r1", ForestDress.Dress(Pillar, ForestTint.None, shadow, "#556B2F", 1).Key);
-    }
-
-    [Fact]
-    public void Shadows_are_longer_at_dusk_than_at_noon()
+    public void The_sun_stands_lower_at_dusk_than_at_noon_and_moves_smoothly()
     {
         DateOnly day = FirstDay(ForestWeather.Clear, 4);
 
-        UiSceneModel low = new("low", [new UiSceneFace([-0.1, 0, 0.1, 0.1, 0, 0.1, 0.1, 0.6, 0.1, -0.1, 0.6, 0.1], "#888888"), new UiSceneFace([-0.1, 0.6, -0.1, -0.1, 0.6, 0.1, 0.1, 0.6, 0.1, 0.1, 0.6, -0.1], "#999999")]);
-        UiSceneFace noon = ForestDress.Dress(low, ForestTint.None, ForestSky.At(At(day, 13), Utc, 12).Shadow, "#556B2F", 0).Faces[^1];
-        UiSceneFace dusk = ForestDress.Dress(low, ForestTint.None, ForestSky.At(At(day, 18, 40), Utc, 12).Shadow, "#556B2F", 0).Faces[^1];
+        UiSceneSun noon = ForestSky.At(At(day, 13), Utc, 12).Sun!;
+        UiSceneSun dusk = ForestSky.At(At(day, 18, 40), Utc, 12).Sun!;
+        UiSceneSun aMinuteLater = ForestSky.At(At(day, 13, 1), Utc, 12).Sun!;
 
-        Assert.True(Reach(dusk) > Reach(noon) + 0.3);
+        Assert.True(dusk.Elevation < noon.Elevation - 20);
+        Assert.NotEqual(noon, aMinuteLater);
+        Assert.InRange(Math.Abs(noon.Azimuth - aMinuteLater.Azimuth), 0.01, 2);
     }
 
     [Fact]
-    public void There_is_no_shadow_at_night_or_in_cloudy_rainy_and_snowy_weather()
+    public void There_is_no_sun_at_night_or_in_cloudy_rainy_and_snowy_weather()
     {
-        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Clear, 4), 1), Utc, 12).Shadow);
-        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Rain, 4), 13), Utc, 12).Shadow);
-        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Snow, 1), 13), Utc, 12).Shadow);
-        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Cloudy, 4), 13), Utc, 12).Shadow);
-        Assert.NotNull(ForestSky.At(At(FirstDay(ForestWeather.Clear, 4), 13), Utc, 12).Shadow);
+        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Clear, 4), 1), Utc, 12).Sun);
+        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Rain, 4), 13), Utc, 12).Sun);
+        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Snow, 1), 13), Utc, 12).Sun);
+        Assert.Null(ForestSky.At(At(FirstDay(ForestWeather.Cloudy, 4), 13), Utc, 12).Sun);
+        Assert.NotNull(ForestSky.At(At(FirstDay(ForestWeather.Clear, 4), 13), Utc, 12).Sun);
     }
 
     [Fact]
-    public void Shadowed_models_are_cached_per_tint_and_sun_step_and_skip_models_at_the_face_limit()
+    public void Tinted_models_are_cached_per_tint()
     {
-        ForestShadow shadow = new(3, 1);
+        UiSceneModel pillar = new("pillar", [new UiSceneFace([-0.1, 2, -0.1, -0.1, 2, 0.1, 0.1, 2, 0.1, 0.1, 2, -0.1], "#999999")]);
         ForestTint tint = new("#16275F", 50, 0, 78);
 
-        UiSceneModel first = ForestDress.Dress(Pillar, tint, shadow, "#223322", 0);
+        UiSceneModel first = ForestSky.Tint(pillar, tint);
 
-        Assert.Same(first, ForestDress.Dress(Pillar, tint, shadow, "#223322", 0));
-        Assert.NotSame(first, ForestDress.Dress(Pillar, tint, new ForestShadow(4, 1), "#223322", 0));
-        UiSceneModel full = new("full", [.. Enumerable.Repeat(Pillar.Faces[0], 400)]);
-        Assert.Equal(400, ForestDress.Dress(full, ForestTint.None, shadow, "#223322", 0).Faces.Count);
+        Assert.Same(first, ForestSky.Tint(pillar, tint));
+        Assert.Equal("pillar", first.Key);
+        Assert.Equal(pillar.Faces.Count, first.Faces.Count);
+        Assert.NotEqual(pillar.Faces[0].Color, first.Faces[0].Color);
     }
 }

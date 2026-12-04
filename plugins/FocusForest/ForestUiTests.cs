@@ -779,16 +779,18 @@ public sealed class ForestUiTests
     }
 
     [Fact]
-    public async Task In_the_sun_models_carry_a_baked_shadow_and_in_rain_they_do_not()
+    public async Task The_scene_carries_the_sun_and_only_things_on_the_ground_cast_shadows()
     {
         (FakePluginContext ctx, _) = await PlantedAsync();
         ctx.FakeTime.SetUtcNow(ClearDayAt(13));
 
         UiScene sunny = Garden(await RenderPageAsync(ctx));
 
+        Assert.Equal(ForestSky.At(ClearDayAt(13), TimeZoneInfo.Utc, sunny.Columns).Sun, sunny.Sun);
+        Assert.All(sunny.Items, i => Assert.Equal(!i.Id.StartsWith(ForestIds.SkyPrefix, StringComparison.Ordinal), i.CastsShadow));
+        Assert.Contains(sunny.Items, i => i.Id.StartsWith(ForestIds.SkyPrefix, StringComparison.Ordinal));
         UiSceneItem tree = Assert.Single(sunny.Items, i => i.Id.StartsWith(ForestIds.ObjectPrefix, StringComparison.Ordinal));
-        UiSceneModel model = Assert.Single(sunny.Models, m => m.Key == tree.Model);
-        Assert.Equal(0.005, model.Faces[^1].Points[1]);
+        Assert.DoesNotContain(Assert.Single(sunny.Models, m => m.Key == tree.Model).Faces, f => f.Points[1] == 0.005);
         Assert.True(UiTreeValidator.Validate(await RenderPageAsync(ctx)).IsValid);
     }
 }

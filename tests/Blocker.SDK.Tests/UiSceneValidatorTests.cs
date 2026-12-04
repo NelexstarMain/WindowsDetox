@@ -81,4 +81,32 @@ public class UiSceneValidatorTests
     [Fact]
     public void Validate_ItemIdCollidesWithSceneId_Rejected() =>
         Assert.Contains(Errors(Scene(new UiSceneItem("forest", "bush", 0, 0))), e => e.Contains("more than once", StringComparison.Ordinal));
+    [Fact]
+    public void Validate_SceneWithSunAndShadowlessItem_IsValidAndSurvivesJson()
+    {
+        UiScene scene = Scene(new UiSceneItem("t1", "bush", 2, 3) { CastsShadow = false }, new UiSceneItem("t2", "bush", 1, 1)) with { Sun = new UiSceneSun(200, 35) };
+
+        Assert.Empty(Errors(scene));
+
+        UiScene round = Assert.IsType<UiScene>(UiJson.Deserialize(UiJson.Serialize(scene)));
+        Assert.Equal(new UiSceneSun(200, 35), round.Sun);
+        Assert.Equal([false, true], round.Items.Select(i => i.CastsShadow));
+    }
+
+    [Fact]
+    public void A_scene_without_a_sun_keeps_the_fixed_light_and_items_cast_shadows()
+    {
+        UiScene round = Assert.IsType<UiScene>(UiJson.Deserialize(UiJson.Serialize(Scene(new UiSceneItem("t1", "bush", 2, 3)))));
+
+        Assert.Null(round.Sun);
+        Assert.True(round.Items[0].CastsShadow);
+    }
+
+    [Theory]
+    [InlineData(0, 4.9)]
+    [InlineData(0, 90.1)]
+    [InlineData(double.NaN, 40)]
+    [InlineData(400, 40)]
+    public void Validate_SunOutOfRange_Rejected(double azimuth, double elevation) =>
+        Assert.Contains(Errors(Scene() with { Sun = new UiSceneSun(azimuth, elevation) }), e => e.Contains("UiSceneSun", StringComparison.Ordinal));
 }
