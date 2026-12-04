@@ -48,7 +48,7 @@ public sealed class ForestModelsTests
             Assert.Same(model, ForestModels.For(species, stage));
         }
 
-        Assert.Equal((19 * 5) + 13, models);
+        Assert.Equal((20 * 5) + 13, models);
     }
 
     [Fact]
@@ -56,8 +56,8 @@ public sealed class ForestModelsTests
     {
         (string Id, string Name, ForestKind Kind, int Price)[] expected =
         [
-            ("rowan", "Rowan", ForestKind.Tree, 500), ("ginkgo", "Ginkgo", ForestKind.Tree, 700), ("magnolia", "Magnolia", ForestKind.Tree, 1000),
-            ("redwood", "Redwood", ForestKind.Tree, 1200), ("lavender", "Lavender", ForestKind.Bush, 350), ("stump", "Tree stump", ForestKind.Decoration, 30),
+            ("crystal", "Crystal tree", ForestKind.Tree, 500), ("startree", "Star tree", ForestKind.Tree, 700), ("nebula", "Nebula willow", ForestKind.Tree, 900),
+            ("glowshroom", "Glowshroom", ForestKind.Tree, 1000), ("skyisle", "Floating isle", ForestKind.Tree, 1200), ("lavender", "Lavender", ForestKind.Bush, 350), ("stump", "Tree stump", ForestKind.Decoration, 30),
             ("signpost", "Signpost", ForestKind.Decoration, 90), ("woodpile", "Woodpile", ForestKind.Decoration, 100),
             ("birdhouse", "Birdhouse", ForestKind.Decoration, 140), ("beehive", "Beehive", ForestKind.Decoration, 220),
         ];
