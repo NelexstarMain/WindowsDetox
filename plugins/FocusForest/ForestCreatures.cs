@@ -1,7 +1,8 @@
 // Low-poly models of the living creatures of the Focus Forest: the keeper (one parametric rig, every activity is a pose) and the animals.
 // Every creature faces +x, stands on y = 0 and stays within +-0.45; each activity has two animation frames, "a" and "b".
-// The keeper'"'"'s hut ("hut-day-a", "hut-night-a") is a single-frame model with its door towards +x.
+// The keeper's hut ("hut-day-a", "hut-night-a") is a single-frame model with its door towards +x.
 
+using System.Globalization;
 using Blocker.UI.Sdk;
 using static FocusForest.ForestMeshes;
 
@@ -10,7 +11,13 @@ namespace FocusForest;
 /// <summary>Scene models of the keeper and the forest animals, keyed "&lt;kind&gt;-&lt;activity&gt;-&lt;frame&gt;".</summary>
 public static class ForestCreatures
 {
+    private const double HeadingStep = 5;
+    private const int TurnSteps = 72;
+    private const int OffsetSteps = 20;
+    private const int MaxPlaced = 2048;
+
     private static readonly object Gate = new();
+    private static readonly Dictionary<string, UiSceneModel> PlacedCache = [];
     private static readonly Dictionary<string, UiSceneModel> Cache = [];
     private static readonly Dictionary<string, Func<Mesh>> Builders = Catalogue();
 
@@ -30,6 +37,74 @@ public static class ForestCreatures
 
             return model;
         }
+    }
+
+    /// <summary>
+    /// The model of <paramref name="key"/> standing <paramref name="dx"/>, <paramref name="dz"/> tiles from its tile centre and facing
+    /// <paramref name="heading"/> degrees (the direction (cos h, sin h) in x, z). Offsets snap to 1/20 tile and headings to 5 degrees; the
+    /// offset is pulled in as far as needed to keep the turned model inside the model limits. No offset and no turn give <see cref="For"/>.
+    /// </summary>
+    public static UiSceneModel Placed(string key, double dx, double dz, double heading)
+    {
+        UiSceneModel model = For(key);
+        int turn = (((int)Math.Round(heading / HeadingStep) % TurnSteps) + TurnSteps) % TurnSteps;
+        double reach = 1 - RadiusOf(model);
+        int x = (int)Math.Round(Math.Clamp(dx, -reach, reach) * OffsetSteps);
+        int z = (int)Math.Round(Math.Clamp(dz, -reach, reach) * OffsetSteps);
+        if (turn == 0 && x == 0 && z == 0)
+        {
+            return model;
+        }
+
+        string placedKey = string.Create(CultureInfo.InvariantCulture, $"{key}_h{turn}_x{x}_z{z}");
+        lock (Gate)
+        {
+            if (!PlacedCache.TryGetValue(placedKey, out UiSceneModel? placed))
+            {
+                if (PlacedCache.Count >= MaxPlaced)
+                {
+                    PlacedCache.Clear();
+                }
+
+                placed = Transform(model, placedKey, turn * HeadingStep * Math.PI / 180, (double)x / OffsetSteps, (double)z / OffsetSteps);
+                PlacedCache[placedKey] = placed;
+            }
+
+            return placed;
+        }
+    }
+
+    private static double RadiusOf(UiSceneModel model)
+    {
+        double radius = 0;
+        foreach (UiSceneFace face in model.Faces)
+        {
+            for (int i = 0; i < face.Points.Count; i += 3)
+            {
+                radius = Math.Max(radius, Math.Sqrt((face.Points[i] * face.Points[i]) + (face.Points[i + 2] * face.Points[i + 2])));
+            }
+        }
+
+        return Math.Min(radius, 1);
+    }
+
+    private static UiSceneModel Transform(UiSceneModel model, string key, double angle, double dx, double dz)
+    {
+        double cos = Math.Cos(angle);
+        double sin = Math.Sin(angle);
+        return new UiSceneModel(key, [.. model.Faces.Select(face =>
+        {
+            double[] points = [.. face.Points];
+            for (int i = 0; i < points.Length; i += 3)
+            {
+                double x = face.Points[i];
+                double z = face.Points[i + 2];
+                points[i] = Math.Round((x * cos) - (z * sin) + dx, 4);
+                points[i + 2] = Math.Round((x * sin) + (z * cos) + dz, 4);
+            }
+
+            return face with { Points = points };
+        })]);
     }
 
     private static Dictionary<string, Func<Mesh>> Catalogue()

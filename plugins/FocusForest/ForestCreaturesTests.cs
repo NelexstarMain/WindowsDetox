@@ -160,6 +160,48 @@ public sealed class ForestCreaturesTests
     }
 
     [Fact]
+    public void A_creature_placed_at_the_tile_centre_facing_plus_x_is_its_model()
+    {
+        Assert.Same(ForestCreatures.For("hare-hop-a"), ForestCreatures.Placed("hare-hop-a", 0, 0, 0));
+    }
+
+    [Fact]
+    public void A_placed_creature_is_moved_within_its_tile_and_turned_to_any_heading()
+    {
+        Vec[] model = [.. ForestCreatures.For("deer-walk-a").Faces.SelectMany(Points)];
+        UiSceneModel placed = ForestCreatures.Placed("deer-walk-a", 0.3, -0.2, 90);
+        Vec[] moved = [.. placed.Faces.SelectMany(Points)];
+
+        Assert.NotEqual("deer-walk-a", placed.Key);
+        Assert.Equal(ForestCreatures.For("deer-walk-a").Faces.Count, placed.Faces.Count);
+        Assert.Equal(model.Max(p => p.X), moved.Max(p => p.Z) + 0.2, 2);
+        Assert.Equal(-model.Min(p => p.Z), moved.Max(p => p.X) - 0.3, 2);
+        Assert.Equal(model.Max(p => p.Y), moved.Max(p => p.Y), 6);
+    }
+
+    [Fact]
+    public void Placements_that_differ_by_less_than_a_step_share_one_model()
+    {
+        Assert.Same(ForestCreatures.Placed("keeper-walk-b", 0.301, 0.199, 44), ForestCreatures.Placed("keeper-walk-b", 0.299, 0.201, 46));
+    }
+
+    [Fact]
+    public void Placed_creatures_stay_valid_and_inside_the_model_limits_at_the_tile_edge()
+    {
+        UiSceneModel[] models = [.. ForestCreatures.Keys.Where(k => !k.StartsWith("hut", StringComparison.Ordinal)).Take(20).Select(k => ForestCreatures.Placed(k, 0.5, -0.5, 135))];
+        UiSceneItem[] items = [.. models.Select((m, i) => new UiSceneItem("item-" + i, m.Key, i, 0))];
+
+        UiValidationResult result = UiTreeValidator.Validate(Ui.Page("Placed", new UiScene("placed", models.Length, 1, models, items)));
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.All(ForestCreatures.Keys.Select(k => ForestCreatures.Placed(k, -0.5, 0.5, 222)).SelectMany(m => m.Faces).SelectMany(Points), p =>
+        {
+            Assert.InRange(p.X, -1, 1);
+            Assert.InRange(p.Z, -1, 1);
+        });
+    }
+
+    [Fact]
     public void Creatures_face_plus_x()
     {
         foreach (string key in ForestCreatures.Keys.Where(k => k.EndsWith("-a", StringComparison.Ordinal) && !k.Contains("sleep") && !k.Contains("curl")))
