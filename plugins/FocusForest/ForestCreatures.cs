@@ -1,5 +1,6 @@
 // Low-poly models of the living creatures of the Focus Forest: the keeper (one parametric rig, every activity is a pose) and the animals.
 // Every creature faces +x, stands on y = 0 and stays within +-0.45; each activity has two animation frames, "a" and "b".
+// The keeper'"'"'s hut ("hut-day-a", "hut-night-a") is a single-frame model with its door towards +x.
 
 using Blocker.UI.Sdk;
 using static FocusForest.ForestMeshes;
@@ -55,7 +56,58 @@ public static class ForestCreatures
             Frames("hedgehog", activity, second => HedgehogRig.Build(second ? b : a));
         }
 
+        all["hut-day-a"] = () => HutRig.Build(false);
+        all["hut-night-a"] = () => HutRig.Build(true);
         return all;
+    }
+}
+
+internal static class HutRig
+{
+    private static readonly Rgb Stone = "#8E9094";
+    private static readonly Rgb DoorWood = "#5E3F28";
+    private static readonly Rgb Frame = "#4A3322";
+    private static readonly Rgb Lamp = "#FFF0A8";
+
+    public static Mesh Build(bool night)
+    {
+        var mesh = new Mesh();
+        Rgb[] logs = ["#9A6B45", "#85593A"];
+        (double R, double Y)[] wall = [(0.35, 0), (0.35, 0.08), (0.32, 0.08), (0.335, 0.19), (0.32, 0.31), (0.335, 0.43), (0.32, 0.56)];
+        mesh.Add(Lathe(8, wall, band => band < 2 ? Stone : logs[band % 2], rotation: -22.5, top: "#6F4E34"));
+
+        Rgb[] thatch = ["#B7A06A", "#A28C58", "#8F9A5A"];
+        (double R, double Y)[] roof = [(0.42, 0.53), (0.27, 0.76), (0.12, 0.93), (0, 1.04)];
+        mesh.Add(Lathe(8, roof, band => thatch[band], rotation: -22.5));
+
+        mesh.Add(Box(0.315, 0.08, 0, 0.03, 0.38, 0.17, DoorWood, DoorWood.Shade(1.1)));
+        mesh.Add(Box(0.32, 0.46, 0, 0.04, 0.03, 0.22, Frame));
+        mesh.Add(Box(0.34, 0, 0, 0.1, 0.04, 0.22, Stone, "#A1A3A7"));
+        mesh.Add(Box(0.33, 0.25, 0.06, 0.035, 0.035, 0.025, "#C9B27A"));
+
+        mesh.Add(Box(0, 0.26, 0.315, 0.17, 0.18, 0.025, Frame));
+        mesh.Add(Box(0, 0.28, 0.33, 0.13, 0.14, 0.02, night ? Lamp : "#33414C", night ? "#FFF6C4" : "#3D4C58"));
+        mesh.Add(Box(0, 0.24, 0.34, 0.2, 0.025, 0.05, Frame.Shade(1.15)));
+
+        mesh.Add(Box(-0.2, 0.05, -0.2, 0.13, 0.5, 0.13, Stone, "#A1A3A7"));
+        mesh.Add(Box(-0.2, 0.55, -0.2, 0.12, 0.5, 0.12, Stone.Shade(0.88), "#9A9CA0"));
+        mesh.Add(Box(-0.2, 1.05, -0.2, 0.16, 0.05, 0.16, Stone.Shade(0.75), "#7C7E82"));
+
+        mesh.Add(Prism(6, 0.36, 0, 0.22, 0.055, 0.05, 0.1, "#B58A5C", "#D2AC7C"));
+        mesh.Add(Box(0.36, 0.1, 0.22, 0.012, 0.03, 0.09, "#9AA3AB"));
+
+        mesh.Add(Box(0.37, 0, -0.2, 0.03, 0.22, 0.03, Frame));
+        mesh.Add(Box(0.37, 0.22, -0.2, 0.07, 0.08, 0.07, night ? Lamp : "#7E8A78", night ? "#FFF6C4" : "#8E9A88"));
+        mesh.Add(Cone(4, 0.37, 0.3, -0.2, 0.05, 0.05, Frame, 45));
+
+        if (night)
+        {
+            mesh.Add(Blob(-0.19, 1.17, -0.2, 0.07, 0.06, 0.07, "#C9CDD2", -1, 0, 41));
+            mesh.Add(Blob(-0.15, 1.25, -0.2, 0.08, 0.065, 0.08, "#B6BBC1", -1, 0, 42));
+            mesh.Add(Blob(-0.09, 1.32, -0.19, 0.07, 0.06, 0.07, "#A4AAB1", -1, 0, 43));
+        }
+
+        return mesh;
     }
 }
 

@@ -22,7 +22,9 @@ public sealed class ForestCreaturesTests
     private static IEnumerable<(string Kind, string Activity)> Activities() =>
         KeeperActivities.Select(a => ("keeper", a)).Concat(AnimalActivities.SelectMany(kv => kv.Value.Select(a => (kv.Key, a))));
 
-    private static string[] ExpectedKeys() => [.. Activities().SelectMany(x => new[] { $"{x.Kind}-{x.Activity}-a", $"{x.Kind}-{x.Activity}-b" })];
+    private static readonly string[] HutKeys = ["hut-day-a", "hut-night-a"];
+
+    private static string[] ExpectedKeys() => [.. Activities().SelectMany(x => new[] { $"{x.Kind}-{x.Activity}-a", $"{x.Kind}-{x.Activity}-b" }), .. HutKeys];
 
     private static Vec[] Points(UiSceneFace face) =>
         [.. Enumerable.Range(0, face.Points.Count / 3).Select(i => new Vec(face.Points[3 * i], face.Points[(3 * i) + 1], face.Points[(3 * i) + 2]))];
@@ -44,9 +46,9 @@ public sealed class ForestCreaturesTests
     }
 
     [Fact]
-    public void Keys_are_exactly_the_sixty_two_creature_models()
+    public void Keys_are_exactly_the_sixty_four_creature_models()
     {
-        Assert.Equal(62, ExpectedKeys().Length);
+        Assert.Equal(64, ExpectedKeys().Length);
         Assert.Equal(ExpectedKeys().Order(StringComparer.Ordinal), ForestCreatures.Keys.Order(StringComparer.Ordinal));
     }
 
@@ -83,7 +85,7 @@ public sealed class ForestCreaturesTests
         foreach (string key in ForestCreatures.Keys)
         {
             UiSceneModel model = ForestCreatures.For(key);
-            int limit = key.StartsWith("keeper-", StringComparison.Ordinal) ? 160 : 100;
+            int limit = key.StartsWith("hut-", StringComparison.Ordinal) ? 220 : key.StartsWith("keeper-", StringComparison.Ordinal) ? 160 : 100;
             Assert.True(model.Faces.Count is >= 12 && model.Faces.Count <= limit, $"{key} has {model.Faces.Count} faces (limit {limit}).");
             foreach (UiSceneFace face in model.Faces)
             {
@@ -116,14 +118,44 @@ public sealed class ForestCreaturesTests
         Assert.InRange(Height("squirrel-idle-a"), 0.15, 0.35);
         Assert.InRange(Height("hedgehog-walk-a"), 0.08, 0.2);
         Assert.InRange(Height("deer-alert-a"), 0.5, 0.85);
+        Assert.InRange(Height("hut-day-a"), 0.9, 1.4);
+        Assert.InRange(Height("hut-night-a"), 0.9, 1.4);
     }
 
     [Fact]
-    public void The_two_frames_of_every_activity_differ()
+    public void The_two_frames_of_every_creature_activity_differ()
     {
         foreach ((string kind, string activity) in Activities())
         {
             Assert.NotEqual(Signature(ForestCreatures.For($"{kind}-{activity}-a")), Signature(ForestCreatures.For($"{kind}-{activity}-b")));
+        }
+    }
+
+    [Fact]
+    public void The_hut_has_no_second_frame()
+    {
+        Assert.DoesNotContain("hut-day-b", ForestCreatures.Keys);
+        Assert.DoesNotContain("hut-night-b", ForestCreatures.Keys);
+    }
+
+    [Fact]
+    public void Only_the_night_hut_has_a_lit_window_and_smoke()
+    {
+        UiSceneModel day = ForestCreatures.For("hut-day-a");
+        UiSceneModel night = ForestCreatures.For("hut-night-a");
+
+        Assert.DoesNotContain(day.Faces, f => f.Color == "#FFF0A8");
+        Assert.Contains(night.Faces, f => f.Color == "#FFF0A8");
+        Assert.True(night.Faces.SelectMany(Points).Max(p => p.Y) > day.Faces.SelectMany(Points).Max(p => p.Y) + 0.2);
+    }
+
+    [Fact]
+    public void The_hut_door_faces_plus_x()
+    {
+        foreach (string key in HutKeys)
+        {
+            Vec[] all = [.. ForestCreatures.For(key).Faces.SelectMany(Points)];
+            Assert.True(all.Max(p => p.X) >= 0.34, $"{key} has nothing at its +x side.");
         }
     }
 
