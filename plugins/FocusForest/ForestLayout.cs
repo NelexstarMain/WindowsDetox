@@ -394,7 +394,7 @@ public static class ForestLayout
 /// <summary>A deterministic example forest for the "Show example" preview; nothing of it is stored.</summary>
 public static class ForestSampleData
 {
-    private static readonly string[] Plants = ["oak", "pine", "birch", "maple", "bush", "cherry", "spruce", "rose", "palm", "willow", "berry", "apple", "fern", "cypress", "rowan", "ginkgo", "magnolia", "redwood", "lavender"];
+    private static readonly string[] Plants = ["oak", "pine", "birch", "maple", "bush", "cherry", "spruce", "rose", "palm", "willow", "berry", "apple", "fern", "cypress", "crystal", "startree", "nebula", "glowshroom", "skyisle", "lavender"];
     private static readonly string[] Decorations = ["pond", "bench", "lantern", "flowers", "rock", "mushrooms", "well", "cabin", "stump", "signpost", "woodpile", "birdhouse", "beehive"];
 
     /// <summary>A tiny, tidy forest for the first-run preview: <paramref name="template"/> supplies the coins, unlocks and everything else the view carries.</summary>
