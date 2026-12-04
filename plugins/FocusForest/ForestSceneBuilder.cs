@@ -8,7 +8,7 @@ namespace FocusForest;
 /// <summary>Turns a <see cref="ForestView"/> into a <see cref="UiScene"/>.</summary>
 public static class ForestSceneBuilder
 {
-    // The host refuses documents over 512 KiB (UiJson.MaxDocumentBytes) and one model is 2-20 KiB of JSON, so the scene gets a fixed share:
+    // The host refuses documents over 512 KiB (UiJson.MaxDocumentBytes) and one model is 2-20 KiB of JSON, so the scene (creatures included) gets a fixed share:
     // the shop thumbnails of one category need up to about 100 KiB and the rest of the page about 50 KiB. Models beyond the budget are
     // drawn with the closest model that did fit. The path models (about 3 KiB each) are sent in any case and are not part of the budget.
     private const int SceneModelBudgetChars = 300_000;
@@ -24,7 +24,13 @@ public static class ForestSceneBuilder
     public static UiScene Build(ForestView view, string sceneId, double height, bool allowPick, string? selectedObjectId, TimeZoneInfo? zone = null,
         IReadOnlyList<ForestCreature>? creatures = null)
     {
-        List<UiSceneModel> models = [.. view.Paths.Select(p => p.Shape).Distinct().Order().Select(ForestPaths.Model), .. ModelsFor(view.Objects)];
+        ForestCreature[] living = [.. (creatures ?? []).Where(c => !c.IsIndoors && c.Column < view.Size && c.Row < view.Size)];
+        UiSceneModel[] creatureModels = [.. living.Select(c => c.ModelKey).Distinct().Select(ForestCreatures.For)];
+        List<UiSceneModel> models =
+        [
+            .. view.Paths.Select(p => p.Shape).Distinct().Order().Select(ForestPaths.Model),
+            .. ModelsFor(view.Objects, SceneModelBudgetChars - creatureModels.Sum(SizeOf)),
+        ];
         List<UiSceneItem> items =
         [
             .. view.Paths.Select(p => new UiSceneItem(
@@ -48,9 +54,9 @@ public static class ForestSceneBuilder
             }),
         ];
         HashSet<(int Column, int Row)> taken = [.. items.Select(i => (i.Column, i.Row))];
-        ForestCreature[] living = [.. (creatures ?? []).Where(c => !c.IsIndoors && c.Column < view.Size && c.Row < view.Size && taken.Add((c.Column, c.Row)))];
-        models.AddRange(living.Select(c => c.ModelKey).Distinct().Select(ForestCreatures.For));
-        items.AddRange(living.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, c.ModelKey, c.Column, c.Row, c.Rotation, Label: c.Label)));
+        ForestCreature[] standing = [.. living.Where(c => taken.Add((c.Column, c.Row)))];
+        models.AddRange(creatureModels.Where(m => standing.Any(c => c.ModelKey == m.Key)));
+        items.AddRange(standing.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, c.ModelKey, c.Column, c.Row, c.Rotation, Label: c.Label)));
         return new UiScene(sceneId, view.Size, view.Size, models, items, height, AllowPick: allowPick, Label: "Your focus forest");
     }
 
@@ -59,7 +65,10 @@ public static class ForestSceneBuilder
 
     // Only models that are used are sent. Every used species gets one model first (its most used stage), so that no species is missing from
     // the scene; the other stages follow, most used first, as many as fit the budget. The first model is always sent.
-    private static List<UiSceneModel> ModelsFor(IReadOnlyList<ForestObject> objects)
+    private static int SizeOf(UiSceneModel model) =>
+        ModelSizes.GetOrAdd(model.Key, _ => UiJson.Serialize(new UiScene("m", 1, 1, [model], [])).Length);
+
+    private static List<UiSceneModel> ModelsFor(IReadOnlyList<ForestObject> objects, int budget)
     {
         List<IGrouping<string, ForestObject>> byUse = [.. objects.GroupBy(ModelKeyOf).OrderByDescending(g => g.Count())];
         IEnumerable<IGrouping<string, ForestObject>> mostUsedPerSpecies = byUse.GroupBy(g => g.First().Species).Select(species => species.First());
@@ -75,8 +84,8 @@ public static class ForestSceneBuilder
 
             ForestObject sample = group.First();
             UiSceneModel model = ForestModels.For(ForestCatalog.Find(sample.Species)!, sample.StageValue);
-            int size = ModelSizes.GetOrAdd(model.Key, _ => UiJson.Serialize(new UiScene("m", 1, 1, [model], [])).Length);
-            if (models.Count > 0 && total + size > SceneModelBudgetChars)
+            int size = SizeOf(model);
+            if (models.Count > 0 && total + size > budget)
             {
                 continue;
             }
