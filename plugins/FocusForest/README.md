@@ -11,6 +11,12 @@ It was split out of Focus Insights 1.1.0; no data migration is needed because th
 * New plants take the free tile nearest to the centre. Click a plant or decoration, choose Move, then click an empty tile to move it (a moved object is pinned).
 * The field starts at 6x6 and grows by 2 (up to 16x16) when it is 75% full; objects stay centred. A full 16x16 field plants nothing more (coins are still earned).
 
+## Life in the forest
+
+* A forest keeper lives in the forest from the first start (also in the empty-forest preview). The day follows local time: sleep at home 22-06 (next to a cabin if there is one), stretch at 6, work 7-12 and 13-17 (chop next to grown trees and carry logs to a woodpile, water young plants, plant, sweep the paths, feed animals), eat at 12 (next to a bench if there is one), leisure 17-22 (sit, read, fish at a pond, wave at animals, stroll). 15 activities with two animation frames each.
+* Animals come with the plants: hares (1 per 5 plants, up to 3), squirrels (1 per 6 trees, up to 2), a hedgehog (2+ bushes, nocturnal) and a deer (25+ plants on a 10x10 or larger field). They wander between plants, eat, sleep at night and go alert and flee when the keeper comes close, unless he is feeding them.
+* Creatures move one tile per step (`ForestLife.Step`, 2 s), stand only on free tiles and are not stored; a tick listener asks for a redraw every step. Clicking a creature while placing or moving counts as clicking its tile.
+
 ## What it shows
 
 * Page "Forest": stat tiles (coins, plants, streak, field size); the big forest scene with a hint line and the "Arrange world" buttons; a selection panel when an object is clicked; "Planting next" (species chips); the inventory of owned decorations; the shop (tabs Trees, Bushes, Decorations with thumbnails, prices and states). An empty forest shows how the forest grows and a small preview instead of the scene.
@@ -25,8 +31,8 @@ Plugins are isolated, so the forest tracks sessions itself: the running session 
 
 ## Capabilities
 
-`events.session`, `ui.page`, `ui.dashboard`, `ui.settings`. No network, no process or window events.
+`events.session`, `ui.page`, `ui.dashboard`, `ui.settings`, `tick` (redraws the living forest). No network, no process or window events.
 
 ## Files
 
-`plugin.json`, `ForestPlugin.cs` (entry point, logo, page, widget, settings), `ForestStore.cs` (game rules, session tracking, persistence), `ForestSpecies.cs` (catalogue, stages), `ForestModels.cs` and `ForestMeshes.cs` (scene models), `ForestLayout.cs` (page body, sample forest), `ForestTests.cs`, `ForestUiTests.cs` and `ForestModelsTests.cs` (run by Blocker before installing). The folder is zipped flat; `BundledPluginTests` runs it through package, policy, compile and plugin tests.
+`plugin.json`, `ForestPlugin.cs` (entry point, logo, page, widget, settings), `ForestStore.cs` (game rules, session tracking, persistence), `ForestSpecies.cs` (catalogue, stages), `ForestModels.cs` and `ForestMeshes.cs` (scene models), `ForestLife.cs` (keeper and animals), `ForestCreatures.cs` (their models), `ForestLayout.cs` (page body, sample forest), `ForestTests.cs`, `ForestUiTests.cs`, `ForestModelsTests.cs`, `ForestLifeTests.cs` and `ForestCreaturesTests.cs` (run by Blocker before installing). The folder is zipped flat; `BundledPluginTests` runs it through package, policy, compile and plugin tests.

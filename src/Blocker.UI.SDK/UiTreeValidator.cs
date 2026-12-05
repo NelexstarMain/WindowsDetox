@@ -433,6 +433,11 @@ public static partial class UiTreeValidator
             }
 
             Colour(scene.GroundColor, "UiScene.GroundColor");
+            if (scene.Sun is { } sun && (!double.IsFinite(sun.Azimuth) || sun.Azimuth is < 0 or > 360 || !double.IsFinite(sun.Elevation) || sun.Elevation is < 5 or > 90))
+            {
+                Errors.Add("UiSceneSun.Azimuth must be between 0 and 360 and Elevation between 5 and 90.");
+            }
+
             HashSet<string> keys = SceneModels(scene.Models);
             if (scene.Items is null || !Count(scene.Items.Count))
             {
@@ -539,6 +544,11 @@ public static partial class UiTreeValidator
             }
 
             Colour(face.Color, "UiSceneFace.Color");
+            if (!double.IsFinite(face.Transparency) || face.Transparency is < 0 or > 0.95)
+            {
+                Errors.Add("UiSceneFace.Transparency must be between 0 and 0.95.");
+            }
+
             IReadOnlyList<double>? p = face.Points;
             if (p is null || p.Count % 3 != 0 || p.Count / 3 is < 3 or > MaxSceneFaceVertices)
             {

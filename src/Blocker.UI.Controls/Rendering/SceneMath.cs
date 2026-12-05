@@ -25,7 +25,8 @@ internal enum SceneMaterial
 /// <param name="Fill">Shaded colour.</param>
 /// <param name="ItemId">Id of the scene item the polygon belongs to, or <see langword="null"/> for the ground.</param>
 /// <param name="Surface">Texture class.</param>
-internal sealed record ScenePolygon(Point[] Points, Color Fill, string? ItemId, SceneMaterial Surface = SceneMaterial.Item);
+/// <param name="Opacity">1 for solid faces, less for translucent ones.</param>
+internal sealed record ScenePolygon(Point[] Points, Color Fill, string? ItemId, SceneMaterial Surface = SceneMaterial.Item, double Opacity = 1);
 
 /// <summary>A soft contact shadow on the ground, in unscaled screen units.</summary>
 /// <param name="Centre">Centre of the shadow ellipse.</param>
@@ -84,6 +85,7 @@ internal static class SceneMath
     public static SceneProjection Project(UiScene scene, double yawDegrees)
     {
         var view = new View(scene.Columns, scene.Rows, yawDegrees);
+        Vec3 light = scene.Sun is { } sun ? SunLight(sun, yawDegrees) : Light;
         List<ScenePolygon> polygons = [];
         List<SceneShadow> shadows = [];
         List<Point[]> cast = [];
@@ -116,23 +118,23 @@ internal static class SceneMath
                     itemHeight = Math.Max(itemHeight, y);
                 }
 
-                if (scene.ShowGround && world.Any(p => p.Y > 0.005))
+                if (scene.ShowGround && item.CastsShadow && world.Any(p => p.Y > 0.005))
                 {
-                    cast.Add(CastOnGround(world));
+                    cast.Add(CastOnGround(world, light));
                 }
 
-                if (TryShade(world, ParseColour(face.Color), out Color fill))
+                if (TryShade(world, ParseColour(face.Color), out Color fill, light))
                 {
                     // Ambient occlusion: faces close to the ground (trunk bases, canopy undersides near it) get less sky light.
                     fill = Scale(fill, 0.74 + (0.26 * Math.Clamp(Centroid(world).Y / 0.55, 0, 1)));
-                    faces.Add((Centroid(world).Dot(ToCamera), new ScenePolygon([.. world.Select(Screen)], fill, item.Id)));
+                    faces.Add((Centroid(world).Dot(ToCamera), new ScenePolygon([.. world.Select(Screen)], fill, item.Id, Opacity: 1 - face.Transparency)));
                 }
             }
 
             polygons.AddRange(faces.OrderBy(f => f.Depth).Select(f => f.Polygon));
-            if (scene.ShowGround && itemHeight > 0.02)
+            if (scene.ShowGround && item.CastsShadow && itemHeight > 0.02)
             {
-                shadows.Add(Shadow(view, item, itemHeight));
+                shadows.Add(Shadow(view, item, itemHeight, light));
             }
         }
 
@@ -158,7 +160,9 @@ internal static class SceneMath
         SceneCamera.TileAt(columns, rows, yawDegrees, screen.X, screen.Y);
 
     /// <summary>Flat shading of a polygon; <see langword="false"/> when it faces away from the camera.</summary>
-    public static bool TryShade(IReadOnlyList<Vec3> polygon, Color baseColour, out Color shaded)
+    public static bool TryShade(IReadOnlyList<Vec3> polygon, Color baseColour, out Color shaded) => TryShade(polygon, baseColour, out shaded, Light);
+
+    private static bool TryShade(IReadOnlyList<Vec3> polygon, Color baseColour, out Color shaded, Vec3 light)
     {
         shaded = baseColour;
         Vec3 normal = Normal(polygon);
@@ -167,8 +171,8 @@ internal static class SceneMath
             return false;
         }
 
-        double light = 0.5 + (0.55 * Math.Max(0, normal.Normalized().Dot(Light)));
-        shaded = Color.FromRgb(Channel(baseColour.R, light), Channel(baseColour.G, light), Channel(baseColour.B, light));
+        double brightness = 0.5 + (0.55 * Math.Max(0, normal.Normalized().Dot(light)));
+        shaded = Color.FromRgb(Channel(baseColour.R, brightness), Channel(baseColour.G, brightness), Channel(baseColour.B, brightness));
         return true;
     }
 
@@ -188,8 +192,16 @@ internal static class SceneMath
     };
 
     // A planar shadow: each vertex slides down the light direction onto y = 0.
-    private static Point[] CastOnGround(Vec3[] world) =>
-        [.. world.Select(p => Screen(new Vec3(p.X - (Light.X * p.Y / Light.Y), 0, p.Z - (Light.Z * p.Y / Light.Y))))];
+    private static Point[] CastOnGround(Vec3[] world, Vec3 light) =>
+        [.. world.Select(p => Screen(new Vec3(p.X - (light.X * p.Y / light.Y), 0, p.Z - (light.Z * p.Y / light.Y))))];
+
+    // The sun is fixed to the grid, so its direction turns with the camera like every other world vector.
+    private static Vec3 SunLight(UiSceneSun sun, double yawDegrees)
+    {
+        double azimuth = sun.Azimuth * Math.PI / 180, elevation = sun.Elevation * Math.PI / 180;
+        (double x, double z) = SceneCamera.Rotate(Math.Cos(azimuth) * Math.Cos(elevation), Math.Sin(azimuth) * Math.Cos(elevation), yawDegrees);
+        return new Vec3(x, Math.Sin(elevation), z);
+    }
 
     private static Point[] TileOutlineSpan(View view, int column, int row, int columns, int rows) =>
     [
@@ -200,12 +212,13 @@ internal static class SceneMath
     ];
 
     // The shadow falls away from the light (which comes from +x, +z in camera space), further for taller objects.
-    private static SceneShadow Shadow(View view, UiSceneItem item, double height)
+    private static SceneShadow Shadow(View view, UiSceneItem item, double height, Vec3 light)
     {
         Vec3 centre = view.ToCamera(item.Column + 0.5, 0, item.Row + 0.5);
         double reach = Math.Min(height, 2.2) * 0.09;
         double radius = Math.Clamp(0.24 + (height * 0.04), 0.24, 0.36) * Math.Min(item.Scale, 1.3) * ItemScale;
-        Point at = Screen(new Vec3(centre.X - (Light.X * reach / Light.Y), 0, centre.Z - (Light.Z * reach / Light.Y)));
+        double rise = Math.Max(light.Y, 0.5);
+        Point at = Screen(new Vec3(centre.X - (light.X * reach / rise), 0, centre.Z - (light.Z * reach / rise)));
         return new SceneShadow(at, radius * Cos30 * Math.Sqrt(2), radius * Sin30 * Math.Sqrt(2));
     }
 

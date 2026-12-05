@@ -109,6 +109,11 @@ public static class ForestWorld
             ["well"] = (0.22, false),
             ["pond"] = (0.32, false),
             ["cabin"] = (0.4, false),
+            ["stump"] = (0.38, true),
+            ["signpost"] = (0.15, true),
+            ["woodpile"] = (0.38, false),
+            ["birdhouse"] = (0.28, true),
+            ["beehive"] = (0.34, false),
         };
 
         private const double TurnCost = 0.4;

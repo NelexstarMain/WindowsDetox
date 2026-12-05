@@ -164,6 +164,7 @@ public static class IpcMethodPolicy
             new(IpcMethods.EventSessionChanged, serverToClient, normal, true),
             new(IpcMethods.EventNotification, serverToClient, normal, true),
             new(IpcMethods.EventUpdateChanged, serverToClient, normal, true),
+            new(IpcMethods.EventPluginRender, serverToClient, normal, true),
         ];
         return rules.ToFrozenDictionary(r => r.Method, StringComparer.Ordinal);
     }

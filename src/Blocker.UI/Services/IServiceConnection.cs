@@ -29,6 +29,9 @@ internal interface IServiceConnection
     /// <summary>Raised after every change of the update state pushed by the service.</summary>
     event EventHandler? UpdateChanged;
 
+    /// <summary>Raised when the service passes on a plugin contribution's request to be drawn again.</summary>
+    event EventHandler<RenderRequestedNotification>? PluginRenderRequested;
+
     /// <summary>Gets whether the pipe to the service is connected.</summary>
     bool IsConnected { get; }
 

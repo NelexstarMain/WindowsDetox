@@ -81,7 +81,7 @@ public sealed class BundledPluginTests
         PluginManifest manifest = Assert.IsType<PluginManifest>(report.Manifest);
         Assert.Equal("com.windowsdetox.forest", manifest.Id.Value);
         Assert.Equal("Focus Forest", manifest.Name);
-        Assert.Equal(new Version(1, 3, 1), manifest.Version);
+        Assert.Equal(new Version(1, 4, 0), manifest.Version);
         Assert.Equal("FocusForest.ForestPlugin", manifest.EntryType);
         Assert.True(Blocker.UI.Sdk.UiTreeValidator.IsValidPathData(manifest.Icon));
         Assert.NotEqual(FocusInsightsIcon(), manifest.Icon);
@@ -91,7 +91,7 @@ public sealed class BundledPluginTests
         Assert.Equal(tests.Results.Count, tests.Passed);
         Assert.Equal(0, tests.Failed + tests.TimedOut + tests.NotSupported);
         Assert.Equal(
-            ["events.session", "ui.dashboard", "ui.page", "ui.settings"],
+            ["events.session", "tick", "ui.dashboard", "ui.page", "ui.settings"],
             manifest.Capabilities.Select(PluginCapabilities.ToManifestName).Order(StringComparer.Ordinal));
     }
 

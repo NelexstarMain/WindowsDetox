@@ -22,6 +22,7 @@ internal sealed partial class ShellViewModel : ServiceViewModel
 
     private readonly TimeProvider _time;
     private int _loadGeneration;
+    private bool _renderRefreshing;
 
     [ObservableProperty]
     private bool _isDisconnected;
@@ -41,6 +42,7 @@ internal sealed partial class ShellViewModel : ServiceViewModel
         IsDisconnected = !connection.IsConnected;
         connection.ConnectionChanged += OnConnectionChanged;
         connection.NotificationReceived += OnNotification;
+        connection.PluginRenderRequested += OnPluginRenderRequested;
         plugins.PluginsChanged += (_, _) => _ = RefreshPagesAsync(CancellationToken.None);
         OnConnectionChanged(this, EventArgs.Empty);
     }
@@ -93,6 +95,30 @@ internal sealed partial class ShellViewModel : ServiceViewModel
         if (sent)
         {
             await RefreshPagesAsync(cancellationToken);
+        }
+    }
+
+    // Only the page on screen is reloaded, and a reload already in flight absorbs further requests.
+    private void OnPluginRenderRequested(object? sender, RenderRequestedNotification e)
+    {
+        if (CurrentPluginPage is not { } page || page.PluginId != e.PluginId || page.ContributionId != e.ContributionId || _renderRefreshing)
+        {
+            return;
+        }
+
+        _ = RefreshForRenderAsync();
+    }
+
+    private async Task RefreshForRenderAsync()
+    {
+        _renderRefreshing = true;
+        try
+        {
+            await RefreshPagesAsync(CancellationToken.None);
+        }
+        finally
+        {
+            _renderRefreshing = false;
         }
     }
 
