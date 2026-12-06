@@ -129,7 +129,8 @@ internal sealed partial class DashboardPage : Page
             return;
         }
 
-        double glide = PickerFlyout.Margin.Top - target.Top;
+        double shown = PickerFlyout.RenderTransform is TranslateTransform current ? current.Y : 0;
+        double glide = PickerFlyout.Margin.Top + shown - target.Top;
         PickerFlyout.Margin = target;
         if (PickerFlyout.RenderTransform is not TranslateTransform shift)
         {
