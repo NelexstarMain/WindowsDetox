@@ -67,7 +67,7 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        FrameworkElement visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState).Build(node);
+        FrameworkElement visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving).Build(node);
         FrameworkElement content = node is UiPage
             ? new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = visual }
             : visual;

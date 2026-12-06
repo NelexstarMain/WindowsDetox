@@ -20,7 +20,33 @@ internal abstract class ChartElementBase : FrameworkElement
         UseLayoutRounding = true;
     }
 
+    internal static readonly DependencyProperty RevealProperty = DependencyProperty.Register(
+        nameof(Reveal), typeof(double), typeof(ChartElementBase), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    internal double Reveal
+    {
+        get => (double)GetValue(RevealProperty);
+        set => SetValue(RevealProperty, value);
+    }
+
     protected abstract double PreferredHeight { get; }
+
+    internal void PlayReveal()
+    {
+        if (!Motion.Enabled)
+        {
+            return;
+        }
+
+        Reveal = 0;
+        RoutedEventHandler? start = null;
+        start = (_, _) =>
+        {
+            Loaded -= start;
+            BeginAnimation(RevealProperty, Motion.Animate(0, 1, Motion.Emphasis, hold: true));
+        };
+        Loaded += start;
+    }
 
     protected override Size MeasureOverride(Size availableSize) =>
         new(double.IsInfinity(availableSize.Width) ? MinChartWidth * 2 : Math.Max(availableSize.Width, MinChartWidth), PreferredHeight);
@@ -137,7 +163,7 @@ internal sealed class BarChartElement : ChartElementBase
         {
             UiDataPoint point = _points[i];
             double x = left + (i * slot) + ((slot - barWidth) / 2);
-            double y = Y(point.Value);
+            double y = ChartReveal.Rise(zero, Y(point.Value), Reveal);
             double barTop = Math.Min(y, zero);
             double barHeight = Math.Max(Math.Abs(zero - y), 1);
             dc.DrawRoundedRectangle(accent, null, new Rect(x, barTop, barWidth, barHeight), 3, 3);
@@ -146,7 +172,9 @@ internal sealed class BarChartElement : ChartElementBase
             {
                 FormattedText value = Text(ChartScale.FormatValue(point.Value, _suffix), mono, primary, slot);
                 double vy = point.Value >= 0 ? barTop - value.Height - 3 : barTop + barHeight + 3;
+                dc.PushOpacity(Reveal);
                 dc.DrawText(value, new Point(left + (i * slot) + ((slot - value.Width) / 2), Math.Max(0, vy)));
+                dc.Pop();
             }
 
             if (i % labelEvery == 0)
@@ -208,6 +236,7 @@ internal sealed class LineChartElement : ChartElementBase
         }
 
         double Y(double value) => bottom - (axis.Normalize(value) * plotHeight);
+        double RevealedY(double value) => ChartReveal.Rise(bottom, Y(value), Reveal);
         double X(int index) => pointCount == 1 ? left + (plotWidth / 2) : left + (index * plotWidth / (pointCount - 1));
 
         foreach (double tick in axis.Ticks)
@@ -240,10 +269,10 @@ internal sealed class LineChartElement : ChartElementBase
             var line = new StreamGeometry();
             using (StreamGeometryContext ctx = line.Open())
             {
-                ctx.BeginFigure(new Point(X(0), Y(series.Points[0].Value)), false, false);
+                ctx.BeginFigure(new Point(X(0), RevealedY(series.Points[0].Value)), false, false);
                 for (int i = 1; i < series.Points.Count; i++)
                 {
-                    ctx.LineTo(new Point(X(i), Y(series.Points[i].Value)), true, true);
+                    ctx.LineTo(new Point(X(i), RevealedY(series.Points[i].Value)), true, true);
                 }
             }
 
@@ -256,7 +285,7 @@ internal sealed class LineChartElement : ChartElementBase
                 var ring = new Pen(stroke, 1.5);
                 for (int i = 0; i < series.Points.Count; i++)
                 {
-                    dc.DrawEllipse(card, ring, new Point(X(i), Y(series.Points[i].Value)), 3, 3);
+                    dc.DrawEllipse(card, ring, new Point(X(i), RevealedY(series.Points[i].Value)), 3, 3);
                 }
             }
 
@@ -265,7 +294,9 @@ internal sealed class LineChartElement : ChartElementBase
                 int last = series.Points.Count - 1;
                 FormattedText value = Text(ChartScale.FormatValue(series.Points[last].Value, _suffix), mono, primary);
                 double vx = Math.Clamp(X(last) - value.Width, left, width - value.Width);
-                dc.DrawText(value, new Point(vx, Math.Max(0, Y(series.Points[last].Value) - value.Height - 6)));
+                dc.PushOpacity(Reveal);
+                dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[last].Value) - value.Height - 6)));
+                dc.Pop();
             }
         }
 
