@@ -25,6 +25,7 @@ internal sealed partial class App : Application
         Motion.Apply(Resources);
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Behaviors.WheelPassThrough.Register();
+        Behaviors.SmoothScroll.Register();
         StartupOptions options = StartupOptions.Parse(e.Args);
 
         if (options.IsAgent)

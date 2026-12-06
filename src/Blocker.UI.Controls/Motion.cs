@@ -179,9 +179,13 @@ public static class Motion
         shift.BeginAnimation(TranslateTransform.YProperty, lift);
     }
 
-    /// <summary>Lets a page arrive: starts from <see cref="PageFloor"/> after <see cref="PageDelay"/> and rises into place.</summary>
+    /// <summary>
+    /// Lets a page arrive: starts after <see cref="PageDelay"/> and rises into place, from <see cref="PageFloor"/> when the outgoing page
+    /// cannot be kept visible and from fully transparent when a snapshot of it is fading out above.
+    /// </summary>
     /// <param name="page">The page that was just navigated to.</param>
-    public static void EnterPage(UIElement page) => Enter(page, ContentOffset, PageFloor, PageDelay);
+    /// <param name="outgoingFading">Whether a snapshot of the previous page is fading out above this one.</param>
+    public static void EnterPage(UIElement page, bool outgoingFading = false) => Enter(page, ContentOffset, outgoingFading ? 0 : PageFloor, PageDelay);
 
     /// <summary>Lets the children of a container arrive one after another, each delayed by <see cref="StaggerDelay"/>.</summary>
     /// <param name="children">The siblings, in reading order.</param>
