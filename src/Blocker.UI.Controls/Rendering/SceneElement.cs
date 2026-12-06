@@ -213,6 +213,13 @@ internal sealed class SceneElement : Grid
 
                 Color fill = Grade(_hoverItem is not null && polygon.ItemId == _hoverItem ? Lighten(polygon.Fill) : polygon.Fill);
                 StreamGeometry geometry = Geometry(polygon.Points);
+                if (polygon.Opacity < 1)
+                {
+                    // No seam stroke on see-through faces: it would draw every edge darker than the face.
+                    dc.DrawGeometry(Brush(Color.FromArgb((byte)Math.Round(polygon.Opacity * 255), fill.R, fill.G, fill.B)), null, geometry);
+                    continue;
+                }
+
                 // Item faces get a soft top-to-bottom gradient for a painted look; the thin same-colour stroke only closes anti-aliasing seams.
                 dc.DrawGeometry(polygon.Surface == SceneMaterial.Item ? Gradient(fill) : Brush(fill), Seam(fill), geometry);
                 if (Texture(polygon.Surface) is { } texture)

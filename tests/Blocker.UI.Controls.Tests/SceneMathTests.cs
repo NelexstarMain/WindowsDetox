@@ -126,4 +126,53 @@ public sealed class SceneMathTests
         Assert.Equal(2, first.Shadows.Count);
         Assert.Equal(first.Polygons.Select(p => p.Fill), SceneMath.Project(scene, 90).Polygons.Select(p => p.Fill));
     }
+    private static readonly UiSceneModel Pillar = new("pillar", [new UiSceneFace([-0.1, 1, -0.1, -0.1, 1, 0.1, 0.1, 1, 0.1, 0.1, 1, -0.1], "#336633")]);
+
+    private static (int Column, int Row)? TileUnder(Point[] polygon, double yaw) =>
+        SceneMath.TileAt(5, 5, yaw, new Point(polygon.Average(p => p.X), polygon.Average(p => p.Y)));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(200)]
+    public void A_sun_throws_shadows_away_from_it_onto_the_same_tiles_at_every_yaw(double yaw)
+    {
+        var scene = new UiScene("s", 5, 5, [Pillar], [new UiSceneItem("p", "pillar", 2, 2)]) { Sun = new UiSceneSun(0, 45) };
+
+        Point[] cast = Assert.Single(SceneMath.Project(scene, yaw).CastShadows);
+
+        Assert.Equal((1, 2), TileUnder(cast, yaw));
+    }
+
+    [Fact]
+    public void Moving_the_sun_moves_the_shadow()
+    {
+        var scene = new UiScene("s", 5, 5, [Pillar], [new UiSceneItem("p", "pillar", 2, 2)]) { Sun = new UiSceneSun(90, 45) };
+
+        Assert.Equal((2, 1), TileUnder(Assert.Single(SceneMath.Project(scene, 0).CastShadows), 0));
+    }
+
+    [Fact]
+    public void Items_that_cast_no_shadow_leave_the_ground_clear()
+    {
+        var scene = new UiScene("s", 5, 5, [Pillar], [new UiSceneItem("p", "pillar", 2, 2) { CastsShadow = false }]) { Sun = new UiSceneSun(0, 45) };
+
+        SceneProjection projection = SceneMath.Project(scene, 0);
+
+        Assert.Empty(projection.CastShadows);
+        Assert.Empty(projection.Shadows);
+        Assert.NotEmpty(projection.Polygons);
+    }
+    [Fact]
+    public void A_translucent_face_is_drawn_see_through_and_an_opaque_one_solid()
+    {
+        UiSceneFace top = Pillar.Faces[0];
+        var cloud = new UiSceneModel("cloud", [top with { Transparency = 0.6 }]);
+        var scene = new UiScene("s", 2, 1, [cloud, Pillar], [new UiSceneItem("c", "cloud", 0, 0), new UiSceneItem("p", "pillar", 1, 0)]);
+
+        SceneProjection projection = SceneMath.Project(scene, 0);
+
+        Assert.Equal(0.4, Assert.Single(projection.Polygons, p => p.ItemId == "c").Opacity, 3);
+        Assert.Equal(1, Assert.Single(projection.Polygons, p => p.ItemId == "p").Opacity);
+    }
 }

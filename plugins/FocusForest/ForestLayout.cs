@@ -18,6 +18,12 @@ public static class ForestIds
     /// <summary>Prefix of a placed object, followed by its numeric id.</summary>
     public const string ObjectPrefix = "forest-obj-";
 
+    /// <summary>Prefix of a creature of the scene (the forest keeper or an animal), followed by its id; clicking one counts as clicking its tile.</summary>
+    public const string CreaturePrefix = "forest-life-";
+
+    /// <summary>Prefix of a sun, moon or cloud of the scene, then its name and its tile column and row; clicking one counts as clicking that tile.</summary>
+    public const string SkyPrefix = "forest-sky-";
+
     /// <summary>Prefix of a path tile of the scene, followed by column and row; clicking one counts as clicking that tile.</summary>
     public const string PathPrefix = "path-";
 
@@ -99,7 +105,7 @@ public static class ForestLayout
     private const int MiniSceneObjects = 40;
 
     /// <summary>Selection panel, forest scene, planting choice, inventory and shop. With <paramref name="interactive"/> off (the example) nothing can be clicked.</summary>
-    public static List<UiNode> Body(ForestView view, TimeZoneInfo zone, bool interactive, ShopCategory shop = ShopCategory.Trees, ForestUiState? state = null, string? shopItem = null)
+    public static List<UiNode> Body(ForestView view, TimeZoneInfo zone, bool interactive, ShopCategory shop = ShopCategory.Trees, ForestUiState? state = null, string? shopItem = null, IReadOnlyList<ForestCreature>? creatures = null, ForestSkyState? sky = null)
     {
         state ??= new ForestUiState();
         bool empty = view.Objects.Count == 0;
@@ -111,7 +117,7 @@ public static class ForestLayout
             body.Add(SelectionPanel(view, selected, zone, moving));
         }
 
-        body.Add(empty ? FirstRun(view) : Garden(view, zone, interactive, moving, state));
+        body.Add(empty ? FirstRun(view, creatures, sky) : Garden(view, zone, interactive, moving, state, creatures, sky));
 
         body.Add(Planting(view, interactive));
         if (view.Inventory.Count > 0)
@@ -123,11 +129,11 @@ public static class ForestLayout
         return body;
     }
 
-    /// <summary>The small scene of the dashboard widget: the most recent plants, nothing clickable, no camera.</summary>
-    public static UiScene MiniScene(ForestView view)
+    /// <summary>The small scene of the dashboard widget: the most recent plants and the creatures, nothing clickable, no camera.</summary>
+    public static UiScene MiniScene(ForestView view, IReadOnlyList<ForestCreature>? creatures = null, ForestSkyState? sky = null)
     {
         ForestView recent = view with { Objects = [.. view.Objects.OrderByDescending(o => o.Planted).ThenByDescending(o => o.Id).Take(MiniSceneObjects)], SelectedObject = null, PlacingDecoration = null };
-        return ForestSceneBuilder.Build(recent, "forest-mini", MiniSceneHeight, allowPick: false, selectedObjectId: null) with { AllowRotate = false };
+        return ForestSceneBuilder.Build(recent, "forest-mini", MiniSceneHeight, allowPick: false, selectedObjectId: null, creatures: creatures, sky: sky) with { AllowRotate = false };
     }
 
     /// <summary>Tooltip of a placed object: "Oak · 52 min · Nov 22", "Withered Oak · 20 min · Nov 22" or the decoration name.</summary>
@@ -159,10 +165,10 @@ public static class ForestLayout
 
     // ---- forest card -----------------------------------------------------------------------------------------------
 
-    private static UiNode Garden(ForestView v, TimeZoneInfo zone, bool interactive, bool moving, ForestUiState state)
+    private static UiNode Garden(ForestView v, TimeZoneInfo zone, bool interactive, bool moving, ForestUiState state, IReadOnlyList<ForestCreature>? creatures, ForestSkyState? sky)
     {
         bool allowPick = interactive && (moving || v.PlacingDecoration is not null);
-        UiScene scene = ForestSceneBuilder.Build(v, ForestIds.Scene, SceneHeight, allowPick, SelectedItemId(v), zone);
+        UiScene scene = ForestSceneBuilder.Build(v, ForestIds.Scene, SceneHeight, allowPick, SelectedItemId(v), zone, creatures, sky);
         List<UiNode> children = [scene];
         if (interactive)
         {
@@ -251,9 +257,9 @@ public static class ForestLayout
 
     // ---- first run -------------------------------------------------------------------------------------------------
 
-    private static UiNode FirstRun(ForestView v)
+    private static UiNode FirstRun(ForestView v, IReadOnlyList<ForestCreature>? creatures, ForestSkyState? sky)
     {
-        UiScene preview = ForestSceneBuilder.Build(ForestSampleData.Preview(v), ForestIds.Preview, PreviewHeight, allowPick: false, selectedObjectId: null);
+        UiScene preview = ForestSceneBuilder.Build(ForestSampleData.Preview(v), ForestIds.Preview, PreviewHeight, allowPick: false, selectedObjectId: null, creatures: creatures, sky: sky);
         return preview with { AllowRotate = false };
     }
 
@@ -391,8 +397,8 @@ public static class ForestLayout
 /// <summary>A deterministic example forest for the "Show example" preview; nothing of it is stored.</summary>
 public static class ForestSampleData
 {
-    private static readonly string[] Plants = ["oak", "pine", "birch", "maple", "bush", "cherry", "spruce", "rose", "palm", "willow", "berry", "apple", "fern", "cypress"];
-    private static readonly string[] Decorations = ["pond", "bench", "lantern", "flowers", "rock", "mushrooms", "well", "cabin"];
+    private static readonly string[] Plants = ["oak", "pine", "birch", "maple", "bush", "cherry", "spruce", "rose", "palm", "willow", "berry", "apple", "fern", "cypress", "crystal", "startree", "nebula", "glowshroom", "skyisle", "lavender"];
+    private static readonly string[] Decorations = ["pond", "bench", "lantern", "flowers", "rock", "mushrooms", "well", "cabin", "stump", "signpost", "woodpile", "birdhouse", "beehive"];
 
     /// <summary>A tiny, tidy forest for the first-run preview: <paramref name="template"/> supplies the coins, unlocks and everything else the view carries.</summary>
     public static ForestView Preview(ForestView template)

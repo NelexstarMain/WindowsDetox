@@ -375,6 +375,8 @@ Blocker.UI.Sdk.UiScene.Rows.get -> int
 Blocker.UI.Sdk.UiScene.Rows.init -> void
 Blocker.UI.Sdk.UiScene.ShowGround.get -> bool
 Blocker.UI.Sdk.UiScene.ShowGround.init -> void
+Blocker.UI.Sdk.UiScene.Sun.get -> Blocker.UI.Sdk.UiSceneSun?
+Blocker.UI.Sdk.UiScene.Sun.init -> void
 Blocker.UI.Sdk.UiScene.UiScene(string! Id, int Columns, int Rows, System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiSceneModel!>! Models, System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiSceneItem!>! Items, double Height = 360, string! GroundColor = "#8BC34A", bool ShowGround = true, bool AllowRotate = true, bool AllowPick = false, string? Label = null) -> void
 Blocker.UI.Sdk.UiSceneFace
 Blocker.UI.Sdk.UiSceneFace.<Clone>$() -> Blocker.UI.Sdk.UiSceneFace!
@@ -384,9 +386,13 @@ Blocker.UI.Sdk.UiSceneFace.Deconstruct(out System.Collections.Generic.IReadOnlyL
 Blocker.UI.Sdk.UiSceneFace.Equals(Blocker.UI.Sdk.UiSceneFace? other) -> bool
 Blocker.UI.Sdk.UiSceneFace.Points.get -> System.Collections.Generic.IReadOnlyList<double>!
 Blocker.UI.Sdk.UiSceneFace.Points.init -> void
+Blocker.UI.Sdk.UiSceneFace.Transparency.get -> double
+Blocker.UI.Sdk.UiSceneFace.Transparency.init -> void
 Blocker.UI.Sdk.UiSceneFace.UiSceneFace(System.Collections.Generic.IReadOnlyList<double>! Points, string! Color) -> void
 Blocker.UI.Sdk.UiSceneItem
 Blocker.UI.Sdk.UiSceneItem.<Clone>$() -> Blocker.UI.Sdk.UiSceneItem!
+Blocker.UI.Sdk.UiSceneItem.CastsShadow.get -> bool
+Blocker.UI.Sdk.UiSceneItem.CastsShadow.init -> void
 Blocker.UI.Sdk.UiSceneItem.Column.get -> int
 Blocker.UI.Sdk.UiSceneItem.Column.init -> void
 Blocker.UI.Sdk.UiSceneItem.Deconstruct(out string! Id, out string! Model, out int Column, out int Row, out int Rotation, out double Scale, out bool IsSelected, out string? Label) -> void
@@ -415,6 +421,15 @@ Blocker.UI.Sdk.UiSceneModel.Faces.init -> void
 Blocker.UI.Sdk.UiSceneModel.Key.get -> string!
 Blocker.UI.Sdk.UiSceneModel.Key.init -> void
 Blocker.UI.Sdk.UiSceneModel.UiSceneModel(string! Key, System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiSceneFace!>! Faces) -> void
+Blocker.UI.Sdk.UiSceneSun
+Blocker.UI.Sdk.UiSceneSun.<Clone>$() -> Blocker.UI.Sdk.UiSceneSun!
+Blocker.UI.Sdk.UiSceneSun.Azimuth.get -> double
+Blocker.UI.Sdk.UiSceneSun.Azimuth.init -> void
+Blocker.UI.Sdk.UiSceneSun.Deconstruct(out double Azimuth, out double Elevation) -> void
+Blocker.UI.Sdk.UiSceneSun.Elevation.get -> double
+Blocker.UI.Sdk.UiSceneSun.Elevation.init -> void
+Blocker.UI.Sdk.UiSceneSun.Equals(Blocker.UI.Sdk.UiSceneSun? other) -> bool
+Blocker.UI.Sdk.UiSceneSun.UiSceneSun(double Azimuth, double Elevation) -> void
 Blocker.UI.Sdk.UiSelectField
 Blocker.UI.Sdk.UiSelectField.Deconstruct(out string! Id, out string! Label, out System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiOption!>! Options, out string? SelectedValue) -> void
 Blocker.UI.Sdk.UiSelectField.Equals(Blocker.UI.Sdk.UiSelectField? other) -> bool
@@ -720,6 +735,9 @@ override Blocker.UI.Sdk.UiSceneItem.ToString() -> string!
 override Blocker.UI.Sdk.UiSceneModel.Equals(object? obj) -> bool
 override Blocker.UI.Sdk.UiSceneModel.GetHashCode() -> int
 override Blocker.UI.Sdk.UiSceneModel.ToString() -> string!
+override Blocker.UI.Sdk.UiSceneSun.Equals(object? obj) -> bool
+override Blocker.UI.Sdk.UiSceneSun.GetHashCode() -> int
+override Blocker.UI.Sdk.UiSceneSun.ToString() -> string!
 override Blocker.UI.Sdk.UiSelectField.<Clone>$() -> Blocker.UI.Sdk.UiSelectField!
 override Blocker.UI.Sdk.UiSelectField.Equals(object? obj) -> bool
 override Blocker.UI.Sdk.UiSelectField.GetHashCode() -> int
@@ -877,6 +895,8 @@ static Blocker.UI.Sdk.UiSceneItem.operator !=(Blocker.UI.Sdk.UiSceneItem? left, 
 static Blocker.UI.Sdk.UiSceneItem.operator ==(Blocker.UI.Sdk.UiSceneItem? left, Blocker.UI.Sdk.UiSceneItem? right) -> bool
 static Blocker.UI.Sdk.UiSceneModel.operator !=(Blocker.UI.Sdk.UiSceneModel? left, Blocker.UI.Sdk.UiSceneModel? right) -> bool
 static Blocker.UI.Sdk.UiSceneModel.operator ==(Blocker.UI.Sdk.UiSceneModel? left, Blocker.UI.Sdk.UiSceneModel? right) -> bool
+static Blocker.UI.Sdk.UiSceneSun.operator !=(Blocker.UI.Sdk.UiSceneSun? left, Blocker.UI.Sdk.UiSceneSun? right) -> bool
+static Blocker.UI.Sdk.UiSceneSun.operator ==(Blocker.UI.Sdk.UiSceneSun? left, Blocker.UI.Sdk.UiSceneSun? right) -> bool
 static Blocker.UI.Sdk.UiSelectField.operator !=(Blocker.UI.Sdk.UiSelectField? left, Blocker.UI.Sdk.UiSelectField? right) -> bool
 static Blocker.UI.Sdk.UiSelectField.operator ==(Blocker.UI.Sdk.UiSelectField? left, Blocker.UI.Sdk.UiSelectField? right) -> bool
 static Blocker.UI.Sdk.UiSeries.operator !=(Blocker.UI.Sdk.UiSeries? left, Blocker.UI.Sdk.UiSeries? right) -> bool

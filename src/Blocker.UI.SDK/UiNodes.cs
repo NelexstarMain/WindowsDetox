@@ -261,7 +261,12 @@ public sealed record UiTimeGrid(
 /// </summary>
 /// <param name="Points">Vertex coordinates as x, y, z triples (3-16 vertices, so 9-48 numbers).</param>
 /// <param name="Color">Base colour as <c>"#RRGGBB"</c>; the host shades it by how much the face is turned towards a fixed light.</param>
-public sealed record UiSceneFace(IReadOnlyList<double> Points, string Color);
+public sealed record UiSceneFace(IReadOnlyList<double> Points, string Color)
+{
+    /// <summary>How much of what lies behind shows through (0 opaque, the default, up to 0.95), for clouds, mist, glass or water.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double Transparency { get; init; }
+}
 
 /// <summary>A low-poly solid that <see cref="UiSceneItem"/>s place on the ground; defined once per scene and reused by key.</summary>
 /// <param name="Key">Model key, unique within the scene (same syntax as element ids).</param>
@@ -277,7 +282,19 @@ public sealed record UiSceneModel(string Key, IReadOnlyList<UiSceneFace> Faces);
 /// <param name="Scale">Uniform scale (0.25-2), applied around the tile centre on the ground.</param>
 /// <param name="IsSelected">Whether the object is selected; the host outlines its tile.</param>
 /// <param name="Label">Optional tooltip and accessible name.</param>
-public sealed record UiSceneItem(string Id, string Model, int Column, int Row, int Rotation = 0, double Scale = 1, bool IsSelected = false, string? Label = null);
+public sealed record UiSceneItem(string Id, string Model, int Column, int Row, int Rotation = 0, double Scale = 1, bool IsSelected = false, string? Label = null)
+{
+    /// <summary>Whether the object throws a shadow on the ground (default <see langword="true"/>); turn it off for things floating in the sky.</summary>
+    public bool CastsShadow { get; init; } = true;
+}
+
+/// <summary>
+/// Where the light of a <see cref="UiScene"/> comes from, fixed to the world so shadows stay put while the view turns.
+/// The host casts every object's shadow from its faces along this direction.
+/// </summary>
+/// <param name="Azimuth">Direction from the scene towards the sun in degrees (0-360): 0 points along +x (columns), 90 along +z (rows).</param>
+/// <param name="Elevation">Height of the sun above the horizon in degrees (5-90); low suns throw long shadows.</param>
+public sealed record UiSceneSun(double Azimuth, double Elevation);
 
 /// <summary>
 /// A small isometric world: a grid of ground tiles with low-poly objects standing on them, drawn by the host with flat shading and a
@@ -312,7 +329,11 @@ public sealed record UiScene(
     bool ShowGround = true,
     bool AllowRotate = true,
     bool AllowPick = false,
-    string? Label = null) : UiNode;
+    string? Label = null) : UiNode
+{
+    /// <summary>Optional sun; when <see langword="null"/> the host uses its fixed light from the upper left of the screen.</summary>
+    public UiSceneSun? Sun { get; init; }
+}
 
 /// <summary>
 /// A plugin's own vector logo, drawn in a host colour. <paramref name="PathData"/> uses SVG/WPF path syntax limited to

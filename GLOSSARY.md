@@ -109,5 +109,13 @@ _Avoid_: view, XAML (for plugins)
 A small **UiNode tree** a **Plugin** contributes to the session dashboard.
 _Avoid_: tile, card (for the contribution)
 
+**Forest keeper**:
+The character who lives in the Forest **Bundled plugin**'s scene from the first start and works, rests and sleeps by local time.
+_Avoid_: player, avatar, NPC
+
+**Creature**:
+The **Forest keeper** or an animal of the Forest scene: simulated in memory, never stored, standing only on free tiles.
+_Avoid_: entity, mob, sprite
+
 **Plugin storage**:
 A **Plugin**'s private key/value store with a quota; `VersionedJsonDocument` keeps one versioned JSON document in it.

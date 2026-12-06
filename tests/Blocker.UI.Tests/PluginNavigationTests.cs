@@ -32,6 +32,31 @@ public sealed class PluginNavigationTests
     }
 
     [Fact]
+    public void A_render_request_of_the_open_plugin_page_reloads_the_pages()
+    {
+        ShellViewModel shell = CreateShell(("forest", "page"), ("goals", "page-a"));
+        shell.CurrentPluginPage = shell.FindPluginPage("forest");
+        int before = _connection.CallCount(IpcMethods.UiGetContributions);
+
+        _connection.PushRender("forest", "page");
+
+        Assert.Equal(before + 1, _connection.CallCount(IpcMethods.UiGetContributions));
+    }
+
+    [Fact]
+    public void Render_requests_of_pages_that_are_not_open_are_ignored()
+    {
+        ShellViewModel shell = CreateShell(("forest", "page"), ("goals", "page-a"));
+        shell.CurrentPluginPage = shell.FindPluginPage("goals");
+        int before = _connection.CallCount(IpcMethods.UiGetContributions);
+
+        _connection.PushRender("forest", "page");
+        _connection.PushRender("goals", "widget");
+
+        Assert.Equal(before, _connection.CallCount(IpcMethods.UiGetContributions));
+    }
+
+    [Fact]
     public void A_plugin_without_a_page_has_none_to_open()
     {
         ShellViewModel shell = CreateShell(("goals", "page-a"));

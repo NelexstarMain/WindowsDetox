@@ -1,7 +1,7 @@
 {
   "id": "com.windowsdetox.forest",
   "name": "Focus Forest",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "author": "WindowsDetox",
   "description": "Every finished detox session earns coins and plants a tree in your own isometric forest; spend coins on new trees, bushes and decorations.",
   "sdkVersion": "1.0",
@@ -11,6 +11,7 @@
     "events.session",
     "ui.page",
     "ui.dashboard",
-    "ui.settings"
+    "ui.settings",
+    "tick"
   ]
 }

@@ -93,6 +93,7 @@ public sealed class IpcContractTests
     [InlineData(IpcMethods.EventSessionChanged)]
     [InlineData(IpcMethods.EventNotification)]
     [InlineData(IpcMethods.EventUpdateChanged)]
+    [InlineData(IpcMethods.EventPluginRender)]
     public void Server_to_client_methods_cannot_be_called_by_any_role(string method)
     {
         Assert.True(IpcMethodPolicy.TryGet(method, out var rule));

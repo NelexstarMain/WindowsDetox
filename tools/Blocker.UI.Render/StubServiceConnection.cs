@@ -56,6 +56,12 @@ internal sealed class StubServiceConnection : IServiceConnection
 
     public event EventHandler? UpdateChanged;
 
+    public event EventHandler<RenderRequestedNotification>? PluginRenderRequested
+    {
+        add { }
+        remove { }
+    }
+
     public bool IsConnected => true;
 
     public SessionSnapshot Session { get; private set; } = SessionSnapshot.Idle;

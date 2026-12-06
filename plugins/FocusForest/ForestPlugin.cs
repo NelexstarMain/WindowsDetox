@@ -4,11 +4,13 @@
 //   * events      SessionStarted/SessionEnded (events.session) drive coins and plantings
 //   * storage     one compact document under the key "forest" (see ForestStore), the running session included
 //   * UI          a page (ui.page), a small dashboard widget (ui.dashboard) and a settings section (ui.settings)
+//   * life        the forest keeper and the animals (ForestLife) move on with the clock; a tick listener (tick) redraws the page
 //   * 50 ms rule  renders read the in-memory snapshot only; storage is never read while rendering
 
 using System.Globalization;
 using Blocker.Sdk;
 using Blocker.Sdk.Events;
+using Blocker.Sdk.Extensions;
 using Blocker.UI.Sdk;
 
 namespace FocusForest;
@@ -25,8 +27,11 @@ public sealed class ForestPlugin : IBlockerPlugin
         context.Events.Subscribe<SessionStarted>((e, ct) => store.OnSessionStartedAsync(e, ct));
         context.Events.Subscribe<SessionEnded>((e, ct) => store.OnSessionEndedAsync(e, ct));
 
-        context.Extensions.Add(new ForestPage(store));
-        context.Extensions.Add(new ForestWidget(store));
+        var life = new ForestLife();
+        var page = new ForestPage(store, life);
+        context.Extensions.Add(page);
+        context.Extensions.Add(new ForestWidget(store, life));
+        context.Extensions.Add(new ForestLifeTicker(page));
         context.Extensions.Add(new ForestSettings(store));
     }
 
@@ -47,15 +52,32 @@ public abstract class ForestContribution : IUiContribution
 {
     private IUiSurface? _surface;
 
-    /// <summary>Subscribes to store changes.</summary>
-    protected ForestContribution(ForestStore store)
+    private readonly ForestLife? _life;
+
+    /// <summary>Subscribes to store changes; <paramref name="life"/> is the shared forest life, if this contribution shows it.</summary>
+    protected ForestContribution(ForestStore store, ForestLife? life = null)
     {
         Store = store;
-        store.Changed += () => Volatile.Read(ref _surface)?.RequestRender();
+        _life = life;
+        store.Changed += RequestRender;
     }
 
     /// <summary>The shared, cached state.</summary>
     protected ForestStore Store { get; }
+
+    /// <summary>The creatures as of now, living in the forest of <paramref name="view"/> or, while it is empty, in the first-run preview.</summary>
+    protected IReadOnlyList<ForestCreature> Creatures(ForestView view) =>
+        _life?.Update(view.Objects.Count == 0 ? ForestSampleData.Preview(view) : view, Store.Time.GetUtcNow(), Store.Time.LocalTimeZone) ?? [];
+
+    /// <summary>The sky over the forest of <paramref name="view"/> as of now.</summary>
+    protected ForestSkyState Sky(ForestView view) => ForestSky.At(Store.Time.GetUtcNow(), Store.Time.LocalTimeZone, view.Objects.Count == 0 ? ForestSampleData.Preview(view).Size : view.Size);
+
+    /// <summary>The creature drawn as scene item <paramref name="itemId"/> at the last update, if any.</summary>
+    protected ForestCreature? CreatureOf(string itemId) =>
+        _life?.Current.FirstOrDefault(c => ForestIds.CreaturePrefix + c.Id == itemId);
+
+    /// <summary>Asks the host to draw this contribution again, once it has been drawn.</summary>
+    public void RequestRender() => Volatile.Read(ref _surface)?.RequestRender();
 
     /// <inheritdoc/>
     public virtual ValueTask OnActionAsync(UiAction action, UiRenderContext context, CancellationToken cancellationToken)
@@ -69,7 +91,7 @@ public abstract class ForestContribution : IUiContribution
 }
 
 /// <summary>The Forest page: scene, selection panel, planting choice, inventory and shop. Requires "ui.page".</summary>
-public sealed class ForestPage(ForestStore store) : ForestContribution(store), IUiPagePlugin
+public sealed class ForestPage(ForestStore store, ForestLife life) : ForestContribution(store, life), IUiPagePlugin
 {
     /// <summary>How long "Release all pins and arrange" waits for its confirming second click.</summary>
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(10);
@@ -89,7 +111,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         Remember(context);
         ForestView view = Store.GetView();
         var state = new ForestUiState(view.SelectedObject is { } id && id == Volatile.Read(ref _movingObject), ReleaseArmed());
-        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state, Volatile.Read(ref _shopItem));
+        List<UiNode> body = ForestLayout.Body(view, Store.Time.LocalTimeZone, interactive: true, (ShopCategory)Volatile.Read(ref _shopCategory), state, Volatile.Read(ref _shopItem), Creatures(view), Sky(view));
         return ValueTask.FromResult(new UiPage("Forest", ForestLayout.Summary(view), body));
     }
 
@@ -130,6 +152,29 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
         {
             Volatile.Write(ref _shopItem, id[ForestIds.ItemPrefix.Length..]);
             context.Surface.RequestRender();
+            return;
+        }
+
+        if (id.StartsWith(ForestIds.CreaturePrefix, StringComparison.Ordinal))
+        {
+            if (CreatureOf(id) is { } creature)
+            {
+                await PickTileAsync(creature.Column, creature.Row, cancellationToken);
+            }
+
+            return;
+        }
+
+        if (id.StartsWith(ForestIds.SkyPrefix, StringComparison.Ordinal))
+        {
+            string[] skyParts = id.Split('-');
+            if (skyParts.Length >= 2
+                && int.TryParse(skyParts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out int skyColumn)
+                && int.TryParse(skyParts[^1], NumberStyles.None, CultureInfo.InvariantCulture, out int skyRow))
+            {
+                await PickTileAsync(skyColumn, skyRow, cancellationToken);
+            }
+
             return;
         }
 
@@ -262,7 +307,7 @@ public sealed class ForestPage(ForestStore store) : ForestContribution(store), I
 }
 
 /// <summary>Dashboard widget: coins, plants and a mini forest. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
-public sealed class ForestWidget(ForestStore store) : ForestContribution(store), IDashboardWidgetPlugin
+public sealed class ForestWidget(ForestStore store, ForestLife life) : ForestContribution(store, life), IDashboardWidgetPlugin
 {
     /// <inheritdoc/>
     public UiWidgetSize Size => UiWidgetSize.Small;
@@ -276,8 +321,22 @@ public sealed class ForestWidget(ForestStore store) : ForestContribution(store),
         List<UiNode> body = [Ui.Stat("Forest", ForestFormat.Count(plants, "plant"), ForestFormat.Count(view.Coins, "coin"), UiTone.Neutral)];
         body.Add(plants == 0
             ? Ui.Text("Finish a session to plant your first tree.", UiTextStyle.Caption)
-            : ForestLayout.MiniScene(view));
+            : ForestLayout.MiniScene(view, Creatures(view), Sky(view)));
         return ValueTask.FromResult(Ui.Card([.. body]));
+    }
+}
+
+/// <summary>Redraws the page every <see cref="ForestLife.Step"/> so the keeper and the animals keep moving. Requires "tick".</summary>
+public sealed class ForestLifeTicker(ForestContribution page) : ITickListener
+{
+    /// <inheritdoc/>
+    public TimeSpan Interval => ForestLife.Step;
+
+    /// <inheritdoc/>
+    public ValueTask OnTickAsync(TickContext context, CancellationToken cancellationToken)
+    {
+        page.RequestRender();
+        return ValueTask.CompletedTask;
     }
 }
 

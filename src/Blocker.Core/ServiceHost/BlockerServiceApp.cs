@@ -215,6 +215,8 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
                     ports.Time),
                 loggers.CreateLogger<PluginHostRequestHandlers>());
             _registrations.AddRange(hostRequests.RegisterAll(_pluginServer, supervisor.IsCurrentHost));
+            var renderRelay = new PluginRenderRelay(ports.Time, (request, ct) => new ValueTask(Server.PublishAsync(IpcMethods.EventPluginRender, request, ct)));
+            supervisor.RenderRequested += (_, request) => _ = renderRelay.RelayAsync(request, CancellationToken.None).AsTask();
         }
 
         _notifications = new NotificationPump(agent, Server, loggers.CreateLogger<NotificationPump>());

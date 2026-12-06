@@ -48,7 +48,23 @@ public sealed class ForestModelsTests
             Assert.Same(model, ForestModels.For(species, stage));
         }
 
-        Assert.Equal((14 * 5) + 8, models);
+        Assert.Equal((20 * 5) + 13, models);
+    }
+
+    [Fact]
+    public void Newer_species_are_appended_to_the_catalogue_with_their_kinds_and_prices()
+    {
+        (string Id, string Name, ForestKind Kind, int Price)[] expected =
+        [
+            ("crystal", "Crystal tree", ForestKind.Tree, 500), ("startree", "Star tree", ForestKind.Tree, 700), ("nebula", "Nebula willow", ForestKind.Tree, 900),
+            ("glowshroom", "Glowshroom", ForestKind.Tree, 1000), ("skyisle", "Floating isle", ForestKind.Tree, 1200), ("lavender", "Lavender", ForestKind.Bush, 350), ("stump", "Tree stump", ForestKind.Decoration, 30),
+            ("signpost", "Signpost", ForestKind.Decoration, 90), ("woodpile", "Woodpile", ForestKind.Decoration, 100),
+            ("birdhouse", "Birdhouse", ForestKind.Decoration, 140), ("beehive", "Beehive", ForestKind.Decoration, 220),
+        ];
+
+        ForestSpecies[] tail = [.. ForestCatalog.All.Skip(ForestCatalog.All.Count - expected.Length)];
+        Assert.Equal(expected, tail.Select(s => (s.Id, s.Name, s.Kind, s.Price)));
+        Assert.Equal("cabin", ForestCatalog.All[21].Id);
     }
 
     [Fact]
