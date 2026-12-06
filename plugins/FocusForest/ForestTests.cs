@@ -121,7 +121,7 @@ public sealed class ForestTests
         Assert.Equal(new UiNavigationItem("Forest", UiIcon.Leaf), ctx.GetExtension<IUiPagePlugin>().Navigation);
         Assert.Equal(UiWidgetSize.Small, ctx.GetExtension<IDashboardWidgetPlugin>().Size);
         Assert.Equal("Focus Forest", ctx.GetExtension<ISettingsSectionPlugin>().Title);
-        Assert.Equal(ForestLife.Step, ctx.GetExtension<ITickListener>().Interval);
+        Assert.Equal(ForestLife.RenderInterval, ctx.GetExtension<ITickListener>().Interval);
         Assert.Equal(4, ctx.RegisteredExtensions.Count);
     }
 
