@@ -61,6 +61,30 @@ public sealed class CoordinatorLifecycleTests
     }
 
     [Fact]
+    public async Task Start_WithAllWebsites_ProxyAllowsEveryHost_WhileAppsAreStillBlocked()
+    {
+        await using var h = new OrchestrationHarness();
+        await h.StartAsync(["example.com"], allowAllWebsites: true);
+
+        IWebFilterPolicy policy = Assert.Single(h.ProxyPolicies);
+        await h.SpawnAsync(P(20, Game));
+        await h.SpawnAsync(P(21, Editor));
+
+        Assert.True(policy.IsAllowed("evil.com"));
+        Assert.True(policy.IsAllowed("example.com"));
+        Assert.Equal([(20, 20_000L)], h.Controller.Terminated);
+    }
+
+    [Fact]
+    public async Task Start_WithoutAllWebsites_StillBlocksUnlistedHosts()
+    {
+        await using var h = new OrchestrationHarness();
+        await h.StartAsync(["example.com"], allowAllWebsites: false);
+
+        Assert.False(Assert.Single(h.ProxyPolicies).IsAllowed("evil.com"));
+    }
+
+    [Fact]
     public async Task Start_WithInvalidDomain_IsRefusedBeforeAnythingHappens()
     {
         await using var h = new OrchestrationHarness();

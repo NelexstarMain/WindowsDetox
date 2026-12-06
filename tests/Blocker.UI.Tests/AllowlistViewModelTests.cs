@@ -200,6 +200,49 @@ public sealed class AllowlistViewModelTests
     }
 
     [Fact]
+    public async Task Save_sends_the_all_websites_choice()
+    {
+        AllowlistViewModel vm = CreateWithApps();
+        _connection.SetConnected(true);
+        vm.AllowAllWebsites = true;
+        AllowlistDto? sent = null;
+        _connection.On<AllowlistDto, OperationResponse>(IpcMethods.AllowlistSet, a =>
+        {
+            sent = a;
+            return new OperationResponse(true, []);
+        });
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(sent!.AllowAllWebsites);
+    }
+
+    [Fact]
+    public async Task Scan_restores_the_stored_all_websites_choice()
+    {
+        _connection.On<ScanAppsResponse>(IpcMethods.AllowlistScanApps, () => new ScanAppsResponse([]));
+        _connection.On<AllowlistDto>(IpcMethods.AllowlistGet, () => new AllowlistDto([], [], AllowAllWebsites: true));
+        _connection.SetConnected(false);
+        AllowlistViewModel vm = new(_connection, _snackbar);
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(vm.AllowAllWebsites);
+    }
+
+    [Fact]
+    public void Changing_the_all_websites_choice_notifies_the_selection_listeners()
+    {
+        AllowlistViewModel vm = CreateWithApps();
+        int notifications = 0;
+        vm.SelectionChanged += (_, _) => notifications++;
+
+        vm.AllowAllWebsites = true;
+
+        Assert.Equal(1, notifications);
+    }
+
+    [Fact]
     public async Task Scan_fills_the_picker_from_the_service_and_marks_stored_entries()
     {
         _connection.On<ScanAppsResponse>(IpcMethods.AllowlistScanApps, () => new ScanAppsResponse([App("Firefox", @"C:\f.exe", "bb"), App("Notepad", @"C:\n.exe", "cc")]));

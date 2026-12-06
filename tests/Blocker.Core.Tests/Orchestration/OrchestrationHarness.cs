@@ -157,8 +157,8 @@ internal sealed class OrchestrationHarness : IAsyncDisposable
         }
     }
 
-    public ValueTask<StartEnforcedSessionResult> StartAsync(IReadOnlyList<string>? domains = null, SessionConfig? config = null, Allowlist? allowlist = null) =>
-        Coordinator.StartSessionAsync(config ?? Config, allowlist ?? DefaultAllowlist, domains ?? ["example.com", "*.docs.example.com"], Ct);
+    public ValueTask<StartEnforcedSessionResult> StartAsync(IReadOnlyList<string>? domains = null, SessionConfig? config = null, Allowlist? allowlist = null, bool allowAllWebsites = false) =>
+        Coordinator.StartSessionAsync(config ?? Config, allowlist ?? DefaultAllowlist, domains ?? ["example.com", "*.docs.example.com"], Ct, allowAllWebsites);
 
     public async Task<IReadOnlyList<(string Kind, string Target, JournalEntryState State)>> EntriesAsync() =>
         [.. (await Journal.GetEntriesAsync(Ct)).Select(static e => (e.Kind, e.Target, e.State))];
