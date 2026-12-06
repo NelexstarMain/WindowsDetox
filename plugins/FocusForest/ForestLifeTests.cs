@@ -697,4 +697,25 @@ public sealed class ForestLifeTests
         Assert.Contains("gather", seen);
         Assert.Contains("inspect", seen);
     }
+
+    [Fact]
+    public void The_keeper_drops_a_task_whose_target_disappeared_while_he_was_walking_to_it()
+    {
+        ForestView withWithered = View(10, [Obj("oak", 8, 8, ForestStage.Withered), Obj("oak", 1, 1, ForestStage.Sapling)]);
+        ForestView withoutWithered = View(10, [Obj("oak", 1, 1, ForestStage.Sapling)]);
+        var life = new ForestLife(4);
+        DateTimeOffset now = At(9);
+        ForestCreature keeper = Keeper(life.Update(withWithered, now, TimeZoneInfo.Utc));
+        for (int i = 0; i < 200 && !(keeper.Activity == "walk" && Math.Abs(keeper.Column - 8) + Math.Abs(keeper.Row - 8) > 2); i++)
+        {
+            now += ForestLife.Step;
+            keeper = Keeper(life.Update(withWithered, now, TimeZoneInfo.Utc));
+        }
+
+        List<IReadOnlyList<ForestCreature>> history = [];
+        Run(life, withoutWithered, now + ForestLife.Step, 150, history);
+
+        Assert.Equal("walk", keeper.Activity);
+        Assert.DoesNotContain(history.Select(Keeper), k => k.Activity == "chop");
+    }
 }
