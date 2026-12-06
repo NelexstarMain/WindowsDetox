@@ -41,11 +41,26 @@ public static class Motion
 
     /// <summary>
     /// Identifies the <c>Motion.Busy</c> attached property: while it is <see langword="true"/> the element dims to
-    /// <see cref="BusyOpacity"/>; when it turns <see langword="false"/> the element arrives again with <see cref="Enter"/>, so content
-    /// that was just reloaded (a fresh app scan) settles into place instead of popping in.
+    /// <see cref="BusyOpacity"/>; when it turns <see langword="false"/> the element fades back in without moving, so content
+    /// that was just reloaded (a fresh app scan) settles instead of popping in; the rise belongs to the first arrival only.
     /// </summary>
     public static readonly DependencyProperty BusyProperty = DependencyProperty.RegisterAttached(
         "Busy", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnBusyChanged));
+
+    /// <summary>Opacity an incoming page starts from when the outgoing page cannot be kept visible.</summary>
+    public const double PageFloor = 0.3;
+
+    /// <summary>Head start the outgoing page gets before the incoming page begins to arrive.</summary>
+    public static readonly TimeSpan PageDelay = TimeSpan.FromMilliseconds(60);
+
+    /// <summary>Delay between two neighbouring children arriving.</summary>
+    public static readonly TimeSpan StaggerStep = TimeSpan.FromMilliseconds(28);
+
+    /// <summary>Largest total delay a child arrives with.</summary>
+    public static readonly TimeSpan StaggerCap = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Shortest time a loading skeleton stays on screen, so it never flashes.</summary>
+    public static readonly TimeSpan SkeletonMinimum = TimeSpan.FromMilliseconds(250);
 
     /// <summary>Largest scale a lifted widget grows to.</summary>
     public const double LiftScale = 1.03;
@@ -63,6 +78,16 @@ public static class Motion
 
     /// <summary>Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects).</summary>
     public static bool Enabled => SystemParameters.ClientAreaAnimation;
+
+    /// <summary>How long the child at <paramref name="index"/> waits before it arrives; later children share the capped delay.</summary>
+    /// <param name="index">Zero-based position among the siblings.</param>
+    /// <returns>The delay, never more than <see cref="StaggerCap"/>.</returns>
+    public static TimeSpan StaggerDelay(int index) => TimeSpan.FromTicks(Math.Min(StaggerStep.Ticks * Math.Max(index, 0), StaggerCap.Ticks));
+
+    /// <summary>How much longer a skeleton shown for <paramref name="shownFor"/> must stay.</summary>
+    /// <param name="shownFor">Time it has been visible.</param>
+    /// <returns>The remaining time, zero once <see cref="SkeletonMinimum"/> has passed.</returns>
+    public static TimeSpan SkeletonHold(TimeSpan shownFor) => TimeSpan.FromTicks(Math.Max(SkeletonMinimum.Ticks - shownFor.Ticks, 0));
 
     /// <summary>Gets a duration, or zero when animations are switched off.</summary>
     /// <param name="duration">The duration.</param>
@@ -116,17 +141,48 @@ public static class Motion
     /// <param name="element">A page, panel or freshly loaded content.</param>
     /// <param name="rise">Distance it travels upwards; <see cref="ContentOffset"/> by default.</param>
     /// <param name="fromOpacity">Opacity it starts from; fully transparent by default.</param>
-    public static void Enter(UIElement element, double rise = ContentOffset, double fromOpacity = 0)
+    /// <param name="delay">Wait before it starts; the element shows <paramref name="fromOpacity"/> meanwhile.</param>
+    public static void Enter(UIElement element, double rise = ContentOffset, double fromOpacity = 0, TimeSpan delay = default)
     {
         if (!Enabled)
         {
             return;
         }
 
-        var shift = new TranslateTransform();
+        var shift = new TranslateTransform(0, delay > TimeSpan.Zero ? rise : 0);
         element.RenderTransform = shift;
-        element.BeginAnimation(UIElement.OpacityProperty, Animate(fromOpacity, 1, Emphasis));
-        shift.BeginAnimation(TranslateTransform.YProperty, Animate(rise, 0, Emphasis));
+        DoubleAnimation fade = Animate(fromOpacity, 1, Emphasis, hold: true);
+        DoubleAnimation lift = Animate(rise, 0, Emphasis, hold: true);
+        fade.BeginTime = delay;
+        lift.BeginTime = delay;
+        fade.Completed += (_, _) =>
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            shift.BeginAnimation(TranslateTransform.YProperty, null);
+            shift.Y = 0;
+        };
+        if (delay > TimeSpan.Zero)
+        {
+            element.Opacity = fromOpacity;
+        }
+
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
+        shift.BeginAnimation(TranslateTransform.YProperty, lift);
+    }
+
+    /// <summary>Lets a page arrive: starts from <see cref="PageFloor"/> after <see cref="PageDelay"/> and rises into place.</summary>
+    /// <param name="page">The page that was just navigated to.</param>
+    public static void EnterPage(UIElement page) => Enter(page, ContentOffset, PageFloor, PageDelay);
+
+    /// <summary>Lets the children of a container arrive one after another, each delayed by <see cref="StaggerDelay"/>.</summary>
+    /// <param name="children">The siblings, in reading order.</param>
+    /// <param name="rise">Distance each travels upwards.</param>
+    public static void EnterStaggered(IReadOnlyList<UIElement> children, double rise = ContentOffset)
+    {
+        for (int i = 0; i < children.Count; i++)
+        {
+            Enter(children[i], rise, 0, StaggerDelay(i));
+        }
     }
 
     /// <summary>Gets whether <paramref name="element"/> shows as busy.</summary>
@@ -152,7 +208,7 @@ public static class Motion
         }
         else if (Enabled)
         {
-            Enter(element, FlyoutOffset, element.Opacity);
+            element.BeginAnimation(UIElement.OpacityProperty, Animate(element.Opacity, 1, Normal));
         }
         else
         {

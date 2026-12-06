@@ -85,7 +85,15 @@ public sealed class UiNodeView : ContentControl
         Content = content;
         if (arriving)
         {
-            Motion.Enter(content, IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset);
+            double rise = IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset;
+            if (visual is Panel { Children.Count: > 1 } panel)
+            {
+                Motion.EnterStaggered(panel.Children.Cast<UIElement>().ToList(), rise);
+            }
+            else
+            {
+                Motion.Enter(content, rise);
+            }
         }
     }
 }

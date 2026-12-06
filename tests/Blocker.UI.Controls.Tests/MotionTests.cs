@@ -75,3 +75,43 @@ public sealed class MotionTests
         Assert.InRange(Motion.Turn, Motion.Emphasis, TimeSpan.FromMilliseconds(400));
     }
 }
+
+public sealed class MotionTimingTests
+{
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 28)]
+    [InlineData(3, 84)]
+    [InlineData(7, 196)]
+    [InlineData(8, 196)]
+    [InlineData(40, 196)]
+    public void Stagger_delay_grows_per_child_and_is_capped(int index, int expectedMilliseconds)
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), Motion.StaggerDelay(index));
+    }
+
+    [Fact]
+    public void Stagger_never_exceeds_the_cap()
+    {
+        for (int i = 0; i < 100; i++)
+        {
+            Assert.True(Motion.StaggerDelay(i) <= Motion.StaggerCap);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 250)]
+    [InlineData(100, 150)]
+    [InlineData(250, 0)]
+    [InlineData(900, 0)]
+    public void Skeleton_stays_until_it_has_been_shown_for_the_minimum_time(int shownMilliseconds, int expectedMilliseconds)
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), Motion.SkeletonHold(TimeSpan.FromMilliseconds(shownMilliseconds)));
+    }
+
+    [Fact]
+    public void Page_entrance_never_starts_fully_transparent()
+    {
+        Assert.True(Motion.PageFloor >= 0.3);
+    }
+}
