@@ -251,7 +251,7 @@ public sealed class ForestLifeTests
     }
 
     [Fact]
-    public void The_frame_alternates_while_an_activity_runs()
+    public void A_sleeping_creature_keeps_one_frame_across_redraws()
     {
         List<IReadOnlyList<ForestCreature>> history = [];
         Run(new ForestLife(), View(8, Busy(8)), At(23), 6, history);
@@ -261,7 +261,7 @@ public sealed class ForestLifeTests
             ForestCreature before = history[i - 1].Single(c => c.Id == "hare-1");
             ForestCreature now = history[i].Single(c => c.Id == "hare-1");
             Assert.Equal("sleep", now.Activity);
-            Assert.NotEqual(before.Frame, now.Frame);
+            Assert.Equal(before.Frame, now.Frame);
         }
     }
 
@@ -648,27 +648,53 @@ public sealed class ForestLifeTests
     }
 
     [Fact]
-    public void Animation_frames_change_every_twentieth_of_a_second_and_never_repeat_back_to_back()
+    public void Walking_frames_advance_one_step_of_the_cycle_per_redraw_and_hold_between_redraws()
     {
         DateTimeOffset start = At(10);
+        string seen = "";
 
-        Assert.Equal(20, ForestAnimation.FramesPerSecond);
-        for (int slot = 0; slot < 60; slot++)
+        for (int redraw = 0; redraw < 12; redraw++)
         {
-            DateTimeOffset slotStart = start + TimeSpan.FromMilliseconds(50 * slot);
-            Assert.Equal(ForestAnimation.FrameAt(slotStart), ForestAnimation.FrameAt(slotStart + TimeSpan.FromMilliseconds(49)));
-            Assert.NotEqual(ForestAnimation.FrameAt(slotStart), ForestAnimation.FrameAt(slotStart + TimeSpan.FromMilliseconds(50)));
+            DateTimeOffset tick = start + redraw * ForestLife.RenderInterval;
+            char frame = ForestAnimation.FrameAt(tick, "walk");
+            Assert.Equal(frame, ForestAnimation.FrameAt(tick + TimeSpan.FromMilliseconds(900), "walk"));
+            seen += frame;
+        }
+
+        Assert.Equal(seen[..6], seen[6..]);
+        Assert.Equal("abcdef", string.Concat(seen[..6].OrderBy(c => c)));
+        for (int i = 1; i < seen.Length; i++)
+        {
+            Assert.NotEqual(seen[i - 1], seen[i]);
+        }
+    }
+
+    [Theory]
+    [InlineData("sleep")]
+    [InlineData("curl")]
+    [InlineData("idle")]
+    [InlineData("alert")]
+    [InlineData("rest")]
+    [InlineData("sit")]
+    [InlineData("indoors")]
+    public void Calm_activities_keep_one_frame_at_every_redraw(string activity)
+    {
+        char first = ForestAnimation.FrameAt(At(10), activity);
+
+        for (int redraw = 1; redraw < 12; redraw++)
+        {
+            Assert.Equal(first, ForestAnimation.FrameAt(At(10) + redraw * ForestLife.RenderInterval, activity));
         }
     }
 
     [Fact]
-    public void Creatures_show_the_frame_of_the_clock_and_the_page_is_redrawn_every_second()
+    public void Creatures_show_the_frame_of_their_activity_and_the_page_is_redrawn_every_second()
     {
         DateTimeOffset now = At(10) + TimeSpan.FromMilliseconds(350);
 
         ForestCreature keeper = Keeper(new ForestLife().Update(View(8, Busy(8)), now, TimeZoneInfo.Utc));
 
-        Assert.Equal(ForestAnimation.FrameAt(now), keeper.Frame);
+        Assert.Equal(ForestAnimation.FrameAt(now, keeper.Activity), keeper.Frame);
         Assert.Equal(TimeSpan.FromSeconds(1), ForestLife.RenderInterval);
     }
 

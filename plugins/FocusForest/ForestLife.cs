@@ -32,7 +32,7 @@ public enum ForestCreatureKind
 /// <param name="Column">Tile column: the tile containing <see cref="X"/>.</param>
 /// <param name="Row">Tile row: the tile containing <see cref="Z"/>.</param>
 /// <param name="Rotation">The heading rounded to quarter turns (0-3); models face +x at 0.</param>
-/// <param name="Frame">Animation frame 'a' to 'f' of the clock at <see cref="ForestAnimation.FramesPerSecond"/>; indoors and for the hut always 'a'.</param>
+/// <param name="Frame">Animation frame 'a' to 'f' advancing once per redraw for lively activities; calm activities, indoors and the hut always 'a'.</param>
 public sealed record ForestCreature(string Id, ForestCreatureKind Kind, string Activity, int Column, int Row, int Rotation, char Frame)
 {
     /// <summary>Continuous position in tile units; the centre of column c is X == c and X is at most 0.4 from it.</summary>
@@ -108,16 +108,16 @@ internal static class ForestCreatureLabels
     }
 }
 
-/// <summary>The animation clock: frames follow the wall clock at <see cref="FramesPerSecond"/>.</summary>
+/// <summary>The animation clock: a lively activity steps one frame of the walk cycle per redraw, a calm one holds still.</summary>
 public static class ForestAnimation
 {
-    /// <summary>Frames drawn per second.</summary>
-    public const int FramesPerSecond = 20;
-
-    /// <summary>The frame of every creature at <paramref name="now"/>.</summary>
-    public static char FrameAt(DateTimeOffset now) => Cycle[(int)(now.UtcTicks / (TimeSpan.TicksPerSecond / FramesPerSecond) % Cycle.Length)];
+    /// <summary>The frame of a creature doing <paramref name="activity"/> at <paramref name="now"/>.</summary>
+    public static char FrameAt(DateTimeOffset now, string activity) =>
+        Calm.Contains(activity) ? Cycle[0] : Cycle[(int)(now.UtcTicks / ForestLife.RenderInterval.Ticks % Cycle.Length)];
 
     private const string Cycle = "acdbef";
+
+    private static readonly HashSet<string> Calm = new(StringComparer.Ordinal) { "sleep", "curl", "idle", "alert", "rest", "sit", ForestLife.Indoors };
 }
 
 /// <summary>
@@ -260,7 +260,7 @@ public sealed class ForestLife
 
     private IReadOnlyList<ForestCreature> Snapshot()
     {
-        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, QuarterTurns(b.Heading), b.Activity == Indoors ? 'a' : ForestAnimation.FrameAt(_now)) { X = b.X, Z = b.Z, Heading = b.Heading })];
+        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, QuarterTurns(b.Heading), ForestAnimation.FrameAt(_now, b.Activity)) { X = b.X, Z = b.Z, Heading = b.Heading })];
         if (_hut is { } hut && all.Count > 0)
         {
             bool asleep = all.Any(c => c.IsIndoors);
