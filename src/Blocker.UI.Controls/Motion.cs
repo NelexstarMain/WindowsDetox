@@ -74,6 +74,12 @@ public static class Motion
     /// <summary>Opacity the dimmed backdrop of a panel fades to.</summary>
     public const double ScrimOpacity = 0.2;
 
+    /// <summary>How long a control takes to sink when pressed; the release uses <see cref="Exit"/>.</summary>
+    public static readonly TimeSpan Press = TimeSpan.FromMilliseconds(60);
+
+    /// <summary>How long a checkbox tick waits for its box to fill before it draws.</summary>
+    public static readonly TimeSpan TickDelay = TimeSpan.FromMilliseconds(60);
+
     private const string ResourcePrefix = "Blocker.Motion.";
 
     /// <summary>Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects).</summary>
@@ -229,12 +235,14 @@ public static class Motion
             ["Normal"] = Normal,
             ["Emphasis"] = Emphasis,
             ["Exit"] = Exit,
+            ["Press"] = Press,
         };
         foreach ((string name, TimeSpan duration) in durations)
         {
             Set(resources, ResourcePrefix + name, new Duration(Scaled(duration)));
         }
 
+        Set(resources, ResourcePrefix + "TickDelay", Scaled(TickDelay));
         Set(resources, ResourcePrefix + "PanelOffset", Enabled ? PanelOffset : 0d);
         Set(resources, ResourcePrefix + "FlyoutOffset", Enabled ? FlyoutOffset : 0d);
         Set(resources, ResourcePrefix + "ContentOffset", Enabled ? ContentOffset : 0d);
