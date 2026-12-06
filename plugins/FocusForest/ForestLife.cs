@@ -32,7 +32,7 @@ public enum ForestCreatureKind
 /// <param name="Column">Tile column: the tile containing <see cref="X"/>.</param>
 /// <param name="Row">Tile row: the tile containing <see cref="Z"/>.</param>
 /// <param name="Rotation">The heading rounded to quarter turns (0-3); models face +x at 0.</param>
-/// <param name="Frame">Animation frame, 'a' or 'b'; alternates every step while an activity runs.</param>
+/// <param name="Frame">Animation frame 'a' to 'f' of the clock at <see cref="ForestAnimation.FramesPerSecond"/>; indoors and for the hut always 'a'.</param>
 public sealed record ForestCreature(string Id, ForestCreatureKind Kind, string Activity, int Column, int Row, int Rotation, char Frame)
 {
     /// <summary>Continuous position in tile units; the centre of column c is X == c and X is at most 0.4 from it.</summary>
@@ -73,6 +73,8 @@ internal static class ForestCreatureLabels
         ["keeper-fish"] = "fishing",
         ["keeper-sweep"] = "sweeping the path",
         ["keeper-feed"] = "feeding the animals",
+        ["keeper-inspect"] = "checking on a plant",
+        ["keeper-gather"] = "gathering berries",
         ["keeper-indoors"] = "asleep at home",
         ["hut-night"] = "the keeper is asleep",
         ["hare-idle"] = "sitting",
@@ -113,7 +115,9 @@ public static class ForestAnimation
     public const int FramesPerSecond = 20;
 
     /// <summary>The frame of every creature at <paramref name="now"/>.</summary>
-    public static char FrameAt(DateTimeOffset now) => 'a';
+    public static char FrameAt(DateTimeOffset now) => Cycle[(int)(now.UtcTicks / (TimeSpan.TicksPerSecond / FramesPerSecond) % Cycle.Length)];
+
+    private const string Cycle = "acdbef";
 }
 
 /// <summary>
@@ -126,7 +130,7 @@ public sealed class ForestLife
     public static readonly TimeSpan Step = TimeSpan.FromSeconds(2);
 
     /// <summary>How often the page is redrawn.</summary>
-    public static readonly TimeSpan RenderInterval = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan RenderInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>The keeper's activity while he sleeps inside his hut or the cabin.</summary>
     public const string Indoors = "indoors";
@@ -150,13 +154,19 @@ public sealed class ForestLife
     private readonly object _gate = new();
     private (int Column, int Row, int Rotation)? _hut;
     private readonly int _seed;
+    private readonly ForestKeeperPlanner _planner;
     private readonly List<Being> _beings = [];
     private DateTimeOffset _clock;
     private bool _started;
     private long _tick;
+    private DateTimeOffset _now;
 
     /// <summary>Creates a forest life; the same seed and inputs always give the same result.</summary>
-    public ForestLife(int seed = 1) => _seed = seed;
+    public ForestLife(int seed = 1)
+    {
+        _seed = seed;
+        _planner = new ForestKeeperPlanner(seed);
+    }
 
     /// <summary>The creatures as of the last update.</summary>
     public IReadOnlyList<ForestCreature> Current
@@ -176,6 +186,7 @@ public sealed class ForestLife
         lock (_gate)
         {
             Field field = new(view);
+            _now = now;
             _hut = field.Hut < 0 ? null : (field.Hut % field.Size, field.Hut / field.Size, DoorRotation(field));
             if (field.FreeTiles.Count == 0)
             {
@@ -232,11 +243,10 @@ public sealed class ForestLife
             int hour = LocalHour(at, zone);
             foreach (Being being in _beings)
             {
-                being.Phase ^= 1;
                 being.Moved = false;
                 if (being.Kind == ForestCreatureKind.Keeper)
                 {
-                    StepKeeper(field, being, PeriodOf(hour));
+                    StepKeeper(field, being, PeriodOf(hour), hour);
                 }
                 else
                 {
@@ -250,7 +260,7 @@ public sealed class ForestLife
 
     private IReadOnlyList<ForestCreature> Snapshot()
     {
-        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, QuarterTurns(b.Heading), b.Activity == Indoors || b.Phase == 0 ? 'a' : 'b') { X = b.X, Z = b.Z, Heading = b.Heading })];
+        List<ForestCreature> all = [.. _beings.Select(b => new ForestCreature(b.Id, b.Kind, b.Activity, b.Column, b.Row, QuarterTurns(b.Heading), b.Activity == Indoors ? 'a' : ForestAnimation.FrameAt(_now)) { X = b.X, Z = b.Z, Heading = b.Heading })];
         if (_hut is { } hut && all.Count > 0)
         {
             bool asleep = all.Any(c => c.IsIndoors);
@@ -575,6 +585,11 @@ public sealed class ForestLife
 
     private List<int> TilePath(Field field, Being being, int here)
     {
+        if (being.Kind == ForestCreatureKind.Keeper && ForestKeeperPlanner.Path(WorldOf(field, being), here, being.Goal, new HashSet<int>(_beings.Where(b => b != being).Select(b => TileOf(field, b)))) is { } walk)
+        {
+            return [.. walk];
+        }
+
         int[] toGoal = Distances(field, being.Goal, t => t != here && IsOccupied(field, t, being));
         if (toGoal[here] < 0)
         {
@@ -721,6 +736,11 @@ public sealed class ForestLife
             return Nearest(field, being, home, field.Size);
         }
 
+        if (being.Kind == ForestCreatureKind.Keeper && being.Task is { } task && task.Activity == being.Activity)
+        {
+            return (task.Target % field.Size, task.Target / field.Size);
+        }
+
         if (being.Activity is "feed" or "wave")
         {
             return NearestBeing(being, b => b.Kind != ForestCreatureKind.Keeper, being.Activity == "wave" ? 3 : 2);
@@ -733,9 +753,6 @@ public sealed class ForestLife
 
         IEnumerable<int> targets = (being.Kind, being.Activity) switch
         {
-            (ForestCreatureKind.Keeper, "chop") => field.MatureTrees,
-            (ForestCreatureKind.Keeper, "water") => field.YoungPlants,
-            (ForestCreatureKind.Keeper, "plant") => field.Plants,
             (ForestCreatureKind.Keeper, "fish") => field.Decor("pond"),
             (ForestCreatureKind.Keeper, "sweep") => field.PathTiles,
             (ForestCreatureKind.Keeper, "sit" or "read" or "eat") => Places[being.Activity].SelectMany(field.Decor).Concat(field.Trees),
@@ -783,13 +800,15 @@ public sealed class ForestLife
         _ => Period.Work,
     };
 
-    private void StepKeeper(Field field, Being keeper, Period period)
+    private void StepKeeper(Field field, Being keeper, Period period, int hour)
     {
         if (period != keeper.Period)
         {
             keeper.Period = period;
             keeper.Reset();
             keeper.CarryNext = false;
+            keeper.Plan.Clear();
+            keeper.Task = null;
         }
 
         if (keeper.FeedCooldown > 0)
@@ -813,7 +832,7 @@ public sealed class ForestLife
             return;
         }
 
-        DecideKeeper(field, keeper, period);
+        DecideKeeper(field, keeper, period, hour);
         AdvanceGoal(field, keeper);
     }
 
@@ -835,6 +854,7 @@ public sealed class ForestLife
 
         int steps = Range(keeper, 11, 3, 6);
         keeper.Reset();
+        keeper.Task = null;
         Start(keeper, "feed", steps);
         keeper.FeedCooldown = steps + 15;
         animal.Reset();
@@ -850,7 +870,7 @@ public sealed class ForestLife
         _ => "eat",
     };
 
-    private void DecideKeeper(Field field, Being keeper, Period period)
+    private void DecideKeeper(Field field, Being keeper, Period period, int hour)
     {
         int here = TileOf(field, keeper);
         switch (period)
@@ -867,7 +887,7 @@ public sealed class ForestLife
                 GoTo(field, keeper, table >= 0 ? table : field.Home, "walk", "eat", 12);
                 break;
             case Period.Work:
-                DecideWork(field, keeper, here);
+                DecideWork(field, keeper, here, hour);
                 break;
             default:
                 DecideLeisure(field, keeper, here);
@@ -875,8 +895,14 @@ public sealed class ForestLife
         }
     }
 
-    private void DecideWork(Field field, Being keeper, int here)
+    private void DecideWork(Field field, Being keeper, int here, int hour)
     {
+        if (keeper.Task is { } finished)
+        {
+            _planner.Done(finished, _tick);
+            keeper.Task = null;
+        }
+
         bool justChopped = keeper.CarryNext && keeper.Activity == "chop";
         keeper.CarryNext = false;
         if (justChopped && StartCarry(field, keeper, here))
@@ -884,33 +910,40 @@ public sealed class ForestLife
             return;
         }
 
-        int[] reach = Distances(field, here);
-        string[] options = ["chop", "water", "plant", "sweep"];
-        int offset = Pick(keeper, 2, options.Length);
-        for (int i = 0; i < options.Length; i++)
+        KeeperWorld world = WorldOf(field, keeper);
+        while (keeper.Plan.Count > 0 && !ForestKeeperPlanner.IsValid(world, keeper.Plan.Peek()))
         {
-            string option = options[(i + offset) % options.Length];
-            List<int> stands = [.. WorkStands(field, option).Where(t => Reachable(field, keeper, reach, t))];
-            if (stands.Count == 0)
-            {
-                continue;
-            }
+            keeper.Plan.Dequeue();
+        }
 
-            keeper.CarryNext = option == "chop";
-            GoTo(field, keeper, stands[Pick(keeper, 3, stands.Count)], "walk", option, Range(keeper, 4, 5, 15));
+        if (keeper.Plan.Count == 0)
+        {
+            foreach (KeeperTask planned in _planner.Plan(world, here, hour, _tick))
+            {
+                keeper.Plan.Enqueue(planned);
+            }
+        }
+
+        if (keeper.Plan.Count == 0)
+        {
+            Wander(field, keeper, Distances(field, here));
             return;
         }
 
-        Wander(field, keeper, reach);
+        KeeperTask task = keeper.Plan.Dequeue();
+        keeper.Task = task;
+        keeper.CarryNext = task.Goal == KeeperGoal.Clear;
+        GoTo(field, keeper, task.Stand, "walk", task.Activity, task.Steps);
     }
 
-    private static List<int> WorkStands(Field field, string option) => option switch
+    private KeeperWorld WorldOf(Field field, Being keeper)
     {
-        "chop" => NeighborsOfAll(field, field.MatureTrees),
-        "water" => NeighborsOfAll(field, field.YoungPlants),
-        "sweep" => NeighborsOfAll(field, field.PathTiles),
-        _ => [.. field.FreeTiles.Where(t => FreeNeighbors(field, t).Any(n => field.NearPlant[n]))],
-    };
+        KeeperPlant[] plants = [.. field.Things.Where(t => t.Value.Species.Kind != ForestKind.Decoration).OrderBy(t => t.Key)
+            .Select(t => new KeeperPlant(t.Key, t.Value.Species.Kind == ForestKind.Tree, t.Value.Object.StageValue, !t.Value.IsAlive))];
+        int[] gather = [.. field.Bushes.Concat(field.Decor("mushrooms")).Concat(field.Decor("flowers")).Order()];
+        HashSet<int> occupied = [.. _beings.Where(b => b != keeper).Select(b => TileOf(field, b))];
+        return new KeeperWorld(field.Size, field.Blocked, plants, field.PathTiles, gather, occupied);
+    }
 
     private bool Reachable(Field field, Being being, int[] reach, int tile) =>
         reach[tile] >= 0 && (reach[tile] == 0 || !IsOccupied(field, tile, being));
@@ -1349,8 +1382,6 @@ public sealed class ForestLife
 
         public string Activity { get; set; } = "idle";
 
-        public int Phase { get; set; }
-
         public int Remaining { get; set; }
 
         public int Goal { get; set; } = -1;
@@ -1369,6 +1400,10 @@ public sealed class ForestLife
 
         public bool CarryNext { get; set; }
 
+        public Queue<KeeperTask> Plan { get; } = new();
+
+        public KeeperTask? Task { get; set; }
+
         public bool Yield { get; set; }
 
         public Period Period { get; set; }
@@ -1378,7 +1413,6 @@ public sealed class ForestLife
             if (activity != Activity)
             {
                 Activity = activity;
-                Phase = 0;
             }
         }
 
@@ -1400,7 +1434,6 @@ public sealed class ForestLife
         {
             Size = Math.Max(0, view.Size);
             Blocked = new bool[Size * Size];
-            NearPlant = new bool[Size * Size];
             foreach (ForestObject obj in view.Objects)
             {
                 if (!Inside(obj.Column, obj.Row))
@@ -1430,11 +1463,6 @@ public sealed class ForestLife
                 }
             }
 
-            foreach (int plant in Plants)
-            {
-                MarkNearPlant(plant);
-            }
-
             (Hut, Home) = ChooseHome();
             if (Hut >= 0)
             {
@@ -1447,8 +1475,6 @@ public sealed class ForestLife
 
         public bool[] Blocked { get; }
 
-        public bool[] NearPlant { get; }
-
         public Dictionary<int, Thing> Things { get; } = [];
 
         public List<int> FreeTiles { get; } = [];
@@ -1460,8 +1486,6 @@ public sealed class ForestLife
         public List<int> Bushes { get; } = [];
 
         public List<int> MatureTrees { get; } = [];
-
-        public List<int> YoungPlants { get; } = [];
 
         public List<int> PathTiles { get; } = [];
 
@@ -1498,27 +1522,6 @@ public sealed class ForestLife
             if (thing.Species.Kind == ForestKind.Tree && thing.Object.StageValue >= ForestStage.Mature)
             {
                 MatureTrees.Add(tile);
-            }
-
-            if (thing.Object.StageValue <= ForestStage.Young)
-            {
-                YoungPlants.Add(tile);
-            }
-        }
-
-        private void MarkNearPlant(int plant)
-        {
-            for (int dr = -2; dr <= 2; dr++)
-            {
-                for (int dc = -2; dc <= 2; dc++)
-                {
-                    int column = (plant % Size) + dc;
-                    int row = (plant / Size) + dr;
-                    if (Inside(column, row))
-                    {
-                        NearPlant[(row * Size) + column] = true;
-                    }
-                }
             }
         }
 

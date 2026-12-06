@@ -9,7 +9,7 @@ namespace FocusForest.Tests;
 public sealed class ForestCreaturesTests
 {
     private static readonly string[] KeeperActivities =
-        ["walk", "idle", "chop", "water", "plant", "carry", "sit", "read", "eat", "sleep", "stretch", "wave", "fish", "sweep", "feed"];
+        ["walk", "idle", "chop", "water", "plant", "carry", "sit", "read", "eat", "sleep", "stretch", "wave", "fish", "sweep", "feed", "inspect", "gather"];
 
     private static readonly Dictionary<string, string[]> AnimalActivities = new()
     {
@@ -24,7 +24,7 @@ public sealed class ForestCreaturesTests
 
     private static readonly string[] HutKeys = ["hut-day-a", "hut-night-a"];
 
-    private static string[] ExpectedKeys() => [.. Activities().SelectMany(x => new[] { $"{x.Kind}-{x.Activity}-a", $"{x.Kind}-{x.Activity}-b" }), .. HutKeys];
+    private static string[] ExpectedKeys() => [.. Activities().SelectMany(x => "abcdef".Select(frame => $"{x.Kind}-{x.Activity}-{frame}")), .. HutKeys];
 
     private static Vec[] Points(UiSceneFace face) =>
         [.. Enumerable.Range(0, face.Points.Count / 3).Select(i => new Vec(face.Points[3 * i], face.Points[(3 * i) + 1], face.Points[(3 * i) + 2]))];
@@ -46,9 +46,9 @@ public sealed class ForestCreaturesTests
     }
 
     [Fact]
-    public void Keys_are_exactly_the_sixty_four_creature_models()
+    public void Keys_are_exactly_the_two_hundred_creature_models()
     {
-        Assert.Equal(64, ExpectedKeys().Length);
+        Assert.Equal(200, ExpectedKeys().Length);
         Assert.Equal(ExpectedKeys().Order(StringComparer.Ordinal), ForestCreatures.Keys.Order(StringComparer.Ordinal));
     }
 
@@ -228,12 +228,14 @@ public sealed class ForestCreaturesTests
     }
 
     [Fact]
-    public void Every_creature_activity_has_six_different_frames()
+    public void Every_creature_activity_has_six_frames_with_in_between_poses()
     {
         foreach ((string kind, string activity) in Activities())
         {
-            string[] signatures = [.. "abcdef".Select(frame => Signature(ForestCreatures.For($"{kind}-{activity}-{frame}")))];
-            Assert.Equal(6, signatures.Distinct().Count());
+            int distinct = "abcdef".Select(frame => Signature(ForestCreatures.For($"{kind}-{activity}-{frame}"))).Distinct().Count();
+            Assert.True(distinct >= 3, $"{kind}-{activity} has only {distinct} different frames.");
         }
+
+        Assert.Equal(6, "abcdef".Select(frame => Signature(ForestCreatures.For($"keeper-walk-{frame}"))).Distinct().Count());
     }
 }

@@ -7,8 +7,8 @@ namespace FocusForest.Tests;
 /// <summary>Deterministic tests of the keeper and the animals: explicit clock, UTC, views built by hand.</summary>
 public sealed class ForestLifeTests
 {
-    private static readonly string[] KeeperActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sit", "read", "eat", "sleep", "stretch", "wave", "fish", "sweep", "feed", "indoors"];
-    private static readonly string[] WorkActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sweep", "feed"];
+    private static readonly string[] KeeperActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sit", "read", "eat", "sleep", "stretch", "wave", "fish", "sweep", "feed", "inspect", "gather", "indoors"];
+    private static readonly string[] WorkActivities = ["walk", "idle", "chop", "water", "plant", "carry", "sweep", "feed", "inspect", "gather"];
     private static readonly string[] Movers = ["walk", "hop", "run", "carry"];
 
     private static readonly Dictionary<ForestCreatureKind, string[]> Allowed = new()

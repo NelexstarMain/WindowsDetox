@@ -326,11 +326,11 @@ public sealed class ForestWidget(ForestStore store, ForestLife life) : ForestCon
     }
 }
 
-/// <summary>Redraws the page every <see cref="ForestLife.Step"/> so the keeper and the animals keep moving. Requires "tick".</summary>
+/// <summary>Redraws the page every <see cref="ForestLife.RenderInterval"/> so the keeper and the animals keep moving. Requires "tick".</summary>
 public sealed class ForestLifeTicker(ForestContribution page) : ITickListener
 {
     /// <inheritdoc/>
-    public TimeSpan Interval => ForestLife.Step;
+    public TimeSpan Interval => ForestLife.RenderInterval;
 
     /// <inheritdoc/>
     public ValueTask OnTickAsync(TickContext context, CancellationToken cancellationToken)

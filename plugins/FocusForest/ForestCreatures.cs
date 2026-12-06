@@ -1,5 +1,5 @@
 // Low-poly models of the living creatures of the Focus Forest: the keeper (one parametric rig, every activity is a pose) and the animals.
-// Every creature faces +x, stands on y = 0 and stays within +-0.45; each activity has two animation frames, "a" and "b".
+// Every creature faces +x, stands on y = 0 and stays within +-0.45; each activity has six animation frames, "a" to "f": "a" and "b" are the two key poses and the others lie between them.
 // The keeper's hut ("hut-day-a", "hut-night-a") is a single-frame model with its door towards +x.
 
 using System.Globalization;
@@ -15,6 +15,9 @@ public static class ForestCreatures
     private const int TurnSteps = 72;
     private const int OffsetSteps = 20;
     private const int MaxPlaced = 2048;
+    private const double Reach = 0.45;
+
+    private static readonly (char Frame, double Blend)[] FrameBlend = [('a', 0), ('b', 1), ('c', 0.25), ('d', 0.65), ('e', 0.85), ('f', 0.4)];
 
     private static readonly object Gate = new();
     private static readonly Dictionary<string, UiSceneModel> PlacedCache = [];
@@ -107,28 +110,38 @@ public static class ForestCreatures
         })]);
     }
 
+    private static Mesh Fit(Mesh mesh)
+    {
+        double max = mesh.Faces.SelectMany(f => f.Points).Max(p => p.X);
+        double min = mesh.Faces.SelectMany(f => f.Points).Min(p => p.X);
+        double shift = max > Reach ? Reach - max : min < -Reach ? -Reach - min : 0;
+        return shift == 0 ? mesh : mesh.Moved(shift, 0, 0);
+    }
+
     private static Dictionary<string, Func<Mesh>> Catalogue()
     {
         Dictionary<string, Func<Mesh>> all = [];
-        void Frames(string kind, string activity, Func<bool, Mesh> build)
+        void Frames<T>(string kind, string activity, T a, T b, Func<T, T, double, T> blend, Func<T, Mesh> build)
         {
-            all[$"{kind}-{activity}-a"] = () => build(false);
-            all[$"{kind}-{activity}-b"] = () => build(true);
+            foreach ((char frame, double t) in FrameBlend)
+            {
+                all[$"{kind}-{activity}-{frame}"] = () => t == 0 ? build(a) : t == 1 ? build(b) : Fit(build(blend(a, b, t)));
+            }
         }
 
         foreach ((string activity, KeeperPose a, KeeperPose b) in KeeperRig.Poses)
         {
-            Frames("keeper", activity, second => KeeperRig.Build(second ? b : a));
+            Frames("keeper", activity, a, b, PoseBlend.Keeper, KeeperRig.Build);
         }
 
         foreach ((string kind, string activity, QuadrupedPose a, QuadrupedPose b) in QuadrupedRig.Poses)
         {
-            Frames(kind, activity, second => QuadrupedRig.Build(QuadrupedRig.Anatomies[kind], second ? b : a));
+            Frames(kind, activity, a, b, PoseBlend.Quadruped, pose => QuadrupedRig.Build(QuadrupedRig.Anatomies[kind], pose));
         }
 
         foreach ((string activity, HedgehogPose a, HedgehogPose b) in HedgehogRig.Poses)
         {
-            Frames("hedgehog", activity, second => HedgehogRig.Build(second ? b : a));
+            Frames("hedgehog", activity, a, b, PoseBlend.Hedgehog, HedgehogRig.Build);
         }
 
         all["hut-day-a"] = () => HutRig.Build(false);
@@ -184,6 +197,62 @@ internal static class HutRig
 
         return mesh;
     }
+}
+
+internal static class PoseBlend
+{
+    public static KeeperPose Keeper(KeeperPose a, KeeperPose b, double t)
+    {
+        KeeperPose discrete = t < 0.5 ? a : b;
+        return discrete with
+        {
+            HipX = Mix(a.HipX, b.HipX, t),
+            HipY = Mix(a.HipY, b.HipY, t),
+            Lean = Mix(a.Lean, b.Lean, t),
+            HeadTilt = Mix(a.HeadTilt, b.HeadTilt, t),
+            LegL = Mix(a.LegL, b.LegL, t),
+            LegR = Mix(a.LegR, b.LegR, t),
+            ArmL = Mix(a.ArmL, b.ArmL, t),
+            ArmR = Mix(a.ArmR, b.ArmR, t),
+            Together = Mix(a.Together, b.Together, t),
+            PropAngle = Mix(a.PropAngle, b.PropAngle, t),
+        };
+    }
+
+    public static QuadrupedPose Quadruped(QuadrupedPose a, QuadrupedPose b, double t) => (t < 0.5 ? a : b) with
+    {
+        BodyY = Mix(a.BodyY, b.BodyY, t),
+        Pitch = Mix(a.Pitch, b.Pitch, t),
+        Head = Mix(a.Head, b.Head, t),
+        HeadPitch = Mix(a.HeadPitch, b.HeadPitch, t),
+        EarTilt = Mix(a.EarTilt, b.EarTilt, t),
+        TailAngle = Mix(a.TailAngle, b.TailAngle, t),
+        FrontLeft = Mix(a.FrontLeft, b.FrontLeft, t),
+        FrontRight = Mix(a.FrontRight, b.FrontRight, t),
+        HindLeft = Mix(a.HindLeft, b.HindLeft, t),
+        HindRight = Mix(a.HindRight, b.HindRight, t),
+        Puff = Mix(a.Puff, b.Puff, t),
+    };
+
+    public static HedgehogPose Hedgehog(HedgehogPose a, HedgehogPose b, double t) => (t < 0.5 ? a : b) with
+    {
+        BodyY = Mix(a.BodyY, b.BodyY, t),
+        Head = Mix(a.Head, b.Head, t),
+        HeadPitch = Mix(a.HeadPitch, b.HeadPitch, t),
+        FrontLeft = Mix(a.FrontLeft, b.FrontLeft, t),
+        FrontRight = Mix(a.FrontRight, b.FrontRight, t),
+        HindLeft = Mix(a.HindLeft, b.HindLeft, t),
+        HindRight = Mix(a.HindRight, b.HindRight, t),
+        SpikeLength = Mix(a.SpikeLength, b.SpikeLength, t),
+    };
+
+    private static double Mix(double a, double b, double t) => a + ((b - a) * t);
+
+    private static Arm Mix(Arm a, Arm b, double t) => new(Mix(a.Upper, b.Upper, t), Mix(a.Lower, b.Lower, t));
+
+    private static Foot Mix(Foot a, Foot b, double t) => new(Mix(a.Dx, b.Dx, t), Mix(a.Lift, b.Lift, t));
+
+    private static Vec Mix(Vec a, Vec b, double t) => new(Mix(a.X, b.X, t), Mix(a.Y, b.Y, t), Mix(a.Z, b.Z, t));
 }
 
 internal readonly record struct Arm(double Upper, double Lower);
@@ -294,6 +363,12 @@ internal static class KeeperRig
         ("feed",
             Crouched with { ArmL = new(40, 60), ArmR = new(65, 60), Prop = KeeperProp.Seeds },
             Crouched with { ArmL = new(40, 60), ArmR = new(80, 100), Prop = KeeperProp.Seeds, Extras = 1 }),
+        ("inspect",
+            Stand with { HipX = -0.03, Lean = 6, HeadTilt = 14, ArmR = new(55, 125) },
+            Stand with { HipX = -0.03, Lean = 10, HeadTilt = 26, ArmR = new(65, 140) }),
+        ("gather",
+            Crouched with { Lean = 24, LegR = new(30, -95), ArmL = new(60, 50), ArmR = new(60, 35), Together = 0.8 },
+            Crouched with { Lean = 30, LegR = new(30, -95), ArmL = new(80, 25), ArmR = new(75, 15), Together = 0.8 }),
     ];
 
     public static Mesh Build(KeeperPose p)
