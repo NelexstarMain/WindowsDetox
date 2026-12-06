@@ -20,6 +20,8 @@ public sealed class UiNodeView : ContentControl
 
     private readonly TimeGridViewState _timeGridState = new();
 
+    private string? _shownPage;
+
     /// <summary>Initializes a new instance of the <see cref="UiNodeView"/> class.</summary>
     public UiNodeView()
     {
@@ -68,6 +70,15 @@ public sealed class UiNodeView : ContentControl
 
         bool arriving = Content is null;
         FrameworkElement visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving).Build(node);
+        string? previousPage = _shownPage;
+        _shownPage = (node as UiPage)?.Title;
+        if (node is UiPage page && page.Title == previousPage && Content is ScrollViewer kept)
+        {
+            // A redraw of the same page keeps its scroll viewer, so the reader stays where they scrolled to.
+            kept.Content = visual;
+            return;
+        }
+
         FrameworkElement content = node is UiPage
             ? new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = visual }
             : visual;
