@@ -84,6 +84,17 @@ public sealed class ServiceStoreTests
     }
 
     [Fact]
+    public async Task The_draft_allowlist_keeps_the_all_websites_choice()
+    {
+        var draft = new DraftAllowlistStore(_store, Path("draft.bin"));
+
+        await draft.SaveAsync(new AllowlistDto([], ["example.com"], AllowAllWebsites: true), Ct);
+
+        Assert.True((await draft.LoadAsync(Ct)).AllowAllWebsites);
+        Assert.False(new AllowlistDto([], []).AllowAllWebsites);
+    }
+
+    [Fact]
     public async Task Settings_merge_into_the_defaults_and_unknown_or_invalid_values_are_rejected()
     {
         var settings = new ServiceSettingsStore(_store, Path("settings.bin"));

@@ -47,6 +47,20 @@ public sealed class SessionPolicyStoreTests
     }
 
     [Fact]
+    public async Task Secure_RoundTripsTheAllWebsitesChoice()
+    {
+        var h = new JournalHarness();
+        var store = new SecureSessionPolicyStore(h.Store, MockUnixSupport.Path(@"C:\ProgramData\Blocker\policy.bin"));
+
+        await store.SaveAsync(Policy with { AllowAllWebsites = true }, Ct);
+        SessionPolicy? loaded = await store.LoadAsync(Ct);
+
+        Assert.True(loaded!.AllowAllWebsites);
+        await store.SaveAsync(Policy, Ct);
+        Assert.False((await store.LoadAsync(Ct))!.AllowAllWebsites);
+    }
+
+    [Fact]
     public async Task Secure_DetectsTampering()
     {
         var h = new JournalHarness();

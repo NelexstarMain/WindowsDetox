@@ -12,21 +12,31 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Bar, line, donut and heatmap charts with their shared title and summary wrapper.</summary>
 internal static class ChartVisuals
 {
-    internal static FrameworkElement BuildBarChart(UiBarChart chart)
+    internal static FrameworkElement BuildBarChart(UiBarChart chart, bool animate = false)
     {
         var element = new BarChartElement(chart.Points, chart.ValueSuffix) { HorizontalAlignment = HorizontalAlignment.Stretch };
+        if (animate)
+        {
+            element.PlayReveal();
+        }
+
         string summary = string.Join(", ", chart.Points.Select(p => p.Label + " " + ChartScale.FormatValue(p.Value, chart.ValueSuffix)));
         return WithChartTitle(element, chart.Title, summary);
     }
 
-    internal static FrameworkElement BuildLineChart(UiLineChart chart)
+    internal static FrameworkElement BuildLineChart(UiLineChart chart, bool animate = false)
     {
         var element = new LineChartElement(chart.Series, chart.ValueSuffix) { HorizontalAlignment = HorizontalAlignment.Stretch };
+        if (animate)
+        {
+            element.PlayReveal();
+        }
+
         string summary = string.Join("; ", chart.Series.Select(s => s.Name + ": " + string.Join(", ", s.Points.Select(p => p.Label + " " + ChartScale.FormatValue(p.Value, chart.ValueSuffix)))));
         return WithChartTitle(element, chart.Title, summary);
     }
 
-    internal static FrameworkElement BuildDonutChart(UiDonutChart chart)
+    internal static FrameworkElement BuildDonutChart(UiDonutChart chart, bool animate = false)
     {
         const double diameter = 160;
         double thickness = DonutMath.Thickness(diameter);
@@ -69,6 +79,7 @@ internal static class ChartVisuals
             }
         }
 
+        ChartReveal.FadeIn(canvas, animate);
         ring.Children.Add(canvas);
         var center = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
         string centerValue = total <= 0 ? "No data" : chart.CenterValue ?? string.Empty;
@@ -151,7 +162,7 @@ internal static class ChartVisuals
         return geometry;
     }
 
-    internal static FrameworkElement BuildHeatmap(UiHeatmap map)
+    internal static FrameworkElement BuildHeatmap(UiHeatmap map, bool animate = false)
     {
         // Columns share the width of the card; cells are wide rather than square so the map reads as a band, not a thumbnail.
         const double cell = 22;
@@ -233,6 +244,7 @@ internal static class ChartVisuals
         more.VerticalAlignment = VerticalAlignment.Center;
         legend.Children.Add(more);
 
+        ChartReveal.FadeIn(grid, animate);
         var stack = new StackPanel();
         stack.Children.Add(grid);
         stack.Children.Add(legend);

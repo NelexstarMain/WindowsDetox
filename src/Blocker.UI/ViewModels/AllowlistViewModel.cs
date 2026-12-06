@@ -21,6 +21,9 @@ internal interface IAllowlistSelection
     /// <summary>Gets the allowed domain patterns.</summary>
     IReadOnlyList<string> Domains { get; }
 
+    /// <summary>Gets whether no website is blocked, whatever the domain list holds.</summary>
+    bool AllowAllWebsites { get; }
+
     /// <summary>Builds the wire entries of the selected apps.</summary>
     /// <returns>The entries.</returns>
     IReadOnlyList<AllowlistEntryDto> BuildSelectedEntries();
@@ -38,6 +41,10 @@ internal sealed partial class AllowlistViewModel : ServiceViewModel, IAllowlistS
 
     [ObservableProperty]
     private string _newDomain = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WebsitesBadge))]
+    private bool _allowAllWebsites;
 
     [ObservableProperty]
     private bool _isReadOnly;
@@ -71,6 +78,7 @@ internal sealed partial class AllowlistViewModel : ServiceViewModel, IAllowlistS
     {
         Domains.CollectionChanged += (_, _) =>
         {
+            OnPropertyChanged(nameof(WebsitesBadge));
             if (!_applyingSelection)
             {
                 SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -90,6 +98,9 @@ internal sealed partial class AllowlistViewModel : ServiceViewModel, IAllowlistS
 
     /// <summary>Gets the allowed domain patterns.</summary>
     public ObservableCollection<string> Domains { get; } = [];
+
+    /// <summary>Gets the count shown next to Websites: "All" or the number of allowed domains.</summary>
+    public string WebsitesBadge => AllowAllWebsites ? "All" : Domains.Count.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Gets the banner text shown while the page is locked.</summary>
     public string LockMessage => "Locked while a session is running.";
@@ -214,6 +225,8 @@ internal sealed partial class AllowlistViewModel : ServiceViewModel, IAllowlistS
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
+    partial void OnAllowAllWebsitesChanged(bool value) => SelectionChanged?.Invoke(this, EventArgs.Empty);
+
     partial void OnNewDomainChanged(string value)
     {
         DomainValidation result = DomainPatternValidator.Validate(value);
@@ -300,6 +313,7 @@ internal sealed partial class AllowlistViewModel : ServiceViewModel, IAllowlistS
                 if (first || IsReadOnly)
                 {
                     LoadDomains(stored.Domains);
+                    AllowAllWebsites = stored.AllowAllWebsites;
                 }
             }
         }
@@ -312,7 +326,7 @@ internal sealed partial class AllowlistViewModel : ServiceViewModel, IAllowlistS
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
-        AllowlistDto allowlist = new(BuildSelectedEntries(), [.. Domains]);
+        AllowlistDto allowlist = new(BuildSelectedEntries(), [.. Domains], AllowAllWebsites);
         OperationResponse? response = null;
         bool done = await TryAsync(async () => response = await Connection.SetAllowlistAsync(allowlist, cancellationToken), "Could not save the allowlist");
         if (!done || response is null)
