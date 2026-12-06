@@ -13,7 +13,7 @@ namespace Blocker.UI.Views;
 /// Session dashboard page; behaviour lives in <see cref="DashboardViewModel"/>. This file only does what needs the visual tree: the
 /// hover-intent timing of the widget picker rail and placing its flyout level with the item it belongs to.
 /// </summary>
-internal sealed partial class DashboardPage : Page
+internal sealed partial class DashboardPage : Page, IPageShortcuts
 {
     private const double RailWidth = 84;
     private const double FlyoutGap = 8;
@@ -23,6 +23,14 @@ internal sealed partial class DashboardPage : Page
     private readonly HoverIntent<WidgetPickerGroup> _hover = new(TimeSpan.FromMilliseconds(120), TimeSpan.FromMilliseconds(250));
     private readonly DispatcherTimer _hoverTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(30) };
     private FrameworkElement? _anchor;
+
+    /// <inheritdoc />
+    public bool Run(AppShortcutKind kind) => DataContext is DashboardViewModel viewModel && kind switch
+    {
+        AppShortcutKind.StartSession => AppShortcuts.Execute(viewModel.StartSessionCommand),
+        AppShortcutKind.Refresh => AppShortcuts.Execute(viewModel.RefreshWidgetsCommand),
+        _ => false,
+    };
 
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Its view model.</param>

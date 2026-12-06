@@ -105,6 +105,7 @@ internal static class LayoutVisuals
     internal static Panel BuildRow(UiVisualBuilder owner, IReadOnlyList<UiNode> children, double gap, bool insideCard)
     {
         var row = new Grid { Background = Brushes.Transparent };
+        KeyShortcuts.SetIsScope(row, true);
         bool flexibleFirst = children.Count > 1 && children[0] is UiText or UiToggle or UiProgress;
         FrameworkElement? dismiss = null;
         for (int i = 0; i < children.Count; i++)

@@ -3,6 +3,7 @@
              x:ClassModifier="internal"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       xmlns:v="clr-namespace:Blocker.UI.Views"
@@ -126,7 +127,7 @@
                                             Command="{Binding DataContext.ToggleEnabledCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}" />
                                     <Button Margin="4,0,0,0" Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Remove"
-                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" bc:KeyShortcuts.IsDeleteButton="True"
                                             CommandParameter="{Binding}" />
                                 </StackPanel>
                             </Grid>

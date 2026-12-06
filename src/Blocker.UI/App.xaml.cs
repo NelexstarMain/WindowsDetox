@@ -23,6 +23,7 @@ internal sealed partial class App : Application
     {
         base.OnStartup(e);
         Motion.Apply(Resources);
+        KeyShortcuts.Register();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Behaviors.WheelPassThrough.Register();
         Behaviors.SmoothScroll.Register();

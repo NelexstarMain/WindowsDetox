@@ -360,7 +360,7 @@
                                                Text="{Binding SelectedBlockText}"
                                                Visibility="{Binding SelectedBlockText, Converter={StaticResource HasTextToVisible}}" />
                                     <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="Remove block"
-                                            Command="{Binding RemoveSelectedBlockCommand}" />
+                                            Command="{Binding RemoveSelectedBlockCommand}" ToolTip="Delete" />
                                 </StackPanel>
                             </Grid>
 
@@ -387,7 +387,11 @@
                                         <Button Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Clear"
                                                 Command="{Binding ApplyPresetCommand}" CommandParameter="clear" />
                                     </WrapPanel>
-                                    <rd:UiNodeView x:Name="GridView" Node="{Binding ScheduleNode}" ActionInvoked="OnGridAction" />
+                                    <rd:UiNodeView x:Name="GridView" Node="{Binding ScheduleNode}" ActionInvoked="OnGridAction">
+                                        <rd:UiNodeView.InputBindings>
+                                            <KeyBinding Key="Delete" Command="{Binding RemoveSelectedBlockCommand}" />
+                                        </rd:UiNodeView.InputBindings>
+                                    </rd:UiNodeView>
                             </StackPanel>
 
                             <!-- Time pool -->
@@ -473,7 +477,7 @@
 
                     <Border Grid.Row="1" Margin="0,12,12,0" Padding="0,16,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Blocker.Border.Subtle}">
                         <StackPanel Orientation="Horizontal">
-                            <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" />
+                            <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" ToolTip="Ctrl+S" />
                             <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Secondary}" Content="Remove rule" Command="{Binding RemoveRuleCommand}" />
                             <Ellipse Margin="16,0,0,0" Width="8" Height="8" Fill="{DynamicResource Blocker.Accent.Text}" ToolTip="Unsaved changes"
                                      Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisible}}" />
