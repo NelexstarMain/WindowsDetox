@@ -577,12 +577,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ui:Snackbar">
-                    <Border x:Name="Card" MinWidth="300" MaxWidth="420" Padding="16,12,10,14"
+                    <Border MinWidth="300" MaxWidth="420" Padding="16,12,10,14" RenderTransform="{TemplateBinding SlideTransform}"
                             Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1"
                             CornerRadius="12" SnapsToDevicePixels="True">
-                        <Border.RenderTransform>
-                            <TranslateTransform x:Name="Rise" />
-                        </Border.RenderTransform>
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.5" Color="#000000" />
                         </Border.Effect>
@@ -620,26 +617,6 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsShown" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Card" Storyboard.TargetProperty="Opacity" From="0" To="1"
-                                                         Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                        <DoubleAnimation Storyboard.TargetName="Rise" Storyboard.TargetProperty="Y" From="{StaticResource Blocker.Motion.FlyoutOffset}" To="0"
-                                                         Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Card" Storyboard.TargetProperty="Opacity" To="0"
-                                                         Duration="{StaticResource Blocker.Motion.Exit}" EasingFunction="{StaticResource Blocker.Motion.EaseIn}" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
-                        </Trigger>
                         <Trigger Property="Appearance" Value="Danger">
                             <Setter TargetName="ErrorDot" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -1084,8 +1061,7 @@
     <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
-    <SolidColorBrush x:Key="Blocker.Nav.Indicator" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#12FFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#8A8A8A" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#C4C4C4" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="#F4F4F4" />

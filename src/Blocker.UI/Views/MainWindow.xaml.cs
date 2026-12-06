@@ -10,9 +10,6 @@ namespace Blocker.UI.Views;
 internal sealed partial class MainWindow : FluentWindow
 {
     private readonly NavigationBinder _binder;
-    private readonly PageGhost _ghost;
-    private System.Windows.FrameworkElement? _currentPage;
-    private bool _outgoingFading;
 
     /// <summary>Creates the window.</summary>
     /// <param name="viewModel">Shell view model.</param>
@@ -32,18 +29,12 @@ internal sealed partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
         UpdateBanner.DataContext = updates;
-        _ghost = new PageGhost(PageGhostLayer);
-        _ = new NavigationIndicator(RootNavigation, NavIndicator);
-        RootNavigation.Navigating += (_, _) => _outgoingFading = _ghost.Show(_currentPage);
         RootNavigation.Navigated += (_, e) =>
         {
             if (e.Page is System.Windows.UIElement page)
             {
-                _currentPage = page as System.Windows.FrameworkElement;
-                Blocker.UI.Controls.Motion.EnterPage(page, _outgoingFading);
+                Blocker.UI.Controls.Motion.EnterPage(page);
             }
-
-            _outgoingFading = false;
         };
 
         dialogs.SetHost(RootContentDialog);

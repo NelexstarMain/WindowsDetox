@@ -107,13 +107,6 @@
             </ui:NavigationView.FooterMenuItems>
         </ui:NavigationView>
 
-        <!-- One highlight for the selected rail item; NavigationIndicator slides it between items. -->
-        <Border x:Name="NavIndicator" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
-                CornerRadius="6" Background="{StaticResource Blocker.Nav.Indicator}" />
-
-        <!-- Snapshot of the page being left; PageGhost fades it out above the content. -->
-        <Canvas x:Name="PageGhostLayer" Grid.Row="2" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True" />
-
         <!-- Window controls and drag area over the workspace column only, so nothing cuts across the sidebar. -->
         <ui:TitleBar Grid.Column="1" Grid.Row="0" Title="" Height="36" VerticalAlignment="Top" Background="Transparent" />
 

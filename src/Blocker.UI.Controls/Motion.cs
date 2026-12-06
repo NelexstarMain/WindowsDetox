@@ -47,11 +47,8 @@ public static class Motion
     public static readonly DependencyProperty BusyProperty = DependencyProperty.RegisterAttached(
         "Busy", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnBusyChanged));
 
-    /// <summary>Opacity an incoming page starts from when the outgoing page cannot be kept visible.</summary>
+    /// <summary>Opacity an incoming page starts from, so a page change never shows an empty frame.</summary>
     public const double PageFloor = 0.3;
-
-    /// <summary>Head start the outgoing page gets before the incoming page begins to arrive.</summary>
-    public static readonly TimeSpan PageDelay = TimeSpan.FromMilliseconds(60);
 
     /// <summary>Delay between two neighbouring children arriving.</summary>
     public static readonly TimeSpan StaggerStep = TimeSpan.FromMilliseconds(28);
@@ -179,13 +176,9 @@ public static class Motion
         shift.BeginAnimation(TranslateTransform.YProperty, lift);
     }
 
-    /// <summary>
-    /// Lets a page arrive: starts after <see cref="PageDelay"/> and rises into place, from <see cref="PageFloor"/> when the outgoing page
-    /// cannot be kept visible and from fully transparent when a snapshot of it is fading out above.
-    /// </summary>
+    /// <summary>Lets a page arrive at once: it rises into place from <see cref="PageFloor"/>.</summary>
     /// <param name="page">The page that was just navigated to.</param>
-    /// <param name="outgoingFading">Whether a snapshot of the previous page is fading out above this one.</param>
-    public static void EnterPage(UIElement page, bool outgoingFading = false) => Enter(page, ContentOffset, outgoingFading ? 0 : PageFloor, PageDelay);
+    public static void EnterPage(UIElement page) => Enter(page, ContentOffset, PageFloor);
 
     /// <summary>Lets the children of a container arrive one after another, each delayed by <see cref="StaggerDelay"/>.</summary>
     /// <param name="children">The siblings, in reading order.</param>
