@@ -12,6 +12,9 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Buttons, switches and tick boxes.</summary>
 internal static class ControlVisuals
 {
+    private static bool RemovesItsRow(UiButton node) =>
+        node.Icon == UiIcon.Delete || node.Label.Equals("Remove", StringComparison.OrdinalIgnoreCase) || node.Label.Equals("Delete", StringComparison.OrdinalIgnoreCase);
+
     internal static FrameworkElement BuildButton(UiVisualBuilder owner, UiButton node)
     {
         var button = new Button { IsEnabled = node.IsEnabled, HorizontalAlignment = HorizontalAlignment.Left };
@@ -39,6 +42,7 @@ internal static class ControlVisuals
 
         AutomationProperties.SetName(button, node.Label);
         AutomationProperties.SetAutomationId(button, node.Id);
+        KeyShortcuts.SetIsDeleteButton(button, RemovesItsRow(node));
         string id = node.Id;
         button.Click += (_, _) => owner.Raise(UiAction.Click(id));
         return button;

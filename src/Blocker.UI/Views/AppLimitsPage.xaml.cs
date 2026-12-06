@@ -8,12 +8,20 @@ using Blocker.UI.ViewModels;
 namespace Blocker.UI.Views;
 
 /// <summary>App limits page: wires the view model to the list grouping, the week grid and a status refresh timer that runs while the page is shown.</summary>
-internal sealed partial class AppLimitsPage : Page
+internal sealed partial class AppLimitsPage : Page, IPageShortcuts
 {
     private static readonly TimeSpan StatusInterval = TimeSpan.FromSeconds(15);
 
     private readonly AppLimitsViewModel _viewModel;
     private readonly DispatcherTimer _statusTimer;
+
+    /// <inheritdoc />
+    public bool Run(AppShortcutKind kind) => kind switch
+    {
+        AppShortcutKind.Save => AppShortcuts.Execute(_viewModel.SaveCommand),
+        AppShortcutKind.Refresh => AppShortcuts.Execute(_viewModel.RefreshCommand),
+        _ => false,
+    };
 
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Its view model.</param>

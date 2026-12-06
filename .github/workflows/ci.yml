@@ -194,6 +194,25 @@ jobs:
           if (Test-Path "$data\updates\upgrade-pending.txt") { throw 'the service did not settle the upgrade marker' }
           if (-not (([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like '*WindowsDetox.Service' }))) { throw 'service pipe is not listening after the upgrade' }
           if (Select-String -Path "$data\logs\*" -Pattern '\[Critical\]' -Quiet) { throw 'the service logged a critical error after the upgrade' }
+      - name: Wait for the bundled plugins
+        # The service compiles and tests each bundled plugin after install, one after the other, and refuses plugin installs during a
+        # session. Start the smoke session only once every shipped package logged a successful install, so the session never races them.
+        timeout-minutes: 6
+        shell: powershell
+        run: |
+          $shipped = @(Get-ChildItem "$env:ProgramFiles\WindowsDetox\bundled-plugins\*.zip" | ForEach-Object Name)
+          $logs = "$env:ProgramData\WindowsDetox\logs\*"
+          $deadline = (Get-Date).AddMinutes(5)
+          do {
+            $done = @($shipped | Where-Object { Select-String -Path $logs -SimpleMatch "Bundled plugin ${_}: installed=True" -Quiet })
+            if ($done.Count -eq $shipped.Count) { break }
+            Start-Sleep -Seconds 2
+          } while ((Get-Date) -lt $deadline)
+          "bundled plugins installed: $($done.Count) of $($shipped.Count)"
+          if ($done.Count -lt $shipped.Count) {
+            Select-String -Path $logs -Pattern 'Bundled plugin' | Select-Object -Last 20 | ForEach-Object { $_.Line }
+            throw 'not every bundled plugin was installed'
+          }
       - name: End-to-end smoke test (session)
         # Starts a real session on the installed service (tools/Blocker.SmokeTest), checks the enforcement, ends it and checks the rollback.
         # The runner's user is an elevated administrator. The step runs in bash on purpose: while the session is active the service kills

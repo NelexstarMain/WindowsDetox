@@ -1,0 +1,20 @@
+{
+  "name": "keyboard shortcuts",
+  "steps": [
+    { "launch": true },
+    { "expect": "Session", "timeoutSeconds": 30 },
+    { "expect": "Insights", "timeoutSeconds": 90 },
+    { "click": "Session" },
+    { "key": "^2" },
+    { "expect": "Search apps", "timeoutSeconds": 30 },
+    { "key": "^f" },
+    { "type": "Search apps", "text": "notepad" },
+    { "key": "ESC" },
+    { "key": "^," },
+    { "expect": "Show when an app is blocked", "timeoutSeconds": 30 },
+    { "expectGone": "Search apps", "timeoutSeconds": 30 },
+    { "key": "^1" },
+    { "expect": "Widgets", "timeoutSeconds": 30 },
+    { "screenshot": "keyboard-shortcuts" }
+  ]
+}

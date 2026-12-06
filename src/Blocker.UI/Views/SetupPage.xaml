@@ -145,9 +145,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ui:TextBox Grid.Column="0" PlaceholderText="Search apps by name or path"
+                        <ui:TextBox x:Name="AppSearchBox" Grid.Column="0" PlaceholderText="Search apps by name or path"
                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="Search apps" />
+                                    ToolTip="Ctrl+F" AutomationProperties.Name="Search apps">
+                            <ui:TextBox.InputBindings>
+                                <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+                            </ui:TextBox.InputBindings>
+                        </ui:TextBox>
                         <Button Grid.Column="1" Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Secondary}"
                                 Command="{Binding SelectAllFilteredCommand}">
                             <TextBlock>
@@ -187,7 +191,7 @@
                                                         Command="{Binding DataContext.ApplySetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" />
                                                 <Button Style="{StaticResource App.ChipButton}" Padding="6,0"
-                                                        Command="{Binding DataContext.RemoveSetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Command="{Binding DataContext.RemoveSetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" bc:KeyShortcuts.IsDeleteButton="True"
                                                         CommandParameter="{Binding}" AutomationProperties.Name="Remove set">
                                                     <ui:SymbolIcon Symbol="Dismiss12" FontSize="10" />
                                                 </Button>
@@ -442,7 +446,7 @@
                                                 <TextBlock Text="{Binding}" Style="{DynamicResource Blocker.Text.Mono}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" />
                                                 <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.Subtle}" Padding="8,4" MinHeight="32"
-                                                        Command="{Binding DataContext.RemoveDomainCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Command="{Binding DataContext.RemoveDomainCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" bc:KeyShortcuts.IsDeleteButton="True"
                                                         CommandParameter="{Binding}" AutomationProperties.Name="Remove domain">
                                                     <ui:SymbolIcon Symbol="Dismiss24" />
                                                 </Button>
@@ -557,7 +561,7 @@
                         </WrapPanel>
 
                         <Button Margin="0,16,0,0" HorizontalAlignment="Stretch" Style="{DynamicResource Blocker.Button.Primary}"
-                                Command="{Binding StartSessionCommand}" Content="Start session" />
+                                Command="{Binding StartSessionCommand}" Content="Start session" ToolTip="Ctrl+Enter" />
                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,8,0,0" Text="{Binding StartBlockedReason}"
                                    Visibility="{Binding StartBlockedReason, Converter={StaticResource HasTextToVisible}}" />
                         <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding StartErrors}">

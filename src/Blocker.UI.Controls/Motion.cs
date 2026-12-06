@@ -41,11 +41,23 @@ public static class Motion
 
     /// <summary>
     /// Identifies the <c>Motion.Busy</c> attached property: while it is <see langword="true"/> the element dims to
-    /// <see cref="BusyOpacity"/>; when it turns <see langword="false"/> the element arrives again with <see cref="Enter"/>, so content
-    /// that was just reloaded (a fresh app scan) settles into place instead of popping in.
+    /// <see cref="BusyOpacity"/>; when it turns <see langword="false"/> the element fades back in without moving, so content
+    /// that was just reloaded (a fresh app scan) settles instead of popping in; the rise belongs to the first arrival only.
     /// </summary>
     public static readonly DependencyProperty BusyProperty = DependencyProperty.RegisterAttached(
         "Busy", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnBusyChanged));
+
+    /// <summary>Opacity an incoming page starts from, so a page change never shows an empty frame.</summary>
+    public const double PageFloor = 0.3;
+
+    /// <summary>Delay between two neighbouring children arriving.</summary>
+    public static readonly TimeSpan StaggerStep = TimeSpan.FromMilliseconds(28);
+
+    /// <summary>Largest total delay a child arrives with.</summary>
+    public static readonly TimeSpan StaggerCap = StaggerStep * 7;
+
+    /// <summary>Shortest time a loading skeleton stays on screen, so it never flashes.</summary>
+    public static readonly TimeSpan SkeletonMinimum = TimeSpan.FromMilliseconds(250);
 
     /// <summary>Largest scale a lifted widget grows to.</summary>
     public const double LiftScale = 1.03;
@@ -59,10 +71,29 @@ public static class Motion
     /// <summary>Opacity the dimmed backdrop of a panel fades to.</summary>
     public const double ScrimOpacity = 0.2;
 
+    /// <summary>How long a control takes to sink when pressed; the release uses <see cref="Exit"/>.</summary>
+    public static readonly TimeSpan Press = TimeSpan.FromMilliseconds(60);
+
+    /// <summary>How long a checkbox tick waits for its box to fill before it draws.</summary>
+    public static readonly TimeSpan TickDelay = TimeSpan.FromMilliseconds(60);
+
     private const string ResourcePrefix = "Blocker.Motion.";
 
-    /// <summary>Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects).</summary>
-    public static bool Enabled => SystemParameters.ClientAreaAnimation;
+    /// <summary>
+    /// Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects) and the app is not shown
+    /// over Remote Desktop, where frames arrive late and motion only delays the user.
+    /// </summary>
+    public static bool Enabled => SystemParameters.ClientAreaAnimation && !SystemParameters.IsRemoteSession;
+
+    /// <summary>How long the child at <paramref name="index"/> waits before it arrives; later children share the capped delay.</summary>
+    /// <param name="index">Zero-based position among the siblings.</param>
+    /// <returns>The delay, never more than <see cref="StaggerCap"/>.</returns>
+    public static TimeSpan StaggerDelay(int index) => TimeSpan.FromTicks(Math.Min(StaggerStep.Ticks * Math.Max(index, 0), StaggerCap.Ticks));
+
+    /// <summary>How much longer a skeleton shown for <paramref name="shownFor"/> must stay.</summary>
+    /// <param name="shownFor">Time it has been visible.</param>
+    /// <returns>The remaining time, zero once <see cref="SkeletonMinimum"/> has passed.</returns>
+    public static TimeSpan SkeletonHold(TimeSpan shownFor) => TimeSpan.FromTicks(Math.Max(SkeletonMinimum.Ticks - shownFor.Ticks, 0));
 
     /// <summary>Gets a duration, or zero when animations are switched off.</summary>
     /// <param name="duration">The duration.</param>
@@ -116,17 +147,64 @@ public static class Motion
     /// <param name="element">A page, panel or freshly loaded content.</param>
     /// <param name="rise">Distance it travels upwards; <see cref="ContentOffset"/> by default.</param>
     /// <param name="fromOpacity">Opacity it starts from; fully transparent by default.</param>
-    public static void Enter(UIElement element, double rise = ContentOffset, double fromOpacity = 0)
+    /// <param name="delay">Wait before it starts; the element shows <paramref name="fromOpacity"/> meanwhile.</param>
+    public static void Enter(UIElement element, double rise = ContentOffset, double fromOpacity = 0, TimeSpan delay = default)
     {
         if (!Enabled)
         {
             return;
         }
 
-        var shift = new TranslateTransform();
+        var shift = new TranslateTransform(0, delay > TimeSpan.Zero ? rise : 0);
         element.RenderTransform = shift;
-        element.BeginAnimation(UIElement.OpacityProperty, Animate(fromOpacity, 1, Emphasis));
-        shift.BeginAnimation(TranslateTransform.YProperty, Animate(rise, 0, Emphasis));
+        DoubleAnimation fade = Animate(fromOpacity, 1, Emphasis, hold: true);
+        DoubleAnimation lift = Animate(rise, 0, Emphasis, hold: true);
+        fade.BeginTime = delay;
+        lift.BeginTime = delay;
+        object restingOpacity = element.ReadLocalValue(UIElement.OpacityProperty);
+        fade.Completed += (_, _) =>
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            RestoreOpacity(element, restingOpacity);
+            shift.BeginAnimation(TranslateTransform.YProperty, null);
+            shift.Y = 0;
+        };
+        if (delay > TimeSpan.Zero)
+        {
+            element.Opacity = fromOpacity;
+        }
+
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
+        shift.BeginAnimation(TranslateTransform.YProperty, lift);
+    }
+
+    // The waiting opacity of a delayed arrival is a local value; once the element has arrived it gets back the value it had before.
+    private static void RestoreOpacity(UIElement element, object restingOpacity)
+    {
+        if (restingOpacity == DependencyProperty.UnsetValue)
+        {
+            element.ClearValue(UIElement.OpacityProperty);
+        }
+        else
+        {
+            element.SetValue(UIElement.OpacityProperty, restingOpacity);
+        }
+    }
+
+    /// <summary>Lets a page arrive at once: it rises into place from <see cref="PageFloor"/>.</summary>
+    /// <param name="page">The page that was just navigated to.</param>
+    public static void EnterPage(UIElement page) => Enter(page, ContentOffset, PageFloor);
+
+    /// <summary>Lets the children of a container arrive one after another, each delayed by <see cref="StaggerDelay"/>.</summary>
+    /// <param name="children">The siblings, in reading order.</param>
+    /// <param name="rise">Distance each travels upwards.</param>
+    /// <param name="fromOpacity">Opacity each waits and starts at; <see cref="PageFloor"/> by default so a page never shows an empty frame.</param>
+    public static void EnterStaggered(IReadOnlyList<UIElement> children, double rise = ContentOffset, double fromOpacity = PageFloor)
+    {
+        for (int i = 0; i < children.Count; i++)
+        {
+            Enter(children[i], rise, fromOpacity, StaggerDelay(i));
+        }
     }
 
     /// <summary>Gets whether <paramref name="element"/> shows as busy.</summary>
@@ -152,7 +230,7 @@ public static class Motion
         }
         else if (Enabled)
         {
-            Enter(element, FlyoutOffset, element.Opacity);
+            element.BeginAnimation(UIElement.OpacityProperty, Animate(element.Opacity, 1, Normal));
         }
         else
         {
@@ -173,12 +251,14 @@ public static class Motion
             ["Normal"] = Normal,
             ["Emphasis"] = Emphasis,
             ["Exit"] = Exit,
+            ["Press"] = Press,
         };
         foreach ((string name, TimeSpan duration) in durations)
         {
             Set(resources, ResourcePrefix + name, new Duration(Scaled(duration)));
         }
 
+        Set(resources, ResourcePrefix + "TickDelay", Scaled(TickDelay));
         Set(resources, ResourcePrefix + "PanelOffset", Enabled ? PanelOffset : 0d);
         Set(resources, ResourcePrefix + "FlyoutOffset", Enabled ? FlyoutOffset : 0d);
         Set(resources, ResourcePrefix + "ContentOffset", Enabled ? ContentOffset : 0d);

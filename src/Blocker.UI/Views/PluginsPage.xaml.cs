@@ -4,7 +4,7 @@ using Blocker.UI.ViewModels;
 namespace Blocker.UI.Views;
 
 /// <summary>Plugins page; all behaviour lives in <see cref="PluginsViewModel"/>.</summary>
-internal sealed partial class PluginsPage : Page
+internal sealed partial class PluginsPage : Page, IPageShortcuts
 {
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Its view model.</param>
@@ -13,4 +13,8 @@ internal sealed partial class PluginsPage : Page
         DataContext = viewModel;
         InitializeComponent();
     }
+
+    /// <inheritdoc />
+    public bool Run(AppShortcutKind kind) =>
+        kind == AppShortcutKind.Refresh && DataContext is PluginsViewModel viewModel && AppShortcuts.Execute(viewModel.RefreshCommand);
 }

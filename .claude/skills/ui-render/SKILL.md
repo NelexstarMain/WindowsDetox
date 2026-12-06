@@ -17,6 +17,7 @@ eng/render.sh --only calendar-week,goals
 eng/render.sh --out /tmp/shots
 ```
 - Wine always runs under `env -i` inside `eng/render.sh` (a large environment crashes Wine).
+- Under Wine the capture shows only the first animated value of a Freezable (e.g. a `TranslateTransform` X/Y): a slide looks frozen part-way. Verify start and end positions there; element properties such as `Opacity` do animate.
 - Open generated PNGs (downscale if large to save context) to verify theme, contrast, alignment, and absence of clipping. For `"animate": true`, review `anim/<name>-strip.png` (numbered filmstrip) rather than `.gif`.
 
 ## 2. Add or Edit Scenarios (`tools/Blocker.UI.Render/scenarios.json`)

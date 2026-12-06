@@ -135,6 +135,8 @@
     <Duration x:Key="Blocker.Motion.Normal">0:0:0.18</Duration>
     <Duration x:Key="Blocker.Motion.Emphasis">0:0:0.24</Duration>
     <Duration x:Key="Blocker.Motion.Exit">0:0:0.16</Duration>
+    <Duration x:Key="Blocker.Motion.Press">0:0:0.06</Duration>
+    <sys:TimeSpan x:Key="Blocker.Motion.TickDelay">0:0:0.06</sys:TimeSpan>
     <sys:Double x:Key="Blocker.Motion.PanelOffset">20</sys:Double>
     <sys:Double x:Key="Blocker.Motion.FlyoutOffset">8</sys:Double>
     <sys:Double x:Key="Blocker.Motion.ContentOffset">12</sys:Double>
@@ -354,6 +356,8 @@
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -435,6 +439,8 @@
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -695,7 +701,7 @@
                                     <DoubleAnimation Storyboard.TargetName="Scrim" Storyboard.TargetProperty="Opacity" From="0" To="1"
                                                      Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <DoubleAnimation Storyboard.TargetName="Card" Storyboard.TargetProperty="Opacity" From="0" To="1"
-                                                     Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" From="{StaticResource Blocker.Motion.DialogScale}" To="1"
                                                      Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" From="{StaticResource Blocker.Motion.DialogScale}" To="1"
@@ -769,6 +775,8 @@
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -799,6 +807,17 @@
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid.RenderTransform>
                             <ScaleTransform x:Name="Press" />
@@ -819,13 +838,8 @@
                         <Border x:Name="Selected" Background="{DynamicResource Blocker.Accent.Soft}" BorderBrush="#40FFFFFF" BorderThickness="1"
                                 CornerRadius="{StaticResource Blocker.Radius.Pill}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Focus" BorderBrush="{DynamicResource Blocker.Text.Primary}" BorderThickness="1"
-                                CornerRadius="{StaticResource Blocker.Radius.Pill}" Visibility="Collapsed" IsHitTestVisible="False" />
+                                CornerRadius="{StaticResource Blocker.Radius.Pill}" Opacity="0" IsHitTestVisible="False" />
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -937,11 +951,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ui:ToggleSwitch">
-                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <StackPanel x:Name="Root" Orientation="Horizontal" Background="Transparent">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -956,11 +972,16 @@
                                         <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="0.86" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
-                                <VisualState x:Name="Disabled" />
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Unchecked" GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseIn}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Unchecked" />
                                 <VisualState x:Name="Indeterminate" />
@@ -1024,9 +1045,6 @@
                         <Trigger Property="Content" Value="{x:Null}">
                             <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
                         </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.4" />
-                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -1043,7 +1061,8 @@
     <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
+    <SolidColorBrush x:Key="Blocker.Nav.Indicator" Color="#12FFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#8A8A8A" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#C4C4C4" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="#F4F4F4" />
@@ -1096,7 +1115,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Grid Background="Transparent">
+                    <Grid x:Name="Root" Background="Transparent">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -1105,6 +1124,8 @@
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -1119,12 +1140,23 @@
                                         <DoubleAnimation Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleY" To="0.9" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
-                                <VisualState x:Name="Disabled" />
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <VisualTransition To="Checked" GeneratedDuration="{StaticResource Blocker.Motion.Emphasis}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition To="Checked" GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="StrokeDashOffset" To="0" BeginTime="{StaticResource Blocker.Motion.TickDelay}"
+                                                             Duration="{StaticResource Blocker.Motion.Fast}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                            <DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="Opacity" To="1" BeginTime="{StaticResource Blocker.Motion.TickDelay}"
+                                                             Duration="{StaticResource Blocker.Motion.Fast}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                        </Storyboard>
+                                    </VisualTransition>
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Unchecked" />
                                 <VisualState x:Name="Indeterminate" />
@@ -1175,9 +1207,6 @@
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.4" />
-                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -1218,18 +1247,16 @@
                             <DataTrigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.12">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="0.55"
+                                                         Duration="{StaticResource Blocker.Motion.Fast}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </DataTrigger.EnterActions>
                             <DataTrigger.ExitActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="0.28" Duration="0:0:0.16">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseIn" /></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="0.28"
+                                                         Duration="{StaticResource Blocker.Motion.Exit}" EasingFunction="{StaticResource Blocker.Motion.EaseIn}" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </DataTrigger.ExitActions>

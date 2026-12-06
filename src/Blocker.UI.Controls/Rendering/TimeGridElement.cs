@@ -67,6 +67,7 @@ internal sealed class TimeGridElement : Grid
         _grid = grid;
         _raise = raise;
         _state = state;
+        KeyShortcuts.SetIsScope(this, true);
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(TimeGridMath.HeaderHeight) });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 

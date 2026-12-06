@@ -10,7 +10,7 @@ namespace Blocker.UI.Views;
 /// Session setup page. Its data context is the <see cref="SetupViewModel"/>; the picker shows the <see cref="AllowlistViewModel"/> and the
 /// saved-set row the <see cref="AppSetsViewModel"/>. Code-behind only wires those and handles the tile toggle gestures.
 /// </summary>
-internal sealed partial class SetupPage : Page
+internal sealed partial class SetupPage : Page, IPageShortcuts
 {
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Session length, passes and summary.</param>
@@ -22,6 +22,22 @@ internal sealed partial class SetupPage : Page
         InitializeComponent();
         PickerHost.DataContext = allowlist;
         SetsHost.DataContext = sets;
+    }
+
+    /// <inheritdoc />
+    public bool Run(AppShortcutKind kind) => kind switch
+    {
+        AppShortcutKind.StartSession => DataContext is SetupViewModel viewModel && AppShortcuts.Execute(viewModel.StartSessionCommand),
+        AppShortcutKind.Refresh => PickerHost.DataContext is AllowlistViewModel allowlist && AppShortcuts.Execute(allowlist.ScanCommand),
+        AppShortcutKind.Find => FocusAppSearch(),
+        _ => false,
+    };
+
+    private bool FocusAppSearch()
+    {
+        PickerTabs.SelectedIndex = 0;
+        _ = Dispatcher.BeginInvoke(() => AppSearchBox.Focus(), DispatcherPriority.Input);
+        return true;
     }
 
     private static void Toggle(object sender)

@@ -34,6 +34,7 @@ Top-to-bottom order:
 ### Empty, Example & Settings Sections (`ISettingsSectionPlugin`, `ui.settings`)
 - Every data card needs a calm caption empty state. Event-driven pages offer `"Show example"` using the **same** pure layout function (`Volatile` in-memory toggle, never persisted).
 - Settings `RenderAsync` returns `Ui.Column(...)` (NOT `UiPage`). Destructive actions (clear/reset) require a **second click within 10 s** (`Time.GetTimestamp()` / `Time.GetElapsedTime`, arm button to `"Click again to confirm"` with `UiButtonVariant.Warning` + `UiIcon.Warning`; still `RequestRender()` when empty so it disarms).
+- Keyboard: a button labelled `Remove` or `Delete`, or with `UiIcon.Delete`, is clicked by the Delete key while focus is in its `Ui.Row` (or in a time grid whose card shows it). Keep one such button per row; arm destructive deletes as above.
 
 ## 2. Dashboard Widgets (`IDashboardWidgetPlugin`, `ui.dashboard`)
 Host draws the card chrome, manifest `icon` (14 px), plugin title, tap-to-open-page, and edit/resize (`1x1` to `2x3` cells). Therefore a widget tree (`Ui.Card(children)`):
