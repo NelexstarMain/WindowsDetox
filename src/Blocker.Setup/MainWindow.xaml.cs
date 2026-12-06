@@ -21,7 +21,6 @@ internal sealed partial class MainWindow : Window
         Geometry logo = Geometry.Parse(LogoFigures);
         logo.Freeze();
         Logo.Data = logo;
-        Watermark.Data = logo;
         VersionText.Text = "v" + SetupEngine.Version;
         if (uninstall)
         {
