@@ -57,7 +57,7 @@ public static class Motion
     public static readonly TimeSpan StaggerStep = TimeSpan.FromMilliseconds(28);
 
     /// <summary>Largest total delay a child arrives with.</summary>
-    public static readonly TimeSpan StaggerCap = TimeSpan.FromMilliseconds(200);
+    public static readonly TimeSpan StaggerCap = StaggerStep * 7;
 
     /// <summary>Shortest time a loading skeleton stays on screen, so it never flashes.</summary>
     public static readonly TimeSpan SkeletonMinimum = TimeSpan.FromMilliseconds(250);
