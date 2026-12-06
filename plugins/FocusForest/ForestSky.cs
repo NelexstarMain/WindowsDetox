@@ -47,11 +47,13 @@ public sealed record ForestTint(string Colour, int Amount, int Grey, int Brightn
 /// <param name="Row">Wanted tile row, 0 to size - 1.</param>
 /// <param name="Tinted">Whether the scene tint applies (clouds), as opposed to sun and moon that glow.</param>
 /// <param name="Scale">Drawing scale of the model; clouds are drawn large.</param>
-public sealed record ForestSkyObject(string Name, string ModelKey, double Column, double Row, bool Tinted, double Scale = 1);
+/// <param name="Glides">Whether the body is drawn at its exact fractional position (see <see cref="ForestSky.Glided"/>) instead of the centre of a tile.</param>
+public sealed record ForestSkyObject(string Name, string ModelKey, double Column, double Row, bool Tinted, double Scale = 1, bool Glides = false);
 
 /// <summary>The sky at one moment.</summary>
-/// <param name="Sun">Where the sun shines from while it is out in clear weather; the host casts the shadows from it.</param>
-public sealed record ForestSkyState(ForestDaylight Phase, ForestWeather Weather, ForestTint Tint, IReadOnlyList<ForestSkyObject> Objects, UiSceneSun? Sun = null)
+/// <param name="Light">Where the shadows of the scene come from at every hour: the sun by day (high and soft when it is hidden), a high moon by night.</param>
+/// <param name="Sun">Where the sun shines from while it is out in clear weather.</param>
+public sealed record ForestSkyState(ForestDaylight Phase, ForestWeather Weather, ForestTint Tint, IReadOnlyList<ForestSkyObject> Objects, UiSceneSun Light, UiSceneSun? Sun = null)
 {
     /// <summary>Ground colour for the scene: snow covers the grass, then the tint applies.</summary>
     public string Ground(string baseHex) => Tint.Apply(Weather == ForestWeather.Snow ? ((Rgb)baseHex).Mix("#E3EBF3", 0.65).Hex : baseHex);
@@ -63,6 +65,14 @@ public static class ForestSky
     private const int DawnBefore = 30, DawnAfter = 60, DuskBefore = 60, DuskAfter = 30;
     private const double LowestSun = 12, HighestSun = 62;
     private const int CloudShapes = 64;
+    private const double HiddenSunElevation = 78, MoonElevation = 80;
+    private const double GlideStepsPerTile = 20;
+
+    /// <summary>Drawing scale of a glided body: its model is built this much smaller so that it can be shifted inside the model limits.</summary>
+    public const double GlideScale = 2;
+
+    private const double DrawnTile = 0.85;
+    private const int MaxGlided = 256;
 
     private static readonly (string Colour, int Amount, int Brightness) NightLook = ("#16275F", 50, 78);
     private static readonly (string Colour, int Amount, int Brightness) DawnLook = ("#FFC8E0", 38, 100);
@@ -71,6 +81,7 @@ public static class ForestSky
 
     private static readonly object Gate = new();
     private static readonly Dictionary<string, UiSceneModel> Models = [];
+    private static readonly Dictionary<string, UiSceneModel> GlidedModels = [];
 
     /// <summary>Every sky model key.</summary>
     public static IReadOnlyList<string> Keys { get; } =
@@ -112,23 +123,35 @@ public static class ForestSky
 
         List<ForestSkyObject> objects = [];
         UiSceneSun? sun = null;
+        UiSceneSun light;
         bool precipitation = weather is ForestWeather.Rain or ForestWeather.Snow;
-        if (minute >= sunrise && minute <= sunset && !precipitation)
+        if (minute >= sunrise && minute <= sunset)
         {
             double u = (minute - sunrise) / (sunset - sunrise);
             double height = Math.Sin(Math.PI * u);
-            objects.Add(Arc("sun", height < 0.22 ? "sky-sun-low" : height < 0.6 ? "sky-sun-mid" : "sky-sun-high", u, height, size));
+            UiSceneSun overhead = SunOf(u, height);
+            light = weather == ForestWeather.Clear ? overhead : overhead with { Elevation = Math.Max(overhead.Elevation, HiddenSunElevation) };
+            if (!precipitation)
+            {
+                objects.Add(Arc("sun", height < 0.22 ? "sky-sun-low" : height < 0.6 ? "sky-sun-mid" : "sky-sun-high", u, height, size) with { Glides = true });
+            }
+
             if (weather == ForestWeather.Clear)
             {
-                sun = SunOf(u, height);
+                sun = overhead;
             }
         }
-        else if (phase == ForestDaylight.Night && !precipitation)
+        else
         {
             int nightLength = sunrise + 1440 - sunset;
             double sinceSunset = ((minute - sunset) + 1440) % 1440;
             double u = Math.Clamp(sinceSunset / nightLength, 0, 1);
-            objects.Add(Arc("moon", "sky-moon", u, Math.Max(0.35, Math.Sin(Math.PI * u)), size));
+            double dusk = SunOf(1, 0).Azimuth, dawn = SunOf(0, 0).Azimuth;
+            light = new UiSceneSun((dusk + (u * (360 - (dusk - dawn)))) % 360, MoonElevation);
+            if (phase == ForestDaylight.Night && !precipitation)
+            {
+                objects.Add(Arc("moon", "sky-moon", u, Math.Max(0.35, Math.Sin(Math.PI * u)), size));
+            }
         }
 
         if (weather != ForestWeather.Clear)
@@ -136,7 +159,7 @@ public static class ForestSky
             objects.AddRange(Clouds(DateOnly.FromDateTime(local).DayNumber, weather, now, size));
         }
 
-        return new ForestSkyState(phase, weather, tint, objects, sun);
+        return new ForestSkyState(phase, weather, tint, objects, light, sun);
     }
 
     /// <summary>The model of a sky key (the <see cref="Keys"/>, and <c>sky-cloud-N</c>, <c>sky-rain-N</c>, <c>sky-snow-N</c> for N 1-64); unknown keys throw.</summary>
@@ -151,6 +174,39 @@ public static class ForestSky
             }
 
             return model;
+        }
+    }
+
+    /// <summary>
+    /// The sky model <paramref name="key"/> shrunk by <see cref="GlideScale"/> and shifted <paramref name="dx"/>, <paramref name="dz"/> tiles (as drawn, snapped to 1/20 tile) from its tile centre;
+    /// draw it at <see cref="GlideScale"/> times its item scale. The shift is pulled in as far as needed to stay inside the model limits.
+    /// </summary>
+    public static UiSceneModel Glided(string key, double dx, double dz)
+    {
+        UiSceneModel model = Model(key);
+        double radius = model.Faces.SelectMany(f => f.Points.Where((_, i) => i % 3 != 1)).Max(p => Math.Abs(p)) / GlideScale;
+        double reach = Math.Max(0, 1 - radius) * GlideScale * DrawnTile;
+        int x = (int)Math.Round(Math.Clamp(dx, -reach, reach) * GlideStepsPerTile);
+        int z = (int)Math.Round(Math.Clamp(dz, -reach, reach) * GlideStepsPerTile);
+        string glidedKey = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{key}_g{x}_{z}");
+        lock (Gate)
+        {
+            if (!GlidedModels.TryGetValue(glidedKey, out UiSceneModel? glided))
+            {
+                if (GlidedModels.Count >= MaxGlided)
+                {
+                    GlidedModels.Clear();
+                }
+
+                double shiftX = x / GlideStepsPerTile / (GlideScale * DrawnTile), shiftZ = z / GlideStepsPerTile / (GlideScale * DrawnTile);
+                glided = new UiSceneModel(glidedKey, [.. model.Faces.Select(face => face with
+                {
+                    Points = [.. face.Points.Select((p, i) => Math.Round((p / GlideScale) + (i % 3 == 0 ? shiftX : i % 3 == 2 ? shiftZ : 0), 4))],
+                })]);
+                GlidedModels[glidedKey] = glided;
+            }
+
+            return glided;
         }
     }
 

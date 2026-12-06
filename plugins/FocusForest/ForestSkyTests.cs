@@ -296,4 +296,49 @@ public sealed class ForestSkyTests
 
         Assert.Equal(keys.Length, keys.Distinct().Count());
     }
+
+    private static ForestView EmptyView() =>
+        new(0, "oak", new HashSet<string>(), new Dictionary<string, int>(), 12, [], null, null);
+
+    private static (double Column, double Row) DrawnCentre(UiScene scene, string modelPrefix)
+    {
+        UiSceneItem item = Assert.Single(scene.Items, i => i.Model.StartsWith(modelPrefix, StringComparison.Ordinal));
+        double[] points = [.. Assert.Single(scene.Models, m => m.Key == item.Model).Faces.SelectMany(f => f.Points.Select((p, n) => (p, n)).Where(t => t.n % 3 != 1).Select(t => t.p))];
+        double[] xs = [.. points.Where((_, n) => n % 2 == 0)], zs = [.. points.Where((_, n) => n % 2 == 1)];
+        double scale = item.Scale * 0.85;
+        return (item.Column + 0.5 + ((xs.Min() + xs.Max()) / 2 * scale), item.Row + 0.5 + ((zs.Min() + zs.Max()) / 2 * scale));
+    }
+
+    [Fact]
+    public void The_drawn_sun_advances_in_small_monotonic_steps_across_the_day()
+    {
+        DateOnly day = FirstDay(ForestWeather.Clear, 4);
+        (int sunrise, int sunset) = ForestSky.SunTimes(day.DayOfYear);
+        List<double> columns = [];
+        for (int minute = sunrise + 30; minute <= sunset - 30; minute += 5)
+        {
+            ForestSkyState sky = ForestSky.At(At(day, minute / 60, minute % 60), Utc, 12);
+            columns.Add(DrawnCentre(ForestSceneBuilder.Build(EmptyView(), "s", 400, false, null, sky: sky), "sky-sun").Column);
+        }
+
+        Assert.All(columns.Zip(columns.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 0, 0.25));
+        Assert.True(columns[^1] - columns[0] > 6);
+    }
+
+    [Fact]
+    public void Shadows_follow_the_light_by_day_and_by_night_whatever_the_weather()
+    {
+        foreach (ForestWeather weather in new[] { ForestWeather.Clear, ForestWeather.Cloudy, ForestWeather.Rain })
+        {
+            DateOnly day = FirstDay(weather, 4);
+            UiSceneSun morning = SceneSun(day, 8), afternoon = SceneSun(day, 16);
+            Assert.True(Math.Abs(morning.Azimuth - afternoon.Azimuth) > 30, weather.ToString());
+        }
+
+        DateOnly night = FirstDay(ForestWeather.Clear, 4);
+        Assert.NotEqual(SceneSun(night, 22).Azimuth, SceneSun(night, 2).Azimuth);
+    }
+
+    private static UiSceneSun SceneSun(DateOnly day, int hour) =>
+        Assert.IsType<UiSceneSun>(ForestSceneBuilder.Build(EmptyView(), "s", 400, false, null, sky: ForestSky.At(At(day, hour), Utc, 12)).Sun);
 }
