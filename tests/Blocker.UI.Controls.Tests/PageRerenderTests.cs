@@ -49,6 +49,21 @@ public sealed class PageRerenderTests
         Assert.Equal(0, offset);
     }
 
+    [Fact]
+    public void A_page_arriving_never_hides_its_content_completely()
+    {
+        double lowest = UiThread.Value.Invoke(() =>
+        {
+            UiNodeView view = new();
+            view.Node = Page("Goals", "first");
+            Layout(view);
+            Panel body = (Panel)((ScrollViewer)view.Content).Content;
+            return body.Children.Cast<UIElement>().Min(child => child.Opacity);
+        });
+
+        Assert.True(lowest >= Motion.PageFloor);
+    }
+
     private static UiPage Page(string title, string tag) =>
         Ui.Page(title, [.. Enumerable.Range(0, 60).Select(i => (UiNode)new UiText($"{tag} line {i}"))]);
 

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Blocker.UI.Controls;
 using Blocker.UI.ViewModels;
@@ -129,19 +129,20 @@ internal sealed partial class DashboardPage : Page
             return;
         }
 
+        double glide = PickerFlyout.Margin.Top - target.Top;
+        PickerFlyout.Margin = target;
+        if (PickerFlyout.RenderTransform is not TranslateTransform shift)
+        {
+            return;
+        }
+
         if (animate && Motion.Enabled)
         {
-            PickerFlyout.BeginAnimation(MarginProperty, new ThicknessAnimation(target, Motion.Scaled(Motion.Fast))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                FillBehavior = FillBehavior.Stop,
-            });
+            shift.BeginAnimation(TranslateTransform.YProperty, Motion.Animate(glide, 0, Motion.Fast));
         }
         else
         {
-            PickerFlyout.BeginAnimation(MarginProperty, null);
+            shift.BeginAnimation(TranslateTransform.YProperty, null);
         }
-
-        PickerFlyout.Margin = target;
     }
 }

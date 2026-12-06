@@ -183,11 +183,12 @@ public static class Motion
     /// <summary>Lets the children of a container arrive one after another, each delayed by <see cref="StaggerDelay"/>.</summary>
     /// <param name="children">The siblings, in reading order.</param>
     /// <param name="rise">Distance each travels upwards.</param>
-    public static void EnterStaggered(IReadOnlyList<UIElement> children, double rise = ContentOffset)
+    /// <param name="fromOpacity">Opacity each waits and starts at; <see cref="PageFloor"/> by default so a page never shows an empty frame.</param>
+    public static void EnterStaggered(IReadOnlyList<UIElement> children, double rise = ContentOffset, double fromOpacity = PageFloor)
     {
         for (int i = 0; i < children.Count; i++)
         {
-            Enter(children[i], rise, 0, StaggerDelay(i));
+            Enter(children[i], rise, fromOpacity, StaggerDelay(i));
         }
     }
 

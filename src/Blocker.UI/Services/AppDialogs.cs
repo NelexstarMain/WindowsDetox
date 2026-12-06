@@ -1,3 +1,4 @@
+using Blocker.UI.Controls.Services;
 using Blocker.UI.ViewModels;
 using Blocker.UI.Views.Dialogs;
 using Wpf.Ui;
@@ -17,7 +18,7 @@ internal sealed class AppDialogs(IContentDialogService dialogs) : IAppDialogs
         do
         {
             // No close button: the dialog returns only when the user confirms, and reopens if it was dismissed another way.
-            result = await dialogs.ShowSimpleDialogAsync(
+            result = await FadingContentDialog.ShowAsync(dialogs,
                 new SimpleContentDialogCreateOptions
                 {
                     Title = "Save your break-glass code",
@@ -34,7 +35,7 @@ internal sealed class AppDialogs(IContentDialogService dialogs) : IAppDialogs
     public async Task<string?> PromptBreakGlassCodeAsync(CancellationToken cancellationToken)
     {
         BreakGlassPromptDialogViewModel model = new();
-        ContentDialogResult result = await dialogs.ShowSimpleDialogAsync(
+        ContentDialogResult result = await FadingContentDialog.ShowAsync(dialogs,
             new SimpleContentDialogCreateOptions
             {
                 Title = "Enter break-glass code",
@@ -49,7 +50,7 @@ internal sealed class AppDialogs(IContentDialogService dialogs) : IAppDialogs
     /// <inheritdoc />
     public async Task ShowInstallReportAsync(PluginInstallReport report, CancellationToken cancellationToken)
     {
-        _ = await dialogs.ShowSimpleDialogAsync(
+        _ = await FadingContentDialog.ShowAsync(dialogs,
             new SimpleContentDialogCreateOptions
             {
                 Title = report.Succeeded ? "Plugin installed" : "Plugin not installed",

@@ -61,7 +61,6 @@ internal sealed partial class BlockWindow : Window
         bool leaving = revealed == 0;
         TimeSpan duration = leaving ? Motion.Exit : Motion.Emphasis;
         var shift = (TranslateTransform)Tab.RenderTransform;
-        TabClip.BeginAnimation(WidthProperty, Motion.Animate(TabClip.Width, revealed, duration, leaving, hold: true));
         shift.BeginAnimation(TranslateTransform.XProperty, Motion.Animate(shift.X, TabWidth - revealed, duration, leaving, hold: true));
     }
 

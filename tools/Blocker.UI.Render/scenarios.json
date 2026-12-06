@@ -26,7 +26,7 @@
     { "name": "settings", "target": "main:settings", "size": [1280, 1300] },
     { "name": "settings-update-check-failed", "target": "main:settings", "size": [1280, 1300], "update": "checkFailed" },
     { "name": "dialog-confirm", "target": "dialog:confirm", "size": [1100, 700] },
-    { "name": "dialog-confirm-closed", "target": "dialog:confirm", "size": [1100, 700], "steps": [ { "click": [838, 402] }, { "wait": 400 } ] },
+    { "name": "dialog-confirm-closed", "target": "dialog:confirm", "size": [1100, 700], "animate": true, "steps": [ { "click": [838, 402] }, { "record": 400 }, { "wait": 200 } ] },
     { "name": "dialog-message", "target": "dialog:message", "size": [1100, 700] },
     { "name": "dialog-breakglass", "target": "dialog:breakglass", "size": [1100, 700] },
     { "name": "snackbar-success", "target": "snackbar:success", "size": [1100, 700] },

@@ -202,9 +202,12 @@ internal sealed class ScenarioRunner
             _ => throw new InvalidOperationException($"Unknown dialog '{variant}'."),
         };
         await Interaction.SettleAsync(shell.Window);
+        Func<Task>? frame = shot.Animate ? StartFrames(shell.Window, shot.Name) : null;
+        await (frame?.Invoke() ?? Task.CompletedTask);
         foreach (ScenarioStep step in shot.Steps ?? [])
         {
-            await ExecuteAsync(shell.Window, step, null);
+            await ExecuteAsync(shell.Window, step, frame);
+            await (frame?.Invoke() ?? Task.CompletedTask);
         }
 
         await Interaction.SettleAsync(shell.Window);
