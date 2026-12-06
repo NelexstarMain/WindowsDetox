@@ -168,6 +168,51 @@ public sealed class ServiceHandlerTests
     }
 
     [Fact]
+    public async Task The_all_websites_choice_of_the_draft_is_stored_and_enforced_when_a_session_starts_without_apps()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        var draft = new AllowlistDto([new AllowlistEntryDto("Editor", OrchestrationHarness.Editor, null, null)], ["docs.example.com"], AllowAllWebsites: true);
+
+        _ = await client.InvokeAsync<AllowlistDto, OperationResponse>(IpcMethods.AllowlistSet, draft, Ct);
+        bool stored = (await client.InvokeAsync<AllowlistDto>(IpcMethods.AllowlistGet, Ct)).AllowAllWebsites;
+        StartSessionResponse started = await StartAsync(client, new StartSessionRequest(60, 1, 5, false, [], []));
+        bool enforced = (await client.InvokeAsync<AllowlistDto>(IpcMethods.AllowlistGet, Ct)).AllowAllWebsites;
+
+        Assert.True(stored);
+        Assert.True(started.Success, string.Join(" ", started.Errors));
+        Assert.True(enforced);
+    }
+
+    [Fact]
+    public async Task A_start_request_that_turns_all_websites_off_overrides_the_draft()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        var draft = new AllowlistDto([new AllowlistEntryDto("Editor", OrchestrationHarness.Editor, null, null)], ["docs.example.com"], AllowAllWebsites: true);
+
+        _ = await client.InvokeAsync<AllowlistDto, OperationResponse>(IpcMethods.AllowlistSet, draft, Ct);
+        StartSessionResponse started = await StartAsync(client, new StartSessionRequest(60, 1, 5, false, [], [], AllowAllWebsites: false));
+        bool enforced = (await client.InvokeAsync<AllowlistDto>(IpcMethods.AllowlistGet, Ct)).AllowAllWebsites;
+
+        Assert.True(started.Success, string.Join(" ", started.Errors));
+        Assert.False(enforced);
+    }
+
+    [Fact]
+    public async Task The_all_websites_choice_of_a_start_request_is_enforced()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        var editor = new AllowlistEntryDto("Editor", OrchestrationHarness.Editor, null, null);
+
+        StartSessionResponse started = await StartAsync(client, new StartSessionRequest(60, 1, 5, false, [editor], [], AllowAllWebsites: true));
+
+        Assert.True(started.Success, string.Join(" ", started.Errors));
+        Assert.True((await client.InvokeAsync<AllowlistDto>(IpcMethods.AllowlistGet, Ct)).AllowAllWebsites);
+    }
+
+    [Fact]
     public async Task An_invalid_allowlist_is_refused_with_reasons_and_not_stored()
     {
         await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();

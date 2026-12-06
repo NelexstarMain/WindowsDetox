@@ -17,6 +17,7 @@ internal sealed class UiVisualBuilder
     internal const string FormSubmitTag = "Blocker.FormSubmit";
 
     private readonly Action<UiAction> _raise;
+    private readonly bool _animateArrival;
     private readonly TimeGridViewState _timeGridState;
     private readonly Dictionary<string, KeptToggle> _previousToggles;
     private readonly Dictionary<string, KeptToggle> _toggles = [];
@@ -29,9 +30,11 @@ internal sealed class UiVisualBuilder
     /// tiles render as value and label without a tile.
     /// </param>
     /// <param name="timeGridState">View state that survives re-renders (time grid scroll position); a fresh one when omitted.</param>
-    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null)
+    /// <param name="animateArrival">Whether charts and progress bars play their arrival (grow from zero, fade in); only the first render of a view does.</param>
+    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false)
     {
         _raise = raise;
+        _animateArrival = animateArrival;
         Flat = flat;
         _timeGridState = timeGridState ?? new TimeGridViewState();
         _previousToggles = _timeGridState.Toggles;
@@ -107,11 +110,11 @@ internal sealed class UiVisualBuilder
         UiCard card => LayoutVisuals.BuildCard(this, card),
         UiText text => TextVisuals.BuildText(this, text),
         UiStatTile tile => TextVisuals.BuildStatTile(tile, insideCard, Flat),
-        UiProgress progress => TextVisuals.BuildProgress(progress),
-        UiBarChart chart => ChartVisuals.BuildBarChart(chart),
-        UiLineChart chart => ChartVisuals.BuildLineChart(chart),
-        UiDonutChart donut => ChartVisuals.BuildDonutChart(donut),
-        UiHeatmap heatmap => ChartVisuals.BuildHeatmap(heatmap),
+        UiProgress progress => TextVisuals.BuildProgress(progress, _animateArrival),
+        UiBarChart chart => ChartVisuals.BuildBarChart(chart, _animateArrival),
+        UiLineChart chart => ChartVisuals.BuildLineChart(chart, _animateArrival),
+        UiDonutChart donut => ChartVisuals.BuildDonutChart(donut, _animateArrival),
+        UiHeatmap heatmap => ChartVisuals.BuildHeatmap(heatmap, _animateArrival),
         UiMonthGrid month => MonthGridVisuals.BuildMonthGrid(this, month),
         UiTimeGrid timeGrid => new TimeGridElement(timeGrid, _raise, BuildPopoverContent, _timeGridState),
         UiScene scene => new SceneElement(scene, _raise, _timeGridState.SceneYaws),

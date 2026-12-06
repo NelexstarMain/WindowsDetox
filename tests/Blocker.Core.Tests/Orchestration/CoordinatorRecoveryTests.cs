@@ -54,6 +54,18 @@ public sealed class CoordinatorRecoveryTests
     }
 
     [Fact]
+    public async Task ActiveSession_WithAllWebsites_StillAllowsEveryHostAfterRecovery()
+    {
+        await using var h = new OrchestrationHarness();
+        await h.StartAsync(["example.com"], allowAllWebsites: true);
+
+        await h.RestartAsync();
+        await h.Coordinator.RecoverOnStartupAsync(Ct);
+
+        Assert.True(h.ProxyPolicies[1].IsAllowed("evil.com"));
+    }
+
+    [Fact]
     public async Task NoSession_WithPendingJournal_RollsBack()
     {
         await using var h = new OrchestrationHarness();
