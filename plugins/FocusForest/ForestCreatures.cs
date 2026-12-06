@@ -15,6 +15,8 @@ public static class ForestCreatures
     private const int TurnSteps = 72;
     private const int OffsetSteps = 20;
     private const int MaxPlaced = 2048;
+
+    internal const string PlacedKeyMarker = "_h";
     private const double Reach = 0.45;
 
     private static readonly (char Frame, double Blend)[] FrameBlend = [('a', 0), ('b', 1), ('c', 0.25), ('d', 0.65), ('e', 0.85), ('f', 0.4)];
@@ -59,7 +61,7 @@ public static class ForestCreatures
             return model;
         }
 
-        string placedKey = string.Create(CultureInfo.InvariantCulture, $"{key}_h{turn}_x{x}_z{z}");
+        string placedKey = string.Create(CultureInfo.InvariantCulture, $"{key}{PlacedKeyMarker}{turn}_x{x}_z{z}");
         lock (Gate)
         {
             if (!PlacedCache.TryGetValue(placedKey, out UiSceneModel? placed))

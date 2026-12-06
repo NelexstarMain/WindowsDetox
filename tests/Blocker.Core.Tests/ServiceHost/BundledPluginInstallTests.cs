@@ -208,4 +208,29 @@ public sealed class BundledPluginInstallTests
 
         Assert.Equal(["com.test.second.zip"], h.Fs.File.ReadAllLines(h.Paths.BundledPluginsMarkerPath));
     }
+
+    [Fact]
+    public async Task A_bundled_install_waiting_for_a_session_runs_as_soon_as_the_session_ends()
+    {
+        int evaluations = 0;
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync(arrange: harness =>
+        {
+            ShipPackage(harness);
+            Func<ReadOnlyMemory<byte>, PluginInstallReportDto> inner = harness.Plugins.Evaluate;
+            harness.Plugins.Evaluate = package => Interlocked.Increment(ref evaluations) == 1
+                ? new PluginInstallReportDto(PluginInstallStageDto.Host, ["The plugin check did not complete. Try again."], null, null, null, null, [], 0, 0)
+                : inner(package);
+        });
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        Assert.True((await client.InvokeAsync<StartSessionRequest, StartSessionResponse>(IpcMethods.SessionStart, ServiceHostHarness.Request(), Ct)).Success);
+        h.Time.Advance(TimeSpan.FromMinutes(2));
+        Assert.False(h.Fs.File.Exists(h.Paths.BundledPluginsMarkerPath));
+
+        h.AdvanceSession(TimeSpan.FromHours(1));
+        await h.TickAsync();
+        DateTimeOffset ended = h.Time.GetUtcNow();
+        await h.AdvanceUntilAsync(() => h.Fs.File.Exists(h.Paths.BundledPluginsMarkerPath));
+
+        Assert.True(h.Time.GetUtcNow() - ended <= TimeSpan.FromSeconds(2), $"Installed {h.Time.GetUtcNow() - ended} after the session ended.");
+    }
 }

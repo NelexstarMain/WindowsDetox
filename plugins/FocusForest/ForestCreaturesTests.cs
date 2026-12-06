@@ -238,4 +238,33 @@ public sealed class ForestCreaturesTests
 
         Assert.Equal(6, "abcdef".Select(frame => Signature(ForestCreatures.For($"keeper-walk-{frame}"))).Distinct().Count());
     }
+
+    [Fact]
+    public void Building_scenes_while_a_creature_walks_does_not_grow_the_size_cache()
+    {
+        ForestView view = new(0, "oak", new HashSet<string>(), new Dictionary<string, int>(), 8, [], null, null);
+        ForestSceneBuilder.Build(view, "s", 400, false, null, creatures: [Walker(0)]);
+        int before = ForestSceneBuilder.CachedModelSizeCount;
+
+        for (int step = 1; step < 300; step++)
+        {
+            ForestSceneBuilder.Build(view, "s", 400, false, null, creatures: [Walker(step)]);
+        }
+
+        Assert.Equal(before, ForestSceneBuilder.CachedModelSizeCount);
+    }
+
+    [Fact]
+    public void The_size_counted_for_a_placed_creature_is_never_below_its_real_size()
+    {
+        foreach (string key in ForestCreatures.Keys.Where(k => !k.StartsWith("hut", StringComparison.Ordinal)))
+        {
+            UiSceneModel placed = ForestCreatures.Placed(key, -0.37, 0.41, 137);
+            int real = UiJson.Serialize(new UiScene("m", 1, 1, [placed], [])).Length;
+            Assert.True(ForestSceneBuilder.SizeOf(placed) >= real, key);
+        }
+    }
+
+    private static ForestCreature Walker(int step) =>
+        new("hare-1", ForestCreatureKind.Hare, "hop", 3, 3, 0, 'a') { X = 3 + ((step % 17) - 8) / 20.0, Z = 3 + ((step % 13) - 6) / 20.0, Heading = step * 7 };
 }
