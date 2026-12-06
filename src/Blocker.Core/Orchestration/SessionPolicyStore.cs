@@ -7,7 +7,8 @@ namespace Blocker.Core.Orchestration;
 /// <summary>The user's choices for a session that must survive a service restart: allowed applications and web domains.</summary>
 /// <param name="Entries">Allowlisted applications.</param>
 /// <param name="Domains">Allowed domain patterns as typed (<c>example.com</c>, <c>*.example.com</c>).</param>
-public sealed record SessionPolicy(IReadOnlyList<AllowlistEntry> Entries, IReadOnlyList<string> Domains);
+/// <param name="AllowAllWebsites">Whether the web filter lets every site through; <paramref name="Domains"/> is then not applied.</param>
+public sealed record SessionPolicy(IReadOnlyList<AllowlistEntry> Entries, IReadOnlyList<string> Domains, bool AllowAllWebsites = false);
 
 /// <summary>Durable storage of the running session's <see cref="SessionPolicy"/> (the session store itself does not hold it).</summary>
 public interface ISessionPolicyStore

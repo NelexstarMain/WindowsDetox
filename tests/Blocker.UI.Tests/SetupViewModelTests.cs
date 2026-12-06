@@ -101,6 +101,20 @@ public sealed class SetupViewModelTests
         Assert.Equal(["example.com"], request.Domains);
     }
 
+    [Fact]
+    public void All_websites_is_sent_and_described_instead_of_the_domain_count()
+    {
+        SetupViewModel vm = Create();
+        Assert.False(vm.BuildRequest().AllowAllWebsites);
+
+        _allowlist.AllowAllWebsites = true;
+
+        Assert.True(vm.BuildRequest().AllowAllWebsites);
+        Assert.Equal("All websites allowed", vm.DomainsText);
+        Assert.Contains("No website will be blocked", vm.BuildConfirmationMessage());
+        Assert.DoesNotContain("Every website except", vm.BuildConfirmationMessage());
+    }
+
     [Theory]
     [InlineData(11, 10, "between 0 and 10")]
     [InlineData(2, 0, "1 to 30")]

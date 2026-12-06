@@ -168,6 +168,20 @@ public sealed class IpcContractTests
     }
 
     [Fact]
+    public void The_all_websites_choice_round_trips_through_the_allowlist_and_the_start_request()
+    {
+        var allowlist = new AllowlistDto([], ["example.com"], AllowAllWebsites: true);
+        var start = new StartSessionRequest(60, 2, 10, false, [], [], AllowAllWebsites: true);
+
+        var allowlistBack = JsonSerializer.Deserialize(JsonSerializer.Serialize(allowlist, IpcJson.TypeInfo<AllowlistDto>()), IpcJson.TypeInfo<AllowlistDto>())!;
+        var startBack = JsonSerializer.Deserialize(JsonSerializer.Serialize(start, IpcJson.TypeInfo<StartSessionRequest>()), IpcJson.TypeInfo<StartSessionRequest>())!;
+
+        Assert.True(allowlistBack.AllowAllWebsites);
+        Assert.True(startBack.AllowAllWebsites);
+        Assert.False(new AllowlistDto([], []).AllowAllWebsites);
+    }
+
+    [Fact]
     public void Session_status_round_trips_a_snapshot()
     {
         var snapshot = new SessionSnapshot(SessionPhase.EmergencyPass, Guid.NewGuid(), TimeSpan.FromMinutes(42), TimeSpan.FromSeconds(90), 2, 3, TimeSpan.FromMinutes(5));

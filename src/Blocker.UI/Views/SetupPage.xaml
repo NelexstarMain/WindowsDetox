@@ -56,10 +56,24 @@
                         <ListBoxItem AutomationProperties.Name="Websites">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Websites" />
-                                <TextBlock Margin="8,0,0,0" Text="{Binding Domains.Count}" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                <TextBlock Margin="8,0,0,0" Text="{Binding WebsitesBadge}" Foreground="{DynamicResource Blocker.Text.Muted}" />
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>
+                    <StackPanel Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedIndex, ElementName=PickerTabs}" Value="1">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <ui:ToggleSwitch Content="All websites" IsChecked="{Binding AllowAllWebsites, Mode=TwoWay}"
+                                         IsEnabled="{Binding CanEditSelection}" AutomationProperties.Name="All websites" />
+                    </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button Command="{Binding ScanCommand}" ToolTip="Look for installed apps again">
                             <Button.Style>
@@ -348,14 +362,34 @@
                 </Grid>
 
                 <!-- Websites -->
+                <TextBlock Grid.Row="2" Text="Every website stays available. Turn off All websites to choose which ones.">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding SelectedIndex, ElementName=PickerTabs}" Value="1" />
+                                        <Condition Binding="{Binding AllowAllWebsites}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Grid Grid.Row="2" x:Name="WebsitesView">
                     <Grid.Style>
                         <Style TargetType="Grid">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=PickerTabs}" Value="1">
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding SelectedIndex, ElementName=PickerTabs}" Value="1" />
+                                        <Condition Binding="{Binding AllowAllWebsites}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
@@ -510,7 +544,7 @@
                             </Border>
                             <Border Style="{StaticResource App.Chip}" Margin="0,0,6,0" Padding="9,4" ToolTip="{Binding DomainsText}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource App.ChipText}" Text="{Binding DataContext.Domains.Count, ElementName=PickerHost}" />
+                                    <TextBlock Style="{StaticResource App.ChipText}" Text="{Binding DataContext.WebsitesBadge, ElementName=PickerHost}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource App.Chip}" Margin="0,0,6,0" Padding="9,4" ToolTip="{Binding PassesText}">

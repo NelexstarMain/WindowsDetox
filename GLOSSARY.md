@@ -13,6 +13,10 @@ _Avoid_: lockdown, focus mode, block period
 The apps (by hash, install path or package family name) and domains a **Session** permits; everything else is blocked.
 _Avoid_: whitelist, safe list
 
+**All websites**:
+A choice on the **Allowlist** of a **Session**: the web filter lets every site through (the domain list is kept but not applied) while app blocking is unchanged.
+_Avoid_: web filter off, unrestricted browsing
+
 **Emergency pass**:
 A limited, daily-reset pause inside a **Session** during which nothing is blocked; enforcement resumes when it ends.
 _Avoid_: pass, break, pause (alone)
