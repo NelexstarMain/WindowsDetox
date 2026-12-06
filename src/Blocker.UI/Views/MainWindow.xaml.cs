@@ -33,7 +33,7 @@ internal sealed partial class MainWindow : FluentWindow
         {
             if (e.Page is System.Windows.UIElement page)
             {
-                Blocker.UI.Controls.Motion.Enter(page);
+                Blocker.UI.Controls.Motion.EnterPage(page);
             }
         };
 
