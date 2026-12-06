@@ -15,9 +15,6 @@ public static class ForestSceneBuilder
 
     private const string DefaultGround = "#8BC34A";
 
-    // Without the sun (night, clouds, rain, snow) the light comes from high up, so only short, soft shadows remain under things.
-    private static readonly UiSceneSun Overcast = new(225, 85);
-
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> ModelSizes = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -68,19 +65,30 @@ public static class ForestSceneBuilder
         items.AddRange(standing.Select(c => new UiSceneItem(ForestIds.CreaturePrefix + c.Id, Placed(c).Key, c.Column, c.Row, Label: c.Label)));
         if (sky is not null)
         {
-            HashSet<string> placed = [];
+            List<UiSceneModel> placed = [];
+            HashSet<string> glowing = [];
             foreach (ForestSkyObject o in skyObjects)
             {
                 if (NearestFree(taken, view.Size, o.Column, o.Row) is { } tile)
                 {
                     taken.Add(tile);
-                    placed.Add(o.ModelKey);
-                    items.Add(new UiSceneItem(string.Create(CultureInfo.InvariantCulture, $"{ForestIds.SkyPrefix}{o.Name}-{tile.Column}-{tile.Row}"), o.ModelKey, tile.Column, tile.Row, Scale: o.Scale) { CastsShadow = false });
+                    UiSceneModel model = o.Glides ? ForestSky.Glided(o.ModelKey, o.Column - tile.Column, o.Row - tile.Row) : ForestSky.Model(o.ModelKey);
+                    if (placed.All(m => m.Key != model.Key))
+                    {
+                        placed.Add(model);
+                    }
+
+                    if (!o.Tinted)
+                    {
+                        glowing.Add(model.Key);
+                    }
+
+                    double scale = o.Glides ? o.Scale * ForestSky.GlideScale : o.Scale;
+                    items.Add(new UiSceneItem(string.Create(CultureInfo.InvariantCulture, $"{ForestIds.SkyPrefix}{o.Name}-{tile.Column}-{tile.Row}"), model.Key, tile.Column, tile.Row, Scale: scale) { CastsShadow = false });
                 }
             }
 
-            models.AddRange(skyModels.Where(m => placed.Contains(m.Key)));
-            HashSet<string> glowing = [.. skyObjects.Where(o => !o.Tinted).Select(o => o.ModelKey)];
+            models.AddRange(placed);
             for (int i = 0; i < models.Count; i++)
             {
                 models[i] = glowing.Contains(models[i].Key) ? models[i] : ForestSky.Tint(models[i], sky.Tint);
@@ -89,7 +97,7 @@ public static class ForestSceneBuilder
 
         return new UiScene(sceneId, view.Size, view.Size, models, items, height, sky is null ? DefaultGround : sky.Ground(DefaultGround), AllowPick: allowPick, Label: "Your focus forest")
         {
-            Sun = sky is null ? null : sky.Sun ?? Overcast,
+            Sun = sky?.Light,
         };
     }
 
