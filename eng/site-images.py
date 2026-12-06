@@ -5,7 +5,7 @@
     python3 eng/site-images.py --in-use   # prefer 18-goals-in-use and 19-session-widgets-in-use once CI has made them
     python3 eng/site-images.py --out DIR  # write somewhere else (a dry run that leaves site/assets/img alone)
 
-Needs Pillow and ffmpeg. Every capture has a 1 px window-edge line (the focus border), which is cropped off here.
+Needs Pillow and ffmpeg. The plugin pictures need eng/render.sh --only insights,goals,calendar-week,forest first. Every capture has a 1 px window-edge line (the focus border), which is cropped off here.
 
 The loops (picker, drag, resize) are made from the frame sequences in docs/screenshots/anim/<name>/NN.png, which
 eng/screenshots.ps1 records at full window size (1000 x 660), about 15 per second, up to 48 frames per clip:
@@ -66,11 +66,11 @@ session, session_new = pick("19-session-widgets-in-use", "02-session")
 
 
 def session_scroll(im):
-    """How far the Session page sits below where the coordinates in running_session were measured: the top of the green
-    Start session button was at y 249 there. 0 when it is the same, 65 for a capture of the page scrolled to the top."""
+    """How far the Session page sits below where the coordinates in running_session were measured: the top of the
+    Start session button (green before 1.5, near-white since) was at y 249 there. 0 when it is the same, 65 for a capture of the page scrolled to the top."""
     for y in range(150, 460):
         r, g, b = im.getpixel((520, y))
-        if g > b + 40 and g > 90:
+        if (g > b + 40 and g > 90) or min(r, g, b) > 200:
             return y - 249
     return 0
 
@@ -130,21 +130,19 @@ save(inner(Image.open(shot("07-block-screen")).convert("RGB")), "hero-blocked.we
 save(Image.open(shot("03-allowlist")).convert("RGB").crop((215, 1, 999, 659)), "step-allowlist.webp")
 save(Image.open(shot("04-session-setup")).convert("RGB").crop((215, 1, 999, 659)), "step-setup.webp")
 
-# Plugin pages: the page title and the first cards only, so the text stays large when the picture is shown near full size.
-# Only the row of stat tiles, cut identically from both pages so the two pictures line up.
-def tiles(path, box):
-    """Crops a page to its row of stat tiles (8 px around them) and scales it to a common width, so both pictures line up."""
-    im = Image.open(path).convert("RGB").crop(box)
-    return im.resize((686, round(im.height * 686 / im.width)), Image.LANCZOS)
-
-
-save(tiles(shot("09-insights"), (273, 240, 950, 380)), "plugin-insights.webp")
-goals, goals_new = pick("18-goals-in-use", "16-goals")
-if goals_new:
-    # 18 is scrolled to its task list: keep the page area from the daily goal card down.
-    save(tiles(goals, (267, 178, 955, 302)), "plugin-goals.webp")
-else:
-    save(Image.open(goals).convert("RGB").crop((255, 95, 968, 397)), "plugin-goals.webp")
+# Plugin pictures come from eng/render.sh (fake data at 1280 px), because the CI captures of a fresh install show them empty:
+#   eng/render.sh --only insights,goals,calendar-week,forest
+RENDERS = os.path.join(ROOT, "artifacts", "renders")
+for render, out_name, box in (("insights", "plugin-insights.webp", (240, 150, 1260, 640)),
+                              ("goals", "plugin-goals.webp", (245, 220, 1255, 445)),
+                              ("calendar-week", "plugin-calendar.webp", (250, 690, 1260, 990)),
+                              ("forest", "plugin-forest.webp", (380, 250, 1100, 720))):
+    path = os.path.join(RENDERS, render + ".png")
+    if os.path.exists(path):
+        im = Image.open(path).convert("RGB").crop(box)
+        save(im.resize((686, round(im.height * 686 / im.width)), Image.LANCZOS), out_name)
+    else:
+        print("no render for", out_name, "(run eng/render.sh --only insights,goals,calendar-week,forest)")
 
 # --- Loops ------------------------------------------------------------------------------------------------------------
 FPS = 15                # what eng/screenshots.ps1 records at

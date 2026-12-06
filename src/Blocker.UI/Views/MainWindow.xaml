@@ -107,6 +107,10 @@
             </ui:NavigationView.FooterMenuItems>
         </ui:NavigationView>
 
+        <!-- One highlight for the active rail item; NavigationIndicator slides it between items. -->
+        <Border x:Name="NavIndicator" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
+                CornerRadius="{DynamicResource ControlCornerRadius}" Background="{StaticResource Blocker.Nav.Indicator}" />
+
         <!-- Window controls and drag area over the workspace column only, so nothing cuts across the sidebar. -->
         <ui:TitleBar Grid.Column="1" Grid.Row="0" Title="" Height="36" VerticalAlignment="Top" Background="Transparent" />
 

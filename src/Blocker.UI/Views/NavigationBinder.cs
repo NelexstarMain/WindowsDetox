@@ -48,6 +48,35 @@ internal sealed class NavigationBinder
         _ => typeof(DashboardPage),
     };
 
+    /// <summary>Opens the menu item at <paramref name="index"/>, counted from the top and skipping separators.</summary>
+    /// <param name="index">Zero-based index.</param>
+    /// <returns><see langword="true"/> when the item exists.</returns>
+    public bool OpenMenuItem(int index)
+    {
+        List<NavigationViewItem> items = [.. _navigation.MenuItems.OfType<NavigationViewItem>()];
+        return index < items.Count && Open(items[index]);
+    }
+
+    /// <summary>Opens the settings page.</summary>
+    /// <returns><see langword="true"/> when it opened.</returns>
+    public bool OpenSettings() => _navigation.Navigate(typeof(SettingsPage));
+
+    private bool Open(NavigationViewItem item)
+    {
+        if (item.Tag is not ContributionViewModel page)
+        {
+            return item.TargetPageType is { } type && _navigation.Navigate(type);
+        }
+
+        if (!_navigation.Navigate(page.Key))
+        {
+            _navigation.Navigate(typeof(PluginPage));
+        }
+
+        _shell.CurrentPluginPage = page;
+        return true;
+    }
+
     private void OnNavigationRequested(object? sender, AppPage page) => _navigation.Navigate(ToType(page));
 
     // Shows the plugin's first page and selects its rail item (items are addressed by their TargetPageTag, the contribution key);

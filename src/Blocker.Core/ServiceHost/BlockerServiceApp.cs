@@ -32,6 +32,7 @@ public sealed partial class BlockerServiceApp : IAsyncDisposable
     private static readonly TimeSpan BundledRetryDelay = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan BundledLaterRetryDelay = TimeSpan.FromMinutes(10);
     private const int BundledAttempts = 8;
+    private static readonly TimeSpan SessionEndPollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan TimeRetryInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan StatusInterval = TimeSpan.FromSeconds(1);
 

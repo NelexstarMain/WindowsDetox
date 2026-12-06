@@ -82,7 +82,7 @@ internal static class SceneMath
     public const double ItemScale = 0.85;
 
     /// <summary>Projects the scene for the given camera yaw in degrees.</summary>
-    public static SceneProjection Project(UiScene scene, double yawDegrees)
+    public static SceneProjection Project(UiScene scene, double yawDegrees, IReadOnlyDictionary<string, (double X, double Z)>? offsets = null)
     {
         var view = new View(scene.Columns, scene.Rows, yawDegrees);
         Vec3 light = scene.Sun is { } sun ? SunLight(sun, yawDegrees) : Light;
@@ -96,8 +96,10 @@ internal static class SceneMath
         }
 
         Dictionary<string, UiSceneModel> models = scene.Models.ToDictionary(m => m.Key, StringComparer.Ordinal);
-        foreach (UiSceneItem item in scene.Items.OrderBy(i => view.Depth(i.Column + 0.5, i.Row + 0.5)))
+        (double X, double Z) OffsetOf(UiSceneItem item) => offsets is not null && offsets.TryGetValue(item.Id, out (double X, double Z) o) ? o : (0, 0);
+        foreach (UiSceneItem item in scene.Items.OrderBy(i => view.Depth(i.Column + 0.5 + OffsetOf(i).X, i.Row + 0.5 + OffsetOf(i).Z)))
         {
+            (double offsetX, double offsetZ) = OffsetOf(item);
             if (!models.TryGetValue(item.Model, out UiSceneModel? model))
             {
                 continue;
@@ -113,7 +115,7 @@ internal static class SceneMath
                     (double x, double z) = Turn(face.Points[3 * i], face.Points[(3 * i) + 2], item.Rotation);
                     double scale = item.Scale * ItemScale;
                     double y = face.Points[(3 * i) + 1] * scale;
-                    world[i] = view.ToCamera(item.Column + 0.5 + (x * scale), y, item.Row + 0.5 + (z * scale));
+                    world[i] = view.ToCamera(item.Column + 0.5 + offsetX + (x * scale), y, item.Row + 0.5 + offsetZ + (z * scale));
                     maxHeight = Math.Max(maxHeight, y);
                     itemHeight = Math.Max(itemHeight, y);
                 }
@@ -134,7 +136,7 @@ internal static class SceneMath
             polygons.AddRange(faces.OrderBy(f => f.Depth).Select(f => f.Polygon));
             if (scene.ShowGround && item.CastsShadow && itemHeight > 0.02)
             {
-                shadows.Add(Shadow(view, item, itemHeight, light));
+                shadows.Add(Shadow(view, item, itemHeight, light, offsetX, offsetZ));
             }
         }
 
@@ -153,6 +155,41 @@ internal static class SceneMath
             Screen(view.ToCamera(column + 1, 0, row + 1)),
             Screen(view.ToCamera(column, 0, row + 1)),
         ];
+    }
+
+    /// <summary>
+    /// The neighbour of <paramref name="tile"/> that lies most nearly in the screen <paramref name="direction"/> at this yaw, or
+    /// <paramref name="tile"/> itself when no neighbour on the grid lies that way.
+    /// </summary>
+    public static (int Column, int Row) StepTile(int columns, int rows, double yawDegrees, (int Column, int Row) tile, Vector direction)
+    {
+        Point from = TileCentre(columns, rows, yawDegrees, tile);
+        (int Column, int Row) best = tile;
+        double bestScore = 0;
+        foreach ((int dc, int dr) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            (int Column, int Row) next = (tile.Column + dc, tile.Row + dr);
+            if (next.Column < 0 || next.Row < 0 || next.Column >= columns || next.Row >= rows)
+            {
+                continue;
+            }
+
+            Vector step = TileCentre(columns, rows, yawDegrees, next) - from;
+            double score = Vector.Multiply(step, direction) / step.Length;
+            if (score > bestScore)
+            {
+                best = next;
+                bestScore = score;
+            }
+        }
+
+        return best;
+    }
+
+    private static Point TileCentre(int columns, int rows, double yawDegrees, (int Column, int Row) tile)
+    {
+        Point[] outline = TileOutline(columns, rows, yawDegrees, tile.Column, tile.Row);
+        return new Point(outline.Average(p => p.X), outline.Average(p => p.Y));
     }
 
     /// <summary>The tile under an unscaled screen point on the ground plane, or <see langword="null"/> outside the grid.</summary>
@@ -212,9 +249,9 @@ internal static class SceneMath
     ];
 
     // The shadow falls away from the light (which comes from +x, +z in camera space), further for taller objects.
-    private static SceneShadow Shadow(View view, UiSceneItem item, double height, Vec3 light)
+    private static SceneShadow Shadow(View view, UiSceneItem item, double height, Vec3 light, double offsetX, double offsetZ)
     {
-        Vec3 centre = view.ToCamera(item.Column + 0.5, 0, item.Row + 0.5);
+        Vec3 centre = view.ToCamera(item.Column + 0.5 + offsetX, 0, item.Row + 0.5 + offsetZ);
         double reach = Math.Min(height, 2.2) * 0.09;
         double radius = Math.Clamp(0.24 + (height * 0.04), 0.24, 0.36) * Math.Min(item.Scale, 1.3) * ItemScale;
         double rise = Math.Max(light.Y, 0.5);
@@ -396,5 +433,143 @@ internal static class SceneMath
         }
 
         public double Depth(double x, double z) => SceneCamera.Depth(Columns, Rows, Yaw, x, z);
+    }
+}
+
+/// <summary>Pure interpolation rules of Forest's motion: creature glides, hover fades, drag inertia and turn legs.</summary>
+internal static class SceneMotion
+{
+    /// <summary>How long a moved item glides from its old to its new place.</summary>
+    public static readonly TimeSpan GlideDuration = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>Largest jump, in tiles, that still glides; anything further snaps.</summary>
+    public const double MaxGlideTiles = 1.5;
+
+    /// <summary>Time constant of the yaw inertia after a drag is released.</summary>
+    public static readonly TimeSpan InertiaTau = TimeSpan.FromMilliseconds(120);
+
+    /// <summary>Window of the drag the release velocity is measured over.</summary>
+    public static readonly TimeSpan VelocityWindow = TimeSpan.FromMilliseconds(80);
+
+    private const double RestingDegreesPerSecond = 2;
+    private static readonly TimeSpan HoverIn = Motion.Fast;
+    private static readonly TimeSpan HoverOut = Motion.Exit;
+    private static readonly TimeSpan MinTurn = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>The world centre of an item: its tile centre plus the middle of its model's x/z points, turned and scaled like the drawing.</summary>
+    public static (double X, double Z) Centroid(UiSceneItem item, UiSceneModel model)
+    {
+        double sumX = 0, sumZ = 0;
+        int count = 0;
+        foreach (UiSceneFace face in model.Faces)
+        {
+            for (int i = 0; i + 2 < face.Points.Count; i += 3)
+            {
+                sumX += face.Points[i];
+                sumZ += face.Points[i + 2];
+                count++;
+            }
+        }
+
+        double scale = item.Scale * SceneMath.ItemScale;
+        (double x, double z) = count == 0 ? (0, 0) : SceneMath.Turn(sumX / count, sumZ / count, item.Rotation);
+        return (item.Column + 0.5 + (x * scale), item.Row + 0.5 + (z * scale));
+    }
+
+    /// <summary>The offset (old minus new) to draw a moved item with, or <see langword="null"/> when it did not move or jumped too far.</summary>
+    public static (double X, double Z)? GlideOffset((double X, double Z) old, (double X, double Z) current)
+    {
+        double dx = old.X - current.X, dz = old.Z - current.Z;
+        double distance = Math.Sqrt((dx * dx) + (dz * dz));
+        return distance < 1e-9 || distance > MaxGlideTiles ? null : (dx, dz);
+    }
+
+    /// <summary>The glide state of one item: where it was last placed and the offset it is still gliding away from.</summary>
+    /// <param name="X">World x of the item's centre.</param>
+    /// <param name="Z">World z of the item's centre.</param>
+    /// <param name="OffsetX">Offset in x at <paramref name="Start"/>.</param>
+    /// <param name="OffsetZ">Offset in z at <paramref name="Start"/>.</param>
+    /// <param name="Start">When the glide began.</param>
+    public readonly record struct Glide(double X, double Z, double OffsetX, double OffsetZ, TimeSpan Start)
+    {
+        /// <summary>Gets the offset still to be drawn at <paramref name="now"/>.</summary>
+        /// <param name="now">The current time.</param>
+        /// <returns>The remaining offset.</returns>
+        public (double X, double Z) Remaining(TimeSpan now) => Decayed((OffsetX, OffsetZ), now - Start, GlideDuration);
+
+        /// <summary>Gets whether the glide is still moving at <paramref name="now"/>.</summary>
+        /// <param name="now">The current time.</param>
+        /// <returns><see langword="true"/> while an offset remains.</returns>
+        public bool IsActive(TimeSpan now) => (OffsetX != 0 || OffsetZ != 0) && now - Start < GlideDuration;
+    }
+
+    /// <summary>Carries the glides of the previous scene over to the new item centres: an item that moved glides from where it was last drawn.</summary>
+    public static Dictionary<string, Glide> Reconcile(
+        IReadOnlyDictionary<string, Glide> previous, IReadOnlyDictionary<string, (double X, double Z)> centres, TimeSpan now, bool animate)
+    {
+        Dictionary<string, Glide> result = [];
+        foreach ((string id, (double x, double z)) in centres)
+        {
+            if (!animate || !previous.TryGetValue(id, out Glide before))
+            {
+                result[id] = new Glide(x, z, 0, 0, now);
+            }
+            else if (Math.Abs(before.X - x) < 1e-9 && Math.Abs(before.Z - z) < 1e-9)
+            {
+                result[id] = before;
+            }
+            else
+            {
+                (double shownX, double shownZ) = (before.X + before.Remaining(now).X, before.Z + before.Remaining(now).Z);
+                (double X, double Z) offset = GlideOffset((shownX, shownZ), (x, z)) ?? (0, 0);
+                result[id] = new Glide(x, z, offset.X, offset.Z, now);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The glide offset left after <paramref name="elapsed"/>, easing to zero with a sine in-out.</summary>
+    public static (double X, double Z) Decayed((double X, double Z) offset, TimeSpan elapsed, TimeSpan duration)
+    {
+        double progress = duration <= TimeSpan.Zero ? 1 : Math.Clamp(elapsed / duration, 0, 1);
+        double remaining = 1 - (0.5 - (0.5 * Math.Cos(Math.PI * progress)));
+        return progress >= 1 ? (0, 0) : (offset.X * remaining, offset.Z * remaining);
+    }
+
+    /// <summary>Moves the hover highlight amount (0 to 1) towards its target: in over 120 ms, out over 160 ms.</summary>
+    public static double HoverStep(double amount, bool hovered, TimeSpan elapsed) => hovered
+        ? Math.Min(1, amount + (elapsed / HoverIn))
+        : Math.Max(0, amount - (elapsed / HoverOut));
+
+    /// <summary>The yaw velocity in degrees per second at release, from (time, pointer x) samples; zero when the pointer rested for the whole window.</summary>
+    public static double ReleaseVelocity(IReadOnlyList<(TimeSpan Time, double X)> samples, TimeSpan releasedAt)
+    {
+        var recent = samples.Where(s => releasedAt - s.Time <= VelocityWindow).ToList();
+        if (recent.Count < 2)
+        {
+            return 0;
+        }
+
+        TimeSpan span = recent[^1].Time - recent[0].Time;
+        return span <= TimeSpan.Zero ? 0 : -SceneCamera.DegreesPerPixel * (recent[^1].X - recent[0].X) / span.TotalSeconds;
+    }
+
+    /// <summary>One inertia step: the yaw advance in degrees and the velocity left, decaying exponentially.</summary>
+    public static (double Advance, double Velocity) Inertia(double velocity, TimeSpan elapsed)
+    {
+        double tau = InertiaTau.TotalSeconds;
+        double decay = Math.Exp(-elapsed.TotalSeconds / tau);
+        return (velocity * tau * (1 - decay), velocity * decay);
+    }
+
+    /// <summary>Whether the inertia has slowed enough to stop.</summary>
+    public static bool IsResting(double velocity) => Math.Abs(velocity) < RestingDegreesPerSecond;
+
+    /// <summary>The length of a turn leg of <paramref name="degrees"/>: proportional to the angle, between 200 ms and <see cref="Motion.Turn"/>.</summary>
+    public static TimeSpan TurnDuration(double degrees)
+    {
+        TimeSpan proportional = Motion.Turn * (Math.Abs(degrees) / 90);
+        return proportional < MinTurn ? MinTurn : proportional > Motion.Turn ? Motion.Turn : proportional;
     }
 }

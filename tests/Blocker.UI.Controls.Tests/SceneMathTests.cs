@@ -175,4 +175,37 @@ public sealed class SceneMathTests
         Assert.Equal(0.4, Assert.Single(projection.Polygons, p => p.ItemId == "c").Opacity, 3);
         Assert.Equal(1, Assert.Single(projection.Polygons, p => p.ItemId == "p").Opacity);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(37)]
+    [InlineData(90)]
+    [InlineData(200)]
+    public void A_keyboard_step_moves_to_the_neighbour_shown_in_that_direction(double yaw)
+    {
+        (int Column, int Row) start = (2, 2);
+        Point from = Centre(SceneMath.TileOutline(5, 5, yaw, start.Column, start.Row));
+        foreach (Vector direction in new Vector[] { new(0, -1), new(0, 1), new(-1, 0), new(1, 0) })
+        {
+            (int Column, int Row) next = SceneMath.StepTile(5, 5, yaw, start, direction);
+            Point to = Centre(SceneMath.TileOutline(5, 5, yaw, next.Column, next.Row));
+
+            Assert.Equal(1, Math.Abs(next.Column - start.Column) + Math.Abs(next.Row - start.Row));
+            Assert.True(Vector.Multiply(to - from, direction) > 0);
+        }
+    }
+
+    [Fact]
+    public void A_keyboard_step_stays_on_the_grid_at_its_edge()
+    {
+        foreach (Vector direction in new Vector[] { new(0, -1), new(0, 1), new(-1, 0), new(1, 0) })
+        {
+            (int Column, int Row) next = SceneMath.StepTile(1, 1, 0, (0, 0), direction);
+
+            Assert.Equal((0, 0), next);
+        }
+    }
+
+    private static Point Centre(Point[] outline) =>
+        new(outline.Average(p => p.X), outline.Average(p => p.Y));
 }

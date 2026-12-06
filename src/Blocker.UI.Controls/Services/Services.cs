@@ -74,30 +74,42 @@ public sealed class BlockerDialogService : IDialogService
 
     /// <inheritdoc />
     public async Task ShowMessageAsync(string title, string message, string closeText = "Close", CancellationToken cancellationToken = default) =>
-        _ = await _inner.ShowSimpleDialogAsync(
+        _ = await FadingContentDialog.ShowAsync(_inner,
             new SimpleContentDialogCreateOptions { Title = title, Content = message, CloseButtonText = closeText },
             cancellationToken);
 
     /// <inheritdoc />
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel", CancellationToken cancellationToken = default)
     {
-        ContentDialogResult result = await _inner.ShowSimpleDialogAsync(
+        ContentDialogResult result = await FadingContentDialog.ShowAsync(_inner,
             new SimpleContentDialogCreateOptions { Title = title, Content = message, PrimaryButtonText = confirmText, CloseButtonText = cancelText },
             cancellationToken);
         return result == ContentDialogResult.Primary;
     }
 }
 
-/// <summary>Thin wrapper over the WPF-UI snackbar service.</summary>
+/// <summary>
+/// Thin wrapper over the WPF-UI snackbar service. WPF-UI would hide a notification after a fixed time, so the countdown is owned
+/// here instead: it holds while the pointer is over the notification or the keyboard focus is inside it.
+/// </summary>
 public sealed class BlockerSnackbarService : ISnackbarService
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(4);
 
     private readonly Wpf.Ui.ISnackbarService _inner;
+    private readonly TimeProvider _time;
+    private Snackbar? _snackbar;
+    private PausableCountdown? _countdown;
+    private int _generation;
 
     /// <summary>Initializes a new instance of the <see cref="BlockerSnackbarService"/> class.</summary>
-    /// <param name="inner">The WPF-UI service to wrap; a new one when <see langword="null"/>.</param>
-    public BlockerSnackbarService(Wpf.Ui.ISnackbarService? inner = null) => _inner = inner ?? new SnackbarService();
+    /// <param name="inner">The WPF-UI service that keeps the presenter; a new one when <see langword="null"/>.</param>
+    /// <param name="time">Clock of the countdown; the system clock when <see langword="null"/>.</param>
+    public BlockerSnackbarService(Wpf.Ui.ISnackbarService? inner = null, TimeProvider? time = null)
+    {
+        _inner = inner ?? new SnackbarService();
+        _time = time ?? TimeProvider.System;
+    }
 
     /// <inheritdoc />
     public void SetPresenter(SnackbarPresenter presenter) => _inner.SetSnackbarPresenter(presenter);
@@ -105,7 +117,46 @@ public sealed class BlockerSnackbarService : ISnackbarService
     /// <inheritdoc />
     public void Show(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, TimeSpan? timeout = null)
     {
-        ControlAppearance appearance = severity == NotificationSeverity.Error ? ControlAppearance.Danger : ControlAppearance.Secondary;
-        _inner.Show(title, message, appearance, null, timeout ?? DefaultTimeout);
+        SnackbarPresenter presenter = _inner.GetSnackbarPresenter() ?? throw new InvalidOperationException("The SnackbarPresenter was never set");
+        Snackbar snackbar = _snackbar ??= CreateSnackbar(presenter);
+        snackbar.Title = title;
+        snackbar.Content = message;
+        snackbar.Appearance = severity == NotificationSeverity.Error ? ControlAppearance.Danger : ControlAppearance.Secondary;
+        snackbar.Timeout = Timeout.InfiniteTimeSpan;
+        _countdown?.Dispose();
+        int generation = ++_generation;
+        _countdown = new PausableCountdown(_time, timeout ?? DefaultTimeout, () => Expire(presenter, generation))
+        {
+            Paused = IsHeld(snackbar),
+        };
+        snackbar.Show(immediately: true);
     }
+
+    private Snackbar CreateSnackbar(SnackbarPresenter presenter)
+    {
+        Snackbar snackbar = new(presenter);
+        snackbar.MouseEnter += (_, _) => Hold(snackbar);
+        snackbar.MouseLeave += (_, _) => Hold(snackbar);
+        snackbar.IsKeyboardFocusWithinChanged += (_, _) => Hold(snackbar);
+        return snackbar;
+    }
+
+    private void Hold(Snackbar snackbar)
+    {
+        if (_countdown is { } countdown)
+        {
+            countdown.Paused = IsHeld(snackbar);
+        }
+    }
+
+    private static bool IsHeld(Snackbar snackbar) => snackbar.IsMouseOver || snackbar.IsKeyboardFocusWithin;
+
+    private void Expire(SnackbarPresenter presenter, int generation) =>
+        _ = presenter.Dispatcher.InvokeAsync(async () =>
+        {
+            if (_generation == generation)
+            {
+                await presenter.HideCurrent();
+            }
+        });
 }

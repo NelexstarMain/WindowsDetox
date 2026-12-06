@@ -221,12 +221,7 @@ public sealed partial class BlockerServiceApp
             }
         }
 
-        while (Coordinator.IsSessionActive)
-        {
-            await Task.Delay(BundledRetryDelay, _ports.Time, cancellationToken).ConfigureAwait(false);
-        }
-
-        InstallPluginResponse result = await _handlers.InstallBundledAsync(package, cancellationToken).ConfigureAwait(false);
+        InstallPluginResponse result = await InstallBundledWhenNoSessionAsync(package, cancellationToken).ConfigureAwait(false);
         string errors = string.Join(" | ", result.Errors);
         if (upgradeFrom is null)
         {
@@ -244,6 +239,27 @@ public sealed partial class BlockerServiceApp
         }
 
         return result.Success;
+    }
+
+    // A session that starts during the long evaluation refuses the install; it is then retried as soon as that session ends.
+    private async Task<InstallPluginResponse> InstallBundledWhenNoSessionAsync(byte[] package, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            while (Coordinator.IsSessionActive)
+            {
+                await Task.Delay(SessionEndPollInterval, _ports.Time, cancellationToken).ConfigureAwait(false);
+            }
+
+            try
+            {
+                return await _handlers.InstallBundledAsync(package, cancellationToken).ConfigureAwait(false);
+            }
+            catch (IpcException ex) when (ex.Code == IpcErrorCode.NotAllowedDuringSession)
+            {
+                LogBundledRefusedBySession(_logger);
+            }
+        }
     }
 
     /// <summary>
@@ -296,6 +312,9 @@ public sealed partial class BlockerServiceApp
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Starting the watchdog service failed.")]
     private static partial void LogWatchdogStartFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "A session started while a bundled plugin was checked; it is installed when the session ends.")]
+    private static partial void LogBundledRefusedBySession(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bundled plugin {Package}: installed={Success} {Errors}")]
     private static partial void LogBundledPlugin(ILogger logger, string package, bool success, string errors);

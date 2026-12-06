@@ -15,12 +15,18 @@ internal sealed partial class App : Application
     private IHost? _host;
     private Mutex? _agentLock;
 
+    private void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(() => Motion.Apply(Resources));
+
     /// <inheritdoc />
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         Motion.Apply(Resources);
+        KeyShortcuts.Register();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Behaviors.WheelPassThrough.Register();
+        Behaviors.SmoothScroll.Register();
         StartupOptions options = StartupOptions.Parse(e.Args);
 
         if (options.IsAgent)
@@ -64,6 +70,7 @@ internal sealed partial class App : Application
     /// <inheritdoc />
     protected override async void OnExit(ExitEventArgs e)
     {
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         if (_host is not null)
         {
             await _host.StopAsync();

@@ -2,6 +2,7 @@
                  x:ClassModifier="internal"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Report a problem" Width="560" Height="760" MinWidth="480" MinHeight="560"
                  Icon="pack://application:,,,/Assets/app.ico"
@@ -67,7 +68,7 @@
                                     <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center"
                                                Margin="16,0,8,0" Text="{Binding SizeText}" />
                                     <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Remove"
-                                            Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" bc:KeyShortcuts.IsDeleteButton="True"
                                             CommandParameter="{Binding}" />
                                 </Grid>
                             </DataTemplate>

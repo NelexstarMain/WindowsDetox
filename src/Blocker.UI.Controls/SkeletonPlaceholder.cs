@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace Blocker.UI.Controls;
 
@@ -38,9 +40,16 @@ public sealed class SkeletonPlaceholder : FrameworkElement
     private static readonly Color BoneColor = Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF);
     private static readonly Color GlintColor = Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF);
 
+    private long? _shownAt;
+    private bool _leaving;
+    private bool _gone;
+    private DispatcherTimer? _holdTimer;
     private TimeSpan? _start;
     private TimeSpan _elapsed;
     private bool _ticking;
+
+    static SkeletonPlaceholder() =>
+        VisibilityProperty.OverrideMetadata(typeof(SkeletonPlaceholder), new FrameworkPropertyMetadata(Visibility.Visible, null, CoerceVisibility));
 
     /// <summary>Initializes a new instance of the <see cref="SkeletonPlaceholder"/> class.</summary>
     public SkeletonPlaceholder()
@@ -103,6 +112,18 @@ public sealed class SkeletonPlaceholder : FrameworkElement
         }
     }
 
+    private static object CoerceVisibility(DependencyObject d, object value)
+    {
+        var skeleton = (SkeletonPlaceholder)d;
+        if ((Visibility)value == Visibility.Visible)
+        {
+            skeleton.Show();
+            return value;
+        }
+
+        return skeleton.ShouldLinger() ? Visibility.Visible : value;
+    }
+
     private static double BandHalfWidth(double width) => Math.Max(width * 0.25, 60);
 
     private Brush Glint(double width)
@@ -154,6 +175,56 @@ public sealed class SkeletonPlaceholder : FrameworkElement
         }
 
         return bones;
+    }
+
+    private void Show()
+    {
+        _holdTimer?.Stop();
+        BeginAnimation(OpacityProperty, null);
+        _leaving = false;
+        _gone = false;
+        _shownAt = TimeProvider.System.GetTimestamp();
+    }
+
+    private bool ShouldLinger()
+    {
+        if (_gone || !IsLoaded || !Motion.Enabled || _shownAt is null)
+        {
+            _leaving = false;
+            return false;
+        }
+
+        if (!_leaving)
+        {
+            _leaving = true;
+            TimeSpan hold = Motion.SkeletonHold(TimeProvider.System.GetElapsedTime(_shownAt.Value));
+            _holdTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher) { Interval = hold };
+            _holdTimer.Tick += (_, _) =>
+            {
+                _holdTimer.Stop();
+                FadeOut();
+            };
+            _holdTimer.Start();
+        }
+
+        return true;
+    }
+
+    private void FadeOut()
+    {
+        DoubleAnimation fade = Motion.Animate(1, 0, Motion.Normal, leaving: true, hold: true);
+        fade.Completed += (_, _) =>
+        {
+            if (!_leaving)
+            {
+                return;
+            }
+
+            _gone = true;
+            CoerceValue(VisibilityProperty);
+            BeginAnimation(OpacityProperty, null);
+        };
+        BeginAnimation(OpacityProperty, fade);
     }
 
     private void UpdateTicking()

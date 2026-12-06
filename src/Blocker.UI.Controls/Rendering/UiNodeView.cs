@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Rendering;
@@ -7,6 +9,8 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>
 /// Renders a plugin-supplied <see cref="UiNode"/> tree with the Blocker theme. The tree is validated first; an invalid
 /// tree produces a small error card instead of the plugin content. Interactions are reported through <see cref="ActionInvoked"/>.
+/// A new tree that arrives while a mouse button is held over the view is drawn once the button is released, so a redraw never
+/// replaces the control under a press and swallows its click (live pages such as the forest redraw every second).
 /// </summary>
 public sealed class UiNodeView : ContentControl
 {
@@ -21,12 +25,17 @@ public sealed class UiNodeView : ContentControl
     private readonly TimeGridViewState _timeGridState = new();
 
     private string? _shownPage;
+    private bool _rebuildPending;
 
     /// <summary>Initializes a new instance of the <see cref="UiNodeView"/> class.</summary>
     public UiNodeView()
     {
         IsTabStop = false;
         BlockerTheme.EnsureApplied();
+        AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) => FlushPendingRebuild()), handledEventsToo: true);
+        AddHandler(MouseRightButtonUpEvent, new MouseButtonEventHandler((_, _) => FlushPendingRebuild()), handledEventsToo: true);
+        AddHandler(Mouse.LostMouseCaptureEvent, new MouseEventHandler((_, _) => FlushPendingRebuild()), handledEventsToo: true);
+        MouseLeave += (_, _) => FlushPendingRebuild();
     }
 
     /// <summary>Raised when the user clicks a button, flips a toggle or submits a form. The argument is the action to deliver to the plugin.</summary>
@@ -50,7 +59,31 @@ public sealed class UiNodeView : ContentControl
         set => SetValue(IsFlatProperty, value);
     }
 
-    private static void OnNodeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((UiNodeView)d).Rebuild();
+    private static void OnNodeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((UiNodeView)d).RequestRebuild();
+
+    private bool IsPointerHeld =>
+        IsMouseCaptureWithin || (IsMouseOver && (Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed));
+
+    private void RequestRebuild()
+    {
+        if (Content is not null && IsPointerHeld)
+        {
+            _rebuildPending = true;
+            return;
+        }
+
+        _rebuildPending = false;
+        Rebuild();
+    }
+
+    // Runs after the release has been handled, so the click of the control under the pointer is delivered first.
+    private void FlushPendingRebuild()
+    {
+        if (_rebuildPending)
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, RequestRebuild);
+        }
+    }
 
     private void Rebuild()
     {
@@ -85,7 +118,15 @@ public sealed class UiNodeView : ContentControl
         Content = content;
         if (arriving)
         {
-            Motion.Enter(content, IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset);
+            double rise = IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset;
+            if (visual is Panel { Children.Count: > 1 } panel)
+            {
+                Motion.EnterStaggered(panel.Children.Cast<UIElement>().ToList(), rise);
+            }
+            else
+            {
+                Motion.Enter(content, rise);
+            }
         }
     }
 }

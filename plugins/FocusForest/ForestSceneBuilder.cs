@@ -13,6 +13,8 @@ public static class ForestSceneBuilder
     // drawn with the closest model that did fit. The path models (about 3 KiB each) are sent in any case and are not part of the budget.
     private const int SceneModelBudgetChars = 300_000;
 
+    private const int PlacedValueChars = 7;
+
     private const string DefaultGround = "#8BC34A";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> ModelSizes = new(StringComparer.Ordinal);
@@ -128,8 +130,22 @@ public static class ForestSceneBuilder
     // the scene; the other stages follow, most used first, as many as fit the budget. The first model is always sent.
     private static UiSceneModel Placed(ForestCreature c) => ForestCreatures.Placed(c.ModelKey, c.X - c.Column, c.Z - c.Row, c.Heading);
 
-    private static int SizeOf(UiSceneModel model) =>
-        ModelSizes.GetOrAdd(model.Key, _ => UiJson.Serialize(new UiScene("m", 1, 1, [model], [])).Length);
+    internal static int CachedModelSizeCount => ModelSizes.Count;
+
+    // A placed creature has the faces of its base model with new x and z values (at most "-0.9999" each) and a longer key, so its size is
+    // bounded from the base model instead of serializing and remembering every one of the thousands of placements.
+    internal static int SizeOf(UiSceneModel model)
+    {
+        int placedAt = model.Key.IndexOf(ForestCreatures.PlacedKeyMarker, StringComparison.Ordinal);
+        if (placedAt < 0)
+        {
+            return ModelSizes.GetOrAdd(model.Key, _ => UiJson.Serialize(new UiScene("m", 1, 1, [model], [])).Length);
+        }
+
+        UiSceneModel baseModel = ForestCreatures.For(model.Key[..placedAt]);
+        int movedValues = baseModel.Faces.Sum(f => f.Points.Count) / 3 * 2;
+        return SizeOf(baseModel) + (movedValues * PlacedValueChars) + (model.Key.Length - placedAt);
+    }
 
     private static List<UiSceneModel> ModelsFor(IReadOnlyList<ForestObject> objects, int budget)
     {

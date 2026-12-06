@@ -224,7 +224,7 @@ body[data-release="latest"] .when-ci{display:none}
 .step-copy p{margin-top:10px;max-width:34ch;color:var(--text-2)}
 .step-shot{margin-top:24px}
 .step-shot .window{max-width:784px}
-.step-shot--small .window{max-width:558px}
+.step-shot--small .window{max-width:398px}
 .step + .step{margin-top:56px}
 .flow-num,.flow-tabs,.flow-stage{display:none}
 
@@ -255,7 +255,7 @@ body[data-release="latest"] .when-ci{display:none}
   .js .flow-stage{display:block;perspective:1600px;perspective-origin:50% 0}
   .js .deck{display:grid;place-items:end center;aspect-ratio:784/658;max-height:calc(var(--vh) - 160px);margin:20px 0 0 auto}
   .js .card{grid-area:1/1;width:100%;transform-origin:50% 0;will-change:transform,opacity}
-  .js .card--small{width:76%;align-self:center}
+  .js .card--small{width:min(76%,398px);align-self:center}
   .js .card .window{box-shadow:0 4px 14px rgba(20,22,18,.10)}
 }
 
