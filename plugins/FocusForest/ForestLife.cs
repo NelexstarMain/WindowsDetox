@@ -522,7 +522,7 @@ public sealed class ForestLife
             string? arrival = being.Arrival;
             int steps = being.ArrivalSteps;
             being.Reset();
-            if (arrival is null)
+            if (arrival is null || HasStaleTask(field, being))
             {
                 return false;
             }
@@ -899,7 +899,11 @@ public sealed class ForestLife
     {
         if (keeper.Task is { } finished)
         {
-            _planner.Done(finished, _tick);
+            if (!HasStaleTask(field, keeper))
+            {
+                _planner.Done(finished, _tick);
+            }
+
             keeper.Task = null;
         }
 
@@ -934,6 +938,17 @@ public sealed class ForestLife
         keeper.Task = task;
         keeper.CarryNext = task.Goal == KeeperGoal.Clear;
         GoTo(field, keeper, task.Stand, "walk", task.Activity, task.Steps);
+    }
+
+    private bool HasStaleTask(Field field, Being being)
+    {
+        if (being.Kind != ForestCreatureKind.Keeper || being.Task is not { } task || ForestKeeperPlanner.IsValid(WorldOf(field, being), task))
+        {
+            return false;
+        }
+
+        being.Task = null;
+        return true;
     }
 
     private KeeperWorld WorldOf(Field field, Being keeper)
