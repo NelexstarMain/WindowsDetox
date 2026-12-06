@@ -195,11 +195,13 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
         RequireNoSession();
         IReadOnlyList<AllowlistEntryDto> apps = request.Apps;
         IReadOnlyList<string> domains = request.Domains;
+        bool allowAllWebsites = request.AllowAllWebsites;
         if (apps.Count == 0)
         {
             AllowlistDto draft = await deps.Draft.LoadAsync(cancellationToken).ConfigureAwait(false);
             apps = draft.Apps;
             domains = domains.Count > 0 ? domains : draft.Domains;
+            allowAllWebsites |= draft.AllowAllWebsites;
         }
 
         if (AllowlistMapping.Validate(apps, domains) is { Count: > 0 } errors)
@@ -220,7 +222,7 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
             request.CarryOverUnusedPasses,
             TimeZoneInfo.Local.Id);
         var allowlist = new Allowlist(apps.Select(AllowlistMapping.ToEntry));
-        StartEnforcedSessionResult result = await deps.Coordinator.StartSessionAsync(config, allowlist, domains, cancellationToken).ConfigureAwait(false);
+        StartEnforcedSessionResult result = await deps.Coordinator.StartSessionAsync(config, allowlist, domains, cancellationToken, allowAllWebsites).ConfigureAwait(false);
         await deps.StateChanged(cancellationToken).ConfigureAwait(false);
         if (result.Started)
         {
@@ -316,7 +318,7 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
         // While a session runs, show what is enforced; otherwise the draft the next session will start from.
         if (deps.Coordinator.IsSessionActive && await deps.SessionPolicies.LoadAsync(cancellationToken).ConfigureAwait(false) is { } policy)
         {
-            return new AllowlistDto([.. policy.Entries.Select(AllowlistMapping.ToDto)], policy.Domains);
+            return new AllowlistDto([.. policy.Entries.Select(AllowlistMapping.ToDto)], policy.Domains, policy.AllowAllWebsites);
         }
 
         return await deps.Draft.LoadAsync(cancellationToken).ConfigureAwait(false);

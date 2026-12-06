@@ -73,13 +73,15 @@ public sealed partial class EnforcementCoordinator(
     /// <summary>
     /// Starts an enforced session. Any failure after the state machine started rolls everything back and ends the session through its
     /// break-glass code (<c>SessionEnded</c> with reason <c>BreakGlass</c>), so a failed start never leaves a locked half-configured machine.
-    /// Domains come from <paramref name="domains"/>; <c>allowlist.Domains</c> is not consulted.
+    /// Domains come from <paramref name="domains"/>; <c>allowlist.Domains</c> is not consulted. With <paramref name="allowAllWebsites"/> the
+    /// web filter lets every site through (app blocking is unchanged) and <paramref name="domains"/> is only remembered.
     /// </summary>
     public async ValueTask<StartEnforcedSessionResult> StartSessionAsync(
         SessionConfig config,
         Allowlist allowlist,
         IReadOnlyList<string> domains,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool allowAllWebsites = false)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(allowlist);
@@ -106,7 +108,7 @@ public sealed partial class EnforcementCoordinator(
             }
 
             StopCleanupRetry();
-            var policy = new SessionPolicy([.. allowlist.Entries], [.. domains]);
+            var policy = new SessionPolicy([.. allowlist.Entries], [.. domains], allowAllWebsites);
             SessionRuntime runtime = BuildRuntime(policy);
             _runtime = runtime;
             try
@@ -331,7 +333,7 @@ public sealed partial class EnforcementCoordinator(
         var domains = new DomainMatcher(SiteCompanions.Expand(policy.Domains.Select(static d => DomainPattern.TryParse(d, out DomainPattern? p) ? p : null).OfType<DomainPattern>()));
         var critical = new CriticalProcesses(_settings.WindowsDirectory, _settings.InstallDirectory, _settings.ExtraTrustedRoots);
         var decision = new EnforcementPolicy(critical, new BypassTools(_settings.BypassToolHashes), allowlist, _settings.WindowsDirectory);
-        return new SessionRuntime(domains, critical, decision, _settings.BuildIfeoImageNames(allowlist), _settings.ResolveBrowsers());
+        return new SessionRuntime(domains, critical, decision, _settings.BuildIfeoImageNames(allowlist), _settings.ResolveBrowsers()) { AllowAllWebsites = policy.AllowAllWebsites };
     }
 
     /// <summary>Brings protections and the process pipeline up. Caller holds the gate and has set <see cref="_runtime"/>.</summary>
@@ -474,7 +476,7 @@ public sealed partial class EnforcementCoordinator(
             return;
         }
 
-        WebFilterProxy proxy = proxyFactory(new FuncWebFilterPolicy(host => session.Snapshot.Phase == SessionPhase.EmergencyPass || runtime.Domains.IsAllowed(host)), _settings.ProxyPort);
+        WebFilterProxy proxy = proxyFactory(new FuncWebFilterPolicy(host => runtime.AllowAllWebsites || session.Snapshot.Phase == SessionPhase.EmergencyPass || runtime.Domains.IsAllowed(host)), _settings.ProxyPort);
         try
         {
             _ = proxy.Start();
@@ -786,6 +788,8 @@ public sealed partial class EnforcementCoordinator(
         IReadOnlyList<string> browsers) : IDisposable
     {
         public DomainMatcher Domains { get; } = domains;
+
+        public bool AllowAllWebsites { get; init; }
 
         public CriticalProcesses Critical { get; } = critical;
 

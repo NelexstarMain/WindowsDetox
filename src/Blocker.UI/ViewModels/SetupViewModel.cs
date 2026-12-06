@@ -147,7 +147,8 @@ internal sealed partial class SetupViewModel : ServiceViewModel
         PassMinutesValue,
         CarryOverUnusedPasses,
         _selection.BuildSelectedEntries(),
-        [.. _selection.Domains]);
+        [.. _selection.Domains],
+        _selection.AllowAllWebsites);
 
     /// <summary>Builds the text of the confirmation dialog: what will be locked and for how long.</summary>
     /// <returns>Multi-line plain text.</returns>
@@ -156,7 +157,9 @@ internal sealed partial class SetupViewModel : ServiceViewModel
         StringBuilder text = new();
         text.AppendLine(CultureInfo.InvariantCulture, $"For {DurationText}, until {EndsAtText.ToLower(CultureInfo.CurrentCulture)}, Blocker will lock:");
         text.AppendLine(CultureInfo.InvariantCulture, $"  Every app except the {_selection.SelectedCount} you allowed");
-        text.AppendLine(CultureInfo.InvariantCulture, $"  Every website except {_selection.Domains.Count} allowed {(_selection.Domains.Count == 1 ? "domain" : "domains")}");
+        text.AppendLine(_selection.AllowAllWebsites
+            ? "  No website will be blocked"
+            : string.Create(CultureInfo.InvariantCulture, $"  Every website except {_selection.Domains.Count} allowed {(_selection.Domains.Count == 1 ? "domain" : "domains")}"));
         text.AppendLine("  The allowlist, session settings and plugins");
         text.AppendLine();
         text.Append(PassesPerDayValue == 0
@@ -259,7 +262,9 @@ internal sealed partial class SetupViewModel : ServiceViewModel
 
         DurationText = DurationError is null ? DurationFormat.Compact(duration) : "unset";
         AppsText = AppCountText(_selection.SelectedCount);
-        DomainsText = string.Create(CultureInfo.InvariantCulture, $"{_selection.Domains.Count} web {(_selection.Domains.Count == 1 ? "domain" : "domains")} allowed");
+        DomainsText = _selection.AllowAllWebsites
+            ? "All websites allowed"
+            : string.Create(CultureInfo.InvariantCulture, $"{_selection.Domains.Count} web {(_selection.Domains.Count == 1 ? "domain" : "domains")} allowed");
         PassesText = PassesPerDayValue == 0
             ? "No emergency passes"
             : string.Create(
