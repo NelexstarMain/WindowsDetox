@@ -195,13 +195,13 @@ internal sealed partial class ServiceIpcHandlers(ServiceHandlerDependencies deps
         RequireNoSession();
         IReadOnlyList<AllowlistEntryDto> apps = request.Apps;
         IReadOnlyList<string> domains = request.Domains;
-        bool allowAllWebsites = request.AllowAllWebsites;
+        bool allowAllWebsites = request.AllowAllWebsites ?? false;
         if (apps.Count == 0)
         {
             AllowlistDto draft = await deps.Draft.LoadAsync(cancellationToken).ConfigureAwait(false);
             apps = draft.Apps;
             domains = domains.Count > 0 ? domains : draft.Domains;
-            allowAllWebsites |= draft.AllowAllWebsites;
+            allowAllWebsites = request.AllowAllWebsites ?? draft.AllowAllWebsites;
         }
 
         if (AllowlistMapping.Validate(apps, domains) is { Count: > 0 } errors)

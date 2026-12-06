@@ -207,7 +207,7 @@ public sealed record AppRulesStatusResponse(IReadOnlyList<AppRuleStatusDto> Item
 /// <param name="CarryOverUnusedPasses">Whether unused passes accumulate.</param>
 /// <param name="Apps">Allowed applications for this session.</param>
 /// <param name="Domains">Allowed domain patterns for this session.</param>
-/// <param name="AllowAllWebsites">Whether this session blocks no website; <paramref name="Domains"/> is then not applied.</param>
+/// <param name="AllowAllWebsites">Whether this session blocks no website; <paramref name="Domains"/> is then not applied. <see langword="null"/> uses the saved choice when <paramref name="Apps"/> is empty, otherwise means no.</param>
 public sealed record StartSessionRequest(
     int DurationMinutes,
     int EmergencyPassesPerDay,
@@ -215,7 +215,7 @@ public sealed record StartSessionRequest(
     bool CarryOverUnusedPasses,
     IReadOnlyList<AllowlistEntryDto> Apps,
     IReadOnlyList<string> Domains,
-    bool AllowAllWebsites = false);
+    bool? AllowAllWebsites = null);
 
 /// <summary>Result of <see cref="IpcMethods.SessionStart"/>.</summary>
 /// <param name="Success">Whether the session started.</param>
