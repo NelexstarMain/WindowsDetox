@@ -185,6 +185,21 @@ public sealed class ServiceHandlerTests
     }
 
     [Fact]
+    public async Task A_start_request_that_turns_all_websites_off_overrides_the_draft()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        var draft = new AllowlistDto([new AllowlistEntryDto("Editor", OrchestrationHarness.Editor, null, null)], ["docs.example.com"], AllowAllWebsites: true);
+
+        _ = await client.InvokeAsync<AllowlistDto, OperationResponse>(IpcMethods.AllowlistSet, draft, Ct);
+        StartSessionResponse started = await StartAsync(client, new StartSessionRequest(60, 1, 5, false, [], [], AllowAllWebsites: false));
+        bool enforced = (await client.InvokeAsync<AllowlistDto>(IpcMethods.AllowlistGet, Ct)).AllowAllWebsites;
+
+        Assert.True(started.Success, string.Join(" ", started.Errors));
+        Assert.False(enforced);
+    }
+
+    [Fact]
     public async Task The_all_websites_choice_of_a_start_request_is_enforced()
     {
         await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
