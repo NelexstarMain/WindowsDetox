@@ -1061,7 +1061,8 @@
     <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
+    <SolidColorBrush x:Key="Blocker.Nav.Indicator" Color="#12FFFFFF" />
     <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#8A8A8A" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#C4C4C4" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="#F4F4F4" />

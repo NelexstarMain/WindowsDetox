@@ -29,6 +29,7 @@ internal sealed partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
         UpdateBanner.DataContext = updates;
+        _ = new NavigationIndicator(RootNavigation, NavIndicator);
         RootNavigation.Navigated += (_, e) =>
         {
             if (e.Page is System.Windows.UIElement page)
