@@ -226,4 +226,14 @@ public sealed class ForestCreaturesTests
         Assert.Throws<ArgumentException>(() => ForestCreatures.For("keeper-dance-a"));
         Assert.Throws<ArgumentException>(() => ForestCreatures.For("dragon-idle-a"));
     }
+
+    [Fact]
+    public void Every_creature_activity_has_six_different_frames()
+    {
+        foreach ((string kind, string activity) in Activities())
+        {
+            string[] signatures = [.. "abcdef".Select(frame => Signature(ForestCreatures.For($"{kind}-{activity}-{frame}")))];
+            Assert.Equal(6, signatures.Distinct().Count());
+        }
+    }
 }

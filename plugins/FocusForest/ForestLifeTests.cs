@@ -646,4 +646,55 @@ public sealed class ForestLifeTests
 
         Assert.Equal(update, life.Current);
     }
+
+    [Fact]
+    public void Animation_frames_change_every_twentieth_of_a_second_and_never_repeat_back_to_back()
+    {
+        DateTimeOffset start = At(10);
+
+        Assert.Equal(20, ForestAnimation.FramesPerSecond);
+        for (int slot = 0; slot < 60; slot++)
+        {
+            DateTimeOffset slotStart = start + TimeSpan.FromMilliseconds(50 * slot);
+            Assert.Equal(ForestAnimation.FrameAt(slotStart), ForestAnimation.FrameAt(slotStart + TimeSpan.FromMilliseconds(49)));
+            Assert.NotEqual(ForestAnimation.FrameAt(slotStart), ForestAnimation.FrameAt(slotStart + TimeSpan.FromMilliseconds(50)));
+        }
+    }
+
+    [Fact]
+    public void Creatures_show_the_frame_of_the_clock_and_the_page_is_redrawn_every_second()
+    {
+        DateTimeOffset now = At(10) + TimeSpan.FromMilliseconds(350);
+
+        ForestCreature keeper = Keeper(new ForestLife().Update(View(8, Busy(8)), now, TimeZoneInfo.Utc));
+
+        Assert.Equal(ForestAnimation.FrameAt(now), keeper.Frame);
+        Assert.Equal(TimeSpan.FromSeconds(1), ForestLife.RenderInterval);
+    }
+
+    [Fact]
+    public void The_keeper_clears_a_withered_plant_before_tending_anything_else()
+    {
+        ForestView view = View(10, [Obj("oak", 7, 7, ForestStage.Withered), Obj("oak", 2, 2, ForestStage.Sapling)]);
+        List<IReadOnlyList<ForestCreature>> history = [];
+
+        Run(new ForestLife(4), view, At(9), 200, history);
+
+        ForestCreature first = Assert.Single(history.Select(Keeper).Where(k => k.Activity is "chop" or "water" or "plant").Take(1));
+        Assert.Equal("chop", first.Activity);
+        Assert.True(Math.Abs(first.Column - 7) + Math.Abs(first.Row - 7) <= 2);
+    }
+
+    [Fact]
+    public void The_keeper_inspects_trees_and_gathers_from_bushes_in_the_afternoon()
+    {
+        ForestView view = View(10, [Obj("oak", 2, 2), Obj("oak", 6, 3), Obj("bush", 5, 7), Obj("bush", 8, 8)]);
+        List<IReadOnlyList<ForestCreature>> history = [];
+
+        Run(new ForestLife(4), view, At(14), 500, history);
+
+        string[] seen = [.. history.Select(h => Keeper(h).Activity).Distinct()];
+        Assert.Contains("gather", seen);
+        Assert.Contains("inspect", seen);
+    }
 }

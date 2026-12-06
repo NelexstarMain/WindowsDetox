@@ -106,6 +106,16 @@ internal static class ForestCreatureLabels
     }
 }
 
+/// <summary>The animation clock: frames follow the wall clock at <see cref="FramesPerSecond"/>.</summary>
+public static class ForestAnimation
+{
+    /// <summary>Frames drawn per second.</summary>
+    public const int FramesPerSecond = 20;
+
+    /// <summary>The frame of every creature at <paramref name="now"/>.</summary>
+    public static char FrameAt(DateTimeOffset now) => 'a';
+}
+
 /// <summary>
 /// The simulation. The first <see cref="Update"/> places everyone; later ones advance whole <see cref="Step"/>s of the passed-in clock.
 /// Creatures stand only on free tiles of the passed view, never two on one tile.
@@ -114,6 +124,9 @@ public sealed class ForestLife
 {
     /// <summary>Time between two moves.</summary>
     public static readonly TimeSpan Step = TimeSpan.FromSeconds(2);
+
+    /// <summary>How often the page is redrawn.</summary>
+    public static readonly TimeSpan RenderInterval = TimeSpan.FromSeconds(2);
 
     /// <summary>The keeper's activity while he sleeps inside his hut or the cabin.</summary>
     public const string Indoors = "indoors";
