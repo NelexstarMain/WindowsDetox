@@ -161,9 +161,11 @@ public static class Motion
         DoubleAnimation lift = Animate(rise, 0, Emphasis, hold: true);
         fade.BeginTime = delay;
         lift.BeginTime = delay;
+        object restingOpacity = element.ReadLocalValue(UIElement.OpacityProperty);
         fade.Completed += (_, _) =>
         {
             element.BeginAnimation(UIElement.OpacityProperty, null);
+            RestoreOpacity(element, restingOpacity);
             shift.BeginAnimation(TranslateTransform.YProperty, null);
             shift.Y = 0;
         };
@@ -174,6 +176,19 @@ public static class Motion
 
         element.BeginAnimation(UIElement.OpacityProperty, fade);
         shift.BeginAnimation(TranslateTransform.YProperty, lift);
+    }
+
+    // The waiting opacity of a delayed arrival is a local value; once the element has arrived it gets back the value it had before.
+    private static void RestoreOpacity(UIElement element, object restingOpacity)
+    {
+        if (restingOpacity == DependencyProperty.UnsetValue)
+        {
+            element.ClearValue(UIElement.OpacityProperty);
+        }
+        else
+        {
+            element.SetValue(UIElement.OpacityProperty, restingOpacity);
+        }
     }
 
     /// <summary>Lets a page arrive at once: it rises into place from <see cref="PageFloor"/>.</summary>
