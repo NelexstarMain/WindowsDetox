@@ -82,7 +82,7 @@ internal static class TextVisuals
         return border;
     }
 
-    internal static FrameworkElement BuildProgress(UiProgress progress)
+    internal static FrameworkElement BuildProgress(UiProgress progress, bool animate = false)
     {
         double ratio = ChartScale.Ratio(progress.Value, progress.Maximum);
         var stack = new StackPanel();
@@ -115,6 +115,7 @@ internal static class TextVisuals
             var fill = new Border { CornerRadius = new CornerRadius(2) };
             fill.SetResourceReference(Border.BackgroundProperty, ToneMap.FillKey(progress.Tone));
             fillHost.Children.Add(fill);
+            ChartReveal.GrowFromLeft(fillHost, animate);
         }
 
         bar.Children.Add(fillHost);
