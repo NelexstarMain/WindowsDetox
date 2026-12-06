@@ -18,6 +18,7 @@ namespace Blocker.UI.Controls.Rendering;
 internal sealed class SceneElement : Grid
 {
     private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, Dictionary<string, SceneMotion.Glide>>> GlideMemory = new();
+    private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, InputState>> KeyboardMemory = new();
 
     /// <summary>Initializes a new instance of the <see cref="SceneElement"/> class.</summary>
     /// <param name="scene">The node to render.</param>
@@ -26,7 +27,14 @@ internal sealed class SceneElement : Grid
     public SceneElement(UiScene scene, Action<UiAction> raise, Dictionary<string, double> yaws)
     {
         Height = scene.Height;
-        var surface = new SceneSurface(scene, raise, yaws.GetValueOrDefault(scene.Id), GlideMemory.GetOrCreateValue(yaws))
+        Dictionary<string, InputState> keyboards = KeyboardMemory.GetOrCreateValue(yaws);
+        if (!keyboards.TryGetValue(scene.Id, out InputState? keyboard))
+        {
+            keyboard = new InputState();
+            keyboards[scene.Id] = keyboard;
+        }
+
+        var surface = new SceneSurface(scene, raise, yaws.GetValueOrDefault(scene.Id), GlideMemory.GetOrCreateValue(yaws), keyboard)
         {
             YawChanged = yaw => yaws[scene.Id] = yaw,
         };
@@ -65,6 +73,18 @@ internal sealed class SceneElement : Grid
             button.Click += (_, _) => surface.TurnTo(SceneCamera.NextQuarter(surface.TargetYaw, counterClockwise));
             return button;
         }
+    }
+
+    /// <summary>The keyboard tile cursor, keyboard focus and hover mark of one scene, kept across re-renders.</summary>
+    private sealed class InputState
+    {
+        public (int Column, int Row)? Cursor { get; set; }
+
+        public bool Focused { get; set; }
+
+        public string? HoverItem { get; set; }
+
+        public (int Column, int Row)? HoverTile { get; set; }
     }
 
     /// <summary>Draws the projected polygons and turns mouse input into item clicks, tile picks and, with the right button, camera yaw.</summary>
@@ -111,10 +131,12 @@ internal sealed class SceneElement : Grid
         private double _inertiaVelocity;
         private TimeSpan _lastFrame;
         private bool _subscribed;
+        private readonly InputState _keyboard;
 
-        public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw, Dictionary<string, Dictionary<string, SceneMotion.Glide>> memory)
+        public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw, Dictionary<string, Dictionary<string, SceneMotion.Glide>> memory, InputState keyboard)
         {
             _scene = scene;
+            _keyboard = keyboard;
             _raise = raise;
             _yaw = SceneCamera.Normalize(yaw);
             _itemsById = scene.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
@@ -132,8 +154,13 @@ internal sealed class SceneElement : Grid
             _glides = SceneMotion.Reconcile(memory.GetValueOrDefault(scene.Id) ?? [], centres, Now, Motion.Enabled);
             memory[scene.Id] = _glides;
             _projection = ProjectNow();
-            Focusable = false;
-            Loaded += (_, _) => EnsureRunning();
+            Focusable = scene.Items.Count > 0 || scene.AllowPick || scene.AllowRotate;
+            SetResourceReference(FocusVisualStyleProperty, "Blocker.FocusVisual");
+            Loaded += (_, _) =>
+            {
+                EnsureRunning();
+                RestoreKeyboardFocus();
+            };
             IsVisibleChanged += OnVisibleChanged;
             Unloaded += (_, _) => StopAnimating();
         }
@@ -352,6 +379,13 @@ internal sealed class SceneElement : Grid
         {
             _hoverItem = item;
             _hoverTile = tile;
+            if (IsVisible)
+            {
+                ContinueHoverOfLastRender(item, tile);
+                _keyboard.HoverItem = item;
+                _keyboard.HoverTile = tile;
+            }
+
             if (Motion.Enabled)
             {
                 EnsureRunning();
@@ -364,12 +398,26 @@ internal sealed class SceneElement : Grid
             InvalidateVisual();
         }
 
+        private void ContinueHoverOfLastRender(string? item, (int Column, int Row)? tile)
+        {
+            if (item is not null && item == _keyboard.HoverItem)
+            {
+                _hoverAmounts.TryAdd(item, 1);
+            }
+
+            if (tile is not null && tile == _keyboard.HoverTile && _shownTile is null)
+            {
+                _shownTile = tile;
+                _tileAmount = 1;
+            }
+        }
+
         public void SetYaw(double yaw)
         {
             _yaw = SceneCamera.Normalize(yaw);
             _projection = ProjectNow();
-            _hoverTile = null;
-            _hoverItem = null;
+            _hoverItem = IsKeyboardFocused && _keyboard.Cursor is { } cursor ? ItemOn(cursor) : null;
+            _hoverTile = IsKeyboardFocused && _hoverItem is null ? _keyboard.Cursor : null;
             YawChanged?.Invoke(_yaw);
             InvalidateVisual();
         }
@@ -509,6 +557,98 @@ internal sealed class SceneElement : Grid
             }
         }
 
+        protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        {
+            base.OnGotKeyboardFocus(e);
+            _keyboard.Focused = true;
+            if (InputManager.Current.MostRecentInputDevice is KeyboardDevice)
+            {
+                ShowCursor(_keyboard.Cursor ?? (_scene.Columns / 2, _scene.Rows / 2));
+            }
+        }
+
+        protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        {
+            base.OnLostKeyboardFocus(e);
+            if (IsVisible)
+            {
+                _keyboard.Focused = false;
+                SetHover(null, null);
+            }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            (int Column, int Row) cursor = _keyboard.Cursor ?? (_scene.Columns / 2, _scene.Rows / 2);
+            switch (e.Key)
+            {
+                case Key.Up or Key.Down or Key.Left or Key.Right:
+                    ShowCursor(SceneMath.StepTile(_scene.Columns, _scene.Rows, _yaw, cursor, Direction(e.Key)));
+                    break;
+                case Key.Enter or Key.Space:
+                    Activate(cursor);
+                    break;
+                case Key.Q or Key.E when _scene.AllowRotate:
+                    TurnTo(SceneCamera.NextQuarter(TargetYaw, counterClockwise: e.Key == Key.Q));
+                    break;
+                default:
+                    return;
+            }
+
+            e.Handled = true;
+        }
+
+        private static Vector Direction(Key key) => key switch
+        {
+            Key.Up => new Vector(0, -1),
+            Key.Down => new Vector(0, 1),
+            Key.Left => new Vector(-1, 0),
+            _ => new Vector(1, 0),
+        };
+
+        private void ShowCursor((int Column, int Row) tile)
+        {
+            _keyboard.Cursor = tile;
+            string? item = ItemOn(tile);
+            ToolTip = item is not null ? _itemsById[item].Label : null;
+            SetHover(item, item is null ? tile : null);
+        }
+
+        private void Activate((int Column, int Row) tile)
+        {
+            if (ItemOn(tile) is { } item)
+            {
+                _raise(UiAction.Click(item));
+            }
+            else if (_scene.AllowPick)
+            {
+                RaisePick(tile);
+            }
+        }
+
+        private string? ItemOn((int Column, int Row) tile) =>
+            _scene.Items.FirstOrDefault(i => i.Column == tile.Column && i.Row == tile.Row)?.Id;
+
+        private void RestoreKeyboardFocus()
+        {
+            if (_keyboard.Focused && Focusable && Keyboard.FocusedElement is null or Window or UIElement { IsVisible: false })
+            {
+                Keyboard.Focus(this);
+                if (_keyboard.Cursor is { } cursor)
+                {
+                    ShowCursor(cursor);
+                }
+            }
+        }
+
+        private void RaisePick((int Column, int Row) tile) =>
+            _raise(new UiAction(_scene.Id, UiActionKind.Pick, null, new Dictionary<string, string>
+            {
+                ["column"] = tile.Column.ToString(CultureInfo.InvariantCulture),
+                ["row"] = tile.Row.ToString(CultureInfo.InvariantCulture),
+            }));
+
         protected override void OnMouseLeave(MouseEventArgs e)
         {
             base.OnMouseLeave(e);
@@ -536,11 +676,7 @@ internal sealed class SceneElement : Grid
             }
             else if (_scene.AllowPick && FreeTileAt(position) is { } tile)
             {
-                _raise(new UiAction(_scene.Id, UiActionKind.Pick, null, new Dictionary<string, string>
-                {
-                    ["column"] = tile.Column.ToString(CultureInfo.InvariantCulture),
-                    ["row"] = tile.Row.ToString(CultureInfo.InvariantCulture),
-                }));
+                RaisePick(tile);
             }
         }
 

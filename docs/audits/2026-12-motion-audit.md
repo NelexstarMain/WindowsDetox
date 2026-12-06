@@ -51,3 +51,9 @@ Already good: one `Motion` set of durations and curves, reduced motion honoured,
 38. Block notice expand: height over 180 ms ease-out, extra rows fade in 60 ms later.
 39. Settings armed state: 180 ms outline cross-fade.
 40. Add a test that rejects `Duration` literals and easing functions outside the shared Motion resources in `Blocker.xaml`.
+
+## Status (PR #58)
+Done: 1, 2 (walk cycle steps once per redraw, calm activities breathe), 3 (redraws held while a button is pressed), 4, 5, 6 (arrows move a tile
+cursor, Enter/Space click or pick, Q/E turn; cursor and focus survive redraws), 7 (incoming page rises from 0.3; a snapshot ghost was tried and dropped), 8, 9-12, 13 (FadingContentDialog), 14, 15
+(PausableCountdown), 16-18, 25, 26, 29, 33-36, 40. Remote Desktop and the live Windows animation setting are honoured (`Motion.Enabled`).
+Rules for new motion: `.claude/skills/csharp-ui-animations`.

@@ -64,6 +64,30 @@ public sealed class PageRerenderTests
         Assert.True(lowest >= Motion.PageFloor);
     }
 
+    [Fact]
+    public async Task An_element_arriving_late_ends_fully_visible()
+    {
+        TaskCompletionSource<double> arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        UiThread.Value.Invoke(() =>
+        {
+            Border element = new();
+            Motion.Enter(element, Motion.ContentOffset, Motion.PageFloor, TimeSpan.FromMilliseconds(30));
+            DispatcherTimer poll = new(TimeSpan.FromMilliseconds(15), DispatcherPriority.Background, (sender, _) =>
+            {
+                if (!element.HasAnimatedProperties)
+                {
+                    ((DispatcherTimer)sender!).Stop();
+                    arrived.TrySetResult(element.Opacity);
+                }
+            }, Dispatcher.CurrentDispatcher);
+            poll.Start();
+        });
+
+        double opacity = await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, opacity);
+    }
+
     private static UiPage Page(string title, string tag) =>
         Ui.Page(title, [.. Enumerable.Range(0, 60).Select(i => (UiNode)new UiText($"{tag} line {i}"))]);
 

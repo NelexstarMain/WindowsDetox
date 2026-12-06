@@ -157,6 +157,41 @@ internal static class SceneMath
         ];
     }
 
+    /// <summary>
+    /// The neighbour of <paramref name="tile"/> that lies most nearly in the screen <paramref name="direction"/> at this yaw, or
+    /// <paramref name="tile"/> itself when no neighbour on the grid lies that way.
+    /// </summary>
+    public static (int Column, int Row) StepTile(int columns, int rows, double yawDegrees, (int Column, int Row) tile, Vector direction)
+    {
+        Point from = TileCentre(columns, rows, yawDegrees, tile);
+        (int Column, int Row) best = tile;
+        double bestScore = 0;
+        foreach ((int dc, int dr) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            (int Column, int Row) next = (tile.Column + dc, tile.Row + dr);
+            if (next.Column < 0 || next.Row < 0 || next.Column >= columns || next.Row >= rows)
+            {
+                continue;
+            }
+
+            Vector step = TileCentre(columns, rows, yawDegrees, next) - from;
+            double score = Vector.Multiply(step, direction) / step.Length;
+            if (score > bestScore)
+            {
+                best = next;
+                bestScore = score;
+            }
+        }
+
+        return best;
+    }
+
+    private static Point TileCentre(int columns, int rows, double yawDegrees, (int Column, int Row) tile)
+    {
+        Point[] outline = TileOutline(columns, rows, yawDegrees, tile.Column, tile.Row);
+        return new Point(outline.Average(p => p.X), outline.Average(p => p.Y));
+    }
+
     /// <summary>The tile under an unscaled screen point on the ground plane, or <see langword="null"/> outside the grid.</summary>
     public static (int Column, int Row)? TileAt(int columns, int rows, double yawDegrees, Point screen) =>
         SceneCamera.TileAt(columns, rows, yawDegrees, screen.X, screen.Y);
