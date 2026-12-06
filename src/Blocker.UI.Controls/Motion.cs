@@ -82,8 +82,11 @@ public static class Motion
 
     private const string ResourcePrefix = "Blocker.Motion.";
 
-    /// <summary>Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects).</summary>
-    public static bool Enabled => SystemParameters.ClientAreaAnimation;
+    /// <summary>
+    /// Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects) and the app is not shown
+    /// over Remote Desktop, where frames arrive late and motion only delays the user.
+    /// </summary>
+    public static bool Enabled => SystemParameters.ClientAreaAnimation && !SystemParameters.IsRemoteSession;
 
     /// <summary>How long the child at <paramref name="index"/> waits before it arrives; later children share the capped delay.</summary>
     /// <param name="index">Zero-based position among the siblings.</param>
