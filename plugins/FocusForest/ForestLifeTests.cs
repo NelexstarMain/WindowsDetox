@@ -251,7 +251,7 @@ public sealed class ForestLifeTests
     }
 
     [Fact]
-    public void A_sleeping_creature_keeps_one_frame_across_redraws()
+    public void The_frame_alternates_while_an_activity_runs()
     {
         List<IReadOnlyList<ForestCreature>> history = [];
         Run(new ForestLife(), View(8, Busy(8)), At(23), 6, history);
@@ -261,7 +261,7 @@ public sealed class ForestLifeTests
             ForestCreature before = history[i - 1].Single(c => c.Id == "hare-1");
             ForestCreature now = history[i].Single(c => c.Id == "hare-1");
             Assert.Equal("sleep", now.Activity);
-            Assert.Equal(before.Frame, now.Frame);
+            Assert.NotEqual(before.Frame, now.Frame);
         }
     }
 
@@ -676,15 +676,12 @@ public sealed class ForestLifeTests
     [InlineData("alert")]
     [InlineData("rest")]
     [InlineData("sit")]
-    [InlineData("indoors")]
-    public void Calm_activities_keep_one_frame_at_every_redraw(string activity)
+    public void Calm_activities_breathe_through_three_frames(string activity)
     {
-        char first = ForestAnimation.FrameAt(At(10), activity);
+        char[] frames = [.. Enumerable.Range(0, 12).Select(redraw => ForestAnimation.FrameAt(At(10) + redraw * ForestLife.RenderInterval, activity))];
 
-        for (int redraw = 1; redraw < 12; redraw++)
-        {
-            Assert.Equal(first, ForestAnimation.FrameAt(At(10) + redraw * ForestLife.RenderInterval, activity));
-        }
+        Assert.Equal(['a', 'b', 'c'], frames.Distinct().Order());
+        Assert.All(frames.Zip(frames.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
     }
 
     [Fact]

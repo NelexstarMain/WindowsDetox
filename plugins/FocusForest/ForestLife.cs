@@ -32,7 +32,7 @@ public enum ForestCreatureKind
 /// <param name="Column">Tile column: the tile containing <see cref="X"/>.</param>
 /// <param name="Row">Tile row: the tile containing <see cref="Z"/>.</param>
 /// <param name="Rotation">The heading rounded to quarter turns (0-3); models face +x at 0.</param>
-/// <param name="Frame">Animation frame 'a' to 'f' advancing once per redraw for lively activities; calm activities, indoors and the hut always 'a'.</param>
+/// <param name="Frame">Animation frame 'a' to 'f' advancing once per redraw for lively activities; calm activities breathe through 'a', 'b' and 'c'; indoors and the hut always 'a'.</param>
 public sealed record ForestCreature(string Id, ForestCreatureKind Kind, string Activity, int Column, int Row, int Rotation, char Frame)
 {
     /// <summary>Continuous position in tile units; the centre of column c is X == c and X is at most 0.4 from it.</summary>
@@ -112,12 +112,19 @@ internal static class ForestCreatureLabels
 public static class ForestAnimation
 {
     /// <summary>The frame of a creature doing <paramref name="activity"/> at <paramref name="now"/>.</summary>
-    public static char FrameAt(DateTimeOffset now, string activity) =>
-        Calm.Contains(activity) ? Cycle[0] : Cycle[(int)(now.UtcTicks / ForestLife.RenderInterval.Ticks % Cycle.Length)];
+    public static char FrameAt(DateTimeOffset now, string activity)
+    {
+        long redraw = now.UtcTicks / ForestLife.RenderInterval.Ticks;
+        return activity == ForestLife.Indoors ? Cycle[0]
+            : Calm.Contains(activity) ? Breath[(int)(redraw % Breath.Length)]
+            : Cycle[(int)(redraw % Cycle.Length)];
+    }
 
     private const string Cycle = "acdbef";
 
-    private static readonly HashSet<string> Calm = new(StringComparer.Ordinal) { "sleep", "curl", "idle", "alert", "rest", "sit", ForestLife.Indoors };
+    private const string Breath = "abc";
+
+    private static readonly HashSet<string> Calm = new(StringComparer.Ordinal) { "sleep", "curl", "idle", "alert", "rest", "sit" };
 }
 
 /// <summary>
