@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -15,6 +17,8 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Host rendering of a <see cref="UiScene"/>: the drawn world plus, when allowed, two buttons that turn the camera by a quarter and a right-drag that turns it freely.</summary>
 internal sealed class SceneElement : Grid
 {
+    private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, Dictionary<string, SceneMotion.Glide>>> GlideMemory = new();
+
     /// <summary>Initializes a new instance of the <see cref="SceneElement"/> class.</summary>
     /// <param name="scene">The node to render.</param>
     /// <param name="raise">Receives the actions for the plugin.</param>
@@ -22,7 +26,7 @@ internal sealed class SceneElement : Grid
     public SceneElement(UiScene scene, Action<UiAction> raise, Dictionary<string, double> yaws)
     {
         Height = scene.Height;
-        var surface = new SceneSurface(scene, raise, yaws.GetValueOrDefault(scene.Id))
+        var surface = new SceneSurface(scene, raise, yaws.GetValueOrDefault(scene.Id), GlideMemory.GetOrCreateValue(yaws))
         {
             YawChanged = yaw => yaws[scene.Id] = yaw,
         };
@@ -93,21 +97,62 @@ internal sealed class SceneElement : Grid
         private Vector _offset;
         private (int Column, int Row)? _hoverTile;
         private string? _hoverItem;
+        private readonly Dictionary<string, SceneMotion.Glide> _glides;
+        private readonly Dictionary<string, double> _hoverAmounts = [];
+        private readonly List<(TimeSpan Time, double X)> _dragSamples = [];
+        private (int Column, int Row)? _shownTile;
+        private double _tileAmount;
         private double _turnFrom;
         private double _turnTo;
-        private TimeSpan? _turnStart;
+        private TimeSpan _turnStart;
+        private TimeSpan _turnDuration;
+        private bool _turnEasesOut;
         private bool _turning;
+        private double _inertiaVelocity;
+        private TimeSpan _lastFrame;
+        private bool _subscribed;
 
-        public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw)
+        public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw, Dictionary<string, Dictionary<string, SceneMotion.Glide>> memory)
         {
             _scene = scene;
             _raise = raise;
             _yaw = SceneCamera.Normalize(yaw);
             _itemsById = scene.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
             _occupied = [.. scene.Items.Select(i => (i.Column, i.Row))];
-            _projection = SceneMath.Project(scene, _yaw);
+            Dictionary<string, UiSceneModel> models = scene.Models.ToDictionary(m => m.Key, StringComparer.Ordinal);
+            Dictionary<string, (double X, double Z)> centres = [];
+            foreach (UiSceneItem item in scene.Items)
+            {
+                if (models.TryGetValue(item.Model, out UiSceneModel? model))
+                {
+                    centres[item.Id] = SceneMotion.Centroid(item, model);
+                }
+            }
+
+            _glides = SceneMotion.Reconcile(memory.GetValueOrDefault(scene.Id) ?? [], centres, Now, Motion.Enabled);
+            memory[scene.Id] = _glides;
+            _projection = ProjectNow();
             Focusable = false;
-            Unloaded += (_, _) => StopTurning();
+            Loaded += (_, _) => EnsureRunning();
+            IsVisibleChanged += OnVisibleChanged;
+            Unloaded += (_, _) => StopAnimating();
+        }
+
+        private static TimeSpan Now => TimeSpan.FromSeconds(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
+
+        private SceneProjection ProjectNow()
+        {
+            TimeSpan now = Now;
+            Dictionary<string, (double X, double Z)> offsets = [];
+            foreach ((string id, SceneMotion.Glide glide) in _glides)
+            {
+                if (glide.IsActive(now))
+                {
+                    offsets[id] = glide.Remaining(now);
+                }
+            }
+
+            return SceneMath.Project(_scene, _yaw, offsets);
         }
 
         private static Brush Frozen(Brush brush)
@@ -136,50 +181,193 @@ internal sealed class SceneElement : Grid
         /// <summary>Gets the yaw the view is turning to, or the current yaw when it is still.</summary>
         public double TargetYaw => _turning ? _turnTo : _yaw;
 
-        /// <summary>Turns the view to <paramref name="yaw"/> the shorter way around, eased over <see cref="Motion.Turn"/>.</summary>
+        /// <summary>
+        /// Turns the view to <paramref name="yaw"/> the shorter way around over a time proportional to the angle; a turn started while
+        /// another is running continues from the current yaw with an ease-out.
+        /// </summary>
         public void TurnTo(double yaw)
         {
-            if (!Motion.Enabled)
+            _inertiaVelocity = 0;
+            if (!Motion.Enabled || !IsVisible)
             {
+                _turning = false;
                 SetYaw(yaw);
                 return;
             }
 
             _turnFrom = _yaw;
             _turnTo = SceneCamera.Normalize(yaw);
-            _turnStart = null;
+            _turnEasesOut = _turning;
+            _turnDuration = SceneMotion.TurnDuration(Math.Abs(SceneCamera.Normalize(_turnTo - _turnFrom + 180) - 180));
+            _turnStart = Now;
+            _turning = true;
+            EnsureRunning();
+        }
+
+        private void EnsureRunning()
+        {
+            if (_subscribed || !IsVisible || !Motion.Enabled || !HasWork(Now))
+            {
+                return;
+            }
+
+            _subscribed = true;
+            _lastFrame = Now;
+            CompositionTarget.Rendering += OnFrame;
+        }
+
+        private bool HasWork(TimeSpan now) =>
+            _turning || !SceneMotion.IsResting(_inertiaVelocity) || _glides.Values.Any(g => g.IsActive(now)) || HoverIsMoving();
+
+        private bool HoverIsMoving() =>
+            _hoverAmounts.Any(a => a.Value != (a.Key == _hoverItem ? 1 : 0))
+            || (_hoverItem is not null && !_hoverAmounts.ContainsKey(_hoverItem))
+            || _tileAmount != (_hoverTile is null ? 0 : 1);
+
+        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue)
+            {
+                EnsureRunning();
+            }
+            else
+            {
+                FinishAnimations();
+            }
+        }
+
+        private void OnFrame(object? sender, EventArgs e)
+        {
+            if (!IsVisible)
+            {
+                FinishAnimations();
+                return;
+            }
+
+            TimeSpan now = Now;
+            TimeSpan elapsed = now - _lastFrame;
+            _lastFrame = now;
+            StepTurn(now);
+            StepInertia(elapsed);
+            StepHover(elapsed);
+            if (_glides.Values.Any(g => g.IsActive(now)))
+            {
+                _projection = ProjectNow();
+            }
+
+            InvalidateVisual();
+            if (!HasWork(now))
+            {
+                StopAnimating();
+            }
+        }
+
+        private void StepTurn(TimeSpan now)
+        {
             if (!_turning)
             {
-                _turning = true;
-                CompositionTarget.Rendering += OnTurnFrame;
+                return;
             }
+
+            double progress = (now - _turnStart) / _turnDuration;
+            SetYaw(SceneCamera.Between(_turnFrom, _turnTo, _turnEasesOut ? Motion.EaseOut(progress) : Motion.EaseInOut(progress)));
+            _turning = progress < 1;
         }
 
-        private void OnTurnFrame(object? sender, EventArgs e)
+        private void StepInertia(TimeSpan elapsed)
         {
-            TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
-            _turnStart ??= now;
-            double progress = (now - _turnStart.Value) / Motion.Turn;
-            SetYaw(SceneCamera.Between(_turnFrom, _turnTo, Motion.EaseInOut(progress)));
-            if (progress >= 1)
+            if (SceneMotion.IsResting(_inertiaVelocity))
             {
-                StopTurning();
+                _inertiaVelocity = 0;
+                return;
+            }
+
+            (double advance, double velocity) = SceneMotion.Inertia(_inertiaVelocity, elapsed);
+            _inertiaVelocity = velocity;
+            SetYaw(_yaw + advance);
+        }
+
+        private void StepHover(TimeSpan elapsed)
+        {
+            if (_hoverItem is not null)
+            {
+                _hoverAmounts.TryAdd(_hoverItem, 0);
+            }
+
+            foreach (string id in _hoverAmounts.Keys.ToList())
+            {
+                double amount = SceneMotion.HoverStep(_hoverAmounts[id], id == _hoverItem, elapsed);
+                if (amount <= 0)
+                {
+                    _hoverAmounts.Remove(id);
+                }
+                else
+                {
+                    _hoverAmounts[id] = amount;
+                }
+            }
+
+            if (_hoverTile is not null)
+            {
+                _shownTile = _hoverTile;
+            }
+
+            _tileAmount = SceneMotion.HoverStep(_tileAmount, _hoverTile is not null, elapsed);
+            if (_tileAmount <= 0)
+            {
+                _shownTile = null;
             }
         }
 
-        private void StopTurning()
+        private void FinishAnimations()
         {
             if (_turning)
             {
                 _turning = false;
-                CompositionTarget.Rendering -= OnTurnFrame;
+                SetYaw(_turnTo);
             }
+
+            _inertiaVelocity = 0;
+            foreach (string id in _glides.Keys.ToList())
+            {
+                _glides[id] = _glides[id] with { OffsetX = 0, OffsetZ = 0 };
+            }
+
+            _projection = ProjectNow();
+            StepHover(TimeSpan.FromSeconds(1));
+            StopAnimating();
+            InvalidateVisual();
+        }
+
+        private void StopAnimating()
+        {
+            if (_subscribed)
+            {
+                _subscribed = false;
+                CompositionTarget.Rendering -= OnFrame;
+            }
+        }
+
+        private void SetHover(string? item, (int Column, int Row)? tile)
+        {
+            _hoverItem = item;
+            _hoverTile = tile;
+            if (Motion.Enabled)
+            {
+                EnsureRunning();
+            }
+            else
+            {
+                StepHover(TimeSpan.FromSeconds(1));
+            }
+
+            InvalidateVisual();
         }
 
         public void SetYaw(double yaw)
         {
             _yaw = SceneCamera.Normalize(yaw);
-            _projection = SceneMath.Project(_scene, _yaw);
+            _projection = ProjectNow();
             _hoverTile = null;
             _hoverItem = null;
             YawChanged?.Invoke(_yaw);
@@ -211,7 +399,7 @@ internal sealed class SceneElement : Grid
                     marksDrawn = true;
                 }
 
-                Color fill = Grade(_hoverItem is not null && polygon.ItemId == _hoverItem ? Lighten(polygon.Fill) : polygon.Fill);
+                Color fill = Grade(polygon.ItemId is not null && _hoverAmounts.TryGetValue(polygon.ItemId, out double hover) ? Lighten(polygon.Fill, Motion.EaseInOut(hover)) : polygon.Fill);
                 StreamGeometry geometry = Geometry(polygon.Points);
                 if (polygon.Opacity < 1)
                 {
@@ -244,6 +432,9 @@ internal sealed class SceneElement : Grid
 
             if (_dragging)
             {
+                TimeSpan now = Now;
+                _dragSamples.Add((now, e.GetPosition(this).X));
+                _dragSamples.RemoveAll(sample => now - sample.Time > SceneMotion.VelocityWindow * 2);
                 SetYaw(SceneCamera.Dragged(_dragStartYaw, e.GetPosition(this).X - _dragStartX));
                 return;
             }
@@ -252,11 +443,9 @@ internal sealed class SceneElement : Grid
             (int, int)? tile = item is null && _scene.AllowPick ? FreeTileAt(e.GetPosition(this)) : null;
             if (item != _hoverItem || tile != _hoverTile)
             {
-                _hoverItem = item;
-                _hoverTile = tile;
                 Cursor = item is not null || tile is not null ? Cursors.Hand : null;
                 ToolTip = item is not null ? _itemsById[item].Label : null;
-                InvalidateVisual();
+                SetHover(item, tile);
             }
         }
 
@@ -283,7 +472,10 @@ internal sealed class SceneElement : Grid
 
         private void StartTurn(double x)
         {
-            StopTurning();
+            _turning = false;
+            _inertiaVelocity = 0;
+            _dragSamples.Clear();
+            _dragSamples.Add((Now, x));
             _dragging = true;
             _dragStartX = x;
             _dragStartYaw = _yaw;
@@ -309,15 +501,18 @@ internal sealed class SceneElement : Grid
             {
                 _dragging = false;
                 Cursor = null;
+                if (Motion.Enabled)
+                {
+                    _inertiaVelocity = SceneMotion.ReleaseVelocity(_dragSamples, Now);
+                    EnsureRunning();
+                }
             }
         }
 
         protected override void OnMouseLeave(MouseEventArgs e)
         {
             base.OnMouseLeave(e);
-            _hoverItem = null;
-            _hoverTile = null;
-            InvalidateVisual();
+            SetHover(null, null);
         }
 
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -382,9 +577,9 @@ internal sealed class SceneElement : Grid
                 dc.DrawGeometry(Brush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), selected, Tile(item.Column, item.Row));
             }
 
-            if (_hoverTile is { } hover)
+            if (_shownTile is { } hoveredTile)
             {
-                dc.DrawGeometry(Brush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF)), null, Tile(hover.Column, hover.Row));
+                dc.DrawGeometry(Brush(Color.FromArgb((byte)Math.Round(0x55 * Motion.EaseInOut(_tileAmount)), 0xFF, 0xFF, 0xFF)), null, Tile(hoveredTile.Column, hoveredTile.Row));
             }
         }
 
@@ -552,8 +747,11 @@ internal sealed class SceneElement : Grid
             pixels[i + 3] = (byte)Math.Clamp(outA * 255, 0, 255);
         }
 
-        private static Color Lighten(Color c) =>
-            Color.FromRgb((byte)Math.Min(255, c.R + 28), (byte)Math.Min(255, c.G + 28), (byte)Math.Min(255, c.B + 28));
+        private static Color Lighten(Color c, double amount)
+        {
+            int lift = (int)Math.Round(28 * amount);
+            return Color.FromRgb((byte)Math.Min(255, c.R + lift), (byte)Math.Min(255, c.G + lift), (byte)Math.Min(255, c.B + lift));
+        }
 
         private Pen Seam(Color fill)
         {
