@@ -75,20 +75,10 @@ internal abstract class ChartElementBase : FrameworkElement
 
     protected Pen HairPen() => new(ThemeBrush("Blocker.Separator", Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)), 1);
 
-    protected static Geometry TopRounded(Rect rect, double radius)
+    protected static Geometry Capsule(Rect rect)
     {
-        double r = Math.Min(radius, Math.Min(rect.Width / 2, rect.Height));
-        var geometry = new StreamGeometry();
-        using (StreamGeometryContext ctx = geometry.Open())
-        {
-            ctx.BeginFigure(new Point(rect.Left, rect.Bottom), true, true);
-            ctx.LineTo(new Point(rect.Left, rect.Top + r), true, false);
-            ctx.ArcTo(new Point(rect.Left + r, rect.Top), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
-            ctx.LineTo(new Point(rect.Right - r, rect.Top), true, false);
-            ctx.ArcTo(new Point(rect.Right, rect.Top + r), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
-            ctx.LineTo(new Point(rect.Right, rect.Bottom), true, false);
-        }
-
+        double r = Math.Min(rect.Width, rect.Height) / 2;
+        var geometry = new RectangleGeometry(rect, r, r);
         geometry.Freeze();
         return geometry;
     }
@@ -196,7 +186,7 @@ internal sealed class BarChartElement : ChartElementBase
         }
 
         double slot = plotWidth / _points.Count;
-        double barWidth = Math.Min(slot * 0.62, 44);
+        double barWidth = Math.Min(slot * 0.55, 32);
         double zero = Y(0);
         int labelEvery = Math.Max(1, (int)Math.Ceiling(34 / slot));
 
@@ -208,7 +198,7 @@ internal sealed class BarChartElement : ChartElementBase
             double barTop = Math.Min(y, zero);
             double barHeight = Math.Max(Math.Abs(zero - y), 1);
             bool highlighted = i == HighlightedIndex;
-            dc.DrawGeometry(highlighted ? accent : neutral, null, TopRounded(new Rect(x, barTop, barWidth, barHeight), 6));
+            dc.DrawGeometry(highlighted ? accent : neutral, null, Capsule(new Rect(x, barTop, barWidth, barHeight)));
 
             if (highlighted || i == _hover)
             {
@@ -275,7 +265,6 @@ internal sealed class LineChartElement : ChartElementBase
         Brush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
         Brush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
         Brush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
-        Brush card = ThemeBrush("Blocker.Bg.Card", Color.FromRgb(0x0B, 0x0C, 0x0F));
         Typeface mono = MonoFace();
         Typeface ui = UiFace();
         Pen grid = HairPen();
@@ -340,10 +329,9 @@ internal sealed class LineChartElement : ChartElementBase
             }
 
             line.Freeze();
-            var pen = new Pen(stroke, 2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            var pen = new Pen(stroke, 2.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, pen, line);
 
-            var ring = new Pen(stroke, 2);
             int last = series.Points.Count - 1;
             foreach (int i in new[] { last, _hover }.Distinct())
             {
@@ -352,7 +340,7 @@ internal sealed class LineChartElement : ChartElementBase
                     continue;
                 }
 
-                dc.DrawEllipse(card, ring, new Point(X(i), RevealedY(series.Points[i].Value)), 4, 4);
+                dc.DrawEllipse(stroke, null, new Point(X(i), RevealedY(series.Points[i].Value)), i == last ? 5 : 4, i == last ? 5 : 4);
             }
 
             if (_series.Count == 1)

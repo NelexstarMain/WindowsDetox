@@ -198,19 +198,19 @@ internal sealed class TimeGridElement : Grid
                 VerticalAlignment = VerticalAlignment.Center,
             };
             text.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Text.Body");
-            var badge = new Border
+            var badge = new ShapeBadge
             {
                 Width = 28,
                 Height = 28,
-                CornerRadius = new CornerRadius(14),
                 Margin = new Thickness(0, 2, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Child = text,
+                Content = text,
+                Shape = day.IsToday ? ExpressiveShape.Cookie9 : ExpressiveShape.Circle,
             };
             if (day.IsToday)
             {
-                badge.BorderThickness = new Thickness(1.5);
-                badge.SetResourceReference(Border.BorderBrushProperty, "Blocker.Accent.Text");
+                badge.SetResourceReference(ShapeBadge.FillProperty, "Blocker.Accent");
+                text.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.OnAccent");
             }
 
             stack.Children.Add(badge);

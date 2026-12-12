@@ -26,6 +26,10 @@ public sealed class UiNodeView : ContentControl
     public static readonly DependencyProperty IsGroupedProperty = DependencyProperty.Register(
         nameof(IsGrouped), typeof(bool), typeof(UiNodeView), new PropertyMetadata(false, OnNodeChanged));
 
+    /// <summary>Identifies the <see cref="Tone"/> dependency property.</summary>
+    public static readonly DependencyProperty ToneProperty = DependencyProperty.Register(
+        nameof(Tone), typeof(WidgetTone), typeof(UiNodeView), new PropertyMetadata(WidgetTone.None, OnNodeChanged));
+
     private readonly TimeGridViewState _timeGridState = new();
 
     private string? _shownPage;
@@ -73,6 +77,13 @@ public sealed class UiNodeView : ContentControl
         set => SetValue(IsGroupedProperty, value);
     }
 
+    /// <summary>Gets or sets the tone of the widget that hosts the tree: its first stat becomes a hero value in this tone's shape.</summary>
+    public WidgetTone Tone
+    {
+        get => (WidgetTone)GetValue(ToneProperty);
+        set => SetValue(ToneProperty, value);
+    }
+
     private static void OnNodeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((UiNodeView)d).RequestRebuild();
 
     private bool IsPointerHeld =>
@@ -116,7 +127,7 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving);
+        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving, Tone);
         FrameworkElement visual = IsGrouped && node is not UiPage ? builder.BuildGrouped(node) : builder.Build(node);
         string? previousPage = _shownPage;
         _shownPage = (node as UiPage)?.Title;

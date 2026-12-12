@@ -685,10 +685,10 @@ internal sealed class TimeGridSurface : Panel
 
         protected override void OnRender(DrawingContext drawingContext)
         {
-            Brush brush = TryFindResource("Blocker.Danger") as Brush ?? Brushes.IndianRed;
+            Brush brush = TryFindResource("Blocker.Accent.Bar") as Brush ?? Brushes.YellowGreen;
             double y = BandHeight / 2;
             drawingContext.DrawRectangle(brush, null, new Rect(0, y - 1, ActualWidth, 2));
-            drawingContext.DrawEllipse(brush, null, new Point(5, y), 5, 5);
+            drawingContext.DrawEllipse(brush, null, new Point(4, y), 4, 4);
         }
     }
 }

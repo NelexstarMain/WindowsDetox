@@ -14,6 +14,9 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Text, stat tiles, progress bars and glyphs: the read-only content nodes.</summary>
 internal static class TextVisuals
 {
+    private const double HeroHeight = 56;
+    private const double HeroPadding = 20;
+
     internal static FrameworkElement BuildText(UiVisualBuilder owner, UiText text)
     {
         TextBlock block = Styled(new TextBlock { Text = text.Text }, ToneMap.TextStyleKey(text.Style));
@@ -26,10 +29,66 @@ internal static class TextVisuals
         return block;
     }
 
-    internal static FrameworkElement BuildStatTile(UiStatTile tile, bool insideCard, bool flat)
+    internal static FrameworkElement BuildStatTile(UiVisualBuilder owner, UiStatTile tile, bool insideCard)
+    {
+        bool hero = owner.TakeHeroSlot();
+        FrameworkElement body = hero ? BuildHeroStat(owner, tile) : BuildCompactStat(tile);
+        string name = tile.Label + ": " + tile.Value;
+        if (owner.Flat)
+        {
+            AutomationProperties.SetName(body, name);
+            return body;
+        }
+
+        var border = Styled(new Border { Child = body }, insideCard ? "Blocker.InsetBorder" : "Blocker.Panel");
+        AutomationProperties.SetName(border, name);
+        return border;
+    }
+
+    private static StackPanel BuildHeroStat(UiVisualBuilder owner, UiStatTile tile)
     {
         var stack = new StackPanel();
+        stack.Children.Add(StatLabel(tile));
 
+        TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(HeroPadding, 0, HeroPadding, 0), VerticalAlignment = VerticalAlignment.Center }, "Blocker.Text.Hero");
+        value.TextTrimming = TextTrimming.CharacterEllipsis;
+        value.TextWrapping = TextWrapping.NoWrap;
+        var badge = new ShapeBadge { Height = HeroHeight, HorizontalAlignment = HorizontalAlignment.Left, Content = value, Margin = new Thickness(0, 8, 0, 0) };
+        WidgetTones.StyleHero(badge, owner.HeroTone);
+        stack.Children.Add(badge);
+
+        if (!string.IsNullOrEmpty(tile.Caption))
+        {
+            TextBlock caption = Styled(new TextBlock { Text = tile.Caption, Margin = new Thickness(0, 8, 0, 0) }, "Blocker.Text.Subtitle");
+            caption.TextTrimming = TextTrimming.CharacterEllipsis;
+            stack.Children.Add(caption);
+        }
+
+        return stack;
+    }
+
+    private static StackPanel BuildCompactStat(UiStatTile tile)
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(StatLabel(tile));
+
+        TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(0, 2, 0, 0) }, "Blocker.Text.CardTitle");
+        value.TextTrimming = TextTrimming.CharacterEllipsis;
+        stack.Children.Add(value);
+
+        if (!string.IsNullOrEmpty(tile.Caption))
+        {
+            TextBlock caption = Caption(tile.Caption);
+            caption.Margin = new Thickness(0, 2, 0, 0);
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Muted");
+            stack.Children.Add(caption);
+        }
+
+        return stack;
+    }
+
+    private static Grid StatLabel(UiStatTile tile)
+    {
         var labelRow = new Grid();
         labelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         labelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -42,35 +101,7 @@ internal static class TextVisuals
             labelRow.Children.Add(symbol);
         }
 
-        stack.Children.Add(labelRow);
-
-        TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.Title");
-        value.TextTrimming = TextTrimming.CharacterEllipsis;
-        stack.Children.Add(value);
-
-        if (!string.IsNullOrEmpty(tile.Caption))
-        {
-            TextBlock caption = Caption(tile.Caption);
-            caption.Margin = new Thickness(0, 4, 0, 0);
-            caption.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Muted");
-            stack.Children.Add(caption);
-        }
-
-        string name = tile.Label + ": " + tile.Value;
-        if (flat)
-        {
-            AutomationProperties.SetName(stack, name);
-            return stack;
-        }
-
-        var border = Styled(new Border { Child = stack }, insideCard ? "Blocker.InsetBorder" : "Blocker.CardBorder");
-        if (!insideCard)
-        {
-            border.Padding = new Thickness(16);
-        }
-
-        AutomationProperties.SetName(border, name);
-        return border;
+        return labelRow;
     }
 
     internal static FrameworkElement BuildProgress(UiProgress progress, bool animate = false)
@@ -92,30 +123,35 @@ internal static class TextVisuals
             stack.Children.Add(row);
         }
 
-        var bar = new Grid { Height = 8 };
-        var track = new Border { CornerRadius = new CornerRadius(4) };
-        track.SetResourceReference(Border.BackgroundProperty, "Blocker.Bg.Raised");
-        bar.Children.Add(track);
-
-        var fillHost = new Grid();
-        fillHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ratio, GridUnitType.Star) });
-        fillHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - ratio, GridUnitType.Star) });
-        if (ratio > 0)
+        var wave = new WavyProgress { Maximum = 100, Value = ratio * 100 };
+        if (progress.Tone is not (UiTone.Neutral or UiTone.Accent))
         {
-            var fill = new Border { CornerRadius = new CornerRadius(4) };
-            fill.SetResourceReference(Border.BackgroundProperty, ToneMap.FillKey(progress.Tone));
-            fillHost.Children.Add(fill);
-            ChartReveal.GrowFromLeft(fillHost, animate);
+            wave.SetResourceReference(WavyProgress.FillProperty, ToneMap.FillKey(progress.Tone));
         }
 
-        bar.Children.Add(fillHost);
-        stack.Children.Add(bar);
+        RevealProgress(wave, ratio * 100, animate);
+        stack.Children.Add(wave);
 
         AutomationProperties.SetName(stack, progress.Label ?? "Progress");
         AutomationProperties.SetHelpText(stack, (ratio * 100).ToString("0", CultureInfo.InvariantCulture) + " percent");
         return stack;
     }
 
+    private static void RevealProgress(WavyProgress wave, double target, bool animate)
+    {
+        if (!animate || !Motion.Enabled || target <= 0)
+        {
+            return;
+        }
+
+        RoutedEventHandler? start = null;
+        start = (_, _) =>
+        {
+            wave.Loaded -= start;
+            wave.BeginAnimation(WavyProgress.ValueProperty, Motion.Animate(0, target, Motion.Emphasis, hold: true));
+        };
+        wave.Loaded += start;
+    }
 
     internal static FrameworkElement BuildGlyph(UiGlyph glyph)
     {

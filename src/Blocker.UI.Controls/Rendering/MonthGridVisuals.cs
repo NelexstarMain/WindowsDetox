@@ -14,6 +14,8 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Month grids: header, day cells, markers and event chips.</summary>
 internal static class MonthGridVisuals
 {
+    private const double DayCircle = 32;
+    private const double EventDot = 4;
     private const double MonthCellChipsHeight = 98;
     private const double MonthCellNumberRowHeight = 31;
     private const double MonthCellChipsBottomPadding = 3;
@@ -111,8 +113,8 @@ internal static class MonthGridVisuals
     internal static Button BuildMonthCell(UiVisualBuilder owner, UiMonthCell cell, bool compact, bool tall)
     {
         bool chips = !compact && cell.Chips is { Count: > 0 };
-        double height = compact ? 30 : tall ? MonthCellChipsHeight : 46;
-        double badge = compact ? 22 : chips ? 24 : 28;
+        double height = compact ? 38 : tall ? MonthCellChipsHeight : 46;
+        double badge = chips ? 24 : DayCircle;
         var button = new Button
         {
             Height = height,
@@ -121,14 +123,9 @@ internal static class MonthGridVisuals
             Margin = new Thickness(compact ? 1 : 0),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             FontWeight = FontWeights.Normal,
-            FontSize = compact ? 12 : 13,
         };
         button.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Button.Subtle");
-        button.Template = ChoiceVisuals.FaceTemplate(compact ? 8 : 10, 0);
-        if (cell.IsSelected)
-        {
-            button.SetResourceReference(Control.BackgroundProperty, "Blocker.Bg.Selected");
-        }
+        button.Template = ChoiceVisuals.FaceTemplate(16, 0);
 
         if (tall)
         {
@@ -140,23 +137,7 @@ internal static class MonthGridVisuals
         layout.RowDefinitions.Add(new RowDefinition { Height = chips || tall ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = chips || tall ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
-        var number = new TextBlock
-        {
-            Text = cell.Day.ToString(CultureInfo.InvariantCulture),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            FontWeight = FontWeights.Normal,
-        };
-        number.SetResourceReference(TextBlock.ForegroundProperty, cell.IsOutside ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
-        FrameworkElement face = number;
-        if (cell.IsToday)
-        {
-            var circle = new Border { Width = badge, Height = badge, CornerRadius = new CornerRadius(badge / 2), Child = number, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            circle.BorderThickness = new Thickness(1.5);
-            circle.SetResourceReference(Border.BorderBrushProperty, "Blocker.Accent.Text");
-            face = circle;
-        }
-
+        FrameworkElement face = BuildDayCircle(cell, badge, chips);
         if (tall)
         {
             face.VerticalAlignment = VerticalAlignment.Top;
@@ -173,8 +154,8 @@ internal static class MonthGridVisuals
             return FinishMonthCell(owner, button, layout, cell);
         }
 
-        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = compact ? 5 : 7, Margin = new Thickness(0, 0, 0, compact ? 2 : 4) };
-        double dot = compact ? 3 : 4;
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = EventDot, Margin = new Thickness(0, 0, 0, compact ? 2 : 4) };
+        double dot = EventDot;
         for (int i = 0; i < Math.Min(cell.Markers, 3); i++)
         {
             var mark = new Ellipse { Width = dot, Height = dot, Margin = new Thickness(i == 0 ? 0 : 2, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -192,6 +173,35 @@ internal static class MonthGridVisuals
         Grid.SetRow(dots, 1);
         layout.Children.Add(dots);
         return FinishMonthCell(owner, button, layout, cell);
+    }
+
+    private static ShapeBadge BuildDayCircle(UiMonthCell cell, double size, bool small)
+    {
+        var number = new TextBlock { Text = cell.Day.ToString(CultureInfo.InvariantCulture), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        number.SetResourceReference(FrameworkElement.StyleProperty, small ? "Blocker.Text.Caption" : "Blocker.Text.Body");
+        string foreground = cell.IsToday ? "Blocker.Text.OnAccent" : cell.IsSelected ? "Blocker.On.Primary.Container" : cell.IsOutside ? "Blocker.Text.Muted" : "Blocker.Text.Primary";
+        number.SetResourceReference(TextBlock.ForegroundProperty, foreground);
+
+        var circle = new ShapeBadge
+        {
+            Width = size,
+            Height = size,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Shape = cell.IsToday ? ExpressiveShape.Cookie9 : ExpressiveShape.Circle,
+            Content = number,
+            IsHitTestVisible = false,
+        };
+        if (cell.IsToday)
+        {
+            circle.SetResourceReference(ShapeBadge.FillProperty, "Blocker.Accent");
+        }
+        else if (cell.IsSelected)
+        {
+            circle.SetResourceReference(ShapeBadge.FillProperty, "Blocker.Primary.Container");
+        }
+
+        return circle;
     }
 
     internal static Button FinishMonthCell(UiVisualBuilder owner, Button button, Grid layout, UiMonthCell cell)
