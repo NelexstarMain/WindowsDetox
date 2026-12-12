@@ -95,5 +95,8 @@
     ,{ "name": "anim-motion-nav", "target": "main:dashboard", "size": [1280, 700], "animate": true, "steps": [ { "click": [60, 274] }, { "record": 450 }, { "click": [60, 186] }, { "record": 450 } ] }
     ,{ "name": "icons", "target": "gallery:icons", "size": [1400, 1000] }
     ,{ "name": "forest-models-back", "target": "gallery:forest:2", "size": [1900, 1700] }
+    ,{ "name": "anim-expressive-entrance", "target": "main:dashboard", "size": [1280, 1000], "session": "active", "animate": true, "steps": [ { "record": 800 } ] }
+    ,{ "name": "anim-expressive-morph", "target": "main:dashboard", "size": [1280, 1000], "session": "active", "animate": true, "steps": [ { "move": [318, 712] }, { "record": 500 }, { "move": [700, 300] }, { "record": 500 } ] }
+    ,{ "name": "anim-expressive-switch", "target": "main:settings", "size": [1280, 760], "animate": true, "steps": [ { "move": [980, 658] }, { "click": [980, 658] }, { "record": 500 }, { "click": [980, 658] }, { "record": 500 } ] }
   ]
 }

@@ -23,6 +23,7 @@ public sealed class FadingContentDialog : ContentDialog
     {
         DefaultStyleKey = typeof(ContentDialog);
         SetResourceReference(StyleProperty, typeof(ContentDialog));
+        Loaded += (_, _) => Grow();
     }
 
     /// <summary>Creates a dialog with the texts of <paramref name="options"/>, ready to show in the host of <paramref name="service"/>.</summary>
@@ -45,6 +46,20 @@ public sealed class FadingContentDialog : ContentDialog
     /// <returns>The chosen button.</returns>
     public static Task<ContentDialogResult> ShowAsync(IContentDialogService service, SimpleContentDialogCreateOptions options, CancellationToken cancellationToken) =>
         service.ShowAsync(Create(service, options), cancellationToken);
+
+    private void Grow()
+    {
+        if (!Motion.Enabled
+            || Template.FindName("CardScale", this) is not ScaleTransform scale
+            || Template.FindName("CardShift", this) is not TranslateTransform shift)
+        {
+            return;
+        }
+
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.Sprung(Motion.DialogGrowScale, 1, Motion.Entrance));
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.Sprung(Motion.DialogGrowScale, 1, Motion.Entrance));
+        shift.BeginAnimation(TranslateTransform.YProperty, Motion.Sprung(Motion.FlyoutOffset, 0, Motion.Entrance));
+    }
 
     /// <inheritdoc />
     public override void Hide(ContentDialogResult result = ContentDialogResult.None)

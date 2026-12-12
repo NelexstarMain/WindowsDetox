@@ -6,8 +6,9 @@ namespace Blocker.UI.Controls;
 
 /// <summary>
 /// The motion language of the app: a few durations, three easing curves and some limits. Every animation uses these instead of its own
-/// numbers, so the interface moves consistently: quick fades for hover and press, a long-tailed ease-out for things that move or appear,
-/// an ease-in for things that leave and an ease-in-out for a view that turns in place; no bounce, no overshoot, nothing larger than a nudge. When Windows has animations switched off every
+/// numbers, so the interface moves consistently: quick fades for hover and press, a long-tailed ease-out for effects (opacity, colour),
+/// the Expressive spring for spatial change (position, scale, size, shape) with one overshoot of at most four percent, an ease-in for
+/// things that leave and an ease-in-out for a view that turns in place. When Windows has animations switched off every
 /// duration collapses to zero. The same durations exist as <c>Blocker.Motion.*</c> resources for XAML storyboards.
 /// </summary>
 public static class Motion
@@ -27,14 +28,32 @@ public static class Motion
     /// <summary>A scene turning in place by a quarter (Forest's turn buttons).</summary>
     public static readonly TimeSpan Turn = TimeSpan.FromMilliseconds(320);
 
+    /// <summary>A page, panel or dialog arriving with the spring.</summary>
+    public static readonly TimeSpan Entrance = TimeSpan.FromMilliseconds(280);
+
+    /// <summary>Delay between two neighbouring panels or widgets arriving.</summary>
+    public static readonly TimeSpan EntranceStep = TimeSpan.FromMilliseconds(30);
+
+    /// <summary>Most children of one container that are staggered; later ones arrive with the last.</summary>
+    public const int EntranceStaggerLimit = 8;
+
     /// <summary>Scale a pressed button sinks to.</summary>
-    public const double PressScale = 0.97;
+    public const double PressScale = 0.96;
+
+    /// <summary>Scale a dialog grows from while it fades in.</summary>
+    public const double DialogGrowScale = 0.92;
+
+    /// <summary>Height scale a menu or popup unfolds from.</summary>
+    public const double MenuUnfoldScale = 0.9;
+
+    /// <summary>Peak of the spring in progress units: the largest value it reaches before settling at one.</summary>
+    public const double SpringPeak = 1.037;
 
     /// <summary>Scale a dialog card grows from while it fades in.</summary>
     public const double DialogScale = 0.96;
 
     /// <summary>Distance in DIPs a page or freshly loaded plugin content rises while it fades in.</summary>
-    public const double ContentOffset = 12;
+    public const double ContentOffset = 16;
 
     /// <summary>Opacity content dims to while it is being refreshed (<see cref="BusyProperty"/>).</summary>
     public const double BusyOpacity = 0.45;
@@ -95,6 +114,11 @@ public static class Motion
     /// <returns>The remaining time, zero once <see cref="SkeletonMinimum"/> has passed.</returns>
     public static TimeSpan SkeletonHold(TimeSpan shownFor) => TimeSpan.FromTicks(Math.Max(SkeletonMinimum.Ticks - shownFor.Ticks, 0));
 
+    /// <summary>How long the child at <paramref name="index"/> waits before its entrance; the ninth and later share the eighth's delay.</summary>
+    /// <param name="index">Zero-based position among the siblings.</param>
+    /// <returns>The delay.</returns>
+    public static TimeSpan EntranceDelay(int index) => EntranceStep * Math.Clamp(index, 0, EntranceStaggerLimit - 1);
+
     /// <summary>Gets a duration, or zero when animations are switched off.</summary>
     /// <param name="duration">The duration.</param>
     /// <returns><paramref name="duration"/> or <see cref="TimeSpan.Zero"/>.</returns>
@@ -107,6 +131,18 @@ public static class Motion
     {
         double rest = 1 - Math.Clamp(t, 0, 1);
         return 1 - (rest * rest * rest * rest * rest);
+    }
+
+    /// <summary>
+    /// The Expressive spring: a decelerating curve that overshoots once by under four percent and settles exactly at one. Used for
+    /// everything spatial (translate, scale, size, shape).
+    /// </summary>
+    /// <param name="t">Linear progress from 0 to 1.</param>
+    /// <returns>Sprung progress, reaching <see cref="SpringPeak"/> at most.</returns>
+    public static double Spring(double t)
+    {
+        double behind = Math.Clamp(t, 0, 1) - 1;
+        return 1 + (2 * behind * behind * behind) + (behind * behind);
     }
 
     /// <summary>Cubic ease-in-out: gentle start and stop. Used for a view that turns in place.</summary>
@@ -140,8 +176,20 @@ public static class Motion
         FillBehavior = hold ? FillBehavior.HoldEnd : FillBehavior.Stop,
     };
 
+    /// <summary>Creates a double animation for a spatial property (translate, scale, size) that moves with the <see cref="Spring"/>.</summary>
+    /// <param name="from">Start value.</param>
+    /// <param name="to">End value.</param>
+    /// <param name="duration">One of the shared durations.</param>
+    /// <param name="hold">Whether the end value stays after the animation instead of falling back to the base value.</param>
+    /// <returns>The animation.</returns>
+    public static DoubleAnimation Sprung(double from, double to, TimeSpan duration, bool hold = false) => new(from, to, Scaled(duration))
+    {
+        EasingFunction = new SpringEase(),
+        FillBehavior = hold ? FillBehavior.HoldEnd : FillBehavior.Stop,
+    };
+
     /// <summary>
-    /// Lets an element arrive: it fades in while rising <paramref name="rise"/> DIPs into place over <see cref="Emphasis"/>. Replaces the
+    /// Lets an element arrive: it fades in while rising <paramref name="rise"/> DIPs into place over <see cref="Entrance"/>. Replaces the
     /// element's render transform; nothing happens when Windows has animations switched off.
     /// </summary>
     /// <param name="element">A page, panel or freshly loaded content.</param>
@@ -155,10 +203,30 @@ public static class Motion
             return;
         }
 
-        var shift = new TranslateTransform(0, delay > TimeSpan.Zero ? rise : 0);
+        var shift = new TranslateTransform();
         element.RenderTransform = shift;
-        DoubleAnimation fade = Animate(fromOpacity, 1, Emphasis, hold: true);
-        DoubleAnimation lift = Animate(rise, 0, Emphasis, hold: true);
+        Rise(element, shift, rise, fromOpacity, delay);
+    }
+
+    /// <summary>
+    /// Lets an element arrive using a translation it already owns (a widget in the grid keeps its own transforms): it fades in from
+    /// <paramref name="fromOpacity"/> while <paramref name="shift"/> sprung from <paramref name="rise"/> DIPs below to rest.
+    /// </summary>
+    /// <param name="element">The arriving element.</param>
+    /// <param name="shift">The translation of the element's render transform.</param>
+    /// <param name="rise">Distance it travels upwards.</param>
+    /// <param name="fromOpacity">Opacity it starts from.</param>
+    /// <param name="delay">Wait before it starts; the element shows <paramref name="fromOpacity"/> meanwhile.</param>
+    public static void Rise(UIElement element, TranslateTransform shift, double rise, double fromOpacity, TimeSpan delay)
+    {
+        if (!Enabled)
+        {
+            return;
+        }
+
+        shift.Y = delay > TimeSpan.Zero ? rise : 0;
+        DoubleAnimation fade = Animate(fromOpacity, 1, Entrance, hold: true);
+        DoubleAnimation lift = Sprung(rise, 0, Entrance, hold: true);
         fade.BeginTime = delay;
         lift.BeginTime = delay;
         object restingOpacity = element.ReadLocalValue(UIElement.OpacityProperty);
@@ -264,6 +332,7 @@ public static class Motion
         Set(resources, ResourcePrefix + "ContentOffset", Enabled ? ContentOffset : 0d);
         Set(resources, ResourcePrefix + "PressScale", Enabled ? PressScale : 1d);
         Set(resources, ResourcePrefix + "DialogScale", Enabled ? DialogScale : 1d);
+        Set(resources, ResourcePrefix + "MenuUnfoldScale", Enabled ? MenuUnfoldScale : 1d);
     }
 
     private static void Set(ResourceDictionary resources, string key, object value)

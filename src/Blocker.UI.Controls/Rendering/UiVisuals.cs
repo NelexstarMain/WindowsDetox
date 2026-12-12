@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using Blocker.UI.Sdk;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
 
 namespace Blocker.UI.Controls.Rendering;
 
@@ -26,15 +25,15 @@ internal static class UiVisuals
         return block;
     }
 
-    internal static SymbolIcon Icon(UiIcon icon, double size, string? brushKey = null)
+    internal static GlyphIcon Icon(UiIcon icon, double size, string? brushKey = null)
     {
-        var symbol = new SymbolIcon { Symbol = UiIconMap.ToSymbol(icon), FontSize = size };
+        var glyph = new GlyphIcon { Icon = icon, Size = size };
         if (brushKey is not null)
         {
-            symbol.SetResourceReference(Wpf.Ui.Controls.IconElement.ForegroundProperty, brushKey);
+            glyph.SetResourceReference(GlyphIcon.ForegroundProperty, brushKey);
         }
 
-        return symbol;
+        return glyph;
     }
 
     // Stops growing at maxWidth but stays at the left edge: a stretched element with a MaxWidth would be centred.

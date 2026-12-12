@@ -178,7 +178,7 @@ internal static class FormVisuals
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (note.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 18, "Blocker.Text.Secondary");
+            GlyphIcon symbol = Icon(icon, 18, "Blocker.Text.Secondary");
             symbol.Margin = new Thickness(0, 2, 12, 0);
             symbol.VerticalAlignment = VerticalAlignment.Top;
             row.Children.Add(symbol);

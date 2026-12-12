@@ -6,25 +6,25 @@ namespace Blocker.UI.Controls;
 
 /// <summary>
 /// A progress bar drawn as a wave: the finished part undulates in the accent colour, a small gap follows, then a flat track with a
-/// stop dot at its end. Indeterminate, a short wave segment travels across while the wave drifts; with Windows animations switched off
-/// it stands still.
+/// stop dot at its end. Indeterminate, a short wave segment travels across while the wave drifts; while the value is between zero and the
+/// maximum the wave drifts slowly. With Windows animations switched off, or the window hidden or minimised, it stands still.
 /// </summary>
 public sealed class WavyProgress : FrameworkElement
 {
     /// <summary>Identifies the <see cref="Value"/> dependency property.</summary>
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
         nameof(Value), typeof(double), typeof(WavyProgress),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((WavyProgress)d)._gate.Update()));
 
     /// <summary>Identifies the <see cref="Maximum"/> dependency property.</summary>
     public static readonly DependencyProperty MaximumProperty = DependencyProperty.Register(
         nameof(Maximum), typeof(double), typeof(WavyProgress),
-        new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((WavyProgress)d)._gate.Update()));
 
     /// <summary>Identifies the <see cref="IsIndeterminate"/> dependency property.</summary>
     public static readonly DependencyProperty IsIndeterminateProperty = DependencyProperty.Register(
         nameof(IsIndeterminate), typeof(bool), typeof(WavyProgress),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((WavyProgress)d).UpdateAnimation()));
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((WavyProgress)d)._gate.Update()));
 
     /// <summary>Identifies the <see cref="Fill"/> dependency property.</summary>
     public static readonly DependencyProperty FillProperty = DependencyProperty.Register(
@@ -38,6 +38,9 @@ public sealed class WavyProgress : FrameworkElement
 
     /// <summary>How long the wave takes to drift by one wavelength while indeterminate.</summary>
     public static readonly TimeSpan DriftPeriod = TimeSpan.FromMilliseconds(1200);
+
+    /// <summary>How long the wave takes to drift by one wavelength while the value is between zero and the maximum.</summary>
+    public static readonly TimeSpan ActiveDriftPeriod = TimeSpan.FromSeconds(2);
 
     /// <summary>How long the indeterminate segment takes to cross the bar.</summary>
     public static readonly TimeSpan TravelPeriod = TimeSpan.FromMilliseconds(1800);
@@ -53,14 +56,16 @@ public sealed class WavyProgress : FrameworkElement
     private static readonly Brush FallbackFill = Frozen(new SolidColorBrush(Color.FromRgb(0x97, 0xAD, 0x52)));
     private static readonly Brush FallbackTrack = Frozen(new SolidColorBrush(Color.FromArgb(0x17, 0xFF, 0xFF, 0xFF)));
 
+    private readonly ContinuousMotionGate _gate;
+
+    private Drift _drift;
+
     /// <summary>Initializes a new instance of the <see cref="WavyProgress"/> class.</summary>
     public WavyProgress()
     {
         Height = WavyMath.Height;
         IsHitTestVisible = false;
-        Loaded += (_, _) => UpdateAnimation();
-        Unloaded += (_, _) => StopAnimation();
-        IsVisibleChanged += (_, _) => UpdateAnimation();
+        _gate = new ContinuousMotionGate(this, UpdateAnimation);
     }
 
     /// <summary>Gets or sets the finished amount between zero and <see cref="Maximum"/>.</summary>
@@ -177,16 +182,37 @@ public sealed class WavyProgress : FrameworkElement
 
     private void UpdateAnimation()
     {
-        if (!IsIndeterminate || !IsLoaded || !IsVisible || !Motion.Enabled)
+        bool active = Value > 0 && Value < Maximum;
+        Drift wanted = !_gate.CanRun ? Drift.None : IsIndeterminate ? Drift.Travelling : active ? Drift.Steady : Drift.None;
+        if (wanted == _drift)
+        {
+            return;
+        }
+
+        _drift = wanted;
+        if (wanted == Drift.None)
         {
             StopAnimation();
             return;
         }
 
-        DoubleAnimation drift = new(0, WavyMath.Wavelength, DriftPeriod) { RepeatBehavior = RepeatBehavior.Forever };
-        DoubleAnimation travel = new(0, 1, TravelPeriod) { RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+        DoubleAnimation drift = new(0, WavyMath.Wavelength, IsIndeterminate ? DriftPeriod : ActiveDriftPeriod) { RepeatBehavior = RepeatBehavior.Forever };
         BeginAnimation(PhaseProperty, drift);
+        if (!IsIndeterminate)
+        {
+            BeginAnimation(TravelProperty, null);
+            return;
+        }
+
+        DoubleAnimation travel = new(0, 1, TravelPeriod) { RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
         BeginAnimation(TravelProperty, travel);
+    }
+
+    private enum Drift
+    {
+        None,
+        Steady,
+        Travelling,
     }
 
     private void StopAnimation()

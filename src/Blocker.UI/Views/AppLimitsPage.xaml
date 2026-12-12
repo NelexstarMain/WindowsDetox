@@ -125,7 +125,7 @@
 
             <TextBlock Grid.Row="0" Margin="0,0,0,24" Style="{DynamicResource Blocker.Text.Display}" Text="App limits" />
 
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="1" bc:Stagger.IsEnabled="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="280" />
                     <ColumnDefinition Width="24" />

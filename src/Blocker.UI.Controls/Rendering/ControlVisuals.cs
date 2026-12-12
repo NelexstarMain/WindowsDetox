@@ -57,7 +57,7 @@ internal static class ControlVisuals
         }
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        SymbolIcon symbol = Icon(value, 16);
+        GlyphIcon symbol = Icon(value, 16);
         symbol.Margin = new Thickness(0, 0, 8, 0);
         symbol.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(symbol);

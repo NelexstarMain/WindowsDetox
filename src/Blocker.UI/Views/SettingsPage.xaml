@@ -7,9 +7,10 @@
       xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
       xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:v="clr-namespace:Blocker.UI.Views"
       Title="Settings" Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left" bc:Stagger.IsEnabled="True">
             <TextBlock Style="{DynamicResource Blocker.Text.Display}" Text="Settings" />
             <Border Height="24" />
 
@@ -23,8 +24,8 @@
                                         <Path Width="18" Height="18" Stretch="Uniform" Data="{Binding Icon}"
                                               Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}"
                                               Visibility="{Binding Icon, Converter={StaticResource HasTextToVisible}}" />
-                                        <ui:SymbolIcon Symbol="PuzzlePiece24" FontSize="18"
-                                                       Visibility="{Binding Icon, Converter={StaticResource HasTextToCollapsed}}" />
+                                        <v:LineIcon Art="{x:Static v:AppIconArt.PluginFallback}"
+                                                    Visibility="{Binding Icon, Converter={StaticResource HasTextToCollapsed}}" />
                                     </Grid>
                                 </bc:ShapeBadge>
                                 <TextBlock Style="{DynamicResource Blocker.Text.Section}" Text="{Binding Title}" Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -48,7 +49,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <bc:ShapeBadge Style="{StaticResource App.Badge.Olive}" Margin="0,0,12,0">
-                                <ui:SymbolIcon Symbol="Alert24" FontSize="18" />
+                                <v:LineIcon Art="{x:Static v:AppIconArt.Notice}" />
                             </bc:ShapeBadge>
                             <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Text="Show when an app is blocked" VerticalAlignment="Center" />
                             <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
@@ -70,7 +71,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <bc:ShapeBadge Style="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
-                                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="18" />
+                                    <v:LineIcon Art="{x:Static v:AppIconArt.UpdateCycle}" />
                                 </bc:ShapeBadge>
                                 <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
                                 <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
@@ -86,7 +87,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <bc:ShapeBadge Style="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
-                                    <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="18" />
+                                    <v:LineIcon Art="{x:Static v:AppIconArt.UpdateStatus}" />
                                 </bc:ShapeBadge>
                                 <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
                                            Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8,16,8" />
@@ -103,7 +104,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <bc:ShapeBadge Style="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
-                                    <ui:SymbolIcon Symbol="Info24" FontSize="18" />
+                                    <v:LineIcon Art="{x:Static v:AppIconArt.About}" />
                                 </bc:ShapeBadge>
                                 <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Text="Version" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="2" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
@@ -125,7 +126,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <bc:ShapeBadge Style="{StaticResource App.Badge.Lavender}" Margin="0,0,12,0">
-                                <ui:SymbolIcon Symbol="Bug24" FontSize="18" />
+                                <v:LineIcon Art="{x:Static v:AppIconArt.ReportProblem}" />
                             </bc:ShapeBadge>
                             <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8,24,8"
                                        Text="{Binding ReportProblemHint}" />

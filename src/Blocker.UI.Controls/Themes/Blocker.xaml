@@ -243,11 +243,13 @@
     <sys:TimeSpan x:Key="Blocker.Motion.TickDelay">0:0:0.06</sys:TimeSpan>
     <sys:Double x:Key="Blocker.Motion.PanelOffset">20</sys:Double>
     <sys:Double x:Key="Blocker.Motion.FlyoutOffset">8</sys:Double>
-    <sys:Double x:Key="Blocker.Motion.ContentOffset">12</sys:Double>
-    <sys:Double x:Key="Blocker.Motion.PressScale">0.97</sys:Double>
+    <sys:Double x:Key="Blocker.Motion.ContentOffset">16</sys:Double>
+    <sys:Double x:Key="Blocker.Motion.PressScale">0.96</sys:Double>
+    <sys:Double x:Key="Blocker.Motion.MenuUnfoldScale">0.9</sys:Double>
     <sys:Double x:Key="Blocker.Motion.DialogScale">0.96</sys:Double>
     <QuinticEase x:Key="Blocker.Motion.EaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="Blocker.Motion.EaseIn" EasingMode="EaseIn" />
+    <bc:SpringEase x:Key="Blocker.Motion.Spring" />
 
     <!-- ============================== WPF-UI palette overrides ============================== -->
     <Color x:Key="ApplicationBackgroundColor">#0E0F0C</Color>
@@ -524,7 +526,7 @@
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.Spring}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -815,12 +817,6 @@
                                     <DoubleAnimation Storyboard.TargetName="Scrim" Storyboard.TargetProperty="Opacity" From="0" To="1"
                                                      Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <DoubleAnimation Storyboard.TargetName="Card" Storyboard.TargetProperty="Opacity" From="0" To="1"
-                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" From="{StaticResource Blocker.Motion.DialogScale}" To="1"
-                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" From="{StaticResource Blocker.Motion.DialogScale}" To="1"
-                                                     Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <DoubleAnimation Storyboard.TargetName="CardShift" Storyboard.TargetProperty="Y" From="{StaticResource Blocker.Motion.FlyoutOffset}" To="0"
                                                      Duration="{StaticResource Blocker.Motion.Emphasis}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                 </Storyboard>
                             </BeginStoryboard>
@@ -1303,11 +1299,14 @@
                         </Border>
                         <Popup x:Name="Popup" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
                                PopupAnimation="None" HorizontalOffset="-32" VerticalOffset="-28" PlacementTarget="{Binding ElementName=ContentBorder}">
-                            <Border x:Name="DropDownBorder" Margin="32" Padding="6" MinWidth="{TemplateBinding ActualWidth}" Background="{DynamicResource Blocker.Bg.Raised}"
+                            <Border x:Name="DropDownBorder" Margin="32" Padding="6" RenderTransformOrigin="0.5,0.5" MinWidth="{TemplateBinding ActualWidth}" Background="{DynamicResource Blocker.Bg.Raised}"
                                     BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
                                     CornerRadius="{StaticResource Blocker.Radius.Menu}" SnapsToDevicePixels="True" Effect="{StaticResource Blocker.Glass.Shadow}">
                                 <Border.RenderTransform>
-                                    <TranslateTransform x:Name="MenuShift" />
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="MenuScale" />
+                                        <TranslateTransform x:Name="MenuShift" />
+                                    </TransformGroup>
                                 </Border.RenderTransform>
                                 <Border.Triggers>
                                     <EventTrigger RoutedEvent="FrameworkElement.Loaded">
@@ -1316,7 +1315,9 @@
                                                 <DoubleAnimation Storyboard.TargetName="DropDownBorder" Storyboard.TargetProperty="Opacity" From="0" To="1"
                                                                  Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                                 <DoubleAnimation Storyboard.TargetName="MenuShift" Storyboard.TargetProperty="Y" From="-8" To="0"
-                                                                 Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                                                 Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.Spring}" />
+                                                <DoubleAnimation Storyboard.TargetName="MenuScale" Storyboard.TargetProperty="ScaleY" From="{StaticResource Blocker.Motion.MenuUnfoldScale}" To="1"
+                                                                 Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.Spring}" />
                                             </Storyboard>
                                         </BeginStoryboard>
                                     </EventTrigger>
@@ -1458,7 +1459,7 @@
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.Spring}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -1551,7 +1552,7 @@
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.Spring}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver" />
@@ -1569,8 +1570,8 @@
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <VisualTransition To="Unchecked" GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseIn}" />
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.Spring}" />
+                                    <VisualTransition To="Unchecked" GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.Spring}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Unchecked" />
                                 <VisualState x:Name="Indeterminate" />
@@ -1752,7 +1753,7 @@
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
                                     <VisualTransition To="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Press}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
-                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                    <VisualTransition From="Pressed" GeneratedDuration="{StaticResource Blocker.Motion.Exit}" GeneratedEasingFunction="{StaticResource Blocker.Motion.Spring}" />
                                 </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="MouseOver">
@@ -1879,9 +1880,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Margin="32" Padding="6" MinWidth="180" Background="{DynamicResource Blocker.Bg.Raised}"
+                    <Border x:Name="MenuBorder" Margin="32" Padding="6" MinWidth="180" Background="{DynamicResource Blocker.Bg.Raised}" RenderTransformOrigin="0.5,0.5"
                             BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
                             CornerRadius="{StaticResource Blocker.Radius.Menu}" SnapsToDevicePixels="True" Effect="{StaticResource Blocker.Glass.Shadow}">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="MenuScale" />
+                        </Border.RenderTransform>
+                        <Border.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="MenuBorder" Storyboard.TargetProperty="Opacity" From="0" To="1"
+                                                         Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                        <DoubleAnimation Storyboard.TargetName="MenuScale" Storyboard.TargetProperty="ScaleY" From="{StaticResource Blocker.Motion.MenuUnfoldScale}" To="1"
+                                                         Duration="{StaticResource Blocker.Motion.Normal}" EasingFunction="{StaticResource Blocker.Motion.Spring}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Border.Triggers>
                         <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
                     </Border>
                 </ControlTemplate>

@@ -30,6 +30,9 @@ internal sealed class TimeGridViewState
 
     /// <summary>Gets or sets the toggle controls of the latest render per <see cref="UiToggle"/> id, reused by the next render.</summary>
     public Dictionary<string, KeptToggle> Toggles { get; set; } = [];
+
+    /// <summary>Gets or sets the rolling value texts of the latest render per label, reused by the next render so changed digits roll.</summary>
+    public Dictionary<string, RollingText> Values { get; set; } = [];
 }
 
 /// <summary>A toggle control kept across re-renders, so a state change animates and hover stays instead of starting over.</summary>

@@ -38,7 +38,7 @@
                        Visibility="{Binding HasNoPlugins, Converter={StaticResource BoolToVisible}}" />
 
             <Border Style="{DynamicResource Blocker.GroupedList}" Visibility="{Binding HasNoPlugins, Converter={StaticResource BoolToCollapsed}}">
-                <ItemsControl ItemsSource="{Binding Plugins}" AlternationCount="4">
+                <ItemsControl ItemsSource="{Binding Plugins}" AlternationCount="4" bc:Stagger.IsEnabled="True">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:PluginItemViewModel}">
                             <StackPanel>

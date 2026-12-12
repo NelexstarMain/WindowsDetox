@@ -27,7 +27,7 @@
                         <Grid Width="18" Height="18">
                             <Path Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}" Data="{Binding Icon}"
                                   Visibility="{Binding Icon, Converter={StaticResource HasTextToVisible}}" />
-                            <ui:SymbolIcon Symbol="PuzzlePiece24" FontSize="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}"
+                            <v:LineIcon Art="{x:Static v:AppIconArt.PluginFallback}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}"
                                            Visibility="{Binding Icon, Converter={StaticResource HasTextToCollapsed}}" />
                         </Grid>
                     </bc:ShapeBadge>
@@ -86,11 +86,12 @@
                                        TrackBrush="{DynamicResource Blocker.Glass.FillStrong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
                                        HeadBrush="{DynamicResource Blocker.Accent}" />
                         <bc:ShapeBadge Width="320" Height="320" Shape="Cookie12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       MorphOnHover="False" IsSpinning="{Binding IsSessionRunning}"
                                        Fill="{DynamicResource Blocker.Glass.FillStrong}" Stroke="{DynamicResource Blocker.Glass.Stroke}" StrokeThickness="1" />
                         <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="00:00:00" Foreground="{DynamicResource Blocker.Text.Muted}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="No session running"
                                    Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}" />
-                        <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="{Binding ClockText}"
+                        <bc:RollingText TextStyle="{DynamicResource Blocker.Text.Clock}" Text="{Binding ClockText}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Time remaining in session"
                                    Visibility="{Binding IsSessionRunning, Converter={StaticResource BoolToVisible}}" />
                     </Grid>

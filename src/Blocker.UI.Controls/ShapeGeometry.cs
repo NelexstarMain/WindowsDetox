@@ -24,6 +24,19 @@ public static class ShapeGeometry
         return geometry;
     }
 
+    /// <summary>Creates the outline of a shape part of the way towards another, as a frozen geometry that fills a box.</summary>
+    /// <param name="from">The resting shape.</param>
+    /// <param name="to">The shape it morphs to; it must be the partner of <paramref name="from"/>.</param>
+    /// <param name="progress">Zero for <paramref name="from"/>, one for <paramref name="to"/>; a spring may pass slightly beyond either.</param>
+    /// <param name="size">The box to fill; negative sizes count as zero.</param>
+    /// <returns>A frozen geometry.</returns>
+    public static Geometry CreateMorph(ExpressiveShape from, ExpressiveShape to, double progress, Size size)
+    {
+        StreamGeometry geometry = Polygon(ShapeMath.Morph(from, to, progress, Math.Max(size.Width, 0), Math.Max(size.Height, 0)));
+        geometry.Freeze();
+        return geometry;
+    }
+
     private static StreamGeometry Polygon(IReadOnlyList<Point> points)
     {
         StreamGeometry geometry = new();

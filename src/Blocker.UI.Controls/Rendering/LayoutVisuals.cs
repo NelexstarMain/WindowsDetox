@@ -252,7 +252,7 @@ internal static class LayoutVisuals
 
         if (card.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 20, "Blocker.Text.Secondary");
+            GlyphIcon symbol = Icon(icon, 20, "Blocker.Text.Secondary");
             symbol.Margin = new Thickness(0, 1, 12, 0);
             symbol.VerticalAlignment = VerticalAlignment.Top;
             header.Children.Add(symbol);

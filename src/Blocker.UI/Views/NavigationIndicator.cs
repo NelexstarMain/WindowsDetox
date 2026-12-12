@@ -75,7 +75,7 @@ internal sealed class NavigationIndicator
 
         var glide = new TranslateTransform(target.X, target.Y);
         _pill.RenderTransform = glide;
-        glide.BeginAnimation(TranslateTransform.XProperty, Motion.Animate(shown.X, target.X, Motion.Normal, hold: true));
-        glide.BeginAnimation(TranslateTransform.YProperty, Motion.Animate(shown.Y, target.Y, Motion.Normal, hold: true));
+        glide.BeginAnimation(TranslateTransform.XProperty, Motion.Sprung(shown.X, target.X, Motion.Entrance, hold: true));
+        glide.BeginAnimation(TranslateTransform.YProperty, Motion.Sprung(shown.Y, target.Y, Motion.Entrance, hold: true));
     }
 }

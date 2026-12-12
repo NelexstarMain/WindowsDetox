@@ -84,29 +84,29 @@
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Session" TargetPageType="{x:Type views:DashboardPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Art="{x:Static views:AppIconArt.Session}" />
+                        <views:LineIcon Art="{x:Static views:AppIconArt.Session}" Filled="{Binding IsActive, RelativeSource={RelativeSource AncestorType=ui:NavigationViewItem}}" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Session setup" TargetPageType="{x:Type views:SetupPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Art="{x:Static views:AppIconArt.Setup}" />
+                        <views:LineIcon Art="{x:Static views:AppIconArt.Setup}" Filled="{Binding IsActive, RelativeSource={RelativeSource AncestorType=ui:NavigationViewItem}}" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="App limits" TargetPageType="{x:Type views:AppLimitsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Art="{x:Static views:AppIconArt.Limits}" />
+                        <views:LineIcon Art="{x:Static views:AppIconArt.Limits}" Filled="{Binding IsActive, RelativeSource={RelativeSource AncestorType=ui:NavigationViewItem}}" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Plugins" TargetPageType="{x:Type views:PluginsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Art="{x:Static views:AppIconArt.Plugins}" />
+                        <views:LineIcon Art="{x:Static views:AppIconArt.Plugins}" Filled="{Binding IsActive, RelativeSource={RelativeSource AncestorType=ui:NavigationViewItem}}" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
             <ui:NavigationView.FooterMenuItems>
                 <ui:NavigationViewItem Style="{StaticResource Blocker.NavItem}" Content="Settings" TargetPageType="{x:Type views:SettingsPage}">
                     <ui:NavigationViewItem.Icon>
-                        <views:LineIcon Art="{x:Static views:AppIconArt.Settings}" />
+                        <views:LineIcon Art="{x:Static views:AppIconArt.Settings}" Filled="{Binding IsActive, RelativeSource={RelativeSource AncestorType=ui:NavigationViewItem}}" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.FooterMenuItems>

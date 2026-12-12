@@ -50,9 +50,8 @@ internal static class TextVisuals
         var stack = new StackPanel();
         stack.Children.Add(StatLabel(tile));
 
-        TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(HeroPadding, 0, HeroPadding, 0), VerticalAlignment = VerticalAlignment.Center }, "Blocker.Text.Hero");
-        value.TextTrimming = TextTrimming.CharacterEllipsis;
-        value.TextWrapping = TextWrapping.NoWrap;
+        RollingText value = owner.KeepValue(tile.Label, () => HeroValue());
+        value.Text = tile.Value;
         var badge = new ShapeBadge { Height = HeroHeight, HorizontalAlignment = HorizontalAlignment.Left, Content = value, Margin = new Thickness(0, 8, 0, 0) };
         WidgetTones.StyleHero(badge, owner.HeroTone);
         stack.Children.Add(badge);
@@ -65,6 +64,13 @@ internal static class TextVisuals
         }
 
         return stack;
+    }
+
+    private static RollingText HeroValue()
+    {
+        var value = new RollingText { Margin = new Thickness(HeroPadding, 0, HeroPadding, 0), VerticalAlignment = VerticalAlignment.Center };
+        value.SetResourceReference(RollingText.TextStyleProperty, "Blocker.Text.Hero");
+        return value;
     }
 
     private static StackPanel BuildCompactStat(UiStatTile tile)
@@ -95,7 +101,7 @@ internal static class TextVisuals
         labelRow.Children.Add(Caption(tile.Label));
         if (tile.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 16, "Blocker.Text.Muted");
+            GlyphIcon symbol = Icon(icon, 16, "Blocker.Text.Muted");
             Grid.SetColumn(symbol, 1);
             symbol.Margin = new Thickness(8, 0, 0, 0);
             labelRow.Children.Add(symbol);

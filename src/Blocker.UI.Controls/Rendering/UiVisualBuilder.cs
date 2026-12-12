@@ -21,6 +21,8 @@ internal sealed class UiVisualBuilder
     private readonly TimeGridViewState _timeGridState;
     private readonly Dictionary<string, KeptToggle> _previousToggles;
     private readonly Dictionary<string, KeptToggle> _toggles = [];
+    private readonly Dictionary<string, RollingText> _previousValues;
+    private readonly Dictionary<string, RollingText> _values = [];
     private bool _heroTaken;
 
     /// <summary>Initializes a new instance of the <see cref="UiVisualBuilder"/> class.</summary>
@@ -42,6 +44,8 @@ internal sealed class UiVisualBuilder
         _timeGridState = timeGridState ?? new TimeGridViewState();
         _previousToggles = _timeGridState.Toggles;
         _timeGridState.Toggles = _toggles;
+        _previousValues = _timeGridState.Values;
+        _timeGridState.Values = _values;
     }
 
     internal bool Flat { get; }
@@ -91,6 +95,24 @@ internal sealed class UiVisualBuilder
         kept.Settling = false;
         _toggles[id] = kept;
         return (T)kept.Control;
+    }
+
+    /// <summary>Returns the text block that showed the value labelled <paramref name="key"/> in the previous render, or a new one, so a changed number rolls.</summary>
+    internal RollingText KeepValue(string key, Func<RollingText> create)
+    {
+        RollingText block;
+        if (_values.ContainsKey(key) || !_previousValues.TryGetValue(key, out RollingText? kept))
+        {
+            block = create();
+        }
+        else
+        {
+            Detach(kept);
+            block = kept;
+        }
+
+        _values[key] = block;
+        return block;
     }
 
     private void RaiseUnlessSettling(KeptToggle toggle, UiAction action)

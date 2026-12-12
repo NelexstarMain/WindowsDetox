@@ -30,6 +30,33 @@ internal static class ShapeMath
         _ => FillBox(PolarUnit(shape), width, height),
     };
 
+    public static ExpressiveShape? Partner(ExpressiveShape shape) => shape switch
+    {
+        ExpressiveShape.Cookie9 => ExpressiveShape.Flower,
+        ExpressiveShape.Flower => ExpressiveShape.Cookie9,
+        ExpressiveShape.Pill => ExpressiveShape.Squircle,
+        ExpressiveShape.Squircle => ExpressiveShape.Pill,
+        ExpressiveShape.SoftBurst => ExpressiveShape.Cookie12,
+        ExpressiveShape.Cookie12 => ExpressiveShape.SoftBurst,
+        ExpressiveShape.Cookie4 => ExpressiveShape.Cookie6,
+        ExpressiveShape.Cookie6 => ExpressiveShape.Cookie4,
+        _ => null,
+    };
+
+    public static bool Swells(ExpressiveShape shape) => shape is ExpressiveShape.Arch or ExpressiveShape.Blob;
+
+    public static IReadOnlyList<Point> Morph(ExpressiveShape from, ExpressiveShape to, double progress, double width, double height)
+    {
+        if (IsPolar(from) && IsPolar(to))
+        {
+            return FillBox(PolarUnit(angle => Lerp(Radius(from, angle), Radius(to, angle), progress)), width, height);
+        }
+
+        Point[] start = SampledOutline(from, width, height);
+        Point[] end = SampledOutline(to, width, height);
+        return [.. start.Select((point, index) => new Point(Lerp(point.X, end[index].X, progress), Lerp(point.Y, end[index].Y, progress)))];
+    }
+
     public static double TopRadius(double width, double height) => Math.Min(width / 2, height);
 
     public static double BottomRadius(double width, double height) =>
@@ -44,13 +71,67 @@ internal static class ShapeMath
         return 1 - (depth * (1 - Math.Pow(peak, BurstSharpness)));
     }
 
-    private static Point[] PolarUnit(ExpressiveShape shape)
+    private static bool IsPolar(ExpressiveShape shape) => shape is not (ExpressiveShape.Pill or ExpressiveShape.Squircle or ExpressiveShape.Arch or ExpressiveShape.Circle);
+
+    private static double Lerp(double from, double to, double progress) => from + ((to - from) * progress);
+
+    private static Point[] SampledOutline(ExpressiveShape shape, double width, double height) => shape switch
+    {
+        ExpressiveShape.Pill => PillOutline(width, height),
+        ExpressiveShape.Squircle => FillBox(SquircleUnit(), width, height),
+        _ => FillBox(PolarUnit(shape), width, height),
+    };
+
+    private static Point[] PillOutline(double width, double height)
+    {
+        bool wide = width >= height;
+        double along = wide ? width : height;
+        double across = wide ? height : width;
+        double capReach = across / along;
+        Point[] points = new Point[Samples];
+        for (int index = 0; index < Samples; index++)
+        {
+            double angle = 2 * Math.PI * index / Samples;
+            double u = wide ? Math.Cos(angle) : Math.Sin(angle);
+            double v = wide ? Math.Sin(angle) : Math.Cos(angle);
+            (double hitU, double hitV) = PillHit(u, v, capReach);
+            double x = wide ? hitU : hitV;
+            double y = wide ? hitV : hitU;
+            points[index] = new Point((x + 1) * width / 2, (y + 1) * height / 2);
+        }
+
+        return points;
+    }
+
+    private static (double U, double V) PillHit(double u, double v, double capReach)
+    {
+        double flat = 1 - capReach;
+        if (Math.Abs(v) > 1e-9)
+        {
+            double scale = 1 / Math.Abs(v);
+            if (Math.Abs(u * scale) <= flat)
+            {
+                return (u * scale, Math.Sign(v));
+            }
+        }
+
+        double centre = Math.CopySign(flat, u);
+        double a = (u * u / (capReach * capReach)) + (v * v);
+        double b = -2 * centre * u / (capReach * capReach);
+        double c = (centre * centre / (capReach * capReach)) - 1;
+        double rho = (-b + Math.Sqrt(Math.Max((b * b) - (4 * a * c), 0))) / (2 * a);
+        return (rho * u, rho * v);
+    }
+
+    private static Point[] PolarUnit(ExpressiveShape shape) => PolarUnit(angle => Radius(shape, angle));
+
+    private static Point[] PolarUnit(Func<double, double> radiusAt)
     {
         Point[] points = new Point[Samples];
         for (int index = 0; index < Samples; index++)
         {
             double angle = 2 * Math.PI * index / Samples;
-            double radius = Radius(shape, angle);
+            double radius = radiusAt(angle);
             points[index] = new Point(radius * Math.Cos(angle), radius * Math.Sin(angle));
         }
 

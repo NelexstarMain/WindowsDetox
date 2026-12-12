@@ -81,4 +81,10 @@ internal static class AppIconArt
         "",
         "");
     public static readonly IconArt Settings = UiIconMap.ToArt(UiIcon.Settings);
+    public static readonly IconArt Notice = UiIconMap.ToArt(UiIcon.Warning);
+    public static readonly IconArt UpdateCycle = UiIconMap.ToArt(UiIcon.Clock);
+    public static readonly IconArt UpdateStatus = UiIconMap.ToArt(UiIcon.Checkmark);
+    public static readonly IconArt About = UiIconMap.ToArt(UiIcon.Info);
+    public static readonly IconArt ReportProblem = UiIconMap.ToArt(UiIcon.Code);
+    public static readonly IconArt PluginFallback = UiIconMap.ToArt(UiIcon.Plug);
 }

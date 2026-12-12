@@ -14,6 +14,7 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Month grids: header, day cells, markers and event chips.</summary>
 internal static class MonthGridVisuals
 {
+    private const double TodayTurn = 30;
     private const double DayCircle = 32;
     private const double EventDot = 4;
     private const double MonthCellChipsHeight = 98;
@@ -189,6 +190,8 @@ internal static class MonthGridVisuals
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Shape = cell.IsToday ? ExpressiveShape.Cookie9 : ExpressiveShape.Circle,
+            MorphOnHover = false,
+            HoverTurn = cell.IsToday ? TodayTurn : 0,
             Content = number,
             IsHitTestVisible = false,
         };
@@ -207,6 +210,11 @@ internal static class MonthGridVisuals
     internal static Button FinishMonthCell(UiVisualBuilder owner, Button button, Grid layout, UiMonthCell cell)
     {
         button.Content = layout;
+        if (layout.Children.OfType<ShapeBadge>().FirstOrDefault(badge => badge.HoverTurn != 0) is { } today)
+        {
+            button.MouseEnter += (_, _) => today.IsHovered = true;
+            button.MouseLeave += (_, _) => today.IsHovered = false;
+        }
 
         string name = cell.Description ?? cell.Day.ToString(CultureInfo.InvariantCulture);
         AutomationProperties.SetName(button, name);
