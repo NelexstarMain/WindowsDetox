@@ -49,9 +49,9 @@ Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
 | `Focus.Ring` | `Accent` at 60 % | 3 px focus ring |
 | `Scrim` | `#000000` 55 % | dialog overlay |
 **Canvas blobs** (`Canvas.Blobs`, a static `DrawingBrush`, no live blur): `Bg.Canvas` plus three radial gradients fading to transparent:
-olive `#5F6F2E` 38 % centred top-left (radius 60 % of the width), steel `#3E5568` 32 % centred right at 40 % height (radius 55 %),
-lavender `#4A3D63` 26 % centred bottom at 35 % width (radius 50 %). The main window, the block window and dialogs' owner pages use
-it; glass panels sit on it, so the blobs shine through as frosted colour. Never a `BlurEffect` on live content (cost).
+olive `#5F6F2E` 10 % centred top-left (radius 60 % of the width), steel `#3E5568` 8 % centred right at 40 % height (radius 55 %),
+lavender `#4A3D63` 7 % centred bottom at 35 % width (radius 50 %). The main window, the block window and dialogs' owner pages use
+it; the blobs are barely visible (owner: "almost invisible"), a whisper of tint behind the glass. Never a `BlurEffect` on live content (cost).
 
 ### Shapes (Material 3 Expressive shape library, `ExpressiveShape`)
 Generated geometry (`ShapeGeometry.Create(kind, size)` in `Blocker.UI.Controls`), always smooth, never pointed:

@@ -134,9 +134,9 @@
         <GeometryDrawing>
             <GeometryDrawing.Brush>
                 <RadialGradientBrush>
-                    <GradientStop Color="#615F6F2E" Offset="0" />
-                    <GradientStop Color="#3D5F6F2E" Offset="0.45" />
-                    <GradientStop Color="#145F6F2E" Offset="0.75" />
+                    <GradientStop Color="#1A5F6F2E" Offset="0" />
+                    <GradientStop Color="#105F6F2E" Offset="0.45" />
+                    <GradientStop Color="#055F6F2E" Offset="0.75" />
                     <GradientStop Color="#005F6F2E" Offset="1" />
                 </RadialGradientBrush>
             </GeometryDrawing.Brush>
@@ -147,9 +147,9 @@
         <GeometryDrawing>
             <GeometryDrawing.Brush>
                 <RadialGradientBrush>
-                    <GradientStop Color="#523E5568" Offset="0" />
-                    <GradientStop Color="#323E5568" Offset="0.45" />
-                    <GradientStop Color="#123E5568" Offset="0.75" />
+                    <GradientStop Color="#143E5568" Offset="0" />
+                    <GradientStop Color="#0D3E5568" Offset="0.45" />
+                    <GradientStop Color="#053E5568" Offset="0.75" />
                     <GradientStop Color="#003E5568" Offset="1" />
                 </RadialGradientBrush>
             </GeometryDrawing.Brush>
@@ -160,9 +160,9 @@
         <GeometryDrawing>
             <GeometryDrawing.Brush>
                 <RadialGradientBrush>
-                    <GradientStop Color="#424A3D63" Offset="0" />
-                    <GradientStop Color="#274A3D63" Offset="0.45" />
-                    <GradientStop Color="#0E4A3D63" Offset="0.75" />
+                    <GradientStop Color="#124A3D63" Offset="0" />
+                    <GradientStop Color="#0A4A3D63" Offset="0.45" />
+                    <GradientStop Color="#044A3D63" Offset="0.75" />
                     <GradientStop Color="#004A3D63" Offset="1" />
                 </RadialGradientBrush>
             </GeometryDrawing.Brush>
@@ -1728,9 +1728,9 @@
     </Style>
 
     <!-- ============================== Checkbox ============================== -->
-    <Style x:Key="Blocker.Check" TargetType="CheckBox">
-        <Setter Property="Tag"><Setter.Value><sys:Double>20</sys:Double></Setter.Value></Setter>
-        <Setter Property="Border.CornerRadius" Value="6" />
+    <Style x:Key="Blocker.Check.Task" TargetType="CheckBox">
+        <Setter Property="Tag"><Setter.Value><sys:Double>22</sys:Double></Setter.Value></Setter>
+        <Setter Property="Border.CornerRadius" Value="11" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
@@ -1838,11 +1838,11 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <Style x:Key="Blocker.Check.Task" TargetType="CheckBox" BasedOn="{StaticResource Blocker.Check}">
-        <Setter Property="Tag"><Setter.Value><sys:Double>22</sys:Double></Setter.Value></Setter>
-        <Setter Property="Border.CornerRadius" Value="11" />
+    <Style x:Key="Blocker.Check" TargetType="CheckBox" BasedOn="{StaticResource Blocker.Check.Task}">
+        <Setter Property="Tag"><Setter.Value><sys:Double>20</sys:Double></Setter.Value></Setter>
+        <Setter Property="Border.CornerRadius" Value="6" />
     </Style>
+
 
     <Style x:Key="Blocker.Text.TaskLabel" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Body}">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
