@@ -13,7 +13,7 @@ internal sealed record WidgetPlacement(string Key, int Cols = 1, int Rows = 1)
     public const int MaxCols = 2;
 
     /// <summary>Most rows a widget may span.</summary>
-    public const int MaxRows = 4;
+    public const int MaxRows = 3;
 
     /// <summary>Limits a column span to the allowed range.</summary>
     /// <param name="cols">Requested columns.</param>
