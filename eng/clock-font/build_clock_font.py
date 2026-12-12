@@ -263,26 +263,26 @@ def build_four() -> Path:
         "M 500 0 L 1280 0 C 1360 0 1380 110 1320 150 C 1210 190 1100 250 1100 450 L 680 450 "
         "C 680 250 570 190 460 150 C 400 110 420 0 500 0 Z"
     )
-    wedge = parse_path("M 680 1500 L 60 470 L 680 470 Z")
-    crossbar = rounded_polygon([(60, 580), (1290, 580), (1290, 380), (60, 380)], [70, 70, 70, 70])
-    counter = rounded_polygon([(680, 1083), (378, 580), (680, 580)], [10, 50, 12])
+    wedge = parse_path("M 680 1500 L 60 580 L 680 580 Z")
+    crossbar = rounded_polygon([(60, 580), (1290, 580), (1290, 380), (60, 380)], [0, 70, 70, 70])
+    counter = rounded_polygon([(680, 1028), (378, 580), (680, 580)], [10, 50, 12])
     return combine(union(stem, foot, wedge, crossbar), counter, PathOp.DIFFERENCE)
 
 
 def build_five() -> Path:
-    bowl = combine(ellipse(690, 500, 590, 536), rectangle(0, 480, 250, 2000), PathOp.DIFFERENCE)
-    stem = rounded_polygon([(250, 1500), (1210, 1500), (1210, 1300), (700, 1300), (700, 700), (250, 700)], [30, 40, 40, 0, 0, 0])
-    opening = union(teardrop(640, 290, 250, 250, 520, 930), rectangle(0, 44, 640, 480))
-    ball = ellipse(330, 170, 130, 130)
-    return union(combine(union(bowl, stem), opening, PathOp.DIFFERENCE), ball)
+    bowl_cut = union(ellipse(540, 500, 250, 330), rectangle(0, 40, 600, 840))
+    bowl = combine(ellipse(680, 500, 600, 500), bowl_cut, PathOp.DIFFERENCE)
+    stem = rounded_polygon([(240, 1500), (1210, 1500), (1210, 1300), (600, 1300), (600, 840), (240, 840)], [30, 40, 40, 0, 0, 0])
+    ball = ellipse(330, 160, 135, 135)
+    return union(bowl, stem, ball)
 
 
 def build_seven() -> Path:
     bar = rounded_polygon([(70, 1500), (1270, 1500), (1270, 1360), (70, 1360)], [70, 60, 8, 70])
     ball = ellipse(220, 1290, 135, 140)
     stem = parse_path(
-        "M 620 1450 L 1270 1450 C 1150 1100 850 850 850 480 C 850 330 840 250 840 200 L 340 200 "
-        "C 380 520 590 700 640 1000 C 650 1100 640 1260 620 1400 Z"
+        "M 620 1450 L 1200 1450 C 1250 1450 1270 1420 1270 1360 C 1150 1100 850 850 850 480 C 850 330 840 250 840 200 L 340 200 "
+        "C 380 520 590 700 640 1000 C 650 1150 640 1300 620 1450 Z"
     )
     foot = ellipse(590, 175, 270, 210)
     return union(bar, ball, stem, foot)
