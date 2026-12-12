@@ -15,7 +15,7 @@ internal sealed class ComponentSheet
 {
     public const string Target = "gallery:components";
 
-    private const double ColumnWidth = 744;
+    private const double ColumnWidth = 578;
     private static readonly string[] States = ["Normal", "MouseOver", "Pressed", "Disabled", "Focused"];
     private static readonly string[] TextKeys = ["Display", "Title", "CardTitle", "Body", "Subtitle", "Caption", "Clock", "Mono", "MonoSmall", "Code", "MonoLarge", "TaskLabel"];
 
@@ -24,25 +24,31 @@ internal sealed class ComponentSheet
 
     public ComponentSheet(int width, int height)
     {
-        StackPanel left = new() { Width = ColumnWidth };
-        StackPanel right = new() { Width = ColumnWidth };
-        foreach (UIElement section in new[] { Colours(), Spacing(), Buttons(), Inputs(), Selection() })
-        {
-            left.Children.Add(section);
-        }
-
-        foreach (UIElement section in new[] { TypeRamp(), Navigation(), Feedback(), Surfaces(), PluginNodes() })
-        {
-            right.Children.Add(section);
-        }
-
+        UIElement[][] columns =
+        [
+            [Colours(), Spacing(), TypeRamp()],
+            [Buttons(), Inputs(), Selection(), Surfaces()],
+            [Navigation(), Feedback(), PluginNodes()],
+        ];
         Grid page = new() { Margin = new Thickness(40) };
-        page.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        page.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
-        page.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(right, 2);
-        page.Children.Add(left);
-        page.Children.Add(right);
+        for (int index = 0; index < columns.Length; index++)
+        {
+            if (index > 0)
+            {
+                page.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+            }
+
+            page.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            StackPanel column = new() { Width = ColumnWidth };
+            foreach (UIElement section in columns[index])
+            {
+                column.Children.Add(section);
+            }
+
+            Grid.SetColumn(column, page.ColumnDefinitions.Count - 1);
+            page.Children.Add(column);
+        }
+
         Window = new Window
         {
             Width = width,
@@ -80,11 +86,11 @@ internal sealed class ComponentSheet
 
     private static Brush Brush(string key) => Res<Brush>(key);
 
-    private static IEnumerable<DictionaryEntry> Entries(ResourceDictionary dictionary) =>
-        dictionary.Cast<DictionaryEntry>().Concat(dictionary.MergedDictionaries.SelectMany(Entries));
+    private static IEnumerable<object> KeysOf(ResourceDictionary dictionary) =>
+        dictionary.Keys.Cast<object>().Concat(dictionary.MergedDictionaries.SelectMany(KeysOf));
 
     private static string[] Keys(Func<string, bool> filter) =>
-        [.. Entries(Application.Current.Resources).Select(e => e.Key as string).OfType<string>().Where(filter).Distinct().Order(StringComparer.Ordinal)];
+        [.. KeysOf(Application.Current.Resources).OfType<string>().Where(filter).Distinct().Order(StringComparer.Ordinal)];
 
     private static TextBlock Label(string text, string style = "Blocker.Text.Caption", string brush = "Blocker.Text.Muted")
     {
@@ -115,12 +121,12 @@ internal sealed class ComponentSheet
         return panel;
     }
 
-    private StackPanel Sample(FrameworkElement element, string? label = null)
+    private StackPanel Sample(FrameworkElement element, string? label = null, FrameworkElement? measured = null)
     {
         element.HorizontalAlignment = HorizontalAlignment.Left;
         TextBlock caption = Label("0x0");
         caption.Margin = new Thickness(0, 4, 0, 0);
-        _samples.Add((element, caption));
+        _samples.Add((measured ?? element, caption));
         StackPanel cell = new() { Margin = new Thickness(0, 0, 20, 12) };
         if (label is not null)
         {
@@ -166,7 +172,7 @@ internal sealed class ComponentSheet
                 continue;
             }
 
-            TextBlock sample = new() { Text = "Focus on one thing at a time", Style = style };
+            TextBlock sample = new() { Text = name is "Clock" or "MonoLarge" or "Code" ? "01:12:00" : "Focus on one thing at a time", Style = style };
             string weight = style.Setters.OfType<Setter>().FirstOrDefault(s => s.Property == TextBlock.FontWeightProperty)?.Value?.ToString() ?? "Normal";
             StackPanel cell = Sample(sample, FormattableString.Invariant($"{name}   {sample.FontSize}px   {weight}"));
             panel.Children.Add(cell);
@@ -190,10 +196,10 @@ internal sealed class ComponentSheet
     private UIElement Buttons()
     {
         Grid grid = new();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
         foreach (string state in States)
         {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(118) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
         }
 
         int row = 0;
@@ -222,11 +228,7 @@ internal sealed class ComponentSheet
                     _forced.Add((button, States[column]));
                 }
 
-                StackPanel cell = Sample(button);
-                if (!ReferenceEquals(host, button))
-                {
-                    cell.Children[0] = host;
-                }
+                StackPanel cell = Sample(host, measured: button);
 
                 Grid.SetRow(cell, row);
                 Grid.SetColumn(cell, column + 1);
@@ -352,7 +354,7 @@ internal sealed class ComponentSheet
     private UIElement Feedback()
     {
         Border badge = new() { Child = new ContentControl { Style = Res<Style>("Blocker.InfoBadge") }, Width = 14, Height = 14 };
-        ToolTip tip = new() { Style = Res<Style>("Blocker.InfoTip.ToolTip"), Content = "Blocks apps that are not on the allowlist while a session runs." };
+        FrameworkElement tip = ToolTipReplica("Blocker.InfoTip.ToolTip", "Blocks apps that are not on the allowlist while a session runs.");
         Button close = new() { Style = Res<Style>("Blocker.Snackbar.CloseButton"), Content = new Fluent.SymbolIcon(Fluent.SymbolRegular.Dismiss24) };
         StackPanel words = new() { Margin = new Thickness(16, 12, 8, 12) };
         words.Children.Add(new TextBlock { Text = "Session completed", Style = Res<Style>("Blocker.Text.Body"), FontWeight = FontWeights.SemiBold });
@@ -425,5 +427,16 @@ internal sealed class ComponentSheet
         return !validation.IsValid
             ? throw new InvalidOperationException("The sheet's plugin tree is invalid: " + string.Join("; ", validation.Errors))
             : Section("Plugin SDK nodes (UiNodeView)", Sample(new UiNodeView { Node = tree, Width = ColumnWidth }));
+    }
+
+    private static FrameworkElement ToolTipReplica(string styleKey, string text)
+    {
+        Style style = Res<Style>(styleKey);
+        T Setter<T>(DependencyProperty property) => style.Setters.OfType<Setter>().Where(s => s.Property == property).Select(s => s.Value).OfType<T>().First();
+        var root = (Border)Setter<ControlTemplate>(Control.TemplateProperty).LoadContent();
+        root.Padding = Setter<Thickness>(Control.PaddingProperty);
+        root.MaxWidth = Setter<double>(FrameworkElement.MaxWidthProperty);
+        root.Child = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = Setter<double>(Control.FontSizeProperty), Foreground = Brush("Blocker.Text.Primary") };
+        return root;
     }
 }

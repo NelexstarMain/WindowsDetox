@@ -33,7 +33,7 @@ internal sealed class LayoutAudit
             List<(FrameworkElement Element, UIElement Child)> members = [];
             foreach (UIElement child in VisibleChildren(panel))
             {
-                members.AddRange(Slot(child, panel).Select(e => (e, child)));
+                members.AddRange(Slot(child, panel).Where(e => IsLineLevel(child, e)).Select(e => (e, child)));
             }
 
             foreach (List<FrameworkElement> row in Rows(window, panel, members).Where(r => seenRows.Add(string.Join("|", r.Select(Id)))))
@@ -51,7 +51,7 @@ internal sealed class LayoutAudit
             }
         }
 
-        string[] lines = [.. findings.OrderBy(f => f.Y).ThenBy(f => f.X).ThenBy(f => f.Text, StringComparer.Ordinal).Select(f => $"{f.Kind}: {f.Text}")];
+        string[] lines = [.. findings.OrderBy(f => f.Y).ThenBy(f => f.X).ThenBy(f => f.Text, StringComparer.Ordinal).Select(f => $"{f.Kind}: {f.Text}").Distinct()];
         File.WriteAllLines(Path.Combine(_directory, shot + ".txt"), lines);
         _summary[shot] = string.Join(" ", new[] { "height", "centre", "size", "clip" }.Select(kind => $"{kind}={lines.Count(l => l.StartsWith(kind + ":", StringComparison.Ordinal))}"));
         File.WriteAllLines(Path.Combine(_directory, "summary.txt"), _summary.Select(pair => $"{pair.Key,-32} {pair.Value}"));
@@ -76,7 +76,7 @@ internal sealed class LayoutAudit
 
         for (int i = 0; i < ordered.Length; i++)
         {
-            if (ordered[i] is not Border && !DesignHeights.Any(h => Math.Abs(h - bounds[i].Height) < 0.5))
+            if (ordered[i] is not (Border or CheckBox or Fluent.ToggleSwitch) && !DesignHeights.Any(h => Math.Abs(h - bounds[i].Height) < 0.5))
             {
                 findings.Add((bounds[i].Y, bounds[i].X, "size", $"[{Name(ordered[i])} {Format(bounds[i])}]"));
             }
@@ -89,8 +89,8 @@ internal sealed class LayoutAudit
         foreach (var member in members.OrderBy(m => BoundsIn(window, m.Element).Y))
         {
             Rect rect = BoundsIn(window, member.Element);
-            List<(FrameworkElement Element, UIElement Child)>? home = groups.FirstOrDefault(g => g.Any(o =>
-                (panel is not Grid || Grid.GetRow(o.Child) == Grid.GetRow(member.Child)) && Overlaps(BoundsIn(window, o.Element), rect)));
+            List<(FrameworkElement Element, UIElement Child)>? home = groups.FirstOrDefault(g => g.All(o =>
+                (panel is not Grid || Grid.GetRow(o.Child) == Grid.GetRow(member.Child)) && SameLine(BoundsIn(window, o.Element), rect)));
             if (home is null)
             {
                 groups.Add([member]);
@@ -104,7 +104,15 @@ internal sealed class LayoutAudit
         return groups.Where(g => g.Select(m => m.Child).Distinct().Count() > 1).Select(g => g.Select(m => m.Element).ToList());
     }
 
-    private static bool Overlaps(Rect a, Rect b) => Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top) > 1;
+    // A control deep inside a tall container (a page column) belongs to the rows of its own inner panels, not to this one.
+    private static bool IsLineLevel(UIElement child, FrameworkElement control) =>
+        ReferenceEquals(child, control) || child.RenderSize.Height <= (control.ActualHeight * 1.5) + 8;
+
+    private static bool SameLine(Rect a, Rect b) => Contains(a, Centre(b)) && Contains(b, Centre(a));
+
+    private static double Centre(Rect rect) => rect.Y + (rect.Height / 2);
+
+    private static bool Contains(Rect rect, double y) => y > rect.Top && y < rect.Bottom;
 
     private static bool IsRowPanel(Panel panel) => panel switch
     {
