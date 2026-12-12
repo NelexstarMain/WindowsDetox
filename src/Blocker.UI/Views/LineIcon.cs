@@ -1,39 +1,84 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using Blocker.UI.Controls.Rendering;
+using Blocker.UI.Sdk;
 using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Views;
 
-/// <summary>A thin minimal one-to-three-stroke navigation icon drawn on a 24×24 grid, stroked with the inherited foreground so item states apply.</summary>
+/// <summary>A rounded navigation icon drawn on a 24×24 grid and filled with the inherited foreground, so item states apply.</summary>
 internal sealed class LineIcon : IconElement
 {
-    /// <summary>Identifies the <see cref="Data"/> property.</summary>
-    public static readonly DependencyProperty DataProperty =
-        DependencyProperty.Register(nameof(Data), typeof(Geometry), typeof(LineIcon), new PropertyMetadata(null));
+    /// <summary>Identifies the <see cref="Art"/> property.</summary>
+    public static readonly DependencyProperty ArtProperty =
+        DependencyProperty.Register(nameof(Art), typeof(IconArt), typeof(LineIcon), new PropertyMetadata(null, OnShapeChanged));
 
-    /// <summary>Gets or sets the outline, in 24×24 grid coordinates.</summary>
-    public Geometry? Data
+    /// <summary>Identifies the <see cref="Filled"/> property.</summary>
+    public static readonly DependencyProperty FilledProperty =
+        DependencyProperty.Register(nameof(Filled), typeof(bool), typeof(LineIcon), new PropertyMetadata(false, OnShapeChanged));
+
+    private System.Windows.Shapes.Path? _path;
+
+    /// <summary>Gets or sets the icon art, in 24×24 grid coordinates.</summary>
+    public IconArt? Art
     {
-        get => (Geometry?)GetValue(DataProperty);
-        set => SetValue(DataProperty, value);
+        get => (IconArt?)GetValue(ArtProperty);
+        set => SetValue(ArtProperty, value);
+    }
+
+    /// <summary>Gets or sets a value indicating whether the filled variant is drawn, for the selected or active state.</summary>
+    public bool Filled
+    {
+        get => (bool)GetValue(FilledProperty);
+        set => SetValue(FilledProperty, value);
     }
 
     /// <inheritdoc />
     protected override UIElement InitializeChildren()
     {
-        var path = new System.Windows.Shapes.Path
-        {
-            StrokeThickness = 1.75,
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round,
-            StrokeLineJoin = PenLineJoin.Round,
-            SnapsToDevicePixels = false,
-        };
-        path.SetBinding(System.Windows.Shapes.Path.DataProperty, new Binding(nameof(Data)) { Source = this });
-        path.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = this });
-        return new Canvas { Width = 24, Height = 24, Children = { path }, LayoutTransform = new ScaleTransform(0.78, 0.78) };
+        _path = new System.Windows.Shapes.Path { SnapsToDevicePixels = false };
+        _path.SetBinding(System.Windows.Shapes.Shape.FillProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = this });
+        UpdateShape();
+        return new Canvas { Width = 24, Height = 24, Children = { _path }, LayoutTransform = new ScaleTransform(0.78, 0.78) };
     }
+
+    private static void OnShapeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((LineIcon)d).UpdateShape();
+
+    private void UpdateShape()
+    {
+        if (_path is not null)
+        {
+            _path.Data = Art is null ? null : Filled ? Art.Filled : Art.Outline;
+        }
+    }
+}
+
+/// <summary>The navigation icons of the main window.</summary>
+internal static class AppIconArt
+{
+    public static readonly IconArt Session = new IconArt(
+        "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 Z",
+        "",
+        "",
+        "M11.69 9.2 A1.4 1.4 0 0 0 9.6 10.41 L9.6 13.59 A1.4 1.4 0 0 0 11.69 14.8 L14.47 13.22 A1.4 1.4 0 0 0 14.47 10.78 Z");
+
+    public static readonly IconArt Setup = new IconArt(
+        "M12 3.2 L18.8 5.7 Q20 6.1 20 7.3 V11.5 C20 15.8 16.7 19 12.6 20.7 Q12 20.95 11.4 20.7 C7.3 19 4 15.8 4 11.5 V7.3 Q4 6.1 5.2 5.7 Z",
+        "",
+        "M8.6 11.9 L9.9 13.2 A1.5 1.5 0 0 0 12.06 13.17 L15.4 9.6",
+        "");
+
+    public static readonly IconArt Limits = new IconArt(
+        "M9 4 H15 C16.1 4 17 4.9 17 6 V6.8 C17 9 15.5 10.5 13.8 12 C15.5 13.5 17 15 17 17.2 V18 C17 19.1 16.1 20 15 20 H9 C7.9 20 7 19.1 7 18 V17.2 C7 15 8.5 13.5 10.2 12 C8.5 10.5 7 9 7 6.8 V6 C7 4.9 7.9 4 9 4 Z",
+        "",
+        "",
+        "M10.8 16.6 A1.2 1.2 0 1 0 13.2 16.6 A1.2 1.2 0 1 0 10.8 16.6 Z");
+
+    public static readonly IconArt Plugins = new IconArt(
+        "M6 7.5 H8.25 A2.5 2.5 0 1 1 12.25 7.5 H14.5 A2.5 2.5 0 0 1 17 10 V12 A2.5 2.5 0 1 1 17 16 V17.5 A2.5 2.5 0 0 1 14.5 20 H6 A2.5 2.5 0 0 1 3.5 17.5 V10 A2.5 2.5 0 0 1 6 7.5 Z",
+        "",
+        "",
+        "");
+    public static readonly IconArt Settings = UiIconMap.ToArt(UiIcon.Settings);
 }
