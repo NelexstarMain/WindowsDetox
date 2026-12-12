@@ -55,7 +55,7 @@ No other font sizes (no 9, 10, 11, 11.5, 13.5). Buttons: 14 SemiBold (Default/La
 - **Icon buttons**: circles 36 (32 Small), text-button states.
 - **Inputs** (iOS filled field): `Bg.Tonal` fill, no border, radius 12, Default height, padding 14; focus = 3 px `Focus.Ring` outside;
   placeholder `Text.Muted`. Search fields carry a 16 px magnifier inside on the left.
-- **Stepper** (iOS): a radius-12 tonal track holding − | + (each 44 × 36, 40 × 32 Small) with a hairline between; the value is shown left of it.
+- **Stepper** (iOS): a radius-12 tonal track holding − | + (each 32 wide, flush right, text padding 12 left) with a hairline between; the value is shown left of it.
 - **Segmented control** (iOS): `Bg.Tonal` track radius 12, padding 3; the selected segment is a radius-9 `Bg.Selected` thumb with a
   soft shadow (blur 4, black 30 %) that slides between segments; labels 13 SemiBold, others `Text.Secondary`.
 - **Switch** (iOS): 44 × 26 capsule; thumb 22 white `#ECECEF` circle with a shadow (blur 4, black 35 %). Off track `#3A3A40`,
