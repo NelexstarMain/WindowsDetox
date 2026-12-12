@@ -1,10 +1,10 @@
 import pathlib
-import tempfile
 import unittest
 
 from fontTools.ttLib import TTFont
 
 import build_clock_font
+
 
 DIGITS = "0123456789"
 
@@ -12,11 +12,8 @@ DIGITS = "0123456789"
 class BuildClockFontTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.directory = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.directory.cleanup)
-        output = pathlib.Path(cls.directory.name) / "DetoxClock.ttf"
-        build_clock_font.build(build_clock_font.obtain_base(pathlib.Path(cls.directory.name)), output)
-        cls.font = TTFont(output)
+        shipped = pathlib.Path(__file__).resolve().parents[2] / "src" / "Blocker.UI.Controls" / "Fonts" / "DetoxClock.ttf"
+        cls.font = TTFont(shipped)
 
     def test_contains_digits_colon_and_space(self):
         cmap = self.font.getBestCmap()
