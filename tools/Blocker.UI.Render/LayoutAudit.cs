@@ -13,7 +13,7 @@ namespace Blocker.UI.Render;
 /// </summary>
 internal sealed class LayoutAudit
 {
-    private static readonly double[] DesignHeights = [28, 32, 36, 40];
+    private static readonly double[] DesignHeights = [24, 32, 36, 44];
     private readonly string _directory;
     private readonly SortedDictionary<string, string> _summary = new(StringComparer.Ordinal);
 
