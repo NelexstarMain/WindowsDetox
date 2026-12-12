@@ -34,8 +34,8 @@
         </StackPanel>
 
         <StackPanel Grid.Column="1" Grid.Row="1">
-            <Border Padding="24,8" Background="{DynamicResource Blocker.Warning.Soft}"
-                    BorderBrush="{DynamicResource Blocker.Warning}" BorderThickness="0,0,0,1"
+            <Border Margin="24,8,24,0" Padding="16,6" HorizontalAlignment="Left" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                    Background="{DynamicResource Blocker.Bg.Raised}"
                     Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisible}}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="PlugConnected24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
@@ -44,11 +44,22 @@
                 </StackPanel>
             </Border>
 
-            <!-- Update notice: one small ghost button, and a barely visible note for progress, waiting and failure. Its data context is the update view model. -->
-            <StackPanel x:Name="UpdateBanner" Margin="24,8,24,0" HorizontalAlignment="Right"
+            <!-- Update notice: one small tonal capsule, and a barely visible note for progress, waiting and failure. Its data context is the update view model. -->
+            <StackPanel x:Name="UpdateBanner" Margin="24,8,24,0" HorizontalAlignment="Right" Orientation="Horizontal"
                         Visibility="{Binding IsBannerVisible, Converter={StaticResource BoolToVisible}}">
+                <Border Margin="0,0,8,0" Padding="16,4,4,4" MinHeight="{StaticResource Blocker.Control.Height.Small}" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                        Background="{DynamicResource Blocker.Bg.Raised}" VerticalAlignment="Center"
+                        Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisible}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}"
+                                   MaxWidth="480" TextWrapping="Wrap" Text="{Binding NoteText}" VerticalAlignment="Center" />
+                        <Button Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Try again" Margin="8,0,0,0"
+                                AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
+                                Visibility="{Binding ShowRetry, Converter={StaticResource BoolToVisible}}" />
+                    </StackPanel>
+                </Border>
                 <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="{Binding ActionLabel}"
-                        HorizontalAlignment="Right" AutomationProperties.Name="Install update" Command="{Binding InstallCommand}"
+                        VerticalAlignment="Center" AutomationProperties.Name="Install update" Command="{Binding InstallCommand}"
                         IsEnabled="{Binding CanInstall}" Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVisible}}"
                         ToolTipService.IsEnabled="{Binding HasNotes}" ToolTipService.ShowDuration="30000">
                     <Button.ToolTip>
@@ -56,16 +67,6 @@
                                  DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" />
                     </Button.ToolTip>
                 </Button>
-                <Border Margin="0,8,0,0" Padding="12,4,4,4" CornerRadius="{StaticResource Blocker.Radius.Small}" Background="{DynamicResource Blocker.Bg.Hover}" HorizontalAlignment="Right"
-                        Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisible}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Muted}"
-                                   MaxWidth="560" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding NoteText}" VerticalAlignment="Center" />
-                        <Button Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Try again" Margin="8,0,0,0"
-                                AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
-                                Visibility="{Binding ShowRetry, Converter={StaticResource BoolToVisible}}" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </StackPanel>
 

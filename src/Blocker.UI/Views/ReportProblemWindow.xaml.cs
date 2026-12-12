@@ -13,4 +13,6 @@ internal sealed partial class ReportProblemWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
     }
+
+    private void OnCancelClick(object sender, System.Windows.RoutedEventArgs e) => Close();
 }

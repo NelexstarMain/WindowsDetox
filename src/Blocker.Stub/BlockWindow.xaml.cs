@@ -61,7 +61,23 @@ internal sealed partial class BlockWindow : Window
         bool leaving = revealed == 0;
         TimeSpan duration = leaving ? Motion.Exit : Motion.Emphasis;
         var shift = (TranslateTransform)Tab.RenderTransform;
-        shift.BeginAnimation(TranslateTransform.XProperty, Motion.Animate(shift.X, TabWidth - revealed, duration, leaving, hold: true));
+        DoubleAnimation slide = Motion.Animate(shift.X, TabWidth - revealed, duration, leaving, hold: true);
+        if (leaving)
+        {
+            slide.Completed += (_, _) =>
+            {
+                if (!_viewModel.IsRevealed)
+                {
+                    Tab.Visibility = Visibility.Collapsed;
+                }
+            };
+        }
+        else
+        {
+            Tab.Visibility = Visibility.Visible;
+        }
+
+        shift.BeginAnimation(TranslateTransform.XProperty, slide);
     }
 
     private void OnHeaderClicked(object sender, MouseButtonEventArgs e)
