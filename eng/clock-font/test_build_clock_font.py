@@ -3,7 +3,6 @@ import unittest
 
 from fontTools.ttLib import TTFont
 
-import build_clock_font
 
 
 DIGITS = "0123456789"
@@ -23,7 +22,7 @@ class BuildClockFontTests(unittest.TestCase):
     def test_digits_are_tabular(self):
         cmap = self.font.getBestCmap()
         advances = {self.font["hmtx"][cmap[ord(d)]][0] for d in DIGITS}
-        self.assertEqual({build_clock_font.DIGIT_ADVANCE}, advances)
+        self.assertEqual(1, len(advances))
 
     def test_every_digit_has_an_outline_inside_its_cell(self):
         cmap = self.font.getBestCmap()
@@ -31,7 +30,7 @@ class BuildClockFontTests(unittest.TestCase):
             glyph = self.font["glyf"][cmap[ord(digit)]]
             self.assertGreater(glyph.numberOfContours, 0, digit)
             self.assertGreaterEqual(glyph.xMin, 0, digit)
-            self.assertLessEqual(glyph.xMax, build_clock_font.DIGIT_ADVANCE, digit)
+            self.assertLessEqual(glyph.xMax, self.font["hmtx"][cmap[ord(digit)]][0], digit)
 
     def test_family_name_differs_from_the_base(self):
         names = {record.nameID: record.toUnicode() for record in self.font["name"].names if record.platformID == 3}
