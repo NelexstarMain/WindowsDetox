@@ -5,6 +5,10 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Component language "Soft" replaces the earlier component look: Pixel / iOS / macOS shapes (capsule tonal buttons, filled inputs,
+  iOS switches and segmented controls, grouped inset lists, macOS sidebar, Material 3 dialogs) with the unchanged colour palette.
+  Earlier entries about button and pill shapes are superseded by `docs/design/STYLE.md`; colour entries below still hold.
+  (owner, 2026-12-12)
 - Forest keeps its asset graphics: every shop item shows a picture of what you buy (its model), never a name-only list. The world
   turns freely with a right-button drag, plus the quarter-turn buttons. (owner, 2026-12-02; conflicts with the name-only shop in #29)
 - No orange anywhere. Warning tone is muted steel blue `#9DB1C4`; warning buttons are neutral outlines. (#15)
@@ -16,7 +20,7 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Every message and dialog is drawn by the app (themed in-app dialog: dimmed overlay, raised card, pill buttons). No OS-native message
   boxes; only file pickers, UAC and the tray menu stay native. (#23)
 - Calendar colour tags are muted fills (Blue `#2F4156`, Green `#354A38`, Violet `#473A5C`, Red `#5A3338`, Grey `#44444B`). (#8)
-- Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching pills on one row. (#15)
+- Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching tonal buttons on one row. (#15)
 
 ## Product
 - After a requested change is green, merge it and release a new version with everything asked for; do not wait for another go-ahead. (owner, 2026-12-02)
