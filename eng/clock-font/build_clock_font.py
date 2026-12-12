@@ -247,14 +247,48 @@ def build_six() -> Path:
     return combine(union(bowl, arm, ball), counter, PathOp.DIFFERENCE)
 
 
+def open_bowl(body: Path, counter: tuple[float, float, float, float], from_degrees: float, to_degrees: float) -> Path:
+    cx, cy, rx, ry = counter
+    reach = 4000
+    wedge = Path()
+    wedge.moveTo(cx, cy)
+    steps = 8
+    for step in range(steps + 1):
+        angle = math.radians(from_degrees + (to_degrees - from_degrees) * step / steps)
+        wedge.lineTo(cx + reach * math.cos(angle), cy + reach * math.sin(angle))
+    wedge.close()
+    return combine(combine(body, ellipse(cx, cy, rx, ry), PathOp.DIFFERENCE), wedge, PathOp.DIFFERENCE)
+
+
+def terminal_ball(counter: tuple[float, float, float, float], body: tuple[float, float, float, float], degrees: float, radius: float) -> Path:
+    angle = math.radians(degrees)
+    inner = (counter[0] + counter[2] * math.cos(angle), counter[1] + counter[3] * math.sin(angle))
+    outer = (body[0] + body[2] * math.cos(angle), body[1] + body[3] * math.sin(angle))
+    return ellipse((inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2, radius, radius)
+
+
 def build_three() -> Path:
-    upper_body = ellipse(650, 1150, 540, 386)
-    upper_cut = union(ellipse(520, 1174, 230, 287), rectangle(0, 887, 520, 1461), rectangle(0, 0, 2000, 812))
-    upper = union(combine(upper_body, upper_cut, PathOp.DIFFERENCE), ellipse(300, 1350, 140, 140))
-    lower_body = ellipse(670, 350, 590, 386)
-    lower_cut = union(ellipse(530, 350, 250, 311), rectangle(0, 39, 530, 661), rectangle(0, 724, 2000, 2000))
-    lower = union(combine(lower_body, lower_cut, PathOp.DIFFERENCE), ellipse(290, 150, 140, 140))
+    upper_body, upper_counter = (650, 1150, 540, 386), (600, 1165, 290, 250)
+    upper = union(
+        open_bowl(ellipse(*upper_body), upper_counter, 145, 232),
+        terminal_ball(upper_counter, upper_body, 150, 135),
+    )
+    upper = combine(upper, rectangle(0, 0, 2000, 812), PathOp.DIFFERENCE)
+    lower_body, lower_counter = (670, 350, 590, 386), (610, 340, 310, 255)
+    lower = union(
+        open_bowl(ellipse(*lower_body), lower_counter, 128, 212),
+        terminal_ball(lower_counter, lower_body, 207, 140),
+    )
+    lower = combine(lower, rectangle(0, 724, 2000, 2000), PathOp.DIFFERENCE)
     return union(upper, lower)
+
+
+def build_five() -> Path:
+    body, counter = (680, 500, 600, 500), (610, 500, 310, 320)
+    bowl = union(open_bowl(ellipse(*body), counter, 118, 212), terminal_ball(counter, body, 207, 140))
+    bowl = combine(bowl, rectangle(200, 700, 600, 860), PathOp.DIFFERENCE)
+    stem = rounded_polygon([(240, 1500), (1210, 1500), (1210, 1300), (600, 1300), (600, 860), (240, 860)], [30, 40, 40, 0, 0, 0])
+    return union(bowl, stem)
 
 
 def build_four() -> Path:
@@ -267,14 +301,6 @@ def build_four() -> Path:
     crossbar = rounded_polygon([(60, 580), (1290, 580), (1290, 380), (60, 380)], [0, 70, 70, 70])
     counter = rounded_polygon([(680, 1028), (378, 580), (680, 580)], [10, 50, 12])
     return combine(union(stem, foot, wedge, crossbar), counter, PathOp.DIFFERENCE)
-
-
-def build_five() -> Path:
-    bowl_cut = union(ellipse(540, 500, 250, 330), rectangle(0, 40, 600, 840))
-    bowl = combine(ellipse(680, 500, 600, 500), bowl_cut, PathOp.DIFFERENCE)
-    stem = rounded_polygon([(240, 1500), (1210, 1500), (1210, 1300), (600, 1300), (600, 840), (240, 840)], [30, 40, 40, 0, 0, 0])
-    ball = ellipse(330, 160, 135, 135)
-    return union(bowl, stem, ball)
 
 
 def build_seven() -> Path:

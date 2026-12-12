@@ -407,6 +407,7 @@
     <Style x:Key="Blocker.Text.Hero" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Clock}" />
         <Setter Property="FontSize" Value="40" />
+        <Setter Property="LineHeight" Value="30" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
