@@ -82,12 +82,10 @@
                     </Grid.RowDefinitions>
 
                     <Grid Width="362" Height="362">
-                        <v:SessionRing Fraction="{Binding RingFraction}" Thickness="10"
-                                       TrackBrush="{DynamicResource Blocker.Glass.FillStrong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
+                        <v:SessionRing Fraction="{Binding RingFraction}" Thickness="8" Shape="Cookie12"
+                                       FaceBrush="{DynamicResource Blocker.Glass.FillStrong}"
+                                       TrackBrush="{DynamicResource Blocker.Border.Strong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
                                        HeadBrush="{DynamicResource Blocker.Accent}" />
-                        <bc:ShapeBadge Width="320" Height="320" Shape="Cookie12" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       MorphOnHover="False" IsSpinning="{Binding IsSessionRunning}"
-                                       Fill="{DynamicResource Blocker.Glass.FillStrong}" Stroke="{DynamicResource Blocker.Glass.Stroke}" StrokeThickness="1" />
                         <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="00:00:00" Foreground="{DynamicResource Blocker.Text.Muted}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="No session running"
                                    Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}" />

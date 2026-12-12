@@ -41,7 +41,7 @@ internal static class IconSheet
         root.Children.Add(navigation);
         root.Children.Add(Heading("On tiles"));
         var tiles = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        (string Tile, string Ink)[] palette = [("#36421F", "#D6E8A1"), ("#2B3744", "#CADBEC"), ("#3C3350", "#DECDF6")];
+        (string Tile, string Ink)[] palette = [("#333333", "#F0F0F0"), ("#CACACA", "#161616"), ("#454545", "#F2F2F2")];
         UiIcon[] shown = [UiIcon.Clock, UiIcon.Shield, UiIcon.Leaf, UiIcon.Calendar, UiIcon.Chart, UiIcon.Flame, UiIcon.Target, UiIcon.Moon, UiIcon.Trophy];
         for (int index = 0; index < shown.Length; index++)
         {

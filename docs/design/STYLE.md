@@ -14,28 +14,28 @@ Keys live in `src/Blocker.UI.Controls/Themes/Blocker.xaml`; plugin renderers (`R
 colour or font size in XAML or a renderer that is not one of these values is a review finding. Existing keys keep their names
 (plugins and views use them); only their values change.
 
-### Colour: refined palette (warm-neutral dark + olive / steel / lavender tones)
+### Colour: greyscale + one accent (owner, December 2026)
+The interface is greyscale: neutral greys (OKLCH chroma 0) carry every surface, text and tone; one olive accent is the only
+hue, used for at most ~10 % of the visual weight (60-30-10: 60 % grey surfaces, 30 % grey text and lines, 10 % accent). Method:
+a Radix-style 12-step grey ramp (steps 1-2 backgrounds, 3-5 component fills, 6-8 lines, 9-12 text), elevation by lighter steps,
+dark-mode accent with chroma lowered about 25 % (OKLCH L 0.80, C 0.085, h 118), text contrast AA or better (primary 16:1,
+secondary 8:1, muted 4.7:1 on the base).
 | Key | Value | Use |
 |-----|-------|-----|
-| `Bg.Base` | `#0B0C0A` | window, sidebar backdrop |
-| `Bg.Canvas` | `#0E0F0C` | page canvas under the blobs |
-| `Bg.Card` | `#151613` | opaque fallback of a glass panel (high contrast, animations off) |
-| `Bg.Raised` | `#1D1F1A` | menus, dialogs, snackbars (opaque) |
-| `Border.Subtle` / `Border.Strong` | `#262822` / `#3C3F36` | hairlines, outlines |
-| `Text.Primary` / `Secondary` / `Muted` | `#EDEEE7` / `#A7AA9D` / `#86897D` | text tones |
-| `Accent` (= Primary) | `#B7CB7B` | filled button face, switch thumb when on, today, ring head |
-| `Accent.Hover` | `#C6D88E` | filled button hover |
-| `Accent.Bar` | `#97AD52` | progress fill, session ring, chart highlight |
-| `Accent.Text` | `#C2D58A` | accent text and icons on dark |
-| `Text.OnAccent` | `#1B2209` | text and icons on `Accent` |
-| `Primary.Container` / `On.Primary.Container` | `#36421F` / `#D6E8A1` | selected nav pill, switch track on, olive tone |
-| `Secondary.Container` / `On.Secondary.Container` | `#2B3744` / `#CADBEC` | selected chip, steel tone |
-| `Tertiary.Container` / `On.Tertiary.Container` | `#3C3350` / `#DECDF6` | lavender tone |
-| `Neutral.Container` / `On.Neutral.Container` | `#2A2C26` / `#E4E6DC` | neutral tone, tonal button face |
-| `Warning` | `#9DB1C4` | unchanged (no orange anywhere) |
-| `Danger` | `#F28B82` | destructive text |
-| `Success` | `#BFD0B4` | unchanged |
-Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
+| `Bg.Base` / `Bg.Canvas` | `#0A0A0A` / `#0F0F0F` | window and sidebar / page canvas |
+| `Bg.Card` / `Bg.Raised` | `#171717` / `#1E1E1E` | opaque panel fallback / menus, dialogs, snackbars |
+| `Border.Subtle` / `Border.Strong` | `#2E2E2E` / `#3D3D3D` | hairlines / outlines, clock track |
+| `Text.Primary` / `Secondary` / `Muted` | `#EBEBEB` / `#AAAAAA` / `#7C7C7C` | text tones |
+| `Accent` | `#B8C687` | the one filled button, switch thumb when on, checkbox, today, ring head, app mark |
+| `Accent.Hover` / `Accent.Bar` / `Accent.Text` | `#C9D59A` / `#A3B472` / `#C2CF97` | hover / progress, clock ring, chart highlight / links |
+| `Text.OnAccent` | `#191D0C` | text and icons on `Accent` |
+| `Primary.Container` (Graphite) | gradient `#3B3B3B` -> `#2C2C2C`, text `#F0F0F0` | selected nav pill, switch track on, graphite tone |
+| `Secondary.Container` (Silver) | gradient `#D8D8D8` -> `#BCBCBC`, text `#161616` | selected chip / segment, light tone |
+| `Tertiary.Container` (Smoke) | gradient `#4E4E4E` -> `#3C3C3C`, text `#F2F2F2` | smoke tone |
+| `Neutral.Container` | gradient `#2A2A2A` -> `#1D1D1D`, text `#E0E0E0` | neutral tone |
+| `Warning` / `Danger` / `Success` | `#9DB1C4` / `#F28B82` / `#BFD0B4` | status only (no orange anywhere) |
+Tone gradients run top-left light to bottom-right dark (StartPoint 0,0 -> EndPoint 0.35,1). Accent never fills panels, chips,
+badges, large text or backgrounds. Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
 
 ### Glass and canvas
 | Key | Value | Use |
@@ -48,7 +48,7 @@ Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
 | `Separator` | `#FFFFFF` 7 % | between grouped rows, inset 16 |
 | `Focus.Ring` | `Accent` at 60 % | 3 px focus ring |
 | `Scrim` | `#000000` 55 % | dialog overlay |
-**Canvas blobs** (`Canvas.Blobs`, a static `DrawingBrush`, no live blur): `Bg.Canvas` plus three radial gradients fading to transparent:
+**Canvas glow** (`Canvas.Blobs`, a static `DrawingBrush`, no live blur): `Bg.Canvas` plus three white radial gradients (6 %, 4 %, 3 %) fading to transparent, so the canvas is a barely visible grey gradient; formerly tinted:
 olive `#5F6F2E` 10 % centred top-left (radius 60 % of the width), steel `#3E5568` 8 % centred right at 40 % height (radius 55 %),
 lavender `#4A3D63` 7 % centred bottom at 35 % width (radius 50 %). The main window, the block window and dialogs' owner pages use
 it; the blobs are barely visible (owner: "almost invisible"), a whisper of tint behind the glass. Never a `BlurEffect` on live content (cost).
@@ -70,7 +70,7 @@ Four tones: Olive (`Primary.Container`), Steel (`Secondary.Container`), Lavender
 fixed by a stable hash (FNV-1a) of its key modulo 4, so it never changes when widgets move. Each tone carries its badge shape and
 hero shape: Olive = `Cookie9` / `Pill`, Steel = `Flower` / `Arch`, Lavender = `SoftBurst` / `Squircle`, Neutral = `Cookie4` / `Pill`.
 
-### Typography (one family: Segoe UI Variable; numbers tabular)
+### Typography (Segoe UI Variable; the clock alone uses Fraunces (soft, wonky, black); numbers tabular)
 | Style | Size / line | Weight | Use |
 |-------|-------------|--------|-----|
 | `Text.Display` | 32 / 40 | Bold | page title |
@@ -81,7 +81,7 @@ hero shape: Olive = `Cookie9` / `Pill`, Steel = `Flower` / `Arch`, Lavender = `S
 | `Text.Body` | 14 / 20 | Regular | body, row titles, control labels |
 | `Text.Subtitle` | 13 / 18 | Regular, secondary | one muted line under a title |
 | `Text.Caption` | 12 / 16 | Regular, secondary | captions, axis, badges |
-| `Text.Clock` | 68 | SemiLight | session clock |
+| `Text.Clock` | 72 | Black, **Fraunces 144pt SuperSoft Wonky** (OFL, bundled in `Blocker.UI.Controls/Fonts`) | session clock, the one display face |
 No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
 
 ### Spacing and size
@@ -120,8 +120,9 @@ No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
   padding 20 sides, `On.*.Container` text), then the detail line. Further stats are compact rows.
 - **Progress** (Material 3 Expressive): active part a wave (stroke 4, amplitude 3, wavelength 28, round caps) in `Accent.Bar`,
   a 4 px gap, then a flat 4 px track `Glass.FillStrong` with a 4 px stop dot at the end. Indeterminate = the wave drifts.
-- **Session clock**: the clock sits on a 320 `Cookie12` glass face (`Glass.FillStrong`, `Glass.Stroke`); the 10 px progress ring
-  runs on a circle 16 outside it, track `Glass.FillStrong`, fill `Accent.Bar` with a 14 `Accent` head dot. Idle = no fill.
+- **Session clock**: one `Cookie12` face (`SessionRing`, 362, face `Glass.FillStrong`); its scalloped outline IS the progress
+  track (8 px, `Border.Strong`): the `Accent.Bar` stroke starts at the top and runs clockwise along the edge, ending in a 14
+  `Accent` head dot. Idle = no fill. No separate ring around the face.
 - **Calendar month** (widget and page): days are 32 circles; today = `Cookie9` in `Accent` with `Text.OnAccent`; selected =
   `Primary.Container` circle; days with events carry a 4 dot below; weekday headers `Text.Caption`.
 - **Charts**: bars are capsules (full radius), donut segments capsule-ended, the highlighted datum `Accent.Bar`, others the greys.
@@ -162,7 +163,7 @@ No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
   from 92 % with the spring; menus unfold from their anchor (scale Y 0.9 -> 1).
 - Shapes are alive: a `ShapeBadge` morphs to its next shape on hover (cookie -> flower, pill -> squircle; the polar radius functions
   are interpolated, 280 ms spring) and back on leave; pressed buttons squash to 0.96 and their corner radius tightens; toggled icon
-  buttons morph circle -> `Cookie9`. The session clock face rotates slowly (one turn per 60 s) while a session runs; wavy progress
+  buttons morph circle -> `Cookie9`. wavy progress
   drifts its wave while active; today's cookie in calendars turns 30° on hover.
 - Selection moves: the nav pill, the segmented thumb and the switch thumb slide with the spring; a ticked checkbox draws its check
   (stroke reveal, 180 ms); numbers in hero values and the clock roll (each changed digit slides up 8 px while cross-fading).

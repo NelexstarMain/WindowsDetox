@@ -5,6 +5,10 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Colour is greyscale with one olive accent (owner, 2026-12-12): neutral grey surfaces, text and tone containers (graphite,
+  silver, smoke, neutral, with soft grey gradients), the canvas a barely visible grey glow, and the accent only on progress,
+  the clock ring, the one filled button, switches when on, checkboxes, today and focus. The session clock's progress runs along
+  the scalloped edge of its face, not on a separate ring. Supersedes the olive / steel / lavender tones below.
 - Icons and motion follow "Expressive Glass" (owner, 2026-12-12): an in-house rounded icon set shown inside tone shape badges
   (widget headers, settings rows, plugin entries, dialogs, empty states, nav) and lively spring motion with shape morphing. This
   supersedes the "No decorative icons in plugins" entry for badges; icons on text buttons and in running text stay forbidden.
