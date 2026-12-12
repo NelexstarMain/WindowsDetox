@@ -115,6 +115,13 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (shot.Target == IconSheet.Target)
+                {
+                    await RenderIconSheetAsync(shot);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 SizeWindow(window, shot.Size);
                 await NavigateAsync(shell, shot.Target);
                 Func<Task>? frame = shot.Animate ? StartFrames(window, shot.Name) : null;
@@ -204,6 +211,25 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(sheet.Window);
         await SaveSettledAsync(sheet.Window, shot.Name);
         sheet.Window.Close();
+    }
+
+    private async Task RenderIconSheetAsync(Scenario shot)
+    {
+        var sheet = new Window
+        {
+            Width = shot.Size is { Length: 2 } ? shot.Size[0] : 1400,
+            Height = shot.Size is { Length: 2 } ? shot.Size[1] : 1000,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = 0,
+            Top = 0,
+            ShowInTaskbar = false,
+            Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x0C)),
+            Content = IconSheet.Build(),
+        };
+        sheet.Show();
+        await Interaction.SettleAsync(sheet);
+        await SaveSettledAsync(sheet, shot.Name);
+        sheet.Close();
     }
 
     private async Task RenderDialogAsync(RenderShell shell, Scenario shot, string variant)

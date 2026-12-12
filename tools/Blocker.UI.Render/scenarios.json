@@ -93,6 +93,7 @@
     ,{ "name": "anim-skeleton-tiles", "target": "skeleton:tiles", "size": [640, 250], "animate": true, "steps": [ { "record": 1700 } ] }
     ,{ "name": "anim-skeleton-rows", "target": "skeleton:rows", "size": [320, 300], "animate": true, "steps": [ { "record": 1700 } ] }
     ,{ "name": "anim-motion-nav", "target": "main:dashboard", "size": [1280, 700], "animate": true, "steps": [ { "click": [60, 274] }, { "record": 450 }, { "click": [60, 186] }, { "record": 450 } ] }
+    ,{ "name": "icons", "target": "gallery:icons", "size": [1400, 1000] }
     ,{ "name": "forest-models-back", "target": "gallery:forest:2", "size": [1900, 1700] }
   ]
 }

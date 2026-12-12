@@ -6,7 +6,7 @@
   "description": "Records your detox sessions and blocked distractions on this device and shows focus time, streaks, top blocked apps and when distractions happen.",
   "sdkVersion": "1.0",
   "entryType": "FocusInsights.InsightsPlugin",
-  "icon": "M81.07 15.28 L57.71 40.43 L44.63 28.99 A4 4 0 0 0 39.17 29.17 L13.17 55.17 A4 4 0 0 0 12 58 L12 84 A4 4 0 0 0 16 88 L84 88 A4 4 0 0 0 84 80 L20 80 L20 59.66 L42.18 37.47 L55.37 49.01 A4 4 0 0 0 60.93 48.72 L86.93 20.72 A4 4 0 0 0 81.07 15.28 Z",
+  "icon": "M21.5 58 H21.5 A9.5 9.5 0 0 1 31 67.5 V80.5 A9.5 9.5 0 0 1 21.5 90 H21.5 A9.5 9.5 0 0 1 12 80.5 V67.5 A9.5 9.5 0 0 1 21.5 58 Z M50 36 H50 A9.5 9.5 0 0 1 59.5 45.5 V80.5 A9.5 9.5 0 0 1 50 90 H50 A9.5 9.5 0 0 1 40.5 80.5 V45.5 A9.5 9.5 0 0 1 50 36 Z M78.5 12 H78.5 A9.5 9.5 0 0 1 88 21.5 V80.5 A9.5 9.5 0 0 1 78.5 90 H78.5 A9.5 9.5 0 0 1 69 80.5 V21.5 A9.5 9.5 0 0 1 78.5 12 Z",
   "capabilities": [
     "events.session",
     "events.process",

@@ -25,9 +25,27 @@ public sealed class RenderingMathTests
         Assert.Equal(symbols.Count, symbols.Distinct().Count());
     }
 
+    [Theory]
+    [MemberData(nameof(AllIcons))]
+    public void Every_icon_has_outline_and_filled_geometry_inside_the_grid(UiIcon icon)
+    {
+        foreach (bool filled in new[] { false, true })
+        {
+            System.Windows.Rect bounds = UiIconMap.ToGeometry(icon, filled).Bounds;
+
+            Assert.False(bounds.IsEmpty);
+            Assert.True(bounds.Width > 4 && bounds.Height > 4, $"{icon} filled={filled} is too small: {bounds}");
+            Assert.True(bounds.Left >= 0 && bounds.Top >= 0 && bounds.Right <= 24 && bounds.Bottom <= 24, $"{icon} filled={filled} leaves the grid: {bounds}");
+        }
+    }
+
     [Fact]
     public void Icon_map_rejects_undefined_values() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToSymbol((UiIcon)999));
+
+    [Fact]
+    public void Icon_art_rejects_undefined_values() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToArt((UiIcon)999));
 
     [Fact]
     public void Every_tone_has_theme_keys()
