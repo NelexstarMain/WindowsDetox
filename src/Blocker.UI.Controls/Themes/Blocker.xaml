@@ -10,29 +10,38 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- ============================== Palette ============================== -->
-    <Color x:Key="Blocker.Bg.Base.Color">#09090B</Color>
-    <Color x:Key="Blocker.Bg.Canvas.Color">#0E0E10</Color>
-    <Color x:Key="Blocker.Bg.Card.Color">#141416</Color>
-    <Color x:Key="Blocker.Bg.Raised.Color">#1C1C1F</Color>
-    <Color x:Key="Blocker.Border.Subtle.Color">#232327</Color>
-    <Color x:Key="Blocker.Border.Strong.Color">#3A3A40</Color>
-    <Color x:Key="Blocker.Text.Primary.Color">#ECECEF</Color>
-    <Color x:Key="Blocker.Text.Secondary.Color">#A1A1AA</Color>
+    <Color x:Key="Blocker.Bg.Base.Color">#0B0C0A</Color>
+    <Color x:Key="Blocker.Bg.Canvas.Color">#0E0F0C</Color>
+    <Color x:Key="Blocker.Bg.Card.Color">#151613</Color>
+    <Color x:Key="Blocker.Bg.Raised.Color">#1D1F1A</Color>
+    <Color x:Key="Blocker.Border.Subtle.Color">#262822</Color>
+    <Color x:Key="Blocker.Border.Strong.Color">#3C3F36</Color>
+    <Color x:Key="Blocker.Text.Primary.Color">#EDEEE7</Color>
+    <Color x:Key="Blocker.Text.Secondary.Color">#A7AA9D</Color>
     <!-- Muted is still text (captions, axis labels): 4.9:1 on the raised surface, 5.5:1 on cards. -->
-    <Color x:Key="Blocker.Text.Muted.Color">#85858F</Color>
-    <Color x:Key="Blocker.Text.OnAccent.Color">#F4F7EE</Color>
-    <Color x:Key="Blocker.Accent.Color">#5F6F2E</Color>
-    <Color x:Key="Blocker.Accent.Hover.Color">#6E8036</Color>
-    <Color x:Key="Blocker.Accent.Bar.Color">#7C913D</Color>
-    <!-- Accent as text: the brand olive lifted to 7.7:1 on the raised surface and 5.8:1 on Accent.Soft (Accent itself is a fill, 3:1 only). -->
-    <Color x:Key="Blocker.Accent.Text.Color">#98AD4A</Color>
+    <Color x:Key="Blocker.Text.Muted.Color">#86897D</Color>
+    <Color x:Key="Blocker.Text.OnAccent.Color">#1B2209</Color>
+    <Color x:Key="Blocker.Accent.Color">#B7CB7B</Color>
+    <Color x:Key="Blocker.Accent.Hover.Color">#C6D88E</Color>
+    <Color x:Key="Blocker.Accent.Bar.Color">#97AD52</Color>
+    <Color x:Key="Blocker.Accent.Text.Color">#C2D58A</Color>
     <Color x:Key="Blocker.Accent.Soft.Color">#14FFFFFF</Color>
     <Color x:Key="Blocker.Warning.Color">#9DB1C4</Color>
     <Color x:Key="Blocker.Warning.Soft.Color">#009DB1C4</Color>
-    <Color x:Key="Blocker.Danger.Color">#F87171</Color>
-    <Color x:Key="Blocker.Danger.Soft.Color">#00F87171</Color>
+    <Color x:Key="Blocker.Danger.Color">#F28B82</Color>
+    <Color x:Key="Blocker.Danger.Soft.Color">#00F28B82</Color>
     <Color x:Key="Blocker.Success.Color">#BFD0B4</Color>
     <Color x:Key="Blocker.Success.Soft.Color">#00BFD0B4</Color>
+
+    <!-- Tone containers (Material You roles): a filled shape and the colour of what sits on it. -->
+    <Color x:Key="Blocker.Primary.Container.Color">#36421F</Color>
+    <Color x:Key="Blocker.On.Primary.Container.Color">#D6E8A1</Color>
+    <Color x:Key="Blocker.Secondary.Container.Color">#2B3744</Color>
+    <Color x:Key="Blocker.On.Secondary.Container.Color">#CADBEC</Color>
+    <Color x:Key="Blocker.Tertiary.Container.Color">#3C3350</Color>
+    <Color x:Key="Blocker.On.Tertiary.Container.Color">#DECDF6</Color>
+    <Color x:Key="Blocker.Neutral.Container.Color">#2A2C26</Color>
+    <Color x:Key="Blocker.On.Neutral.Container.Color">#E4E6DC</Color>
 
     <SolidColorBrush x:Key="Blocker.Bg.Base" Color="{StaticResource Blocker.Bg.Base.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Canvas" Color="{StaticResource Blocker.Bg.Canvas.Color}" />
@@ -55,13 +64,25 @@
     <SolidColorBrush x:Key="Blocker.Danger.Soft" Color="{StaticResource Blocker.Danger.Soft.Color}" />
     <SolidColorBrush x:Key="Blocker.Success" Color="{StaticResource Blocker.Success.Color}" />
     <SolidColorBrush x:Key="Blocker.Success.Soft" Color="{StaticResource Blocker.Success.Soft.Color}" />
+    <SolidColorBrush x:Key="Blocker.Primary.Container" Color="{StaticResource Blocker.Primary.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.On.Primary.Container" Color="{StaticResource Blocker.On.Primary.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.Secondary.Container" Color="{StaticResource Blocker.Secondary.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.On.Secondary.Container" Color="{StaticResource Blocker.On.Secondary.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.Tertiary.Container" Color="{StaticResource Blocker.Tertiary.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.On.Tertiary.Container" Color="{StaticResource Blocker.On.Tertiary.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.Neutral.Container" Color="{StaticResource Blocker.Neutral.Container.Color}" />
+    <SolidColorBrush x:Key="Blocker.On.Neutral.Container" Color="{StaticResource Blocker.On.Neutral.Container.Color}" />
 
-    <Color x:Key="Blocker.Bg.Hover.Color">#0DFFFFFF</Color>
-    <Color x:Key="Blocker.Bg.Selected.Color">#1AFFFFFF</Color>
-    <Color x:Key="Blocker.Bg.Tonal.Color">#1C1C1F</Color>
+    <Color x:Key="Blocker.Glass.Fill.Color">#0DFFFFFF</Color>
+    <Color x:Key="Blocker.Glass.FillStrong.Color">#17FFFFFF</Color>
+    <Color x:Key="Blocker.Bg.Hover.Color">#0FFFFFFF</Color>
+    <Color x:Key="Blocker.Bg.Selected.Color">#1CFFFFFF</Color>
+    <Color x:Key="Blocker.Bg.Tonal.Color">#17FFFFFF</Color>
     <Color x:Key="Blocker.Separator.Color">#12FFFFFF</Color>
-    <Color x:Key="Blocker.Focus.Ring.Color">#8C98AD4A</Color>
+    <Color x:Key="Blocker.Focus.Ring.Color">#99B7CB7B</Color>
     <Color x:Key="Blocker.Scrim.Color">#8C000000</Color>
+    <SolidColorBrush x:Key="Blocker.Glass.Fill" Color="{StaticResource Blocker.Glass.Fill.Color}" />
+    <SolidColorBrush x:Key="Blocker.Glass.FillStrong" Color="{StaticResource Blocker.Glass.FillStrong.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Hover" Color="{StaticResource Blocker.Bg.Hover.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Selected" Color="{StaticResource Blocker.Bg.Selected.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Tonal" Color="{StaticResource Blocker.Bg.Tonal.Color}" />
@@ -89,15 +110,70 @@
     <SolidColorBrush x:Key="Blocker.Event.Tag4" Color="{StaticResource Blocker.Event.Tag4.Color}" />
     <SolidColorBrush x:Key="Blocker.Event.Tag5" Color="{StaticResource Blocker.Event.Tag5.Color}" />
 
-    <!-- Glass: translucent white over the canvas with a hairline edge that is brighter at the top. No colour, ever. -->
-    <SolidColorBrush x:Key="Blocker.Glass.Surface" Color="#0AFFFFFF" />
-    <SolidColorBrush x:Key="Blocker.Glass.SurfaceStrong" Color="#14FFFFFF" />
+    <!-- Glass: translucent white over the canvas, a hairline edge lit from above, a soft shadow when it floats. No colour, ever. -->
+    <SolidColorBrush x:Key="Blocker.Glass.Surface" Color="{StaticResource Blocker.Glass.Fill.Color}" />
+    <SolidColorBrush x:Key="Blocker.Glass.SurfaceStrong" Color="{StaticResource Blocker.Glass.FillStrong.Color}" />
     <SolidColorBrush x:Key="Blocker.Glass.Border" Color="#1AFFFFFF" />
-    <LinearGradientBrush x:Key="Blocker.Glass.Edge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#2AFFFFFF" Offset="0" />
-        <GradientStop Color="#0DFFFFFF" Offset="1" />
+    <LinearGradientBrush x:Key="Blocker.Glass.Stroke" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#29FFFFFF" Offset="0" />
+        <GradientStop Color="#0AFFFFFF" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="Blocker.Canvas.Gradient" Color="{StaticResource Blocker.Bg.Canvas.Color}" />
+    <LinearGradientBrush x:Key="Blocker.Glass.Edge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#29FFFFFF" Offset="0" />
+        <GradientStop Color="#0AFFFFFF" Offset="1" />
+    </LinearGradientBrush>
+    <DropShadowEffect x:Key="Blocker.Glass.Shadow" BlurRadius="32" ShadowDepth="12" Direction="270" Opacity="0.35" Color="#000000" />
+
+    <!-- Canvas blobs: the canvas colour lit by three soft radial colours (olive top-left, steel right, lavender bottom). Static: no live blur. -->
+    <DrawingGroup x:Key="Blocker.Canvas.Blobs.Drawing">
+        <GeometryDrawing Brush="{StaticResource Blocker.Bg.Canvas}">
+            <GeometryDrawing.Geometry>
+                <RectangleGeometry Rect="0,0,1000,660" />
+            </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing>
+            <GeometryDrawing.Brush>
+                <RadialGradientBrush>
+                    <GradientStop Color="#615F6F2E" Offset="0" />
+                    <GradientStop Color="#3D5F6F2E" Offset="0.45" />
+                    <GradientStop Color="#145F6F2E" Offset="0.75" />
+                    <GradientStop Color="#005F6F2E" Offset="1" />
+                </RadialGradientBrush>
+            </GeometryDrawing.Brush>
+            <GeometryDrawing.Geometry>
+                <EllipseGeometry Center="100,80" RadiusX="600" RadiusY="600" />
+            </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing>
+            <GeometryDrawing.Brush>
+                <RadialGradientBrush>
+                    <GradientStop Color="#523E5568" Offset="0" />
+                    <GradientStop Color="#323E5568" Offset="0.45" />
+                    <GradientStop Color="#123E5568" Offset="0.75" />
+                    <GradientStop Color="#003E5568" Offset="1" />
+                </RadialGradientBrush>
+            </GeometryDrawing.Brush>
+            <GeometryDrawing.Geometry>
+                <EllipseGeometry Center="960,264" RadiusX="550" RadiusY="550" />
+            </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing>
+            <GeometryDrawing.Brush>
+                <RadialGradientBrush>
+                    <GradientStop Color="#424A3D63" Offset="0" />
+                    <GradientStop Color="#274A3D63" Offset="0.45" />
+                    <GradientStop Color="#0E4A3D63" Offset="0.75" />
+                    <GradientStop Color="#004A3D63" Offset="1" />
+                </RadialGradientBrush>
+            </GeometryDrawing.Brush>
+            <GeometryDrawing.Geometry>
+                <EllipseGeometry Center="350,660" RadiusX="500" RadiusY="500" />
+            </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+    </DrawingGroup>
+    <DrawingBrush x:Key="Blocker.Canvas.Blobs" Stretch="Fill" ViewboxUnits="Absolute" Viewbox="0,0,1000,660" Drawing="{StaticResource Blocker.Canvas.Blobs.Drawing}" />
+    <DrawingBrush x:Key="Blocker.Canvas.Gradient" Stretch="Fill" ViewboxUnits="Absolute" Viewbox="0,0,1000,660" Drawing="{StaticResource Blocker.Canvas.Blobs.Drawing}" />
+
 
     <!-- Brand logo: four wedges. -->
     <Color x:Key="Blocker.Logo.Color">#D4D4D8</Color>
@@ -143,13 +219,15 @@
     <Thickness x:Key="Blocker.Thickness.Pad">24</Thickness>
     <Thickness x:Key="Blocker.Thickness.Page">40,32,40,32</Thickness>
     <sys:Double x:Key="Blocker.Control.Height.Small">32</sys:Double>
-    <sys:Double x:Key="Blocker.Control.Height.Default">36</sys:Double>
-    <sys:Double x:Key="Blocker.Control.Height.Large">44</sys:Double>
+    <sys:Double x:Key="Blocker.Control.Height.Default">40</sys:Double>
+    <sys:Double x:Key="Blocker.Control.Height.Large">48</sys:Double>
     <CornerRadius x:Key="Blocker.Radius.Small">10</CornerRadius>
-    <CornerRadius x:Key="Blocker.Radius.Input">12</CornerRadius>
-    <CornerRadius x:Key="Blocker.Radius.Panel">20</CornerRadius>
+    <CornerRadius x:Key="Blocker.Radius.Input">14</CornerRadius>
+    <CornerRadius x:Key="Blocker.Radius.Panel">24</CornerRadius>
+    <CornerRadius x:Key="Blocker.Radius.Widget">28</CornerRadius>
     <CornerRadius x:Key="Blocker.Radius.Dialog">28</CornerRadius>
-    <CornerRadius x:Key="Blocker.Radius.Card">20</CornerRadius>
+    <CornerRadius x:Key="Blocker.Radius.Menu">16</CornerRadius>
+    <CornerRadius x:Key="Blocker.Radius.Card">24</CornerRadius>
     <CornerRadius x:Key="Blocker.Radius.Control">10</CornerRadius>
     <CornerRadius x:Key="Blocker.Radius.Pill">18</CornerRadius>
 
@@ -172,52 +250,52 @@
     <CubicEase x:Key="Blocker.Motion.EaseIn" EasingMode="EaseIn" />
 
     <!-- ============================== WPF-UI palette overrides ============================== -->
-    <Color x:Key="ApplicationBackgroundColor">#0E0E10</Color>
+    <Color x:Key="ApplicationBackgroundColor">#0E0F0C</Color>
     <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource ApplicationBackgroundColor}" />
 
-    <Color x:Key="TextFillColorPrimary">#ECECEF</Color>
-    <Color x:Key="TextFillColorSecondary">#A1A1AA</Color>
-    <Color x:Key="TextFillColorTertiary">#85858F</Color>
-    <Color x:Key="TextFillColorDisabled">#55555C</Color>
+    <Color x:Key="TextFillColorPrimary">#EDEEE7</Color>
+    <Color x:Key="TextFillColorSecondary">#A7AA9D</Color>
+    <Color x:Key="TextFillColorTertiary">#86897D</Color>
+    <Color x:Key="TextFillColorDisabled">#5A5D52</Color>
     <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="{StaticResource TextFillColorPrimary}" />
     <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="{StaticResource TextFillColorSecondary}" />
     <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="{StaticResource TextFillColorTertiary}" />
     <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="{StaticResource TextFillColorDisabled}" />
 
-    <Color x:Key="ControlFillColorDefault">#12FFFFFF</Color>
-    <Color x:Key="ControlFillColorSecondary">#1C1C1F</Color>
-    <Color x:Key="ControlFillColorTertiary">#0FFFFFFF</Color>
-    <Color x:Key="ControlFillColorDisabled">#141416</Color>
-    <Color x:Key="ControlFillColorInputActive">#0E0E10</Color>
+    <Color x:Key="ControlFillColorDefault">#17FFFFFF</Color>
+    <Color x:Key="ControlFillColorSecondary">#1D1F1A</Color>
+    <Color x:Key="ControlFillColorTertiary">#0DFFFFFF</Color>
+    <Color x:Key="ControlFillColorDisabled">#151613</Color>
+    <Color x:Key="ControlFillColorInputActive">#0E0F0C</Color>
     <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="{StaticResource ControlFillColorDefault}" />
     <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="{StaticResource ControlFillColorSecondary}" />
     <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="{StaticResource ControlFillColorTertiary}" />
     <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="{StaticResource ControlFillColorDisabled}" />
     <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="{StaticResource ControlFillColorInputActive}" />
 
-    <Color x:Key="ControlStrokeColorDefault">#2E2E33</Color>
-    <Color x:Key="ControlStrokeColorSecondary">#232327</Color>
+    <Color x:Key="ControlStrokeColorDefault">#2E3029</Color>
+    <Color x:Key="ControlStrokeColorSecondary">#262822</Color>
     <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="{StaticResource ControlStrokeColorDefault}" />
     <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="{StaticResource ControlStrokeColorSecondary}" />
 
-    <Color x:Key="CardBackgroundFillColorDefault">#141416</Color>
-    <Color x:Key="CardBackgroundFillColorSecondary">#1C1C1F</Color>
-    <Color x:Key="CardStrokeColorDefault">#232327</Color>
+    <Color x:Key="CardBackgroundFillColorDefault">#151613</Color>
+    <Color x:Key="CardBackgroundFillColorSecondary">#1D1F1A</Color>
+    <Color x:Key="CardStrokeColorDefault">#262822</Color>
     <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{StaticResource CardBackgroundFillColorDefault}" />
     <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{StaticResource CardBackgroundFillColorSecondary}" />
     <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="{StaticResource CardStrokeColorDefault}" />
 
-    <Color x:Key="SystemAccentColorPrimary">#5F6F2E</Color>
-    <Color x:Key="SystemAccentColorSecondary">#6E8036</Color>
-    <Color x:Key="SystemAccentColorTertiary">#7C913D</Color>
+    <Color x:Key="SystemAccentColorPrimary">#B7CB7B</Color>
+    <Color x:Key="SystemAccentColorSecondary">#C6D88E</Color>
+    <Color x:Key="SystemAccentColorTertiary">#97AD52</Color>
     <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="{StaticResource SystemAccentColorPrimary}" />
     <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="{StaticResource SystemAccentColorSecondary}" />
     <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="{StaticResource SystemAccentColorTertiary}" />
-    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#5F6F2E" />
-    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#CC5F6F2E" />
-    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#995F6F2E" />
-    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#BFD0B4" />
-    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#F4F7EE" />
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#B7CB7B" />
+    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#CCB7CB7B" />
+    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#99B7CB7B" />
+    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#C2D58A" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#1B2209" />
 
     <!-- ============================== Focus ring ============================== -->
     <Style x:Key="Blocker.FocusVisual">
@@ -225,8 +303,8 @@
             <Setter.Value>
                 <ControlTemplate>
                     <Rectangle Margin="-3.5"
-                               RadiusX="14"
-                               RadiusY="14"
+                               RadiusX="17"
+                               RadiusY="17"
                                SnapsToDevicePixels="True"
                                Stroke="{DynamicResource Blocker.Focus.Ring}"
                                StrokeThickness="3" />
@@ -269,31 +347,35 @@
     </Style>
 
     <Style x:Key="Blocker.Panel" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Card}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.Fill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Panel}" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
-    <Style x:Key="Blocker.GroupedList" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Card}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Panel}" />
+    <Style x:Key="Blocker.Glass" TargetType="Border" BasedOn="{StaticResource Blocker.Panel}" />
+
+    <Style x:Key="Blocker.Widget" TargetType="Border" BasedOn="{StaticResource Blocker.Panel}">
+        <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Widget}" />
+        <Setter Property="Effect" Value="{StaticResource Blocker.Glass.Shadow}" />
+    </Style>
+
+    <Style x:Key="Blocker.GroupedList" TargetType="Border" BasedOn="{StaticResource Blocker.Panel}">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
     <Style x:Key="Blocker.GroupedRow" TargetType="Border">
-        <Setter Property="MinHeight" Value="52" />
-        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="Padding" Value="20,0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
     <Style x:Key="Blocker.GroupedSeparator" TargetType="Border">
         <Setter Property="Height" Value="1" />
-        <Setter Property="Margin" Value="16,0,0,0" />
+        <Setter Property="Margin" Value="20,0,0,0" />
         <Setter Property="Background" Value="{DynamicResource Blocker.Separator}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
@@ -310,9 +392,17 @@
     </Style>
 
     <Style x:Key="Blocker.Text.Display" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
-        <Setter Property="FontSize" Value="30" />
-        <Setter Property="LineHeight" Value="38" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="LineHeight" Value="40" />
         <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style x:Key="Blocker.Text.Hero" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="LineHeight" Value="36" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
     <Style x:Key="Blocker.Text.CardTitle" TargetType="TextBlock">
@@ -390,8 +480,8 @@
 
     <Style x:Key="Blocker.Text.Clock" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
-        <Setter Property="FontSize" Value="72" />
-        <Setter Property="FontWeight" Value="Light" />
+        <Setter Property="FontSize" Value="68" />
+        <Setter Property="FontWeight" Value="SemiLight" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
@@ -408,7 +498,7 @@
         <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Tonal}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="Padding" Value="24,0" />
         <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Default}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -458,7 +548,7 @@
                         </VisualStateManager.VisualStateGroups>
                         <Grid>
                             <Border x:Name="Overlay"
-                                    Background="{TemplateBinding Foreground}"
+                                    Background="{DynamicResource Blocker.Text.Primary}"
                                     CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource Blocker.CapsuleRadius}}"
                                     IsHitTestVisible="False"
                                     Opacity="0" />
@@ -479,15 +569,19 @@
     </Style>
 
     <Style x:Key="Blocker.Button.Filled" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Text.Primary}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Event.OnLight}" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.OnAccent}" />
     </Style>
 
-    <Style x:Key="Blocker.Button.Tonal" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}" />
+    <Style x:Key="Blocker.Button.Tonal" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
 
     <Style x:Key="Blocker.Button.Text" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
     </Style>
 
     <Style x:Key="Blocker.Button.Outlined" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
@@ -498,10 +592,11 @@
 
     <Style x:Key="Blocker.Button.Large" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Filled}">
         <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Large}" />
-        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="Padding" Value="28,0" />
     </Style>
 
     <Style x:Key="Blocker.Button.Icon" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Text}">
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
         <Setter Property="Width" Value="{StaticResource Blocker.Control.Height.Default}" />
         <Setter Property="Padding" Value="0" />
     </Style>
@@ -601,11 +696,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ui:Snackbar">
-                    <Border MinWidth="300" MaxWidth="420" Padding="16,14" RenderTransform="{TemplateBinding SlideTransform}"
-                            Background="{DynamicResource Blocker.Bg.Raised}" CornerRadius="14" SnapsToDevicePixels="True">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Opacity="0.45" Color="#000000" />
-                        </Border.Effect>
+                    <Border MinWidth="300" MaxWidth="420" Padding="20,14" RenderTransform="{TemplateBinding SlideTransform}"
+                            Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
+                            CornerRadius="{StaticResource Blocker.Radius.Menu}" SnapsToDevicePixels="True" Effect="{StaticResource Blocker.Glass.Shadow}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -662,10 +755,8 @@
                         <Border x:Name="Card" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding DialogMargin}"
                                 RenderTransformOrigin="0.5,0.5"
                                 MinWidth="360" MaxWidth="{TemplateBinding DialogMaxWidth}" MaxHeight="{TemplateBinding DialogMaxHeight}"
-                                Background="{DynamicResource Blocker.Bg.Raised}" CornerRadius="{StaticResource Blocker.Radius.Dialog}" SnapsToDevicePixels="True">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.55" Color="#000000" />
-                            </Border.Effect>
+                                Background="{DynamicResource Blocker.Bg.Raised}" BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
+                                CornerRadius="{StaticResource Blocker.Radius.Dialog}" SnapsToDevicePixels="True" Effect="{StaticResource Blocker.Glass.Shadow}">
                             <Border.RenderTransform>
                                 <TransformGroup>
                                     <ScaleTransform x:Name="CardScale" />
@@ -783,10 +874,10 @@
                     </VisualState>
                 </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
-            <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="15" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="17" Opacity="0" IsHitTestVisible="False" />
             <Border x:Name="ContentBorder"
                     MinWidth="{TemplateBinding MinWidth}" MinHeight="{TemplateBinding MinHeight}" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
-                    Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding Border.CornerRadius}">
+                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding Border.CornerRadius}">
                 <Grid>
                     <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{TemplateBinding Border.CornerRadius}" Opacity="0" IsHitTestVisible="False" />
                     <Grid Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
@@ -836,10 +927,10 @@
                     </VisualState>
                 </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
-            <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="15" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="17" Opacity="0" IsHitTestVisible="False" />
             <Border x:Name="ContentBorder"
                     MinWidth="{TemplateBinding MinWidth}" MinHeight="{TemplateBinding MinHeight}" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
-                    Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding Border.CornerRadius}">
+                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding Border.CornerRadius}">
                 <Grid>
                     <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{TemplateBinding Border.CornerRadius}" Opacity="0" IsHitTestVisible="False" />
                     <Grid HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
@@ -909,7 +1000,7 @@
     </ControlTemplate>
 
     <Style x:Key="Blocker.Stepper.Button" TargetType="RepeatButton">
-        <Setter Property="Width" Value="32" />
+        <Setter Property="Width" Value="36" />
         <Setter Property="Border.CornerRadius" Value="0" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
@@ -953,7 +1044,7 @@
     </Style>
 
     <Style x:Key="Blocker.Stepper.Button.Plus" TargetType="RepeatButton" BasedOn="{StaticResource Blocker.Stepper.Button}">
-        <Setter Property="Border.CornerRadius" Value="0,12,12,0" />
+        <Setter Property="Border.CornerRadius" Value="0,13,13,0" />
     </Style>
 
     <ControlTemplate x:Key="Blocker.NumberBox.Template" TargetType="ui:NumberBox">
@@ -984,10 +1075,10 @@
                     </VisualState>
                 </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
-            <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="15" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="17" Opacity="0" IsHitTestVisible="False" />
             <Border x:Name="ContentBorder"
                     MinWidth="{TemplateBinding MinWidth}" MinHeight="{TemplateBinding MinHeight}" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
-                    Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding Border.CornerRadius}">
+                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding Border.CornerRadius}">
                 <Grid VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -1038,15 +1129,16 @@
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="CaretBrush" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Blocker.Accent}" />
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Tonal}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
-        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Padding" Value="16,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Border.CornerRadius" Value="12" />
+        <Setter Property="Border.CornerRadius" Value="14" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template" Value="{StaticResource Blocker.TextBox.Template}" />
     </Style>
@@ -1055,15 +1147,16 @@
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="CaretBrush" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Blocker.Accent}" />
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Tonal}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
-        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Padding" Value="16,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Border.CornerRadius" Value="12" />
+        <Setter Property="Border.CornerRadius" Value="14" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template" Value="{StaticResource Blocker.UiTextBox.Template}" />
         <Style.Triggers>
@@ -1077,15 +1170,16 @@
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="CaretBrush" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Blocker.Accent}" />
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Tonal}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
-        <Setter Property="Padding" Value="12,0,8,0" />
+        <Setter Property="Padding" Value="16,0,8,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Border.CornerRadius" Value="12" />
+        <Setter Property="Border.CornerRadius" Value="14" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template" Value="{StaticResource Blocker.NumberBox.Template}" />
     </Style>
@@ -1094,13 +1188,13 @@
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="MinHeight" Value="36" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
-                    <Border x:Name="Row" MinHeight="32" CornerRadius="8" Background="Transparent" Padding="8,0,12,0" SnapsToDevicePixels="True">
+                    <Border x:Name="Row" MinHeight="36" CornerRadius="10" Background="Transparent" Padding="8,0,12,0" SnapsToDevicePixels="True">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -1129,15 +1223,16 @@
 
     <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Tonal}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
-        <Setter Property="Padding" Value="14,0,0,0" />
+        <Setter Property="Padding" Value="16,0,0,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Border.CornerRadius" Value="12" />
+        <Setter Property="Border.CornerRadius" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -1179,10 +1274,10 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="15" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Ring" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" CornerRadius="17" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="ContentBorder"
                                 MinWidth="{TemplateBinding MinWidth}" MinHeight="{TemplateBinding MinHeight}" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
-                                Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding Border.CornerRadius}">
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding Border.CornerRadius}">
                             <Grid>
                                 <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{TemplateBinding Border.CornerRadius}" Opacity="0" IsHitTestVisible="False" />
                                 <Grid>
@@ -1207,12 +1302,10 @@
                             </Grid>
                         </Border>
                         <Popup x:Name="Popup" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
-                               PopupAnimation="None" HorizontalOffset="-24" VerticalOffset="-20" PlacementTarget="{Binding ElementName=ContentBorder}">
-                            <Border x:Name="DropDownBorder" Margin="24" Padding="6" MinWidth="{TemplateBinding ActualWidth}" Background="{DynamicResource Blocker.Bg.Raised}"
-                                    CornerRadius="14" SnapsToDevicePixels="True">
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Opacity="0.45" Color="#000000" />
-                                </Border.Effect>
+                               PopupAnimation="None" HorizontalOffset="-32" VerticalOffset="-28" PlacementTarget="{Binding ElementName=ContentBorder}">
+                            <Border x:Name="DropDownBorder" Margin="32" Padding="6" MinWidth="{TemplateBinding ActualWidth}" Background="{DynamicResource Blocker.Bg.Raised}"
+                                    BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
+                                    CornerRadius="{StaticResource Blocker.Radius.Menu}" SnapsToDevicePixels="True" Effect="{StaticResource Blocker.Glass.Shadow}">
                                 <Border.RenderTransform>
                                     <TranslateTransform x:Name="MenuShift" />
                                 </Border.RenderTransform>
@@ -1339,7 +1432,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
                     <Border Background="{DynamicResource Blocker.Bg.Raised}"
-                            CornerRadius="{StaticResource Blocker.Radius.Small}"
+                            BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
+                            CornerRadius="{StaticResource Blocker.Radius.Menu}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>
@@ -1395,11 +1489,11 @@
                                 <VisualState x:Name="Checked">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Outline" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Face" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
                                         <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="24" Duration="0" />
                                         <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
                                         <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                                        To="{StaticResource Blocker.On.Secondary.Container.Color}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
@@ -1418,12 +1512,13 @@
                         <Grid.RenderTransform>
                             <ScaleTransform x:Name="Press" />
                         </Grid.RenderTransform>
-                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="8" Opacity="0" />
-                        <Border x:Name="Selected" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
-                        <Border x:Name="Outline" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1" CornerRadius="8" IsHitTestVisible="False" />
+                        <Border x:Name="Face" Background="{DynamicResource Blocker.Glass.FillStrong}" CornerRadius="10" />
+                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="10" Opacity="0" />
+                        <Border x:Name="Selected" Background="{DynamicResource Blocker.Secondary.Container}" CornerRadius="10" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Outline" BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False" />
                         <StackPanel x:Name="Content" Orientation="Horizontal" Margin="12,0" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border x:Name="CheckHost" Width="0" Height="16" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left">
-                                <Path Data="M 3,8.5 L 6.5,12 L 13,4.5" Width="16" Height="16" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.Text.Primary}" StrokeThickness="1.75"
+                                <Path Data="M 3,8.5 L 6.5,12 L 13,4.5" Width="16" Height="16" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                             </Border>
                             <ContentPresenter x:Name="Label" VerticalAlignment="Center" RecognizesAccessKey="True">
@@ -1433,7 +1528,7 @@
                             </ContentPresenter>
                         </StackPanel>
                         <Border x:Name="Focus" Margin="-3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
-                                CornerRadius="11" Opacity="0" IsHitTestVisible="False" />
+                                CornerRadius="13" Opacity="0" IsHitTestVisible="False" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -1462,7 +1557,8 @@
                                 <VisualState x:Name="MouseOver" />
                                 <VisualState x:Name="Pressed">
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="1.1667" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="1.1667" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
@@ -1480,38 +1576,51 @@
                                 <VisualState x:Name="Indeterminate" />
                                 <VisualState x:Name="Checked">
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="ThumbShift" Storyboard.TargetProperty="X" To="18" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbShift" Storyboard.TargetProperty="X" To="22" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
                                         <ColorAnimation Storyboard.TargetName="Track" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="{StaticResource Blocker.Accent.Bar.Color}" Duration="0" />
+                                                        To="{StaticResource Blocker.Primary.Container.Color}" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Track" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Primary.Container.Color}" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Accent.Color}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Border x:Name="Track"
-                                Width="44"
-                                Height="26"
+                                Width="52"
+                                Height="32"
                                 VerticalAlignment="Center"
-                                CornerRadius="13">
+                                BorderThickness="2"
+                                CornerRadius="16">
                             <Border.Background>
-                                <SolidColorBrush Color="{StaticResource Blocker.Border.Strong.Color}" />
+                                <SolidColorBrush Color="{StaticResource Blocker.Glass.FillStrong.Color}" />
                             </Border.Background>
+                            <Border.BorderBrush>
+                                <SolidColorBrush Color="{StaticResource Blocker.Text.Muted.Color}" />
+                            </Border.BorderBrush>
                             <Border x:Name="Thumb"
-                                    Width="22"
-                                    Height="22"
-                                    CornerRadius="11"
+                                    Width="24"
+                                    Height="24"
+                                    CornerRadius="12"
                                     HorizontalAlignment="Left"
-                                    Margin="2,0,0,0"
-                                    Background="{DynamicResource Blocker.Text.Primary}"
                                     RenderTransformOrigin="0.5,0.5">
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.35" Color="#000000" />
-                                </Border.Effect>
+                                <Border.Background>
+                                    <SolidColorBrush Color="{StaticResource Blocker.Text.Muted.Color}" />
+                                </Border.Background>
                                 <Border.RenderTransform>
                                     <TransformGroup>
-                                        <ScaleTransform x:Name="ThumbScale" />
-                                        <TranslateTransform x:Name="ThumbShift" />
+                                        <ScaleTransform x:Name="ThumbScale" ScaleX="0.6667" ScaleY="0.6667" />
+                                        <TranslateTransform x:Name="ThumbShift" X="2" />
                                     </TransformGroup>
                                 </Border.RenderTransform>
+                                <Path x:Name="Tick" Data="M 1,7 L 5,11 L 13,2" Width="14" Height="14" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"
+                                      Stroke="{DynamicResource Blocker.Text.OnAccent}" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                             </Border>
                         </Border>
                         <ContentPresenter x:Name="Label"
@@ -1540,14 +1649,14 @@
     <SolidColorBrush x:Key="NavigationViewItemForeground" Color="{StaticResource Blocker.Text.Secondary.Color}" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="{StaticResource Blocker.Text.Primary.Color}" />
     <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="{StaticResource Blocker.Text.Primary.Color}" />
-    <SolidColorBrush x:Key="Blocker.Nav.Indicator" Color="{StaticResource Blocker.Bg.Selected.Color}" />
+    <SolidColorBrush x:Key="Blocker.Nav.Indicator" Color="{StaticResource Blocker.Primary.Container.Color}" />
     <SolidColorBrush x:Key="Blocker.Nav.Muted" Color="{StaticResource Blocker.Text.Secondary.Color}" />
-    <SolidColorBrush x:Key="Blocker.Nav.Active" Color="{StaticResource Blocker.Text.Primary.Color}" />
+    <SolidColorBrush x:Key="Blocker.Nav.Active" Color="{StaticResource Blocker.On.Primary.Container.Color}" />
 
     <Style x:Key="Blocker.FocusVisual.Nav" BasedOn="{StaticResource Blocker.FocusVisual.Pill}" TargetType="{x:Type Control}" />
 
     <ControlTemplate x:Key="Blocker.NavItem.Template" TargetType="ui:NavigationViewItem">
-        <Border x:Name="MainBorder" Height="{StaticResource Blocker.Control.Height.Default}" CornerRadius="18"
+        <Border x:Name="MainBorder" Height="{StaticResource Blocker.Control.Height.Default}" CornerRadius="20"
                 Background="Transparent" SnapsToDevicePixels="True">
             <VisualStateManager.VisualStateGroups>
                 <VisualStateGroup x:Name="CommonStates">
@@ -1574,8 +1683,8 @@
                 </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
             <Grid>
-                <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="18" Opacity="0" />
-                <Border x:Name="Pressed" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="18" Opacity="0" />
+                <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="20" Opacity="0" />
+                <Border x:Name="Pressed" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="20" Opacity="0" />
                 <Grid Margin="12,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -1583,7 +1692,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ContentPresenter x:Name="IconContentPresenter" Grid.Column="0" VerticalAlignment="Center" Focusable="False"
-                                      Content="{TemplateBinding ui:NavigationViewItem.Icon}" TextElement.FontSize="18"
+                                      Content="{TemplateBinding ui:NavigationViewItem.Icon}" TextElement.FontSize="20"
                                       TextElement.Foreground="{TemplateBinding Foreground}" />
                     <ContentPresenter x:Name="ElementContentPresenter" Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                                       Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" RecognizesAccessKey="True"
@@ -1619,7 +1728,9 @@
     </Style>
 
     <!-- ============================== Checkbox ============================== -->
-    <Style x:Key="Blocker.Check.Task" TargetType="CheckBox">
+    <Style x:Key="Blocker.Check" TargetType="CheckBox">
+        <Setter Property="Tag"><Setter.Value><sys:Double>20</sys:Double></Setter.Value></Setter>
+        <Setter Property="Border.CornerRadius" Value="6" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
@@ -1688,11 +1799,11 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Grid Width="18" Height="18" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <Grid Width="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Height="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
                                 <ScaleTransform x:Name="BoxScale" />
                             </Grid.RenderTransform>
-                            <Border x:Name="Box" BorderThickness="1.5" CornerRadius="5">
+                            <Border x:Name="Box" BorderThickness="2" CornerRadius="{Binding (Border.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
                                 <Border.Background>
                                     <SolidColorBrush Color="#00000000" />
                                 </Border.Background>
@@ -1700,7 +1811,7 @@
                                     <SolidColorBrush Color="{StaticResource Blocker.Border.Strong.Color}" />
                                 </Border.BorderBrush>
                                 <Path x:Name="Tick"
-                                      Data="M 4.5,8.5 L 7.5,11.5 L 12.5,5"
+                                      Data="M 3.5,8 L 6.5,11 L 12,4.5"
                                       Stroke="{DynamicResource Blocker.Text.OnAccent}"
                                       StrokeThickness="2"
                                       StrokeStartLineCap="Round"
@@ -1713,8 +1824,8 @@
                             </Border>
                             <Border x:Name="HoverEdge"
                                     BorderBrush="{DynamicResource Blocker.Text.Muted}"
-                                    BorderThickness="1.5"
-                                    CornerRadius="5"
+                                    BorderThickness="2"
+                                    CornerRadius="{Binding (Border.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
                                     Opacity="0"
                                     IsHitTestVisible="False" />
                         </Grid>
@@ -1728,6 +1839,11 @@
         </Setter>
     </Style>
 
+    <Style x:Key="Blocker.Check.Task" TargetType="CheckBox" BasedOn="{StaticResource Blocker.Check}">
+        <Setter Property="Tag"><Setter.Value><sys:Double>22</sys:Double></Setter.Value></Setter>
+        <Setter Property="Border.CornerRadius" Value="11" />
+    </Style>
+
     <Style x:Key="Blocker.Text.TaskLabel" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Body}">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="TextWrapping" Value="NoWrap" />
@@ -1737,6 +1853,71 @@
                 <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
             </DataTrigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- ============================== Progress and menus ============================== -->
+    <Style x:Key="Blocker.ProgressBar.Wavy" TargetType="ProgressBar">
+        <Setter Property="Height" Value="12" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <bc:WavyProgress Value="{TemplateBinding Value}" Maximum="{TemplateBinding Maximum}" IsIndeterminate="{TemplateBinding IsIndeterminate}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Blocker.ContextMenu" TargetType="ContextMenu">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Margin="32" Padding="6" MinWidth="180" Background="{DynamicResource Blocker.Bg.Raised}"
+                            BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
+                            CornerRadius="{StaticResource Blocker.Radius.Menu}" SnapsToDevicePixels="True" Effect="{StaticResource Blocker.Glass.Shadow}">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Blocker.MenuItem" TargetType="MenuItem">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Row" Height="36" CornerRadius="10" Background="Transparent" Padding="12,0" SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                            <TextBlock Grid.Column="1" Margin="24,0,0,0" VerticalAlignment="Center" Text="{TemplateBinding InputGestureText}"
+                                       Foreground="{DynamicResource Blocker.Text.Muted}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.38" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
         <Style x:Key="Blocker.ScrollBar.Thumb" TargetType="Thumb">

@@ -26,7 +26,7 @@ internal sealed class ComponentSheet
     {
         UIElement[][] columns =
         [
-            [Colours(), Spacing(), TypeRamp(), Surfaces()],
+            [CanvasAndGlass(), Shapes(), Tones(), WavyProgressSection(), Colours(), Spacing(), TypeRamp(), Surfaces()],
             [Buttons(), Inputs(), Selection(), PluginSettingsSection()],
             [Navigation(), Feedback(), PluginNodes()],
         ];
@@ -58,7 +58,7 @@ internal sealed class ComponentSheet
             Top = 0,
             ShowInTaskbar = false,
             WindowStyle = WindowStyle.None,
-            Background = Brush("Blocker.Bg.Canvas"),
+            Background = Brush("Blocker.Canvas.Blobs"),
             Content = page,
         };
     }
@@ -138,6 +138,81 @@ internal sealed class ComponentSheet
         cell.Children.Add(element);
         cell.Children.Add(caption);
         return cell;
+    }
+
+    private static readonly (string Name, string Fill, string On, ExpressiveShape Badge, ExpressiveShape Hero)[] ToneSet =
+    [
+        ("Olive", "Blocker.Primary.Container", "Blocker.On.Primary.Container", ExpressiveShape.Cookie9, ExpressiveShape.Pill),
+        ("Steel", "Blocker.Secondary.Container", "Blocker.On.Secondary.Container", ExpressiveShape.Flower, ExpressiveShape.Arch),
+        ("Lavender", "Blocker.Tertiary.Container", "Blocker.On.Tertiary.Container", ExpressiveShape.SoftBurst, ExpressiveShape.Squircle),
+        ("Neutral", "Blocker.Neutral.Container", "Blocker.On.Neutral.Container", ExpressiveShape.Cookie4, ExpressiveShape.Pill),
+    ];
+
+    private UIElement CanvasAndGlass()
+    {
+        StackPanel panelBody = new();
+        panelBody.Children.Add(new TextBlock { Text = "Glass panel", Style = Res<Style>("Blocker.Text.CardTitle") });
+        panelBody.Children.Add(new TextBlock { Text = "Fill 5 %, edge lit from above", Style = Res<Style>("Blocker.Text.Subtitle") });
+        Border panel = new() { Style = Res<Style>("Blocker.Panel"), Width = 260, Height = 120, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(24), Child = panelBody };
+        StackPanel widgetBody = new();
+        widgetBody.Children.Add(new TextBlock { Text = "Widget", Style = Res<Style>("Blocker.Text.CardTitle") });
+        widgetBody.Children.Add(new ShapeBadge { Shape = ExpressiveShape.Pill, Fill = Brush("Blocker.Primary.Container"), Foreground = Brush("Blocker.On.Primary.Container"), Height = 56, Margin = new Thickness(0, 12, 0, 0), Content = new TextBlock { Text = "4h 20m", Style = Res<Style>("Blocker.Text.Hero"), Foreground = Brush("Blocker.On.Primary.Container") } });
+        Border widget = new() { Style = Res<Style>("Blocker.Widget"), Width = 220, Height = 150, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(24), Child = widgetBody };
+        Grid stage = new() { Width = 560, Height = 300 };
+        stage.Children.Add(panel);
+        stage.Children.Add(widget);
+        Border canvas = new() { Width = 560, Height = 300, Background = Brush("Blocker.Canvas.Blobs"), CornerRadius = Res<CornerRadius>("Blocker.Radius.Panel"), Child = stage };
+        return Section("Canvas & glass", Sample(canvas, "Canvas.Blobs + Blocker.Panel + Blocker.Widget (Glass.Shadow)"));
+    }
+
+    private UIElement Shapes()
+    {
+        List<UIElement> sections = [];
+        foreach ((string name, string fill, string on, _, _) in ToneSet)
+        {
+            List<UIElement> cells = [];
+            foreach (ExpressiveShape shape in Enum.GetValues<ExpressiveShape>())
+            {
+                ShapeBadge badge = new() { Shape = shape, Fill = Brush(fill), Width = 64, Height = 64, Content = new TextBlock { Text = "42", Style = Res<Style>("Blocker.Text.CardTitle"), Foreground = Brush(on) } };
+                StackPanel cell = new() { Width = 76, Margin = new Thickness(0, 0, 0, 8) };
+                cell.Children.Add(badge);
+                TextBlock caption = Label(shape.ToString());
+                caption.Margin = new Thickness(0, 4, 0, 0);
+                cell.Children.Add(caption);
+                cells.Add(cell);
+            }
+
+            sections.Add(Label(name, brush: "Blocker.Text.Secondary"));
+            sections.Add(Wrap([.. cells]));
+        }
+
+        return Section("Shapes (64 px, four tone containers)", [.. sections]);
+    }
+
+    private UIElement Tones()
+    {
+        List<UIElement> cells = [];
+        foreach ((string name, string fill, string on, ExpressiveShape badgeShape, ExpressiveShape heroShape) in ToneSet)
+        {
+            StackPanel row = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 24, 12) };
+            row.Children.Add(new ShapeBadge { Shape = badgeShape, Fill = Brush(fill), Width = 32, Height = 32, Margin = new Thickness(0, 0, 12, 0), Content = new Fluent.SymbolIcon(Fluent.SymbolRegular.Clock24) { Foreground = Brush(on) } });
+            row.Children.Add(new ShapeBadge { Shape = heroShape, Fill = Brush(fill), Height = 56, MinWidth = 96, Padding = new Thickness(20, 0, 20, 0), Content = new TextBlock { Text = "42", Style = Res<Style>("Blocker.Text.Hero"), Foreground = Brush(on) } });
+            cells.Add(Sample(row, name));
+        }
+
+        return Section("Tones (badge + hero shape)", Wrap([.. cells]));
+    }
+
+    private UIElement WavyProgressSection()
+    {
+        List<UIElement> rows = [];
+        foreach ((string label, double value, bool indeterminate) in new[] { ("0 %", 0.0, false), ("35 %", 35.0, false), ("100 %", 100.0, false), ("Indeterminate", 0.0, true) })
+        {
+            WavyProgress bar = new() { Width = 360, Value = value, IsIndeterminate = indeterminate };
+            rows.Add(Sample(bar, label));
+        }
+
+        return Section("Wavy progress", [.. rows]);
     }
 
     private UIElement Colours()
@@ -378,7 +453,7 @@ internal sealed class ComponentSheet
         close.Margin = new Thickness(0, 14, 12, 0);
         note.Children.Add(close);
         note.Children.Add(words);
-        Border snackbar = new() { Width = 380, Background = Brush("Blocker.Bg.Raised"), CornerRadius = new CornerRadius(14), Child = note };
+        Border snackbar = new() { Width = 380, Background = Brush("Blocker.Bg.Raised"), BorderBrush = Brush("Blocker.Glass.Stroke"), BorderThickness = new Thickness(1), CornerRadius = Res<CornerRadius>("Blocker.Radius.Menu"), Child = note };
         Border divider = new() { Style = Res<Style>("Blocker.SectionDivider"), Width = 300, Height = 1 };
         ScrollViewer scroll = new() { Width = 300, Height = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, Content = new TextBlock { Text = string.Join("\n", Enumerable.Range(1, 12).Select(i => $"List line {i}")), Style = Res<Style>("Blocker.Text.Body") } };
         SkeletonPlaceholder rows = new() { Shape = SkeletonShape.Rows, Width = 360, Height = 120 };
@@ -401,7 +476,7 @@ internal sealed class ComponentSheet
         buttons.Children.Add(new Button { Style = Res<Style>("Blocker.Dialog.CancelButton"), Content = "Keep going" });
         buttons.Children.Add(new Button { Style = Res<Style>("Blocker.Dialog.PrimaryButton"), Content = "End session" });
         dialog.Children.Add(buttons);
-        Border dialogCard = new() { Width = 420, Background = Brush("Blocker.Bg.Raised"), CornerRadius = Res<CornerRadius>("Blocker.Radius.Dialog"), Child = dialog };
+        Border dialogCard = new() { Width = 420, Background = Brush("Blocker.Bg.Raised"), BorderBrush = Brush("Blocker.Glass.Stroke"), BorderThickness = new Thickness(1), CornerRadius = Res<CornerRadius>("Blocker.Radius.Dialog"), Child = dialog };
         return Section("Surfaces", Wrap(Sample(card, "CardBorder (transparent)"), Sample(inset, "InsetBorder (transparent)")), Wrap(Sample(GroupedList(), "Text.Section + GroupedList"), Sample(Panel(), "Blocker.Panel")), Wrap(Sample(dialogCard, "Dialog card replica")));
     }
 
@@ -409,7 +484,7 @@ internal sealed class ComponentSheet
     {
         StackPanel body = new();
         body.Children.Add(new TextBlock { Text = "Panel", Style = Res<Style>("Blocker.Text.CardTitle") });
-        body.Children.Add(new TextBlock { Text = "Bg.Card, radius 20, padding 20", Style = Res<Style>("Blocker.Text.Subtitle") });
+        body.Children.Add(new TextBlock { Text = "Glass fill, radius 24, padding 20", Style = Res<Style>("Blocker.Text.Subtitle") });
         return new Border { Style = Res<Style>("Blocker.Panel"), Width = 220, Child = body };
     }
 
