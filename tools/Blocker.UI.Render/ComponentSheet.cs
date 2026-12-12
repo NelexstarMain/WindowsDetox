@@ -27,7 +27,7 @@ internal sealed class ComponentSheet
         UIElement[][] columns =
         [
             [Colours(), Spacing(), TypeRamp(), Surfaces()],
-            [Buttons(), Inputs(), Selection()],
+            [Buttons(), Inputs(), Selection(), PluginSettingsSection()],
             [Navigation(), Feedback(), PluginNodes()],
         ];
         Grid page = new() { Margin = new Thickness(40) };
@@ -471,6 +471,18 @@ internal sealed class ComponentSheet
         return !validation.IsValid
             ? throw new InvalidOperationException("The sheet's plugin tree is invalid: " + string.Join("; ", validation.Errors))
             : Section("Plugin SDK nodes (UiNodeView)", Sample(new UiNodeView { Node = tree, Width = ColumnWidth }));
+    }
+
+    private UIElement PluginSettingsSection()
+    {
+        UiNode tree = Ui.Column(
+            Ui.Toggle("s1", "Auto-start sessions", true),
+            Ui.Toggle("s2", "Week starts on Sunday", false, "Monday is the default"),
+            Ui.Row(Ui.Text("Session length: 2 h"), new UiButton("s3", "Length -15 min", UiButtonVariant.Secondary, ShortLabel: "\u2212"), new UiButton("s4", "Length +15 min", UiButtonVariant.Secondary, ShortLabel: "+")),
+            Ui.Text("Saved", UiTextStyle.Caption, UiTone.Success),
+            Ui.Button("s5", "Clear past entries"),
+            Ui.Button("s6", "Reset all", UiButtonVariant.Warning));
+        return Section("Plugin settings section (IsGrouped)", Sample(new UiNodeView { Node = tree, IsGrouped = true, Width = ColumnWidth }));
     }
 
     private static FrameworkElement ToolTipReplica(string styleKey, string text)

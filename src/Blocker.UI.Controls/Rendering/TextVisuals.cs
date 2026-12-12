@@ -44,17 +44,8 @@ internal static class TextVisuals
 
         stack.Children.Add(labelRow);
 
-        TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(0, 6, 0, 0) }, "Blocker.Text.Mono");
-        value.FontSize = 28;
+        TextBlock value = Styled(new TextBlock { Text = tile.Value, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.Title");
         value.TextTrimming = TextTrimming.CharacterEllipsis;
-
-        bool numeric = tile.Value.Any(char.IsDigit);
-        value.FontWeight = FontWeights.Normal;
-        if (numeric && tile.Tone != UiTone.Neutral)
-        {
-            value.SetResourceReference(TextBlock.ForegroundProperty, ToneMap.ForegroundKey(tile.Tone));
-        }
-
         stack.Children.Add(value);
 
         if (!string.IsNullOrEmpty(tile.Caption))
@@ -93,17 +84,16 @@ internal static class TextVisuals
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(Caption(progress.Label));
-            TextBlock percent = Styled(new TextBlock { Text = (ratio * 100).ToString("0", CultureInfo.InvariantCulture) + "%" }, "Blocker.Text.Mono");
-            percent.FontSize = 12;
+            TextBlock percent = Styled(new TextBlock { Text = (ratio * 100).ToString("0", CultureInfo.InvariantCulture) + "%" }, "Blocker.Text.MonoSmall");
             percent.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             Grid.SetColumn(percent, 1);
             row.Children.Add(percent);
-            row.Margin = new Thickness(0, 0, 0, 6);
+            row.Margin = new Thickness(0, 0, 0, 8);
             stack.Children.Add(row);
         }
 
-        var bar = new Grid { Height = 4 };
-        var track = new Border { CornerRadius = new CornerRadius(2) };
+        var bar = new Grid { Height = 8 };
+        var track = new Border { CornerRadius = new CornerRadius(4) };
         track.SetResourceReference(Border.BackgroundProperty, "Blocker.Bg.Raised");
         bar.Children.Add(track);
 
@@ -112,7 +102,7 @@ internal static class TextVisuals
         fillHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - ratio, GridUnitType.Star) });
         if (ratio > 0)
         {
-            var fill = new Border { CornerRadius = new CornerRadius(2) };
+            var fill = new Border { CornerRadius = new CornerRadius(4) };
             fill.SetResourceReference(Border.BackgroundProperty, ToneMap.FillKey(progress.Tone));
             fillHost.Children.Add(fill);
             ChartReveal.GrowFromLeft(fillHost, animate);
