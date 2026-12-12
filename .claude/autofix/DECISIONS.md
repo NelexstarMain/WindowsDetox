@@ -5,10 +5,11 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
-- Component language "Soft" replaces the earlier component look: Pixel / iOS / macOS shapes (capsule tonal buttons, filled inputs,
-  iOS switches and segmented controls, grouped inset lists, macOS sidebar, Material 3 dialogs) with the unchanged colour palette.
-  Earlier entries about button and pill shapes are superseded by `docs/design/STYLE.md`; colour entries below still hold.
-  (owner, 2026-12-12)
+- Component language "Expressive Glass" replaces "Soft": Pixel / Material 3 Expressive shapes (cookie and flower badges, pills,
+  arches, wavy progress, capsule calendar days, a scalloped session clock face) on frosted glass panels over a dark canvas with soft
+  olive / steel / lavender colour blobs, across the whole app including plugin widgets. The palette is refined into Material You tonal
+  roles (olive primary, steel, lavender, neutral containers); `docs/design/STYLE.md` holds the values. Earlier entries about button
+  and pill shapes are superseded by it; the other colour entries below still hold. (owner, 2026-12-12)
 - Forest keeps its asset graphics: every shop item shows a picture of what you buy (its model), never a name-only list. The world
   turns freely with a right-button drag, plus the quarter-turn buttons. (owner, 2026-12-02; conflicts with the name-only shop in #29)
 - No orange anywhere. Warning tone is muted steel blue `#9DB1C4`; warning buttons are neutral outlines. (#15)

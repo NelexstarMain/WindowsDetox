@@ -1,89 +1,139 @@
 # Visual style rules
 
-Palette reference: `s1.png`, `s2.png`, `s3.png`, `s4.png`. Component language **Soft** (December 2026, owner decision): the colours
-stay exactly as they are; the components borrow from Pixel (Material You: tonal pill buttons, filter chips, thick rounded progress,
-large shapes) and from iOS / macOS (grouped inset lists, switches, segmented controls, sidebar, large titles, soft focus ring).
-Everything below is enforced in review; the component sheet (`eng/render.sh --only components`) shows every token and control on one
-image, and the layout audit (`artifacts/renders/layout-audit/<shot>.txt`) lists controls in one row that differ in height or centre line.
+Component language **Expressive Glass** (December 2026, owner decision, replaces "Soft"): Pixel / Material 3 Expressive shapes
+(scalloped "cookie" badges, flowers, bursts, pills, arches, wavy progress, capsule days) drawn on frosted glass surfaces that float
+over a dark canvas lit by soft colour blobs. The olive / steel / lavender colour family stays; it is refined into Material You tonal
+roles. Everything below is enforced in review; the component sheet (`eng/render.sh --only components`) shows every token, shape and
+control on one image, and the layout audit (`artifacts/renders/layout-audit/<shot>.txt`) lists controls in one row that differ in
+height or centre line.
 
 ## Tokens (the only allowed values)
 Keys live in `src/Blocker.UI.Controls/Themes/Blocker.xaml`; plugin renderers (`Rendering/*`) read the same keys. A literal size,
-colour or font size in XAML or a renderer that is not one of these values is a review finding.
+colour or font size in XAML or a renderer that is not one of these values is a review finding. Existing keys keep their names
+(plugins and views use them); only their values change.
 
-### Colour: the palette does not change
-Keep every colour value of `Blocker.xaml` as of December 2026: base `#09090B`, canvas `#0E0E10`, card `#141416`, raised `#1C1C1F`,
-hairlines `#232327` / `#3A3A40`, text `#ECECEF` / `#A1A1AA` / `#85858F`, accent olive `#5F6F2E` (hover `#6E8036`, bar `#7C913D`, text
-`#98AD4A`), warning `#9DB1C4`, danger, calendar tags, the grey heatmap and the chart greys. The canvas becomes solid `#0E0E10`
-(the diagonal gradient goes). New keys only derive from existing colours:
-| Token | Value | Use |
-|-------|-------|-----|
-| `Bg.Hover` | `#FFFFFF` 5 % | hover on rows, nav items, text buttons |
-| `Bg.Selected` | `#FFFFFF` 10 % | selected nav pill, selected segment, tonal chip |
-| `Bg.Tonal` | `Bg.Raised` `#1C1C1F` | tonal (secondary) button face, input fill, grouped-list panel |
-| `Separator` | `#FFFFFF` 7 % | hairline between rows of a grouped list (inset 16 from the left) |
-| `Focus.Ring` | `Accent.Text` `#98AD4A` at 55 % | 3 px soft focus ring (macOS) |
+### Colour: refined palette (warm-neutral dark + olive / steel / lavender tones)
+| Key | Value | Use |
+|-----|-------|-----|
+| `Bg.Base` | `#0B0C0A` | window, sidebar backdrop |
+| `Bg.Canvas` | `#0E0F0C` | page canvas under the blobs |
+| `Bg.Card` | `#151613` | opaque fallback of a glass panel (high contrast, animations off) |
+| `Bg.Raised` | `#1D1F1A` | menus, dialogs, snackbars (opaque) |
+| `Border.Subtle` / `Border.Strong` | `#262822` / `#3C3F36` | hairlines, outlines |
+| `Text.Primary` / `Secondary` / `Muted` | `#EDEEE7` / `#A7AA9D` / `#86897D` | text tones |
+| `Accent` (= Primary) | `#B7CB7B` | filled button face, switch thumb when on, today, ring head |
+| `Accent.Hover` | `#C6D88E` | filled button hover |
+| `Accent.Bar` | `#97AD52` | progress fill, session ring, chart highlight |
+| `Accent.Text` | `#C2D58A` | accent text and icons on dark |
+| `Text.OnAccent` | `#1B2209` | text and icons on `Accent` |
+| `Primary.Container` / `On.Primary.Container` | `#36421F` / `#D6E8A1` | selected nav pill, switch track on, olive tone |
+| `Secondary.Container` / `On.Secondary.Container` | `#2B3744` / `#CADBEC` | selected chip, steel tone |
+| `Tertiary.Container` / `On.Tertiary.Container` | `#3C3350` / `#DECDF6` | lavender tone |
+| `Neutral.Container` / `On.Neutral.Container` | `#2A2C26` / `#E4E6DC` | neutral tone, tonal button face |
+| `Warning` | `#9DB1C4` | unchanged (no orange anywhere) |
+| `Danger` | `#F28B82` | destructive text |
+| `Success` | `#BFD0B4` | unchanged |
+Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
+
+### Glass and canvas
+| Key | Value | Use |
+|-----|-------|-----|
+| `Glass.Fill` | `#FFFFFF` 5 % | panels, widgets, grouped lists, sidebar (3 %) |
+| `Glass.FillStrong` | `#FFFFFF` 9 % | inputs, tonal buttons, segmented track, chips on glass |
+| `Glass.Stroke` | vertical gradient `#FFFFFF` 16 % (top) -> 4 % (bottom), 1 px | edge of every glass surface (lit from above) |
+| `Glass.Shadow` | blur 32, depth 12, `#000000` 35 % | floating glass (widgets, dialogs, menus) |
+| `Bg.Hover` / `Bg.Selected` | `#FFFFFF` 6 % / 11 % | hover / neutral selection |
+| `Separator` | `#FFFFFF` 7 % | between grouped rows, inset 16 |
+| `Focus.Ring` | `Accent` at 60 % | 3 px focus ring |
 | `Scrim` | `#000000` 55 % | dialog overlay |
+**Canvas blobs** (`Canvas.Blobs`, a static `DrawingBrush`, no live blur): `Bg.Canvas` plus three radial gradients fading to transparent:
+olive `#5F6F2E` 38 % centred top-left (radius 60 % of the width), steel `#3E5568` 32 % centred right at 40 % height (radius 55 %),
+lavender `#4A3D63` 26 % centred bottom at 35 % width (radius 50 %). The main window, the block window and dialogs' owner pages use
+it; glass panels sit on it, so the blobs shine through as frosted colour. Never a `BlurEffect` on live content (cost).
+
+### Shapes (Material 3 Expressive shape library, `ExpressiveShape`)
+Generated geometry (`ShapeGeometry.Create(kind, size)` in `Blocker.UI.Controls`), always smooth, never pointed:
+| Shape | Outline |
+|-------|---------|
+| `Circle`, `Pill`, `Squircle` | circle; capsule; superellipse n = 4 |
+| `Cookie4`, `Cookie6`, `Cookie9`, `Cookie12` | circle with k soft scallops: r(θ) = R·(1 − d·(1 − cos kθ)/2), d = 0.16 / 0.12 / 0.09 / 0.07 |
+| `Flower` | 8 deep lobes, d = 0.22 |
+| `SoftBurst` | 10 rounded points, d = 0.14 with sharper peaks (|cos|^0.6) |
+| `Arch` | top corners fully round, bottom radius 12 |
+| `Blob` | organic: r(θ) = R·(1 + 0.06 sin 2θ + 0.05 sin 3θ + 0.03 cos 5θ), normalised to the box |
+`ShapeBadge` (control): a shape filled with a tone container and centred content (icon 18, or a short value).
+
+### Tones (one per widget and per plugin entry)
+Four tones: Olive (`Primary.Container`), Steel (`Secondary.Container`), Lavender (`Tertiary.Container`), Neutral. A widget's tone is
+fixed by a stable hash (FNV-1a) of its key modulo 4, so it never changes when widgets move. Each tone carries its badge shape and
+hero shape: Olive = `Cookie9` / `Pill`, Steel = `Flower` / `Arch`, Lavender = `SoftBurst` / `Squircle`, Neutral = `Cookie4` / `Pill`.
 
 ### Typography (one family: Segoe UI Variable; numbers tabular)
 | Style | Size / line | Weight | Use |
 |-------|-------------|--------|-----|
-| `Text.Display` | 30 / 38 | Bold | page title (iOS large title) |
-| `Text.Title` | 22 / 28 | SemiBold | dialog title, hero value |
+| `Text.Display` | 32 / 40 | Bold | page title |
+| `Text.Hero` | 30 / 36 | SemiBold | widget hero value |
+| `Text.Title` | 22 / 28 | SemiBold | dialog title |
 | `Text.CardTitle` | 15 / 20 | SemiBold | heading of a panel or widget |
-| `Text.Section` | 13 / 18 | SemiBold, secondary | label above a grouped list (sentence case) |
+| `Text.Section` | 13 / 18 | SemiBold, secondary | label above a grouped list |
 | `Text.Body` | 14 / 20 | Regular | body, row titles, control labels |
 | `Text.Subtitle` | 13 / 18 | Regular, secondary | one muted line under a title |
 | `Text.Caption` | 12 / 16 | Regular, secondary | captions, axis, badges |
-| `Text.Clock` | 72 | Light | session clock |
-No other font sizes (no 9, 10, 11, 11.5, 13.5). Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
+| `Text.Clock` | 68 | SemiLight | session clock |
+No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
 
 ### Spacing and size
 - 4 px grid. Spacing steps: 4, 8, 12, 16, 20, 24, 32, 48. Every margin and padding is a sum of these steps.
-- Control heights: **Small 32**, **Default 36**, **Large 44**. Every button, input, segmented control, combo, number box and chip in one
-  row has the same height and is centred on the same line (the layout audit checks it).
+- Control heights: **Small 32**, **Default 40**, **Large 48**. Every button, input, segmented control, combo, number box and chip in
+  one row has the same height and is centred on the same line (the layout audit checks it).
 - Page: padding 40 left/right, 32 top, 32 bottom; title to content 24; between sections 32; section label to its panel 8.
-- Sidebar 240 wide, padding 12; nav items 36 high, capsule, icon 18, icon to label 12; group gap 16.
-- Grouped list rows: 52 high (44 compact), padding 16, label left, value or control right, separator inset 16.
-- Radius: 10 Small controls, 12 Default/Large inputs and segmented tracks, capsule for buttons, chips, toggles and nav items,
-  20 panels, widgets and popovers, 28 dialogs.
+- Sidebar 240 wide, padding 12; nav items 40 high, capsule, icon 20, icon to label 12; group gap 16.
+- Grouped list rows: 56 high (48 compact), padding 20, separator inset 20.
+- Radius: 10 Small, 14 inputs and tracks, capsule for buttons, chips, switches and nav items, 24 panels, 28 widgets and dialogs,
+  16 menus.
 
-## Components (Soft)
-- **Buttons** (Material 3 + iOS): capsules, one template. Filled = `Text.Primary` face, dark text (the one main action of a view).
-  Tonal = `Bg.Tonal` face, primary text, no border (everything else). Text = no face, `Text.Secondary`, hover `Bg.Hover`.
-  Outlined (warning, destructive confirm) = 1 px `Border.Strong`, no face, primary text. Hover adds a 6 % white layer, pressed
-  10 % and scale 0.97, disabled 38 % opacity. Side padding 20 (16 Small, 24 Large). No icons on text buttons.
-- **Icon buttons**: circles 36 (32 Small), text-button states.
-- **Inputs** (iOS filled field): `Bg.Tonal` fill, no border, radius 12, Default height, padding 14; focus = 3 px `Focus.Ring` outside;
-  placeholder `Text.Muted`. Search fields carry a 16 px magnifier inside on the left.
-- **Stepper** (iOS): a radius-12 tonal track holding − | + (each 32 wide, flush right, text padding 12 left) with a hairline between; the value is shown left of it.
-- **Segmented control** (iOS): `Bg.Tonal` track radius 12, padding 3; the selected segment is a radius-9 `Bg.Selected` thumb with a
-  soft shadow (blur 4, black 30 %) that slides between segments; labels 13 SemiBold, others `Text.Secondary`.
-- **Switch** (iOS): 44 × 26 capsule; thumb 22 white `#ECECEF` circle with a shadow (blur 4, black 35 %). Off track `#3A3A40`,
-  on track `Accent.Bar` `#7C913D`; the thumb slides 18 px.
-- **Checkbox** (macOS): 18 square, radius 5; off: 1.5 px `Border.Strong` edge; on: `Accent` face with a white check.
-- **Radio choices** (Material filter chips): height 32, radius 8, 1 px `Border.Strong` outline; selected = `Bg.Selected`
-  face, no outline, a leading 16 px check.
-- **Nav sidebar** (macOS + Pixel rail): `Bg.Base`; items are capsules; selected = `Bg.Selected` pill with primary text and the icon in
-  `Text.Primary`; others secondary text; hover `Bg.Hover`.
-- **Grouped list** (iOS Settings): rows inside one `Bg.Card` panel (radius 20, no border), separators inset 16, `Text.Section` label
-  above the panel. Settings, plugin list and app lists use it.
-- **Widgets / panels**: `Bg.Card` face, radius 20, no border, padding 20. Never panels inside panels.
-- **Progress** (Pixel): 8 px capsule track `Bg.Raised`, fill `Accent.Bar`; the session clock carries a 10 px ring of the same kind.
-- **Focus ring**: 3 px `Focus.Ring`, 2 px outside the control, following its shape.
-- **Menus and popovers** (macOS): `Bg.Raised` radius 14, 6 px padding, items 32 high radius 8; shadow blur 24, depth 8, black 45 %.
-- **Dialogs** (Material 3): radius 28, padding 24, `Text.Title`, buttons right-aligned 8 apart, Filled for the main action, Text
-  for cancel; `Scrim` behind.
-- **Snackbar** (Material): `Bg.Raised` radius 14, padding 14 16, one line + optional text action.
-- **Scrollbar** (macOS overlay): 6 px thumb `#FFFFFF` 20 %, no track, 8 px on hover.
+## Components (Expressive Glass)
+- **Glass panel** (`Blocker.Panel`, `Blocker.Glass`): `Glass.Fill`, 1 px `Glass.Stroke`, radius 24, padding 20. Widgets radius 28 with
+  `Glass.Shadow`. Never glass inside glass: content inside a panel uses tone containers or `Glass.FillStrong` only.
+- **Buttons**: capsules. Filled = `Accent` face, `Text.OnAccent` text (the one main action of a view). Tonal = `Glass.FillStrong`
+  face, `Glass.Stroke` edge, primary text (everything else). Text = no face, `Accent.Text`, hover `Bg.Hover`. Outlined (warning,
+  destructive confirm) = 1 px `Border.Strong`. Hover adds 6 % white, pressed 10 % and scale 0.96, disabled 38 %. Side padding 24
+  (16 Small, 28 Large).
+- **Icon buttons**: circles 40 (32 Small); toggled icon buttons become `Cookie9` in `Primary.Container`.
+- **Inputs**: `Glass.FillStrong`, `Glass.Stroke` edge, radius 14, padding 16; focus = 3 px `Focus.Ring` outside.
+- **Stepper**: a radius-14 `Glass.FillStrong` track holding − | + (each 36 wide, flush right) with a hairline between.
+- **Segmented control** (Material 3 Expressive button group): `Glass.FillStrong` track radius 14, padding 4; the selected segment is
+  a capsule thumb in `Secondary.Container` with `On.Secondary.Container` text and a leading check 14, sliding between segments.
+- **Switch** (Material 3): 52 × 32 capsule. Off: `Glass.FillStrong` track, 2 px `Text.Muted` outline, 16 thumb `Text.Muted`.
+  On: `Primary.Container` track, 24 thumb `Accent` carrying a 14 check in `Text.OnAccent`. The thumb grows and slides.
+- **Checkbox**: 20 square, radius 6; off: 2 px `Text.Muted` edge; on: `Accent` face, `Text.OnAccent` check. Task toggles in plugins use
+  the round variant (`Circle`, 22).
+- **Chips** (radio choices): height 32, radius 10, `Glass.FillStrong`; selected = `Secondary.Container` face + leading check.
+- **Nav sidebar**: `Glass.Fill` at 3 % over the blobs, no right border; selected = `Primary.Container` pill, `On.Primary.Container`
+  icon and text; hover `Bg.Hover`. The app mark sits in a 28 `Cookie9` `Accent` badge.
+- **Grouped list**: rows in one glass panel; each row may lead with a 32 `ShapeBadge` (tone by section) holding its icon where the
+  row already has an icon; no new icons are added.
+- **Widgets**: glass radius 28, padding 20. Header: icon in a 32 badge (widget tone and badge shape) + `Text.CardTitle`. The first
+  `UiStat` is the hero: caption label, then the value in `Text.Hero` inside the tone's hero shape (container colour, height 56,
+  padding 20 sides, `On.*.Container` text), then the detail line. Further stats are compact rows.
+- **Progress** (Material 3 Expressive): active part a wave (stroke 4, amplitude 3, wavelength 28, round caps) in `Accent.Bar`,
+  a 4 px gap, then a flat 4 px track `Glass.FillStrong` with a 4 px stop dot at the end. Indeterminate = the wave drifts.
+- **Session clock**: the clock sits on a 320 `Cookie12` glass face (`Glass.FillStrong`, `Glass.Stroke`); the 10 px progress ring
+  runs on a circle 16 outside it, track `Glass.FillStrong`, fill `Accent.Bar` with a 14 `Accent` head dot. Idle = no fill.
+- **Calendar month** (widget and page): days are 32 circles; today = `Cookie9` in `Accent` with `Text.OnAccent`; selected =
+  `Primary.Container` circle; days with events carry a 4 dot below; weekday headers `Text.Caption`.
+- **Charts**: bars are capsules (full radius), donut segments capsule-ended, the highlighted datum `Accent.Bar`, others the greys.
+- **Menus and popovers**: `Bg.Raised` at 96 %, `Glass.Stroke`, radius 16, padding 6, items 36 high radius 10, `Glass.Shadow`.
+- **Dialogs** (Material 3): `Bg.Raised`, `Glass.Stroke`, radius 28, padding 24, `Text.Title`; buttons right-aligned 8 apart (Filled
+  main, Text cancel); `Scrim` behind.
+- **Snackbar**: `Bg.Raised`, `Glass.Stroke`, radius 16, padding 14 20.
+- **Scrollbar**: 6 px thumb `#FFFFFF` 20 %, no track, 8 px on hover.
 
-## Hierarchy without colour
-- Two text tones carry hierarchy: primary and secondary. A third, muted, for placeholders and disabled.
-- Selection = brighter text + neutral selected surface (+ a check where it is a choice). Never a coloured border.
-
-## Accent (green) — a signal
-- Allowed: switch track when on, checkbox face, progress fill and the session ring, focus ring, status dot, the highlighted
-  datum of a chart, today in calendars.
-- Not allowed: button faces, chip faces, backgrounds, large text, chart series.
+## Hierarchy
+- Text tones carry hierarchy: primary and secondary; muted for placeholders and disabled.
+- Colour comes from tone containers on shapes (badges, hero values, selected states), never from large coloured backgrounds,
+  coloured borders or coloured body text. `Accent` faces only on the one filled button, switch thumbs, checkboxes, today and the
+  ring head.
 
 ## Icons
 - Monoline, rounded caps/joins, uniform stroke (1.75 at 24 px), ultra-simple silhouette, no inner details.
