@@ -30,6 +30,12 @@
             <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
+        <Style x:Key="ClockHours" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Clock.Hours}" />
+        </Style>
+        <Style x:Key="ClockMinutes" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Clock.Minutes}" />
+        </Style>
         <Style x:Key="ClockSeconds" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -106,7 +112,7 @@
 
                     <Grid Width="362" Height="362">
                         <v:SessionRing Fraction="{Binding RingFraction}" Thickness="8" Shape="Cookie12"
-                                       FaceBrush="{DynamicResource Blocker.Glass.FillStrong}"
+                                       FaceBrush="{DynamicResource Blocker.Clock.Face}"
                                        TrackBrush="{DynamicResource Blocker.Border.Strong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
                                        HeadBrush="{DynamicResource Blocker.Accent}" />
                         <Label Style="{StaticResource ClockFace}" AutomationProperties.Name="No session running"
@@ -119,8 +125,8 @@
                         <Label Style="{StaticResource ClockFace}" AutomationProperties.Name="Time remaining in session"
                                Visibility="{Binding IsSessionRunning, Converter={StaticResource BoolToVisible}}">
                             <StackPanel>
-                                <bc:RollingText TextStyle="{StaticResource ClockDigits}" Text="{Binding HoursText}" HorizontalAlignment="Center" />
-                                <bc:RollingText TextStyle="{StaticResource ClockDigits}" Text="{Binding MinutesText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockHours}" Text="{Binding HoursText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockMinutes}" Text="{Binding MinutesText}" HorizontalAlignment="Center" />
                                 <bc:RollingText TextStyle="{StaticResource ClockSeconds}" Text="{Binding SecondsText}" Margin="0,4,0,0" HorizontalAlignment="Center" />
                             </StackPanel>
                         </Label>

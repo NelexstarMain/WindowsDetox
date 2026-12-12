@@ -17,25 +17,27 @@ colour or font size in XAML or a renderer that is not one of these values is a r
 ### Colour: greyscale + one accent (owner, December 2026)
 Greys carry every surface, text and tone; one pistachio accent is the only hue, at most ~10 % of the visual weight (60-30-10).
 Method: a Radix-style grey ramp in OKLCH (steps 1-2 backgrounds, 3-5 fills, 6-8 lines, 9-12 text; elevation = lighter step),
-greys warmed a hair toward the accent (chroma 0.004, hue 125: still read as grey, never dead), the accent tuned for dark mode
+sage greys (OKLCH chroma 0.010, hue 160, like Radix "sage": a cool green-grey, analogous to the accent, still read as grey), the accent tuned for dark mode
 (OKLCH L 0.86, C 0.105: fresh but not neon), the light "silver" tone kept below the accent's lightness so it never competes,
-and every text pair at WCAG AA or better (primary 16:1, secondary 8:1, muted 4.6:1 on cards; on-accent 10:1).
+and every text pair at WCAG AA or better (primary 16:1, secondary 8:1, muted 4.9:1 on cards; on-accent 10:1).
 | Key | Value | Use |
 |-----|-------|-----|
-| `Bg.Base` / `Bg.Canvas` | `#0A0A09` / `#0F0F0D` | window and sidebar / page canvas |
-| `Bg.Card` / `Bg.Raised` | `#171716` / `#1E1E1C` | opaque panel fallback / menus, dialogs, snackbars |
-| `Border.Subtle` / `Border.Strong` | `#2B2C2A` / `#393A37` | hairlines / outlines, clock track |
-| `Text.Primary` / `Secondary` / `Muted` | `#E9EAE7` / `#ADAEAC` / `#81827F` | text tones |
+| `Bg.Base` / `Bg.Canvas` | `#080C0A` / `#0C110E` | window and sidebar / page canvas |
+| `Bg.Card` / `Bg.Raised` | `#151A17` / `#1C211E` | opaque panel fallback / menus, dialogs, snackbars |
+| `Border.Subtle` / `Border.Strong` | `#2A2F2C` / `#393F3B` | hairlines / outlines, clock track |
+| `Text.Primary` / `Secondary` / `Muted` | `#E8ECEA` / `#AEB2B0` / `#818884` | text tones |
 | `Accent` | `#C1DD91` | the one filled button, switch thumb when on, checkbox, today, ring head, app mark |
-| `Accent.Hover` / `Accent.Bar` / `Accent.Text` | `#D0E9A7` / `#A8CC7A` / `#C7DF9E` | hover / progress, clock edge, chart highlight / links |
+| `Accent.Hover` / `Accent.Bar` / `Accent.Text` | `#D0E9A7` / gradient `#D3E99E` -> `#89BC6D` / `#C7DF9E` | hover / progress, clock edge, chart highlight / links |
 | `Text.OnAccent` | `#1E280F` | text and icons on `Accent` |
-| `Primary.Container` (Graphite) | gradient `#363735` -> `#282927`, text `#F1F2EF` | selected nav pill, switch track on, graphite tone |
-| `Secondary.Container` (Silver) | gradient `#B7B8B5` -> `#9E9F9C`, text `#111210` | selected chip / segment, light tone |
-| `Tertiary.Container` (Smoke) | gradient `#4A4B48` -> `#3A3B39`, text `#F1F2EF` | smoke tone |
-| `Neutral.Container` | gradient `#222321` -> `#191A18`, text `#E2E3E0` | neutral tone |
+| `Primary.Container` (Graphite) | gradient `#353B37` -> `#272D2A`, text `#F0F5F2` | selected nav pill, switch track on, graphite tone |
+| `Secondary.Container` (Silver) | gradient `#B8C0BB` -> `#A0A7A2`, text `#101512` | selected chip / segment, light tone |
+| `Tertiary.Container` (Smoke) | gradient `#4B524E` -> `#3A403D`, text `#F0F5F2` | smoke tone |
+| `Neutral.Container` | gradient `#202623` -> `#171D19`, text `#E1E6E3` | neutral tone |
 | `Warning` / `Danger` / `Success` | `#9DB1C4` / `#F28B82` / `#BFD0B4` | status only (no orange anywhere) |
-Tone gradients run top-left light to bottom-right dark (StartPoint 0,0 -> EndPoint 0.35,1). Accent never fills panels, chips,
-badges, large text or backgrounds. Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
+Tone gradients run top-left light to bottom-right dark (StartPoint 0,0 -> EndPoint 0.35,1). Accent surfaces are gradients too:
+`Accent.Bar` `#D3E99E` -> `#89BC6D` (progress, clock edge, chart highlight), `Accent.Fill` `#D3E99E` -> `#A9D07F` (filled button),
+`Clock.Hours` `#DCEFB2` -> `#93C274` and `Clock.Minutes` `#F2F5F3` -> `#9EA7A2` (session clock digits), `Clock.Face` radial
+`#373F3B` -> `#171C19`. Accent never fills panels, chips, badges, other large text or backgrounds. Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.
 
 ### Glass and canvas
 | Key | Value | Use |

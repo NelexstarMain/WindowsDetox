@@ -7,7 +7,7 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 ## Design
 - Colour is greyscale with one accent, pistachio `#C1DD91` (owner, 2026-12-12; the owner asked for the best-chosen values): neutral grey surfaces, text and tone containers (graphite,
   silver, smoke, neutral, with soft grey gradients), the canvas a barely visible grey glow, and the accent only on progress,
-  the clock ring, the one filled button, switches when on, checkboxes, today and focus. The session clock's progress runs along
+  the clock ring and its hour digits, the one filled button, switches when on, checkboxes, today and focus. The session clock's progress runs along
   the scalloped edge of its face, not on a separate ring. Supersedes the olive / steel / lavender tones below.
 - Icons and motion follow "Expressive Glass" (owner, 2026-12-12): an in-house rounded icon set shown inside tone shape badges
   (widget headers, settings rows, plugin entries, dialogs, empty states, nav) and lively spring motion with shape morphing. This

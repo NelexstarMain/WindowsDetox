@@ -10,16 +10,16 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- ============================== Palette ============================== -->
-    <Color x:Key="Blocker.Bg.Base.Color">#0A0A09</Color>
-    <Color x:Key="Blocker.Bg.Canvas.Color">#0F0F0D</Color>
-    <Color x:Key="Blocker.Bg.Card.Color">#171716</Color>
-    <Color x:Key="Blocker.Bg.Raised.Color">#1E1E1C</Color>
-    <Color x:Key="Blocker.Border.Subtle.Color">#2B2C2A</Color>
-    <Color x:Key="Blocker.Border.Strong.Color">#393A37</Color>
-    <Color x:Key="Blocker.Text.Primary.Color">#E9EAE7</Color>
-    <Color x:Key="Blocker.Text.Secondary.Color">#ADAEAC</Color>
+    <Color x:Key="Blocker.Bg.Base.Color">#080C0A</Color>
+    <Color x:Key="Blocker.Bg.Canvas.Color">#0C110E</Color>
+    <Color x:Key="Blocker.Bg.Card.Color">#151A17</Color>
+    <Color x:Key="Blocker.Bg.Raised.Color">#1C211E</Color>
+    <Color x:Key="Blocker.Border.Subtle.Color">#2A2F2C</Color>
+    <Color x:Key="Blocker.Border.Strong.Color">#393F3B</Color>
+    <Color x:Key="Blocker.Text.Primary.Color">#E8ECEA</Color>
+    <Color x:Key="Blocker.Text.Secondary.Color">#AEB2B0</Color>
     <!-- Muted is still text (captions, axis labels): 4.9:1 on the raised surface, 5.5:1 on cards. -->
-    <Color x:Key="Blocker.Text.Muted.Color">#81827F</Color>
+    <Color x:Key="Blocker.Text.Muted.Color">#818884</Color>
     <Color x:Key="Blocker.Text.OnAccent.Color">#1E280F</Color>
     <Color x:Key="Blocker.Accent.Color">#C1DD91</Color>
     <Color x:Key="Blocker.Accent.Hover.Color">#D0E9A7</Color>
@@ -34,14 +34,14 @@
     <Color x:Key="Blocker.Success.Soft.Color">#00BFD0B4</Color>
 
     <!-- Tone containers (Material You roles): a filled shape and the colour of what sits on it. -->
-    <Color x:Key="Blocker.Primary.Container.Color">#2F302E</Color>
-    <Color x:Key="Blocker.On.Primary.Container.Color">#F1F2EF</Color>
-    <Color x:Key="Blocker.Secondary.Container.Color">#ABACA9</Color>
-    <Color x:Key="Blocker.On.Secondary.Container.Color">#111210</Color>
-    <Color x:Key="Blocker.Tertiary.Container.Color">#424340</Color>
-    <Color x:Key="Blocker.On.Tertiary.Container.Color">#F1F2EF</Color>
-    <Color x:Key="Blocker.Neutral.Container.Color">#1E1F1D</Color>
-    <Color x:Key="Blocker.On.Neutral.Container.Color">#E2E3E0</Color>
+    <Color x:Key="Blocker.Primary.Container.Color">#2E342F</Color>
+    <Color x:Key="Blocker.On.Primary.Container.Color">#F0F5F2</Color>
+    <Color x:Key="Blocker.Secondary.Container.Color">#ACB3AE</Color>
+    <Color x:Key="Blocker.On.Secondary.Container.Color">#101512</Color>
+    <Color x:Key="Blocker.Tertiary.Container.Color">#424945</Color>
+    <Color x:Key="Blocker.On.Tertiary.Container.Color">#F0F5F2</Color>
+    <Color x:Key="Blocker.Neutral.Container.Color">#1C221F</Color>
+    <Color x:Key="Blocker.On.Neutral.Container.Color">#E1E6E3</Color>
 
     <SolidColorBrush x:Key="Blocker.Bg.Base" Color="{StaticResource Blocker.Bg.Base.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Canvas" Color="{StaticResource Blocker.Bg.Canvas.Color}" />
@@ -55,7 +55,11 @@
     <SolidColorBrush x:Key="Blocker.Text.OnAccent" Color="{StaticResource Blocker.Text.OnAccent.Color}" />
     <SolidColorBrush x:Key="Blocker.Accent" Color="{StaticResource Blocker.Accent.Color}" />
     <SolidColorBrush x:Key="Blocker.Accent.Hover" Color="{StaticResource Blocker.Accent.Hover.Color}" />
-    <SolidColorBrush x:Key="Blocker.Accent.Bar" Color="{StaticResource Blocker.Accent.Bar.Color}" />
+    <LinearGradientBrush x:Key="Blocker.Accent.Bar" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#D3E99E" Offset="0" /><GradientStop Color="#89BC6D" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Clock.Hours" StartPoint="0,0" EndPoint="0.3,1"><GradientStop Color="#DCEFB2" Offset="0" /><GradientStop Color="#93C274" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Clock.Minutes" StartPoint="0,0" EndPoint="0.3,1"><GradientStop Color="#F2F5F3" Offset="0" /><GradientStop Color="#9EA7A2" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Accent.Fill" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#D3E99E" Offset="0" /><GradientStop Color="#A9D07F" Offset="1" /></LinearGradientBrush>
+    <RadialGradientBrush x:Key="Blocker.Clock.Face" GradientOrigin="0.35,0.25" Center="0.4,0.3" RadiusX="0.85" RadiusY="0.85"><GradientStop Color="#373F3B" Offset="0" /><GradientStop Color="#171C19" Offset="1" /></RadialGradientBrush>
     <SolidColorBrush x:Key="Blocker.Accent.Text" Color="{StaticResource Blocker.Accent.Text.Color}" />
     <SolidColorBrush x:Key="Blocker.Accent.Soft" Color="{StaticResource Blocker.Accent.Soft.Color}" />
     <SolidColorBrush x:Key="Blocker.Warning" Color="{StaticResource Blocker.Warning.Color}" />
@@ -64,13 +68,13 @@
     <SolidColorBrush x:Key="Blocker.Danger.Soft" Color="{StaticResource Blocker.Danger.Soft.Color}" />
     <SolidColorBrush x:Key="Blocker.Success" Color="{StaticResource Blocker.Success.Color}" />
     <SolidColorBrush x:Key="Blocker.Success.Soft" Color="{StaticResource Blocker.Success.Soft.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Primary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#363735" Offset="0" /><GradientStop Color="#282927" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Primary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#353B37" Offset="0" /><GradientStop Color="#272D2A" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Primary.Container" Color="{StaticResource Blocker.On.Primary.Container.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Secondary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#B7B8B5" Offset="0" /><GradientStop Color="#9E9F9C" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Secondary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#B8C0BB" Offset="0" /><GradientStop Color="#A0A7A2" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Secondary.Container" Color="{StaticResource Blocker.On.Secondary.Container.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Tertiary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#4A4B48" Offset="0" /><GradientStop Color="#3A3B39" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Tertiary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#4B524E" Offset="0" /><GradientStop Color="#3A403D" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Tertiary.Container" Color="{StaticResource Blocker.On.Tertiary.Container.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#222321" Offset="0" /><GradientStop Color="#191A18" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#202623" Offset="0" /><GradientStop Color="#171D19" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Neutral.Container" Color="{StaticResource Blocker.On.Neutral.Container.Color}" />
 
     <Color x:Key="Blocker.Glass.Fill.Color">#0FFFFFFF</Color>
@@ -403,7 +407,6 @@
     <Style x:Key="Blocker.Text.Hero" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Clock}" />
         <Setter Property="FontSize" Value="40" />
-        <Setter Property="LineHeight" Value="44" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -573,7 +576,7 @@
     </Style>
 
     <Style x:Key="Blocker.Button.Filled" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Accent}" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Fill}" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.OnAccent}" />
     </Style>
 
