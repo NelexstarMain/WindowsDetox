@@ -4,16 +4,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <SolidColorBrush x:Key="Canvas" Color="#0F0F0F" />
-        <SolidColorBrush x:Key="Hairline" Color="#2E2E2E" />
-        <SolidColorBrush x:Key="Strong" Color="#3D3D3D" />
-        <SolidColorBrush x:Key="TextPrimary" Color="#EBEBEB" />
-        <SolidColorBrush x:Key="TextSecondary" Color="#AAAAAA" />
+        <SolidColorBrush x:Key="Canvas" Color="#0F0F0D" />
+        <SolidColorBrush x:Key="Hairline" Color="#2B2C2A" />
+        <SolidColorBrush x:Key="Strong" Color="#393A37" />
+        <SolidColorBrush x:Key="TextPrimary" Color="#E9EAE7" />
+        <SolidColorBrush x:Key="TextSecondary" Color="#ADAEAC" />
         <SolidColorBrush x:Key="Sage" Color="#CFCFCF" />
-        <SolidColorBrush x:Key="Accent" Color="#A3B472" />
-        <SolidColorBrush x:Key="PrimaryFill" Color="#EBEBEB" />
+        <SolidColorBrush x:Key="Accent" Color="#A8CC7A" />
+        <SolidColorBrush x:Key="PrimaryFill" Color="#E9EAE7" />
         <SolidColorBrush x:Key="PrimaryFillHover" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#0F0F0F" />
+        <SolidColorBrush x:Key="PrimaryText" Color="#0F0F0D" />
         <SolidColorBrush x:Key="Danger" Color="#F28B82" />
 
         <Style x:Key="PrimaryButton" TargetType="Button">

@@ -10,21 +10,21 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- ============================== Palette ============================== -->
-    <Color x:Key="Blocker.Bg.Base.Color">#0A0A0A</Color>
-    <Color x:Key="Blocker.Bg.Canvas.Color">#0F0F0F</Color>
-    <Color x:Key="Blocker.Bg.Card.Color">#171717</Color>
-    <Color x:Key="Blocker.Bg.Raised.Color">#1E1E1E</Color>
-    <Color x:Key="Blocker.Border.Subtle.Color">#2E2E2E</Color>
-    <Color x:Key="Blocker.Border.Strong.Color">#3D3D3D</Color>
-    <Color x:Key="Blocker.Text.Primary.Color">#EBEBEB</Color>
-    <Color x:Key="Blocker.Text.Secondary.Color">#AAAAAA</Color>
+    <Color x:Key="Blocker.Bg.Base.Color">#0A0A09</Color>
+    <Color x:Key="Blocker.Bg.Canvas.Color">#0F0F0D</Color>
+    <Color x:Key="Blocker.Bg.Card.Color">#171716</Color>
+    <Color x:Key="Blocker.Bg.Raised.Color">#1E1E1C</Color>
+    <Color x:Key="Blocker.Border.Subtle.Color">#2B2C2A</Color>
+    <Color x:Key="Blocker.Border.Strong.Color">#393A37</Color>
+    <Color x:Key="Blocker.Text.Primary.Color">#E9EAE7</Color>
+    <Color x:Key="Blocker.Text.Secondary.Color">#ADAEAC</Color>
     <!-- Muted is still text (captions, axis labels): 4.9:1 on the raised surface, 5.5:1 on cards. -->
-    <Color x:Key="Blocker.Text.Muted.Color">#7C7C7C</Color>
-    <Color x:Key="Blocker.Text.OnAccent.Color">#191D0C</Color>
-    <Color x:Key="Blocker.Accent.Color">#B8C687</Color>
-    <Color x:Key="Blocker.Accent.Hover.Color">#C9D59A</Color>
-    <Color x:Key="Blocker.Accent.Bar.Color">#A3B472</Color>
-    <Color x:Key="Blocker.Accent.Text.Color">#C2CF97</Color>
+    <Color x:Key="Blocker.Text.Muted.Color">#81827F</Color>
+    <Color x:Key="Blocker.Text.OnAccent.Color">#1E280F</Color>
+    <Color x:Key="Blocker.Accent.Color">#C1DD91</Color>
+    <Color x:Key="Blocker.Accent.Hover.Color">#D0E9A7</Color>
+    <Color x:Key="Blocker.Accent.Bar.Color">#A8CC7A</Color>
+    <Color x:Key="Blocker.Accent.Text.Color">#C7DF9E</Color>
     <Color x:Key="Blocker.Accent.Soft.Color">#14FFFFFF</Color>
     <Color x:Key="Blocker.Warning.Color">#9DB1C4</Color>
     <Color x:Key="Blocker.Warning.Soft.Color">#009DB1C4</Color>
@@ -34,14 +34,14 @@
     <Color x:Key="Blocker.Success.Soft.Color">#00BFD0B4</Color>
 
     <!-- Tone containers (Material You roles): a filled shape and the colour of what sits on it. -->
-    <Color x:Key="Blocker.Primary.Container.Color">#333333</Color>
-    <Color x:Key="Blocker.On.Primary.Container.Color">#F0F0F0</Color>
-    <Color x:Key="Blocker.Secondary.Container.Color">#CACACA</Color>
-    <Color x:Key="Blocker.On.Secondary.Container.Color">#161616</Color>
-    <Color x:Key="Blocker.Tertiary.Container.Color">#454545</Color>
-    <Color x:Key="Blocker.On.Tertiary.Container.Color">#F2F2F2</Color>
-    <Color x:Key="Blocker.Neutral.Container.Color">#232323</Color>
-    <Color x:Key="Blocker.On.Neutral.Container.Color">#E0E0E0</Color>
+    <Color x:Key="Blocker.Primary.Container.Color">#2F302E</Color>
+    <Color x:Key="Blocker.On.Primary.Container.Color">#F1F2EF</Color>
+    <Color x:Key="Blocker.Secondary.Container.Color">#ABACA9</Color>
+    <Color x:Key="Blocker.On.Secondary.Container.Color">#111210</Color>
+    <Color x:Key="Blocker.Tertiary.Container.Color">#424340</Color>
+    <Color x:Key="Blocker.On.Tertiary.Container.Color">#F1F2EF</Color>
+    <Color x:Key="Blocker.Neutral.Container.Color">#1E1F1D</Color>
+    <Color x:Key="Blocker.On.Neutral.Container.Color">#E2E3E0</Color>
 
     <SolidColorBrush x:Key="Blocker.Bg.Base" Color="{StaticResource Blocker.Bg.Base.Color}" />
     <SolidColorBrush x:Key="Blocker.Bg.Canvas" Color="{StaticResource Blocker.Bg.Canvas.Color}" />
@@ -64,13 +64,13 @@
     <SolidColorBrush x:Key="Blocker.Danger.Soft" Color="{StaticResource Blocker.Danger.Soft.Color}" />
     <SolidColorBrush x:Key="Blocker.Success" Color="{StaticResource Blocker.Success.Color}" />
     <SolidColorBrush x:Key="Blocker.Success.Soft" Color="{StaticResource Blocker.Success.Soft.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Primary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#3B3B3B" Offset="0" /><GradientStop Color="#2C2C2C" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Primary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#363735" Offset="0" /><GradientStop Color="#282927" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Primary.Container" Color="{StaticResource Blocker.On.Primary.Container.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Secondary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#D8D8D8" Offset="0" /><GradientStop Color="#BCBCBC" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Secondary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#B7B8B5" Offset="0" /><GradientStop Color="#9E9F9C" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Secondary.Container" Color="{StaticResource Blocker.On.Secondary.Container.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Tertiary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#4E4E4E" Offset="0" /><GradientStop Color="#3C3C3C" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Tertiary.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#4A4B48" Offset="0" /><GradientStop Color="#3A3B39" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Tertiary.Container" Color="{StaticResource Blocker.On.Tertiary.Container.Color}" />
-    <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#2A2A2A" Offset="0" /><GradientStop Color="#1D1D1D" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#222321" Offset="0" /><GradientStop Color="#191A18" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.On.Neutral.Container" Color="{StaticResource Blocker.On.Neutral.Container.Color}" />
 
     <Color x:Key="Blocker.Glass.Fill.Color">#0FFFFFFF</Color>
@@ -79,7 +79,7 @@
     <Color x:Key="Blocker.Bg.Selected.Color">#1CFFFFFF</Color>
     <Color x:Key="Blocker.Bg.Tonal.Color">#17FFFFFF</Color>
     <Color x:Key="Blocker.Separator.Color">#12FFFFFF</Color>
-    <Color x:Key="Blocker.Focus.Ring.Color">#99B8C687</Color>
+    <Color x:Key="Blocker.Focus.Ring.Color">#99C1DD91</Color>
     <Color x:Key="Blocker.Scrim.Color">#8C000000</Color>
     <LinearGradientBrush x:Key="Blocker.Glass.Fill" StartPoint="0,0" EndPoint="0.35,1"><GradientStop Color="#14FFFFFF" Offset="0" /><GradientStop Color="#08FFFFFF" Offset="1" /></LinearGradientBrush>
     <SolidColorBrush x:Key="Blocker.Glass.FillStrong" Color="{StaticResource Blocker.Glass.FillStrong.Color}" />
@@ -288,17 +288,17 @@
     <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{StaticResource CardBackgroundFillColorSecondary}" />
     <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="{StaticResource CardStrokeColorDefault}" />
 
-    <Color x:Key="SystemAccentColorPrimary">#B8C687</Color>
-    <Color x:Key="SystemAccentColorSecondary">#C9D59A</Color>
-    <Color x:Key="SystemAccentColorTertiary">#A3B472</Color>
+    <Color x:Key="SystemAccentColorPrimary">#C1DD91</Color>
+    <Color x:Key="SystemAccentColorSecondary">#D0E9A7</Color>
+    <Color x:Key="SystemAccentColorTertiary">#A8CC7A</Color>
     <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="{StaticResource SystemAccentColorPrimary}" />
     <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="{StaticResource SystemAccentColorSecondary}" />
     <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="{StaticResource SystemAccentColorTertiary}" />
-    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#B8C687" />
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#C1DD91" />
     <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#CCB7CB7B" />
     <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#99B7CB7B" />
-    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#C2CF97" />
-    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#191D0C" />
+    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#C7DF9E" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#1E280F" />
 
     <!-- ============================== Focus ring ============================== -->
     <Style x:Key="Blocker.FocusVisual">

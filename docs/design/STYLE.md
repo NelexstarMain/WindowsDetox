@@ -15,24 +15,24 @@ colour or font size in XAML or a renderer that is not one of these values is a r
 (plugins and views use them); only their values change.
 
 ### Colour: greyscale + one accent (owner, December 2026)
-The interface is greyscale: neutral greys (OKLCH chroma 0) carry every surface, text and tone; one olive accent is the only
-hue, used for at most ~10 % of the visual weight (60-30-10: 60 % grey surfaces, 30 % grey text and lines, 10 % accent). Method:
-a Radix-style 12-step grey ramp (steps 1-2 backgrounds, 3-5 component fills, 6-8 lines, 9-12 text), elevation by lighter steps,
-dark-mode accent with chroma lowered about 25 % (OKLCH L 0.80, C 0.085, h 118), text contrast AA or better (primary 16:1,
-secondary 8:1, muted 4.7:1 on the base).
+Greys carry every surface, text and tone; one pistachio accent is the only hue, at most ~10 % of the visual weight (60-30-10).
+Method: a Radix-style grey ramp in OKLCH (steps 1-2 backgrounds, 3-5 fills, 6-8 lines, 9-12 text; elevation = lighter step),
+greys warmed a hair toward the accent (chroma 0.004, hue 125: still read as grey, never dead), the accent tuned for dark mode
+(OKLCH L 0.86, C 0.105: fresh but not neon), the light "silver" tone kept below the accent's lightness so it never competes,
+and every text pair at WCAG AA or better (primary 16:1, secondary 8:1, muted 4.6:1 on cards; on-accent 10:1).
 | Key | Value | Use |
 |-----|-------|-----|
-| `Bg.Base` / `Bg.Canvas` | `#0A0A0A` / `#0F0F0F` | window and sidebar / page canvas |
-| `Bg.Card` / `Bg.Raised` | `#171717` / `#1E1E1E` | opaque panel fallback / menus, dialogs, snackbars |
-| `Border.Subtle` / `Border.Strong` | `#2E2E2E` / `#3D3D3D` | hairlines / outlines, clock track |
-| `Text.Primary` / `Secondary` / `Muted` | `#EBEBEB` / `#AAAAAA` / `#7C7C7C` | text tones |
-| `Accent` | `#B8C687` | the one filled button, switch thumb when on, checkbox, today, ring head, app mark |
-| `Accent.Hover` / `Accent.Bar` / `Accent.Text` | `#C9D59A` / `#A3B472` / `#C2CF97` | hover / progress, clock ring, chart highlight / links |
-| `Text.OnAccent` | `#191D0C` | text and icons on `Accent` |
-| `Primary.Container` (Graphite) | gradient `#3B3B3B` -> `#2C2C2C`, text `#F0F0F0` | selected nav pill, switch track on, graphite tone |
-| `Secondary.Container` (Silver) | gradient `#D8D8D8` -> `#BCBCBC`, text `#161616` | selected chip / segment, light tone |
-| `Tertiary.Container` (Smoke) | gradient `#4E4E4E` -> `#3C3C3C`, text `#F2F2F2` | smoke tone |
-| `Neutral.Container` | gradient `#2A2A2A` -> `#1D1D1D`, text `#E0E0E0` | neutral tone |
+| `Bg.Base` / `Bg.Canvas` | `#0A0A09` / `#0F0F0D` | window and sidebar / page canvas |
+| `Bg.Card` / `Bg.Raised` | `#171716` / `#1E1E1C` | opaque panel fallback / menus, dialogs, snackbars |
+| `Border.Subtle` / `Border.Strong` | `#2B2C2A` / `#393A37` | hairlines / outlines, clock track |
+| `Text.Primary` / `Secondary` / `Muted` | `#E9EAE7` / `#ADAEAC` / `#81827F` | text tones |
+| `Accent` | `#C1DD91` | the one filled button, switch thumb when on, checkbox, today, ring head, app mark |
+| `Accent.Hover` / `Accent.Bar` / `Accent.Text` | `#D0E9A7` / `#A8CC7A` / `#C7DF9E` | hover / progress, clock edge, chart highlight / links |
+| `Text.OnAccent` | `#1E280F` | text and icons on `Accent` |
+| `Primary.Container` (Graphite) | gradient `#363735` -> `#282927`, text `#F1F2EF` | selected nav pill, switch track on, graphite tone |
+| `Secondary.Container` (Silver) | gradient `#B7B8B5` -> `#9E9F9C`, text `#111210` | selected chip / segment, light tone |
+| `Tertiary.Container` (Smoke) | gradient `#4A4B48` -> `#3A3B39`, text `#F1F2EF` | smoke tone |
+| `Neutral.Container` | gradient `#222321` -> `#191A18`, text `#E2E3E0` | neutral tone |
 | `Warning` / `Danger` / `Success` | `#9DB1C4` / `#F28B82` / `#BFD0B4` | status only (no orange anywhere) |
 Tone gradients run top-left light to bottom-right dark (StartPoint 0,0 -> EndPoint 0.35,1). Accent never fills panels, chips,
 badges, large text or backgrounds. Calendar tags, the grey heatmap and the chart greys stay as in `DECISIONS.md`.

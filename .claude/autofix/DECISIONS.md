@@ -5,7 +5,7 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
-- Colour is greyscale with one olive accent (owner, 2026-12-12): neutral grey surfaces, text and tone containers (graphite,
+- Colour is greyscale with one accent, pistachio `#C1DD91` (owner, 2026-12-12; the owner asked for the best-chosen values): neutral grey surfaces, text and tone containers (graphite,
   silver, smoke, neutral, with soft grey gradients), the canvas a barely visible grey glow, and the accent only on progress,
   the clock ring, the one filled button, switches when on, checkboxes, today and focus. The session clock's progress runs along
   the scalloped edge of its face, not on a separate ring. Supersedes the olive / steel / lavender tones below.
