@@ -202,10 +202,22 @@ internal static class LayoutVisuals
         return wrapper;
     }
 
-    internal static FrameworkElement BuildCard(UiVisualBuilder owner, UiCard card)
+    internal static FrameworkElement BuildCard(UiVisualBuilder owner, UiCard card, bool insideCard = false)
     {
         Panel stack = BuildCardStack(owner, card);
-        return owner.Flat ? stack : Styled(new Border { Child = stack }, "Blocker.CardBorder");
+        if (owner.Flat)
+        {
+            return stack;
+        }
+
+        Border panel = Styled(new Border { Child = stack }, "Blocker.Panel");
+        if (insideCard)
+        {
+            panel.SetResourceReference(Border.BackgroundProperty, "Blocker.Glass.FillStrong");
+            panel.BorderThickness = new Thickness(0);
+        }
+
+        return panel;
     }
 
     internal static Panel BuildCardStack(UiVisualBuilder owner, UiCard card)

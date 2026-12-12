@@ -21,6 +21,7 @@ internal sealed class UiVisualBuilder
     private readonly TimeGridViewState _timeGridState;
     private readonly Dictionary<string, KeptToggle> _previousToggles;
     private readonly Dictionary<string, KeptToggle> _toggles = [];
+    private bool _heroTaken;
 
     /// <summary>Initializes a new instance of the <see cref="UiVisualBuilder"/> class.</summary>
     /// <param name="raise">Called when the user interacts with a button, toggle or form.</param>
@@ -31,9 +32,11 @@ internal sealed class UiVisualBuilder
     /// </param>
     /// <param name="timeGridState">View state that survives re-renders (time grid scroll position); a fresh one when omitted.</param>
     /// <param name="animateArrival">Whether charts and progress bars play their arrival (grow from zero, fade in); only the first render of a view does.</param>
-    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false)
+    /// <param name="tone">The tone of the widget that hosts the tree; none outside widgets.</param>
+    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false, WidgetTone tone = WidgetTone.None)
     {
         _raise = raise;
+        Tone = tone;
         _animateArrival = animateArrival;
         Flat = flat;
         _timeGridState = timeGridState ?? new TimeGridViewState();
@@ -42,6 +45,17 @@ internal sealed class UiVisualBuilder
     }
 
     internal bool Flat { get; }
+
+    internal WidgetTone Tone { get; }
+
+    internal WidgetTone HeroTone => Tone == WidgetTone.None ? WidgetTone.Neutral : Tone;
+
+    internal bool TakeHeroSlot()
+    {
+        bool available = !_heroTaken;
+        _heroTaken = true;
+        return available;
+    }
 
     /// <summary>Builds <paramref name="node"/> as an iOS grouped list: the root's children become the rows of one panel.</summary>
     /// <param name="node">The root node.</param>
@@ -113,9 +127,9 @@ internal sealed class UiVisualBuilder
         UiStack stack when ChoiceVisuals.IsTile(stack) => ChoiceVisuals.BuildTile(this, stack),
         UiStack stack => LayoutVisuals.BuildStack(this, stack, insideCard),
         UiGrid grid => LayoutVisuals.BuildGrid(this, grid, insideCard),
-        UiCard card => LayoutVisuals.BuildCard(this, card),
+        UiCard card => LayoutVisuals.BuildCard(this, card, insideCard),
         UiText text => TextVisuals.BuildText(this, text),
-        UiStatTile tile => TextVisuals.BuildStatTile(tile, insideCard, Flat),
+        UiStatTile tile => TextVisuals.BuildStatTile(this, tile, insideCard),
         UiProgress progress => TextVisuals.BuildProgress(progress, _animateArrival),
         UiBarChart chart => ChartVisuals.BuildBarChart(chart, _animateArrival),
         UiLineChart chart => ChartVisuals.BuildLineChart(chart, _animateArrival),

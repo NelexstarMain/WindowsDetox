@@ -8,7 +8,7 @@ namespace Blocker.UI.ViewModels;
 internal static class WidgetSpans
 {
     /// <summary>Height of one grid row in DIPs.</summary>
-    public const double CellHeight = 160;
+    public const double CellHeight = 200;
 
     /// <summary>Smallest width of one grid column in DIPs.</summary>
     public const double CellMinWidth = 300;
@@ -17,7 +17,7 @@ internal static class WidgetSpans
     public const double Gap = 16;
 
     // Widget panel padding plus the host header (icon and name) and the gap below it, and the gap host content uses between flat nodes.
-    private const double ChromeHeight = 72;
+    private const double ChromeHeight = 90;
     private const double FlatGap = 10;
 
     // Content may overrun a row by this much before another row is added: the cell clips and fades its bottom edge, and the estimate
@@ -60,7 +60,7 @@ internal static class WidgetSpans
         UiGrid grid => Rows(grid),
         UiText { Style: UiTextStyle.Caption } => 16,
         UiText => 22,
-        UiStatTile tile => 60 + (string.IsNullOrEmpty(tile.Caption) ? 0 : 20),
+        UiStatTile tile => 80 + (string.IsNullOrEmpty(tile.Caption) ? 0 : 26),
         UiProgress progress => string.IsNullOrEmpty(progress.Label) ? 6 : 30,
         UiToggle toggle => 32 + (string.IsNullOrEmpty(toggle.Description) ? 0 : 18),
         UiButton => 34,
@@ -68,7 +68,7 @@ internal static class WidgetSpans
         UiDonutChart => 160,
         UiHeatmap => 150,
         UiTable table => 30 * (table.Rows.Count + 1),
-        UiMonthGrid month => (string.IsNullOrEmpty(month.Title) ? 0 : month.IsCompact ? 38 : 50) + (month.IsCompact ? 18 : 24) + (month.Cells.Count / 7 * (month.IsCompact ? 32 : 50)),
+        UiMonthGrid month => (string.IsNullOrEmpty(month.Title) ? 0 : month.IsCompact ? 38 : 50) + (month.IsCompact ? 18 : 24) + (month.Cells.Count / 7 * (month.IsCompact ? 38 : 50)),
         UiGlyph glyph => glyph.Size,
         UiForm form => (60 * form.Fields.Count) + 40,
         _ => 40,

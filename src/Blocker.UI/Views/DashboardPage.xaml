@@ -11,30 +11,32 @@
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       Title="Session" Background="Transparent">
     <Page.Resources>
-        <!-- What a widget shows: the plugin's icon and name (the only identity), then its content drawn flat on the host's surface. -->
+        <!-- What a widget shows: the plugin's icon in a tone badge and its name (the only identity), then its content drawn flat on the host's surface. -->
         <DataTemplate x:Key="App.WidgetFace" DataType="{x:Type vm:ContributionViewModel}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Grid Height="20">
+                <Grid Height="32">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                        <Path Stretch="Uniform" Fill="{DynamicResource Blocker.Text.Secondary}" Data="{Binding Icon}" Opacity="0.85"
-                              Visibility="{Binding Icon, Converter={StaticResource HasTextToVisible}}" />
-                        <ui:SymbolIcon Symbol="PuzzlePiece24" FontSize="16" Foreground="{DynamicResource Blocker.Text.Secondary}"
-                                       Visibility="{Binding Icon, Converter={StaticResource HasTextToCollapsed}}" />
-                    </Grid>
+                    <bc:ShapeBadge Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center" bc:WidgetTones.BadgeTone="{Binding Tone}">
+                        <Grid Width="18" Height="18">
+                            <Path Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}" Data="{Binding Icon}"
+                                  Visibility="{Binding Icon, Converter={StaticResource HasTextToVisible}}" />
+                            <ui:SymbolIcon Symbol="PuzzlePiece24" FontSize="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}"
+                                           Visibility="{Binding Icon, Converter={StaticResource HasTextToCollapsed}}" />
+                        </Grid>
+                    </bc:ShapeBadge>
                     <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.CardTitle}" VerticalAlignment="Center"
                                Text="{Binding Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                AutomationProperties.Name="{Binding Title, StringFormat='Open {0}'}" />
                 </Grid>
-                <Grid Grid.Row="1" Margin="0,12,0,0" ClipToBounds="True">
-                    <rd:UiNodeView Node="{Binding Node}" IsFlat="True" VerticalAlignment="Top"
+                <Grid Grid.Row="1" Margin="0,16,0,0" ClipToBounds="True">
+                    <rd:UiNodeView Node="{Binding Node}" Tone="{Binding Tone}" IsFlat="True" VerticalAlignment="Top"
                                    bh:UiNodeActions.Contribution="{Binding}"
                                    bh:UiNodeActions.Command="{Binding DataContext.SendWidgetActionCommand, RelativeSource={RelativeSource AncestorType=Page}}" />
                 </Grid>
@@ -229,22 +231,21 @@
                                     </Style>
                                 </Grid.Style>
 
-                                <Border Style="{DynamicResource Blocker.Panel}" Padding="20">
-                                    <ContentControl ClipToBounds="True" Focusable="False"
-                                                    Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}">
-                                        <ContentControl.Style>
-                                            <Style TargetType="ContentControl">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEditing}" Value="True">
-                                                        <Setter Property="IsHitTestVisible" Value="False" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </ContentControl.Style>
-                                    </ContentControl>
-                                </Border>
+                                <Border Style="{DynamicResource Blocker.Widget}" />
+                                <ContentControl ClipToBounds="True" Focusable="False" Margin="21"
+                                                Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                    <Setter Property="IsHitTestVisible" Value="False" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
 
-                                <Border CornerRadius="{StaticResource Blocker.Radius.Panel}" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="Transparent" Visibility="Collapsed">
+                                <Border CornerRadius="{StaticResource Blocker.Radius.Widget}" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}" Background="Transparent" Visibility="Collapsed">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -258,7 +259,7 @@
                                 </Border>
 
                                 <!-- Hover outline: fades in and out instead of switching. -->
-                                <Border CornerRadius="{StaticResource Blocker.Radius.Panel}" Background="{DynamicResource Blocker.Bg.Hover}"
+                                <Border CornerRadius="{StaticResource Blocker.Radius.Widget}" Background="{DynamicResource Blocker.Bg.Hover}"
                                         IsHitTestVisible="False" Opacity="0">
                                     <Border.Style>
                                         <Style TargetType="Border">
@@ -328,7 +329,7 @@
                                         </Style>
                                     </Grid.Style>
                                     <Rectangle Stroke="#40FFFFFF" StrokeThickness="1" StrokeDashArray="4 3"
-                                               RadiusX="20" RadiusY="20" Margin="0.5" IsHitTestVisible="False" />
+                                               RadiusX="28" RadiusY="28" Margin="0.5" IsHitTestVisible="False" />
                                     <Button Style="{StaticResource App.WidgetRemoveButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
                                             Command="{Binding DataContext.Board.RemoveCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                             CommandParameter="{Binding}" ToolTip="Remove widget" bc:KeyShortcuts.IsDeleteButton="True"

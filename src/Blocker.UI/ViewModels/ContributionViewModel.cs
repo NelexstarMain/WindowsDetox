@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Blocker.Contracts;
+using Blocker.UI.Controls;
 using Blocker.UI.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -38,6 +39,9 @@ internal sealed partial class ContributionViewModel : ObservableObject
 
     /// <summary>Gets a key that is unique across plugins.</summary>
     public string Key => $"{PluginId}/{ContributionId}";
+
+    /// <summary>Gets the tone of the contribution as a widget, fixed by its key.</summary>
+    public WidgetTone Tone => WidgetTones.ForKey(Key);
 
     /// <summary>
     /// Deserializes and validates a contribution. Trees that are malformed or violate the host's limits are rejected, never rendered.
