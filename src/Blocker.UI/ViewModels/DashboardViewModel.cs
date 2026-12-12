@@ -37,9 +37,11 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     private string _clockText = DurationFormat.NoClock;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RingFraction))]
     private bool _isSessionRunning;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RingFraction))]
     private double _progressRatio;
 
     [ObservableProperty]
@@ -110,6 +112,9 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
 
     /// <summary>Gets the widgets the user put on the dashboard.</summary>
     public WidgetBoardViewModel Board { get; }
+
+    /// <summary>Gets the part of the clock ring that is lit: all of it when idle, the time left while a session runs.</summary>
+    public double RingFraction => IsSessionRunning ? 1 - ProgressRatio : 1;
 
     /// <summary>Gets whether no session is running.</summary>
     public bool IsIdle => !IsSessionRunning;
