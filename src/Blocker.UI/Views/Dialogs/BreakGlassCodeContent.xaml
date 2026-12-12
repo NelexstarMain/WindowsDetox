@@ -2,20 +2,27 @@
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <StackPanel MinWidth="420">
-        <TextBlock Style="{DynamicResource Blocker.Text.Body}"
-                   Text="Ends the session early. Shown once; save it now." />
-        <Border Margin="0,16,0,0" Padding="16" CornerRadius="6"
-                Background="{DynamicResource Blocker.Bg.Base}"
-                BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+            <bc:ShapeBadge Width="44" Height="44" Shape="SoftBurst" Fill="{DynamicResource Blocker.Tertiary.Container}"
+                           Foreground="{DynamicResource Blocker.On.Tertiary.Container}">
+                <ui:SymbolIcon Symbol="LockClosed24" FontSize="24" />
+            </bc:ShapeBadge>
+            <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.Body}"
+                       Text="Ends the session early. Shown once; save it now." />
+        </StackPanel>
+        <Border Margin="0,16,0,0" Padding="16,8" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                Background="{DynamicResource Blocker.Glass.FillStrong}"
+                BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1">
             <TextBox Text="{Binding Code, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
                      FontFamily="{DynamicResource Blocker.Font.Mono}" FontSize="20"
                      Foreground="{DynamicResource Blocker.Text.Primary}"
                      AutomationProperties.Name="Break-glass code" />
         </Border>
         <Button Margin="0,16,0,0" HorizontalAlignment="Left"
-                Style="{DynamicResource Blocker.Button.SecondaryPill}"
+                Style="{DynamicResource Blocker.Button.Tonal}"
                 Command="{Binding CopyCommand}">
             <StackPanel Orientation="Horizontal">
                 <ui:SymbolIcon Symbol="Copy24" Margin="0,0,8,0" />

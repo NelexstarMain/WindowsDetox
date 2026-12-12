@@ -24,11 +24,11 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="320" />
                 <ColumnDefinition Width="24" />
-                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
 
-            <!-- Picker: apps and websites that stay available during the session. -->
-            <Grid x:Name="PickerHost" Grid.Column="0">
+            <Border Grid.Column="0" Style="{DynamicResource Blocker.Panel}" Padding="16">
+            <Grid x:Name="PickerHost">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -189,11 +189,10 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:AppSetItemViewModel}">
                                         <Grid x:Name="Chip" Height="32" Margin="0,0,8,8" ToolTip="{Binding Summary}">
-                                            <Border x:Name="Face" CornerRadius="8" BorderThickness="1" Background="Transparent"
-                                                    BorderBrush="{DynamicResource Blocker.Border.Strong}" IsHitTestVisible="False" />
+                                            <Border x:Name="Face" CornerRadius="{StaticResource Blocker.Radius.Control}" Background="{DynamicResource Blocker.Glass.FillStrong}" IsHitTestVisible="False" />
                                             <StackPanel Orientation="Horizontal">
                                                 <Path x:Name="Check" Data="M 1,5 L 5,9 L 13,1" Width="14" Height="10" Margin="12,0,-4,0" VerticalAlignment="Center"
-                                                      Stroke="{DynamicResource Blocker.Text.Primary}" StrokeThickness="1.75"
+                                                      Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
                                                 <Button x:Name="Apply" Style="{StaticResource App.ChipButton}" Height="32" Padding="12,0" Content="{Binding Name}"
                                                         Command="{Binding DataContext.ApplySetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -207,10 +206,9 @@
                                         </Grid>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
-                                                <Setter TargetName="Face" Property="BorderBrush" Value="Transparent" />
+                                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Blocker.Secondary.Container}" />
                                                 <Setter TargetName="Check" Property="Visibility" Value="Visible" />
-                                                <Setter TargetName="Apply" Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                                                <Setter TargetName="Apply" Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -334,7 +332,7 @@
                                                  Fill="{DynamicResource Blocker.Text.Secondary}"
                                                  Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisible}}" />
                                         <StackPanel HorizontalAlignment="Center">
-                                            <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource Blocker.Bg.Raised}" HorizontalAlignment="Center">
+                                            <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource Blocker.Glass.FillStrong}" HorizontalAlignment="Center">
                                                 <Image Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
                                                     <Image.Style>
                                                         <Style TargetType="Image">
@@ -448,7 +446,7 @@
                             <ItemsControl ItemsSource="{Binding Domains}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="0,0,0,8" Padding="16,0,4,0" MinHeight="44" CornerRadius="12" Background="{DynamicResource Blocker.Bg.Card}">
+                                        <Border Margin="0,0,0,8" Padding="16,0,4,0" MinHeight="44" CornerRadius="{StaticResource Blocker.Radius.Input}" Background="{DynamicResource Blocker.Glass.FillStrong}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -482,6 +480,7 @@
                     </ScrollViewer>
                 </Grid>
             </Grid>
+            </Border>
 
             <Border Grid.Column="2" Style="{DynamicResource Blocker.Panel}">
                 <Grid>
