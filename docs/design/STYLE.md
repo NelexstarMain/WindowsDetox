@@ -74,7 +74,7 @@ hero shape: Olive = `Cookie9` / `Pill`, Steel = `Flower` / `Arch`, Lavender = `S
 | Style | Size / line | Weight | Use |
 |-------|-------------|--------|-----|
 | `Text.Display` | 32 / 40 | Bold | page title |
-| `Text.Hero` | 30 / 36 | SemiBold | widget hero value |
+| `Text.Hero` | 40 / 44 | SemiBold; digits in **Detox Clock** (letters fall back to Segoe UI) | widget and plugin hero value |
 | `Text.Title` | 22 / 28 | SemiBold | dialog title |
 | `Text.CardTitle` | 15 / 20 | SemiBold | heading of a panel or widget |
 | `Text.Section` | 13 / 18 | SemiBold, secondary | label above a grouped list |
