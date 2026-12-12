@@ -1,5 +1,7 @@
 # Visual style rules
 
+Palette origin: `s1.png`, `s2.png`, `s3.png`, `s4.png` (the earlier palette the tones below were refined from).
+
 Component language **Expressive Glass** (December 2026, owner decision, replaces "Soft"): Pixel / Material 3 Expressive shapes
 (scalloped "cookie" badges, flowers, bursts, pills, arches, wavy progress, capsule days) drawn on frosted glass surfaces that float
 over a dark canvas lit by soft colour blobs. The olive / steel / lavender colour family stays; it is refined into Material You tonal
