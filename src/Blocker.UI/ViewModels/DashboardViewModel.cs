@@ -34,6 +34,9 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     private string _stateLabel = "Idle";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HoursText))]
+    [NotifyPropertyChangedFor(nameof(MinutesText))]
+    [NotifyPropertyChangedFor(nameof(SecondsText))]
     private string _clockText = DurationFormat.NoClock;
 
     [ObservableProperty]
@@ -118,6 +121,15 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
 
     /// <summary>Gets whether no session is running.</summary>
     public bool IsIdle => !IsSessionRunning;
+
+    /// <summary>Gets the hours part of <see cref="ClockText"/>.</summary>
+    public string HoursText => ClockText.Split(':')[0];
+
+    /// <summary>Gets the minutes part of <see cref="ClockText"/>.</summary>
+    public string MinutesText => ClockText.Split(':')[1];
+
+    /// <summary>Gets the seconds part of <see cref="ClockText"/>.</summary>
+    public string SecondsText => ClockText.Split(':')[2];
 
     /// <summary>Gets whether the service is unreachable.</summary>
     public bool IsDisconnected => !Connection.IsConnected;

@@ -48,6 +48,17 @@ public sealed class DashboardViewModelTests
     }
 
     [Fact]
+    public void Clock_parts_split_the_remaining_time_into_hours_minutes_and_seconds()
+    {
+        DashboardViewModel vm = Create();
+        _connection.Push(Snapshots.Active(TimeSpan.FromSeconds(18 * 3600 + 2 * 60 + 7)));
+
+        Assert.Equal("18", vm.HoursText);
+        Assert.Equal("02", vm.MinutesText);
+        Assert.Equal("07", vm.SecondsText);
+    }
+
+    [Fact]
     public void State_transitions_follow_pushed_snapshots()
     {
         DashboardViewModel vm = Create();

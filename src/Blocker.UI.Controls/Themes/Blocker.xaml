@@ -199,7 +199,7 @@
     <!-- ============================== Typography ============================== -->
     <FontFamily x:Key="Blocker.Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="Blocker.Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="Blocker.Font.Clock">pack://application:,,,/Blocker.UI.Controls;component/Fonts/#Fraunces 144pt SuperSoft Wonky, Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="Blocker.Font.Clock">pack://application:,,,/Blocker.UI.Controls;component/Fonts/#Detox Clock, Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="Blocker.Font.Mono">Segoe UI Variable Text, Segoe UI</FontFamily>
 
     <!-- ============================== Metrics ============================== -->

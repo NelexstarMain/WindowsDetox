@@ -10,8 +10,8 @@
     <ProjectReference Include="..\Blocker.UI.SDK\Blocker.UI.SDK.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Fonts\Fraunces-SuperSoft-Black.ttf" />
-    <None Include="Fonts\Fraunces-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="Fonts\DetoxClock.ttf" />
+    <None Include="Fonts\DetoxClock-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="WPF-UI" />

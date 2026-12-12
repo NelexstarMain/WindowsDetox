@@ -1,8 +1,13 @@
-Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+
+Detox Clock is a modified version of Bodoni Moda (static instance, optical size 96, weight 900) made for WindowsDetox.
+Modifications: digits 0-9, colon and space only; all outlines emboldened; redrawn 0 (hourglass counter), 1, 2 and 8 (cut at the
+waist); tabular advances. It is renamed because the OFL requires a different name for modified versions.
+Generator: eng/clock-font/build_clock_font.py in the WindowsDetox repository.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://openfontlicense.org/
 
 
 -----------------------------------------------------------

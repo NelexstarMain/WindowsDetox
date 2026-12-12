@@ -11,6 +11,29 @@
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       Title="Session" Background="Transparent">
     <Page.Resources>
+        <Style x:Key="ClockFace" TargetType="Label">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Label">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ClockDigits" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Clock}">
+            <Setter Property="FontSize" Value="120" />
+            <Setter Property="LineHeight" Value="98" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="ClockSeconds" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
         <!-- What a widget shows: the plugin's icon in a tone badge and its name (the only identity), then its content drawn flat on the host's surface. -->
         <DataTemplate x:Key="App.WidgetFace" DataType="{x:Type vm:ContributionViewModel}">
             <Grid>
@@ -86,12 +109,21 @@
                                        FaceBrush="{DynamicResource Blocker.Glass.FillStrong}"
                                        TrackBrush="{DynamicResource Blocker.Border.Strong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
                                        HeadBrush="{DynamicResource Blocker.Accent}" />
-                        <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="00:00:00" Foreground="{DynamicResource Blocker.Text.Muted}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="No session running"
-                                   Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}" />
-                        <bc:RollingText TextStyle="{DynamicResource Blocker.Text.Clock}" Text="{Binding ClockText}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Time remaining in session"
-                                   Visibility="{Binding IsSessionRunning, Converter={StaticResource BoolToVisible}}" />
+                        <Label Style="{StaticResource ClockFace}" AutomationProperties.Name="No session running"
+                               Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ClockDigits}" Text="00" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                <TextBlock Style="{StaticResource ClockDigits}" Text="00" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                            </StackPanel>
+                        </Label>
+                        <Label Style="{StaticResource ClockFace}" AutomationProperties.Name="Time remaining in session"
+                               Visibility="{Binding IsSessionRunning, Converter={StaticResource BoolToVisible}}">
+                            <StackPanel>
+                                <bc:RollingText TextStyle="{StaticResource ClockDigits}" Text="{Binding HoursText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockDigits}" Text="{Binding MinutesText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockSeconds}" Text="{Binding SecondsText}" Margin="0,4,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Label>
                     </Grid>
 
                     <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center"
