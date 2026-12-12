@@ -22,7 +22,8 @@
                      ShowMinimize="False" ShowMaximize="False" />
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="32,8,32,24">
+            <Border Margin="16,0,16,16" Padding="24" Style="{DynamicResource Blocker.Panel}" CornerRadius="{StaticResource Blocker.Radius.Dialog}">
+            <StackPanel>
                 <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Report a problem" />
 
                 <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
@@ -89,7 +90,7 @@
                                Visibility="{Binding HasError, Converter={StaticResource BoolToVisible}}" />
 
                     <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                        <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Send report" MinWidth="120"
+                        <Button Style="{DynamicResource Blocker.Button.Filled}" Content="Send report" MinWidth="120"
                                 Command="{Binding SendCommand}" />
                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" Margin="16,0,0,0" Text="Sending..."
                                    Visibility="{Binding IsSending, Converter={StaticResource BoolToVisible}}" />
@@ -101,16 +102,17 @@
                                Text="Thank you. Your report was sent as a GitHub issue." />
                     <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
                                Text="{Binding IssueUrl}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                        <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Open issue" Command="{Binding OpenIssueCommand}" />
-                        <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Secondary}" Content="Report another"
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                        <Button Style="{DynamicResource Blocker.Button.Text}" Content="Report another"
                                 Command="{Binding NewReportCommand}" />
+                        <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Filled}" Content="Open issue" Command="{Binding OpenIssueCommand}" />
                     </StackPanel>
                     <TextBlock Style="{DynamicResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource Blocker.Danger}" Text="{Binding ErrorMessage}"
                                Visibility="{Binding HasError, Converter={StaticResource BoolToVisible}}" />
                 </StackPanel>
             </StackPanel>
+            </Border>
         </ScrollViewer>
     </Grid>
 </ui:FluentWindow>
