@@ -137,9 +137,13 @@ No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
   coloured borders or coloured body text. `Accent` faces only on the one filled button, switch thumbs, checkboxes, today and the
   ring head.
 
-## Icons
-- Monoline, rounded caps/joins, uniform stroke (1.75 at 24 px), ultra-simple silhouette, no inner details.
-- Only where they help scanning: navigation, plugin entries, popover options. Not on every heading, tile or button.
+## Icons (Expressive set)
+- One in-house set, drawn for this style: 24 px grid, stroke 2 with round caps and joins, soft geometry (corner radius >= 2 on every
+  turn, circles and capsules as building blocks), one optional filled accent dot or blob per icon, no inner detail lines. Active / selected
+  icons switch to the filled variant (the same silhouette filled, details knocked out).
+- Icons live in `ShapeBadge`s: widget headers, grouped-list rows, plugin entries, dialog heads, empty states, snackbars and the nav
+  (selected item). Badge = tone container + `On.*.Container` icon at 18 (badge 32) or 24 (badge 44).
+- Still never on text buttons, inside running text, or as decoration without meaning.
 
 ## Amount of text
 - One title and at most one muted line per item. No helper paragraphs, first-run sentences, or headings that repeat what is visible.
@@ -150,14 +154,23 @@ No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
   8 apart). No OS message boxes.
 - Notices are quiet: a small ghost pill or a faint note box, never a banner, coloured dot or toast with colour.
 
-## Motion
-- Every animation takes its timing and curve from `Motion` (`Blocker.Motion.*` in XAML): fades 120 ms, moves 180 ms, entrances 240 ms,
-  exits 160 ms, a scene turn 320 ms; long-tailed ease-out for arriving, ease-in for leaving, ease-in-out for turning. No bounce, no overshoot.
-- Movement is a nudge: pages and loaded content rise 12 px while fading in, dialogs grow from 96 %, pressed buttons sink to 97 %.
-- Control states (hover, press, on/off, ticked) animate through VisualStateManager transitions, never trigger setters, so a re-rendered
-  control lands in its state without replaying; plugin toggles keep their control across re-renders so the change itself animates.
-- Loading lists show faint placeholder shapes with one soft sweeping light (`SkeletonPlaceholder`), not a spinner; refreshed content dims
-  while busy and settles back in (`Motion.Busy`). With Windows animations off everything lands at once.
+## Motion (Expressive)
+- Timings and curves come from `Motion` (`Blocker.Motion.*` in XAML): fades 120 ms, moves 180 ms, entrances 280 ms, exits 160 ms,
+  scene turns 320 ms. Two families: **effects** (opacity, colour) use plain ease-out; **spatial** (position, size, scale, shape) use the
+  Expressive spring: critically damped feel with one small overshoot (<= 4 %, settles within the duration). No multi-bounce.
+- Entrances: pages rise 16 px and fade in; their panels and widgets follow in a stagger of 30 ms each (at most 8 staggered); dialogs grow
+  from 92 % with the spring; menus unfold from their anchor (scale Y 0.9 -> 1).
+- Shapes are alive: a `ShapeBadge` morphs to its next shape on hover (cookie -> flower, pill -> squircle; the polar radius functions
+  are interpolated, 280 ms spring) and back on leave; pressed buttons squash to 0.96 and their corner radius tightens; toggled icon
+  buttons morph circle -> `Cookie9`. The session clock face rotates slowly (one turn per 60 s) while a session runs; wavy progress
+  drifts its wave while active; today's cookie in calendars turns 30° on hover.
+- Selection moves: the nav pill, the segmented thumb and the switch thumb slide with the spring; a ticked checkbox draws its check
+  (stroke reveal, 180 ms); numbers in hero values and the clock roll (each changed digit slides up 8 px while cross-fading).
+- Control states animate through VisualStateManager transitions, never trigger setters, so a re-rendered control lands in its state
+  without replaying; plugin toggles keep their control across re-renders so the change itself animates.
+- Loading lists show placeholder shapes with one soft sweeping light (`SkeletonPlaceholder`), not a spinner; refreshed content dims
+  while busy and settles back in (`Motion.Busy`). Continuous motion (clock rotation, wave drift) pauses when the window is hidden or
+  minimised. With Windows animations off everything lands at once and nothing loops.
 
 ## Judging appearance requests (agents)
 A report about looks ("ugly", "remove the orange", "remove all icons") is a design request, not a bug. Decide in this order:

@@ -5,6 +5,9 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Icons and motion follow "Expressive Glass" (owner, 2026-12-12): an in-house rounded icon set shown inside tone shape badges
+  (widget headers, settings rows, plugin entries, dialogs, empty states, nav) and lively spring motion with shape morphing. This
+  supersedes the "No decorative icons in plugins" entry for badges; icons on text buttons and in running text stay forbidden.
 - Component language "Expressive Glass" replaces "Soft": Pixel / Material 3 Expressive shapes (cookie and flower badges, pills,
   arches, wavy progress, capsule calendar days, a scalloped session clock face) on frosted glass panels over a dark canvas with soft
   olive / steel / lavender colour blobs, across the whole app including plugin widgets. The palette is refined into Material You tonal
