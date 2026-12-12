@@ -34,6 +34,6 @@ internal sealed class LineIcon : IconElement
         };
         path.SetBinding(System.Windows.Shapes.Path.DataProperty, new Binding(nameof(Data)) { Source = this });
         path.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = this });
-        return new Canvas { Width = 24, Height = 24, Children = { path }, LayoutTransform = new ScaleTransform(0.78, 0.78) };
+        return new Canvas { Width = 24, Height = 24, Children = { path }, LayoutTransform = new ScaleTransform(0.75, 0.75) };
     }
 }
