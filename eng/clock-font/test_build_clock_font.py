@@ -3,9 +3,8 @@ import unittest
 
 from fontTools.ttLib import TTFont
 
-
-
 DIGITS = "0123456789"
+SIGNS = "/.,%-+"
 
 
 class BuildClockFontTests(unittest.TestCase):
@@ -18,6 +17,12 @@ class BuildClockFontTests(unittest.TestCase):
         cmap = self.font.getBestCmap()
         for character in DIGITS + ": ":
             self.assertIn(ord(character), cmap, character)
+
+    def test_contains_every_sign(self):
+        cmap = self.font.getBestCmap()
+        for character in SIGNS:
+            glyph = self.font["glyf"][cmap[ord(character)]]
+            self.assertGreater(glyph.numberOfContours, 0, character)
 
     def test_digits_are_tabular(self):
         cmap = self.font.getBestCmap()

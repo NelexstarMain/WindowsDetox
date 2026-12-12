@@ -1,4 +1,5 @@
-"""Builds the Detox Clock display font (digits, colon, space) from Bodoni Moda (SIL OFL 1.1). Usage: python3 build_clock_font.py OUT.ttf [BASE_VARIABLE.ttf]."""
+"""Builds the Detox Clock display font (digits, the signs that go with them, space) from Bodoni Moda (SIL OFL 1.1). Usage: python3 build_clock_font.py OUT.ttf [BASE_VARIABLE.ttf]."""
+import math
 import sys
 import urllib.request
 import pathlib
@@ -18,10 +19,12 @@ DIGIT_NAMES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "e
 DIGIT_ADVANCE = 1340
 COLON_ADVANCE = 560
 SPACE_ADVANCE = 400
+SIGNS = {"slash": "/", "period": ".", "comma": ",", "percent": "%", "hyphen": "-", "plus": "+"}
+SIGN_SIDE_BEARING = 80
 EMBOLDEN = 16
 CAP_HEIGHT = 1500
-ASCENT = 1600
-DESCENT = 100
+ASCENT = 1700
+DESCENT = 0
 KAPPA = 0.5523
 
 
@@ -156,8 +159,158 @@ def build_two(font: TTFont) -> Path:
     return union(upper, foot)
 
 
-def build_plain(font: TTFont, name: str) -> Path:
-    return embolden(glyph_path(font, name), EMBOLDEN)
+def parse_path(text: str) -> Path:
+    path = Path()
+    tokens = text.split()
+    index = 0
+    while index < len(tokens):
+        command = tokens[index]
+        index += 1
+        if command == "Z":
+            path.close()
+            continue
+        count = {"M": 2, "L": 2, "C": 6}[command]
+        numbers = [float(t) for t in tokens[index:index + count]]
+        index += count
+        {"M": path.moveTo, "L": path.lineTo, "C": path.cubicTo}[command](*numbers)
+    return path
+
+
+def rounded_polygon(points: list[tuple[float, float]], radii: list[float]) -> Path:
+    path = Path()
+    count = len(points)
+    for i, (x, y) in enumerate(points):
+        px, py = points[i - 1]
+        nx, ny = points[(i + 1) % count]
+        r = radii[i]
+        before = math.hypot(px - x, py - y)
+        after = math.hypot(nx - x, ny - y)
+        ax, ay = x + (px - x) * min(r, before / 2) / before, y + (py - y) * min(r, before / 2) / before
+        bx, by = x + (nx - x) * min(r, after / 2) / after, y + (ny - y) * min(r, after / 2) / after
+        if i == 0:
+            path.moveTo(ax, ay)
+        else:
+            path.lineTo(ax, ay)
+        path.cubicTo(ax + (x - ax) * 0.55, ay + (y - ay) * 0.55, bx + (x - bx) * 0.55, by + (y - by) * 0.55, bx, by)
+    path.close()
+    return path
+
+
+def teardrop(cx: float, cy: float, rx: float, ry: float, tip_x: float, tip_y: float) -> Path:
+    tx, ty = (tip_x - cx) / rx, (tip_y - cy) / ry
+    distance = math.hypot(tx, ty)
+    direction = math.atan2(ty, tx)
+    spread = math.acos(1 / distance)
+    start, end = direction + spread, direction - spread + 2 * math.pi
+    steps = math.ceil((end - start) / (math.pi / 2))
+    delta = (end - start) / steps
+    handle = 4 / 3 * math.tan(delta / 4)
+
+    def at(u: float, v: float) -> tuple[float, float]:
+        return cx + rx * u, cy + ry * v
+
+    path = Path()
+    path.moveTo(tip_x, tip_y)
+    path.lineTo(*at(math.cos(start), math.sin(start)))
+    for step in range(steps):
+        a, b = start + step * delta, start + (step + 1) * delta
+        path.cubicTo(
+            *at(math.cos(a) - handle * math.sin(a), math.sin(a) + handle * math.cos(a)),
+            *at(math.cos(b) + handle * math.sin(b), math.sin(b) - handle * math.cos(b)),
+            *at(math.cos(b), math.sin(b)),
+        )
+    path.close()
+    return path
+
+
+def stroke_line(x1: float, y1: float, x2: float, y2: float, width: float) -> Path:
+    line = Path()
+    line.moveTo(x1, y1)
+    line.lineTo(x2, y2)
+    line.stroke(width, LineCap.ROUND_CAP, LineJoin.ROUND_JOIN, 4)
+    line.convertConicsToQuads()
+    return line
+
+
+def rotate_half_turn(path: Path) -> Path:
+    return path.transform(-1, 0, 0, -1, DIGIT_ADVANCE, CAP_HEIGHT)
+
+
+def build_six() -> Path:
+    bowl = ellipse(670, 520, 600, 556)
+    arm = parse_path(
+        "M 70 520 C 70 1050 300 1536 760 1536 C 900 1536 1010 1490 1080 1420 L 1000 1330 "
+        "C 800 1440 560 1250 560 760 L 560 520 Z"
+    )
+    ball = ellipse(1030, 1300, 132, 135)
+    counter = teardrop(760, 300, 170, 250, 650, 880)
+    return combine(union(bowl, arm, ball), counter, PathOp.DIFFERENCE)
+
+
+def build_three() -> Path:
+    upper_body = ellipse(650, 1150, 540, 386)
+    upper_cut = union(ellipse(520, 1174, 230, 287), rectangle(0, 887, 520, 1461), rectangle(0, 0, 2000, 812))
+    upper = union(combine(upper_body, upper_cut, PathOp.DIFFERENCE), ellipse(300, 1350, 140, 140))
+    lower_body = ellipse(670, 350, 590, 386)
+    lower_cut = union(ellipse(530, 350, 250, 311), rectangle(0, 39, 530, 661), rectangle(0, 724, 2000, 2000))
+    lower = union(combine(lower_body, lower_cut, PathOp.DIFFERENCE), ellipse(290, 150, 140, 140))
+    return union(upper, lower)
+
+
+def build_four() -> Path:
+    stem = rounded_polygon([(680, 1500), (1100, 1500), (1100, 0), (680, 0)], [30, 30, 0, 0])
+    foot = parse_path(
+        "M 500 0 L 1280 0 C 1360 0 1380 110 1320 150 C 1210 190 1100 250 1100 450 L 680 450 "
+        "C 680 250 570 190 460 150 C 400 110 420 0 500 0 Z"
+    )
+    wedge = parse_path("M 680 1500 L 60 470 L 680 470 Z")
+    crossbar = rounded_polygon([(60, 580), (1290, 580), (1290, 380), (60, 380)], [70, 70, 70, 70])
+    counter = rounded_polygon([(680, 1083), (378, 580), (680, 580)], [10, 50, 12])
+    return combine(union(stem, foot, wedge, crossbar), counter, PathOp.DIFFERENCE)
+
+
+def build_five() -> Path:
+    bowl = combine(ellipse(690, 500, 590, 536), rectangle(0, 480, 250, 2000), PathOp.DIFFERENCE)
+    stem = rounded_polygon([(250, 1500), (1210, 1500), (1210, 1300), (700, 1300), (700, 700), (250, 700)], [30, 40, 40, 0, 0, 0])
+    opening = union(teardrop(640, 290, 250, 250, 520, 930), rectangle(0, 44, 640, 480))
+    ball = ellipse(330, 170, 130, 130)
+    return union(combine(union(bowl, stem), opening, PathOp.DIFFERENCE), ball)
+
+
+def build_seven() -> Path:
+    bar = rounded_polygon([(70, 1500), (1270, 1500), (1270, 1360), (70, 1360)], [70, 60, 8, 70])
+    ball = ellipse(220, 1290, 135, 140)
+    stem = parse_path(
+        "M 620 1450 L 1270 1450 C 1150 1100 850 850 850 480 C 850 330 840 250 840 200 L 340 200 "
+        "C 380 520 590 700 640 1000 C 650 1100 640 1260 620 1400 Z"
+    )
+    foot = ellipse(590, 175, 270, 210)
+    return union(bar, ball, stem, foot)
+
+
+def slash() -> Path:
+    return stroke_line(180, -80, 760, 1560, 300)
+
+
+def dot(cx: float, cy: float) -> Path:
+    return ellipse(cx, cy, 175, 175)
+
+
+def build_signs() -> dict[str, Path]:
+    small_zero = lambda cx, cy: combine(ellipse(cx, cy, 310, 400), teardrop(cx, cy, 55, 150, cx, cy + 270).transform(1, 0, 0, 1, 0, 0), PathOp.DIFFERENCE)
+    return {
+        "colon": union(dot(280, 430), dot(280, 1070)),
+        "period": dot(260, 140),
+        "comma": union(dot(260, 140), teardrop(260, 140, 175, 175, 140, -330)),
+        "hyphen": stroke_line(130, 750, 690, 750, 190),
+        "plus": union(stroke_line(130, 750, 830, 750, 190), stroke_line(480, 400, 480, 1100, 190)),
+        "slash": slash(),
+        "percent": union(
+            small_zero(350, 1136),
+            small_zero(1190, 364),
+            stroke_line(330, -60, 1210, 1560, 300),
+        ),
+    }
 
 
 def exact_bounds(path: Path) -> tuple[float, float, float, float]:
@@ -171,6 +324,15 @@ def centre_in(path: Path, advance: int) -> Path:
     return path.transform(1, 0, 0, 1, advance / 2 - (left + right) / 2, 0)
 
 
+def advance_of(name: str, path: Path) -> int:
+    if name == "colon":
+        return COLON_ADVANCE
+    if name in SIGNS:
+        left, _, right, _ = exact_bounds(path)
+        return int(round(right - left + 2 * SIGN_SIDE_BEARING))
+    return DIGIT_ADVANCE
+
+
 def to_glyph(path: Path):
     pen = TTGlyphPen(None)
     path.draw(Cu2QuPen(pen, max_err=1.0, reverse_direction=True))
@@ -178,12 +340,19 @@ def to_glyph(path: Path):
 
 
 def custom_outlines(font: TTFont) -> dict[str, Path]:
-    outlines = {name: build_plain(font, name) for name in DIGIT_NAMES}
-    outlines["zero"] = build_zero(font)
-    outlines["one"] = build_one()
-    outlines["two"] = build_two(font)
-    outlines["eight"] = build_eight(font)
-    outlines["colon"] = embolden(glyph_path(font, "colon"), EMBOLDEN)
+    outlines = {
+        "zero": build_zero(font),
+        "one": build_one(),
+        "two": build_two(font),
+        "three": build_three(),
+        "four": build_four(),
+        "five": build_five(),
+        "six": build_six(),
+        "seven": build_seven(),
+        "eight": build_eight(font),
+        "nine": rotate_half_turn(build_six()),
+    }
+    outlines.update(build_signs())
     return outlines
 
 
@@ -194,7 +363,7 @@ def keep_needed_glyphs(font: TTFont) -> None:
     options.notdef_outline = True
     options.drop_tables += ["DSIG", "STAT", "GSUB", "GPOS", "GDEF", "kern", "MVAR", "HVAR", "avar", "fvar", "gvar"]
     subsetter = Subsetter(options)
-    subsetter.populate(unicodes=[ord(c) for c in "0123456789: "])
+    subsetter.populate(unicodes=[ord(c) for c in "0123456789: " + "".join(SIGNS.values())])
     subsetter.subset(font)
 
 
@@ -230,13 +399,13 @@ def build(base_variable: pathlib.Path, output: pathlib.Path) -> None:
     keep_needed_glyphs(font)
     glyf, hmtx, cmap = font["glyf"], font["hmtx"], font.getBestCmap()
     for name, path in outlines.items():
-        advance = COLON_ADVANCE if name == "colon" else DIGIT_ADVANCE
+        advance = advance_of(name, path)
         placed = centre_in(path, advance)
         glyf[name] = to_glyph(placed)
         glyf[name].recalcBounds(glyf)
         hmtx[name] = (advance, int(round(exact_bounds(placed)[0])))
     hmtx[cmap[ord(" ")]] = (SPACE_ADVANCE, 0)
-    rename(font, f"{copyright_text}. Modified as {FAMILY}: custom 0, 1, 2 and 8, emboldened, tabular, digits only.")
+    rename(font, f"{copyright_text}. Modified as {FAMILY}: custom 0, 1, 2 and 8, emboldened, tabular digits and their signs only.")
     set_metrics(font)
     font.save(output)
 
