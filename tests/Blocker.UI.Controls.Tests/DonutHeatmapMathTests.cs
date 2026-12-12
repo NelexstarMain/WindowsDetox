@@ -49,8 +49,25 @@ public sealed class DonutHeatmapMathTests
     }
 
     [Fact]
-    public void Donut_thickness_is_sixteen_percent_of_the_diameter() =>
-        Assert.Equal(25.6, DonutMath.Thickness(160), 6);
+    public void Donut_ring_is_fourteen_pixels_thick() =>
+        Assert.Equal(14, DonutMath.RingThickness);
+
+    [Fact]
+    public void Capsule_span_leaves_a_two_pixel_gap_between_neighbouring_ends()
+    {
+        IReadOnlyList<DonutArc> arcs = DonutMath.Arcs([1, 1]);
+        const double radius = 73;
+        (double Start, double Sweep) first = DonutMath.CapsuleSpan(arcs[0], radius)!.Value;
+        (double Start, double Sweep) second = DonutMath.CapsuleSpan(arcs[1], radius)!.Value;
+        double gapDegrees = second.Start - (first.Start + first.Sweep);
+        double capReachDegrees = DonutMath.RingThickness / 2 / radius * 180 / Math.PI;
+        double visibleGap = (gapDegrees - (2 * capReachDegrees)) * Math.PI / 180 * radius;
+        Assert.Equal(DonutMath.CapsuleGap, visibleGap, 6);
+    }
+
+    [Fact]
+    public void Capsule_span_drops_a_slice_too_small_to_show() =>
+        Assert.Null(DonutMath.CapsuleSpan(new DonutArc(0, 3, 0.01), 73));
 
     [Theory]
     [InlineData(0.5, "50%")]

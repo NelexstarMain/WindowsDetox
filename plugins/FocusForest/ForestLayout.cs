@@ -98,7 +98,7 @@ public sealed record ForestUiState(bool Moving = false, bool ReleaseArmed = fals
 /// <summary>Builds the Forest page body.</summary>
 public static class ForestLayout
 {
-    private const double ThumbnailHeight = 130;
+    private const double ThumbnailHeight = 72;
     private const double SceneHeight = 600;
     private const double PreviewHeight = 340;
     private const double MiniSceneHeight = 120;

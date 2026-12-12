@@ -22,17 +22,18 @@ internal static class ControlVisuals
         if (node is { IconOnly: true, Icon: { } onlyIcon })
         {
             button.Content = Icon(onlyIcon, 18);
-            button.MinWidth = 32;
-            button.MinHeight = 32;
+            button.SetResourceReference(FrameworkElement.StyleProperty, node.Variant == UiButtonVariant.Subtle ? "Blocker.Button.IconSmall" : ToneMap.ButtonStyleKey(node.Variant));
+            button.SetResourceReference(FrameworkElement.HeightProperty, "Blocker.Control.Height.Small");
+            button.SetResourceReference(FrameworkElement.MinWidthProperty, "Blocker.Control.Height.Small");
             button.Padding = new Thickness(8, 0, 8, 0);
             button.ToolTip = node.Label;
         }
         else if (node.ShortLabel is { } shortLabel)
         {
             button.Content = shortLabel;
-            button.MinWidth = 32;
-            button.MinHeight = 32;
-            button.Padding = new Thickness(10, 0, 10, 0);
+            button.SetResourceReference(FrameworkElement.HeightProperty, "Blocker.Control.Height.Small");
+            button.SetResourceReference(FrameworkElement.MinWidthProperty, "Blocker.Control.Height.Small");
+            button.Padding = new Thickness(12, 0, 12, 0);
             button.ToolTip = node.Label;
         }
         else

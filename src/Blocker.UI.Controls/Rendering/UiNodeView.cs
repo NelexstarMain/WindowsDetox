@@ -22,6 +22,10 @@ public sealed class UiNodeView : ContentControl
     public static readonly DependencyProperty IsFlatProperty = DependencyProperty.Register(
         nameof(IsFlat), typeof(bool), typeof(UiNodeView), new PropertyMetadata(false, OnNodeChanged));
 
+    /// <summary>Identifies the <see cref="IsGrouped"/> dependency property.</summary>
+    public static readonly DependencyProperty IsGroupedProperty = DependencyProperty.Register(
+        nameof(IsGrouped), typeof(bool), typeof(UiNodeView), new PropertyMetadata(false, OnNodeChanged));
+
     private readonly TimeGridViewState _timeGridState = new();
 
     private string? _shownPage;
@@ -57,6 +61,16 @@ public sealed class UiNodeView : ContentControl
     {
         get => (bool)GetValue(IsFlatProperty);
         set => SetValue(IsFlatProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether the root's children are drawn as the rows of one iOS grouped list (a settings section): a label with
+    /// a control on its right per row, rows 52 high and separated by inset hairlines inside one panel.
+    /// </summary>
+    public bool IsGrouped
+    {
+        get => (bool)GetValue(IsGroupedProperty);
+        set => SetValue(IsGroupedProperty, value);
     }
 
     private static void OnNodeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((UiNodeView)d).RequestRebuild();
@@ -102,7 +116,8 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        FrameworkElement visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving).Build(node);
+        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving);
+        FrameworkElement visual = IsGrouped && node is not UiPage ? builder.BuildGrouped(node) : builder.Build(node);
         string? previousPage = _shownPage;
         _shownPage = (node as UiPage)?.Title;
         if (node is UiPage page && page.Title == previousPage && Content is ScrollViewer kept)

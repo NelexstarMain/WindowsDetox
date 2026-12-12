@@ -11,7 +11,7 @@ internal abstract class ChartElementBase : FrameworkElement
 {
     private const double MinChartWidth = 160;
 
-    protected const double AxisFontSize = 11;
+    protected const double AxisFontSize = 12;
     protected const double PlotGap = 8;
 
     protected ChartElementBase()
@@ -73,7 +73,36 @@ internal abstract class ChartElementBase : FrameworkElement
         return formatted;
     }
 
-    protected Pen HairPen() => new(ThemeBrush("Blocker.Border.Subtle", Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)), 1);
+    protected Pen HairPen() => new(ThemeBrush("Blocker.Separator", Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)), 1);
+
+    protected static Geometry TopRounded(Rect rect, double radius)
+    {
+        double r = Math.Min(radius, Math.Min(rect.Width / 2, rect.Height));
+        var geometry = new StreamGeometry();
+        using (StreamGeometryContext ctx = geometry.Open())
+        {
+            ctx.BeginFigure(new Point(rect.Left, rect.Bottom), true, true);
+            ctx.LineTo(new Point(rect.Left, rect.Top + r), true, false);
+            ctx.ArcTo(new Point(rect.Left + r, rect.Top), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+            ctx.LineTo(new Point(rect.Right - r, rect.Top), true, false);
+            ctx.ArcTo(new Point(rect.Right, rect.Top + r), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+            ctx.LineTo(new Point(rect.Right, rect.Bottom), true, false);
+        }
+
+        geometry.Freeze();
+        return geometry;
+    }
+
+    protected void SetHover(ref int field, int value)
+    {
+        if (field == value)
+        {
+            return;
+        }
+
+        field = value;
+        InvalidateVisual();
+    }
 
     /// <summary>Rounds to a half pixel so 1 px lines render crisply.</summary>
     protected static double Crisp(double v) => Math.Floor(v) + 0.5;
@@ -98,15 +127,27 @@ internal sealed class BarChartElement : ChartElementBase
 
     // Left edge of the first slot, remembered by the last render so the tooltip can map the pointer to a bar.
     private double _plotLeft;
+    private int _hover = -1;
+
+    // A ranking (values falling from the first bar) highlights its leader, a series over time its latest bar.
+    private int HighlightedIndex => IsRanking ? 0 : _points.Count - 1;
+
+    private bool IsRanking => _points.Count > 1 && _points[0].Value > _points[^1].Value && _points.Zip(_points.Skip(1), (a, b) => a.Value >= b.Value).All(ordered => ordered);
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         double slot = (ActualWidth - _plotLeft) / Math.Max(1, _points.Count);
         int index = (int)Math.Floor((e.GetPosition(this).X - _plotLeft) / slot);
-        ToolTip = index >= 0 && index < _points.Count
-            ? _points[index].Label + ": " + ChartScale.FormatValue(_points[index].Value, _suffix)
-            : null;
+        bool inside = index >= 0 && index < _points.Count;
+        ToolTip = inside ? _points[index].Label + ": " + ChartScale.FormatValue(_points[index].Value, _suffix) : null;
+        SetHover(ref _hover, inside ? index : -1);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        SetHover(ref _hover, -1);
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -122,7 +163,8 @@ internal sealed class BarChartElement : ChartElementBase
         Brush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
         Brush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
         Brush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
-        Brush accent = ThemeBrush("Blocker.Chart.Series1", Color.FromRgb(0x7C, 0x91, 0x3D));
+        Brush neutral = ThemeBrush("Blocker.Chart.Series3", Color.FromRgb(0x5C, 0x5C, 0x63));
+        Brush accent = ThemeBrush("Blocker.Accent.Bar", Color.FromRgb(0x7C, 0x91, 0x3D));
         Typeface mono = MonoFace();
         Typeface ui = UiFace();
         Pen grid = HairPen();
@@ -157,7 +199,6 @@ internal sealed class BarChartElement : ChartElementBase
         double barWidth = Math.Min(slot * 0.62, 44);
         double zero = Y(0);
         int labelEvery = Math.Max(1, (int)Math.Ceiling(34 / slot));
-        bool showValues = slot >= 30;
 
         for (int i = 0; i < _points.Count; i++)
         {
@@ -166,12 +207,13 @@ internal sealed class BarChartElement : ChartElementBase
             double y = ChartReveal.Rise(zero, Y(point.Value), Reveal);
             double barTop = Math.Min(y, zero);
             double barHeight = Math.Max(Math.Abs(zero - y), 1);
-            dc.DrawRoundedRectangle(accent, null, new Rect(x, barTop, barWidth, barHeight), 3, 3);
+            bool highlighted = i == HighlightedIndex;
+            dc.DrawGeometry(highlighted ? accent : neutral, null, TopRounded(new Rect(x, barTop, barWidth, barHeight), 6));
 
-            if (showValues)
+            if (highlighted || i == _hover)
             {
                 FormattedText value = Text(ChartScale.FormatValue(point.Value, _suffix), mono, primary, slot);
-                double vy = point.Value >= 0 ? barTop - value.Height - 3 : barTop + barHeight + 3;
+                double vy = point.Value >= 0 ? barTop - value.Height - 4 : barTop + barHeight + 4;
                 dc.PushOpacity(Reveal);
                 dc.DrawText(value, new Point(left + (i * slot) + ((slot - value.Width) / 2), Math.Max(0, vy)));
                 dc.Pop();
@@ -200,6 +242,25 @@ internal sealed class LineChartElement : ChartElementBase
     }
 
     protected override double PreferredHeight => _series.Count > 1 ? 232 : 208;
+
+    private double _plotLeft;
+    private double _plotRight;
+    private int _hover = -1;
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        int count = _series.Count == 0 ? 0 : _series.Max(s => s.Points.Count);
+        double span = _plotRight - _plotLeft;
+        int index = count <= 1 || span <= 0 ? -1 : (int)Math.Round((e.GetPosition(this).X - _plotLeft) / span * (count - 1));
+        SetHover(ref _hover, index >= 0 && index < count ? index : -1);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        SetHover(ref _hover, -1);
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -235,6 +296,8 @@ internal sealed class LineChartElement : ChartElementBase
             return;
         }
 
+        _plotLeft = left;
+        _plotRight = left + plotWidth;
         double Y(double value) => bottom - (axis.Normalize(value) * plotHeight);
         double RevealedY(double value) => ChartReveal.Rise(bottom, Y(value), Reveal);
         double X(int index) => pointCount == 1 ? left + (plotWidth / 2) : left + (index * plotWidth / (pointCount - 1));
@@ -280,22 +343,25 @@ internal sealed class LineChartElement : ChartElementBase
             var pen = new Pen(stroke, 2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, pen, line);
 
-            if (series.Points.Count <= 31)
+            var ring = new Pen(stroke, 2);
+            int last = series.Points.Count - 1;
+            foreach (int i in new[] { last, _hover }.Distinct())
             {
-                var ring = new Pen(stroke, 1.5);
-                for (int i = 0; i < series.Points.Count; i++)
+                if (i < 0 || i > last)
                 {
-                    dc.DrawEllipse(card, ring, new Point(X(i), RevealedY(series.Points[i].Value)), 3, 3);
+                    continue;
                 }
+
+                dc.DrawEllipse(card, ring, new Point(X(i), RevealedY(series.Points[i].Value)), 4, 4);
             }
 
             if (_series.Count == 1)
             {
-                int last = series.Points.Count - 1;
-                FormattedText value = Text(ChartScale.FormatValue(series.Points[last].Value, _suffix), mono, primary);
-                double vx = Math.Clamp(X(last) - value.Width, left, width - value.Width);
+                int shown = _hover >= 0 && _hover <= last ? _hover : last;
+                FormattedText value = Text(ChartScale.FormatValue(series.Points[shown].Value, _suffix), mono, primary);
+                double vx = Math.Clamp(X(shown) - (value.Width / 2), left, width - value.Width);
                 dc.PushOpacity(Reveal);
-                dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[last].Value) - value.Height - 6)));
+                dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[shown].Value) - value.Height - 8)));
                 dc.Pop();
             }
         }
@@ -313,7 +379,7 @@ internal sealed class LineChartElement : ChartElementBase
                     break;
                 }
 
-                dc.DrawRoundedRectangle(swatch, null, new Rect(x, y + 2, 8, 8), 2, 2);
+                dc.DrawRoundedRectangle(swatch, null, new Rect(x, y + 2, 8, 8), 4, 4);
                 dc.DrawText(name, new Point(x + 14, y - 1));
                 x += 14 + name.Width + 16;
             }

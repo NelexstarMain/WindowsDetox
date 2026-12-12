@@ -27,7 +27,7 @@ internal static class TableVisuals
         }
 
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        AddRowDivider(grid, 0, columns, "Blocker.Border.Strong");
+        AddRowDivider(grid, 0, columns, "Blocker.Separator");
         for (int c = 0; c < columns; c++)
         {
             UiTableColumn column = table.Columns[c];
@@ -41,7 +41,7 @@ internal static class TableVisuals
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             int rowIndex = r + 1;
-            AddRowDivider(grid, rowIndex, columns, "Blocker.Border.Subtle");
+            AddRowDivider(grid, rowIndex, columns, "Blocker.Separator");
             IReadOnlyList<string> cells = table.Rows[r].Cells;
             for (int c = 0; c < columns && c < cells.Count; c++)
             {
@@ -66,7 +66,7 @@ internal static class TableVisuals
 
     internal static void PlaceCell(Grid grid, TextBlock cell, int row, int column, UiAlignment alignment)
     {
-        cell.Margin = new Thickness(0, 9, column == grid.ColumnDefinitions.Count - 1 ? 0 : 20, 9);
+        cell.Margin = new Thickness(0, 12, column == grid.ColumnDefinitions.Count - 1 ? 0 : 20, 12);
         cell.HorizontalAlignment = alignment switch
         {
             UiAlignment.Center => HorizontalAlignment.Center,
