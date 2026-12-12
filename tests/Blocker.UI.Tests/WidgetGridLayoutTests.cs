@@ -98,8 +98,8 @@ public sealed class WidgetGridLayoutTests
     [InlineData(100, 60, 1, 1)]
     [InlineData(260, 140, 1, 1)]
     [InlineData(400, 140, 2, 1)]
-    [InlineData(532, 292, 2, 2)]
-    [InlineData(260, 440, 1, 3)]
+    [InlineData(532, 416, 2, 2)]
+    [InlineData(260, 620, 1, 3)]
     [InlineData(900, 900, 2, 3)]
     [InlineData(-20, -20, 1, 1)]
     public void A_dragged_size_snaps_to_the_nearest_whole_spans(double width, double height, int cols, int rows) =>
