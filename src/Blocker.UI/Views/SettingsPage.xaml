@@ -17,7 +17,7 @@
                     <DataTemplate>
                         <StackPanel Margin="0,0,0,32">
                             <TextBlock Style="{DynamicResource Blocker.Text.Section}" Text="{Binding Title}" Margin="0,0,0,8" />
-                            <rd:UiNodeView Node="{Binding Node}"
+                            <rd:UiNodeView Node="{Binding Node}" IsGrouped="True"
                                            bh:UiNodeActions.Contribution="{Binding}"
                                            bh:UiNodeActions.Command="{Binding DataContext.SendSectionActionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                         </StackPanel>
