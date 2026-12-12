@@ -481,7 +481,7 @@
     <Style x:Key="Blocker.Text.Clock" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
         <Setter Property="FontSize" Value="68" />
-        <Setter Property="FontWeight" Value="SemiLight" />
+        <Setter Property="FontWeight" Value="350" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>

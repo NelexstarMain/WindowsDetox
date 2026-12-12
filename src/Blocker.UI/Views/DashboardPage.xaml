@@ -81,9 +81,12 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Width="340" Height="340">
+                    <Grid Width="362" Height="362">
                         <v:SessionRing Fraction="{Binding RingFraction}" Thickness="10"
-                                       TrackBrush="{DynamicResource Blocker.Bg.Raised}" ArcBrush="{DynamicResource Blocker.Accent.Bar}" />
+                                       TrackBrush="{DynamicResource Blocker.Glass.FillStrong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
+                                       HeadBrush="{DynamicResource Blocker.Accent}" />
+                        <bc:ShapeBadge Width="320" Height="320" Shape="Cookie12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Fill="{DynamicResource Blocker.Glass.FillStrong}" Stroke="{DynamicResource Blocker.Glass.Stroke}" StrokeThickness="1" />
                         <TextBlock Style="{DynamicResource Blocker.Text.Clock}" Text="00:00:00" Foreground="{DynamicResource Blocker.Text.Muted}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="No session running"
                                    Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}" />
@@ -95,8 +98,8 @@
                     <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center"
                                 Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisible}}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button Style="{DynamicResource Blocker.Button.Large}" Command="{Binding StartSessionCommand}" Content="Start session" ToolTip="Ctrl+Enter" />
-                            <Button Margin="12,0,0,0" Style="{DynamicResource Blocker.Button.Tonal}" Height="{StaticResource Blocker.Control.Height.Large}" Padding="24,0"
+                            <Button Style="{DynamicResource Blocker.Button.Filled}" Command="{Binding StartSessionCommand}" Content="Start session" ToolTip="Ctrl+Enter" />
+                            <Button Margin="12,0,0,0" Style="{DynamicResource Blocker.Button.Tonal}"
                                     Command="{Binding OpenAllowlistCommand}" Content="Allowlist" />
                         </StackPanel>
                     </StackPanel>
@@ -104,30 +107,33 @@
                     <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center"
                                 Visibility="{Binding IsSessionRunning, Converter={StaticResource BoolToVisible}}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button Style="{DynamicResource Blocker.Button.Tonal}" Height="{StaticResource Blocker.Control.Height.Large}" Padding="24,0"
+                            <Button Style="{DynamicResource Blocker.Button.Tonal}"
                                     Command="{Binding UseEmergencyPassCommand}" Content="Emergency exit" />
-                            <Button Margin="12,0,0,0" Style="{DynamicResource Blocker.Button.Tonal}" Height="{StaticResource Blocker.Control.Height.Large}" Padding="24,0"
+                            <Button Margin="12,0,0,0" Style="{DynamicResource Blocker.Button.Tonal}"
                                     Command="{Binding EnterBreakGlassCodeCommand}" Content="Break-glass code" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0" HorizontalAlignment="Center"
-                                    Visibility="{Binding IsPassActive, Converter={StaticResource BoolToVisible}}">
-                            <TextBlock Text="{Binding PassClockText}" Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Primary}"
-                                       VerticalAlignment="Center" AutomationProperties.Name="Emergency pass time remaining" />
-                            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
-                                        <Setter Property="Text" Value="Blocking is paused." />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsPassWarning}" Value="True">
-                                                <Setter Property="Text" Value="Blocking resumes in under a minute." />
-                                                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </StackPanel>
+                        <Border Margin="0,16,0,0" Padding="12,4" HorizontalAlignment="Center" CornerRadius="{StaticResource Blocker.Radius.Pill}"
+                                Background="{DynamicResource Blocker.Glass.FillStrong}"
+                                Visibility="{Binding IsPassActive, Converter={StaticResource BoolToVisible}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding PassClockText}" Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Primary}"
+                                           VerticalAlignment="Center" AutomationProperties.Name="Emergency pass time remaining" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
+                                            <Setter Property="Text" Value="Blocking is paused." />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPassWarning}" Value="True">
+                                                    <Setter Property="Text" Value="Blocking resumes in under a minute." />
+                                                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
 
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
                             <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center">

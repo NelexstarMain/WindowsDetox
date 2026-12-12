@@ -1,10 +1,18 @@
 <UserControl x:Class="Blocker.UI.Views.Dialogs.BreakGlassPromptContent"
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <StackPanel MinWidth="380">
-        <TextBlock Style="{DynamicResource Blocker.Text.Body}"
-                   Text="Enter the break-glass code to end the session." />
+        <StackPanel Orientation="Horizontal">
+            <bc:ShapeBadge Width="44" Height="44" Shape="SoftBurst" Fill="{DynamicResource Blocker.Tertiary.Container}"
+                           Foreground="{DynamicResource Blocker.On.Tertiary.Container}">
+                <ui:SymbolIcon Symbol="LockClosed24" FontSize="24" />
+            </bc:ShapeBadge>
+            <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.Body}"
+                       Text="Enter the break-glass code to end the session." />
+        </StackPanel>
         <TextBox Margin="0,16,0,0" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
                  FontFamily="{DynamicResource Blocker.Font.Mono}" FontSize="20"
                  AutomationProperties.Name="Break-glass code" />

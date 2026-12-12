@@ -3,9 +3,11 @@ using System.Windows.Media;
 
 namespace Blocker.UI.Views;
 
-/// <summary>A thick ring with a rounded-end arc that starts at the top and sweeps clockwise by <see cref="Fraction"/> of a full turn.</summary>
+/// <summary>A thick ring with a rounded-end arc that starts at the top and sweeps clockwise by <see cref="Fraction"/> of a full turn, ending in a head dot.</summary>
 internal sealed class SessionRing : FrameworkElement
 {
+    private const double HeadDiameter = 14;
+
     /// <summary>Identifies the <see cref="Fraction"/> property.</summary>
     public static readonly DependencyProperty FractionProperty = DependencyProperty.Register(
         nameof(Fraction), typeof(double), typeof(SessionRing), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -21,6 +23,10 @@ internal sealed class SessionRing : FrameworkElement
     /// <summary>Identifies the <see cref="ArcBrush"/> property.</summary>
     public static readonly DependencyProperty ArcBrushProperty = DependencyProperty.Register(
         nameof(ArcBrush), typeof(Brush), typeof(SessionRing), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Identifies the <see cref="HeadBrush"/> property.</summary>
+    public static readonly DependencyProperty HeadBrushProperty = DependencyProperty.Register(
+        nameof(HeadBrush), typeof(Brush), typeof(SessionRing), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>Gets or sets the part of the ring the arc covers, from 0 to 1.</summary>
     public double Fraction
@@ -50,6 +56,13 @@ internal sealed class SessionRing : FrameworkElement
         set => SetValue(ArcBrushProperty, value);
     }
 
+    /// <summary>Gets or sets the brush of the dot at the end of the arc; no dot is drawn when it is <see langword="null"/>.</summary>
+    public Brush? HeadBrush
+    {
+        get => (Brush?)GetValue(HeadBrushProperty);
+        set => SetValue(HeadBrushProperty, value);
+    }
+
     /// <inheritdoc />
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -71,6 +84,7 @@ internal sealed class SessionRing : FrameworkElement
         if (fraction >= 0.999)
         {
             drawingContext.DrawEllipse(null, pen, centre, radius, radius);
+            DrawHead(drawingContext, new Point(centre.X, centre.Y - radius));
             return;
         }
 
@@ -81,5 +95,9 @@ internal sealed class SessionRing : FrameworkElement
         var geometry = new PathGeometry([figure]);
         geometry.Freeze();
         drawingContext.DrawGeometry(null, pen, geometry);
+        DrawHead(drawingContext, end);
     }
+
+    private void DrawHead(DrawingContext drawingContext, Point at) =>
+        drawingContext.DrawEllipse(HeadBrush, null, at, HeadDiameter / 2, HeadDiameter / 2);
 }

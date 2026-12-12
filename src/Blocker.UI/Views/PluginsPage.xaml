@@ -20,8 +20,8 @@
             </v:HeaderRowPanel>
             <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Margin="0,0,0,24" Text="{Binding AdminNote}" />
 
-            <Border Margin="0,0,0,16" Padding="16,8" CornerRadius="{StaticResource Blocker.Radius.Input}"
-                    Background="{DynamicResource Blocker.Bg.Raised}"
+            <Border Margin="0,0,0,16" Padding="16,8" CornerRadius="{StaticResource Blocker.Radius.Pill}"
+                    Background="{DynamicResource Blocker.Glass.FillStrong}" BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
                     Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisible}}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="LockClosed24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
@@ -38,7 +38,7 @@
                        Visibility="{Binding HasNoPlugins, Converter={StaticResource BoolToVisible}}" />
 
             <Border Style="{DynamicResource Blocker.GroupedList}" Visibility="{Binding HasNoPlugins, Converter={StaticResource BoolToCollapsed}}">
-                <ItemsControl ItemsSource="{Binding Plugins}">
+                <ItemsControl ItemsSource="{Binding Plugins}" AlternationCount="4">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:PluginItemViewModel}">
                             <StackPanel>
@@ -53,7 +53,7 @@
                                         </Style>
                                     </Border.Style>
                                 </Border>
-                                <Border Style="{DynamicResource Blocker.GroupedRow}" MinHeight="64" Background="Transparent">
+                                <Border Style="{DynamicResource Blocker.GroupedRow}" Padding="20,8" Background="Transparent">
                                     <Border.ToolTip>
                                         <ToolTip Style="{DynamicResource Blocker.InfoTip.ToolTip}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                             <ItemsControl ItemsSource="{Binding Capabilities}">
@@ -71,10 +71,9 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="32" Height="32" VerticalAlignment="Center" CornerRadius="9" Background="{DynamicResource Blocker.Bg.Raised}">
-                                            <v:LineIcon Art="{x:Static v:AppIconArt.Plugins}"
-                                                            Foreground="{DynamicResource Blocker.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
+                                        <bc:ShapeBadge Style="{StaticResource App.Badge.Cycle}">
+                                            <v:LineIcon Art="{x:Static v:AppIconArt.Plugins}" />
+                                        </bc:ShapeBadge>
                                         <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                             <StackPanel.Style>
                                                 <Style TargetType="StackPanel">
@@ -89,7 +88,7 @@
                                                 <TextBlock Style="{DynamicResource Blocker.Text.Body}" FontWeight="SemiBold" Text="{Binding Name}"
                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                 <Border Margin="8,0,0,0" Padding="8,0" VerticalAlignment="Center" CornerRadius="{StaticResource Blocker.Radius.Pill}"
-                                                        Background="{DynamicResource Blocker.Bg.Selected}">
+                                                        Background="{DynamicResource Blocker.Glass.FillStrong}">
                                                     <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="{Binding StateLabel}" />
                                                 </Border>
                                             </StackPanel>

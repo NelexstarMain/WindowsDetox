@@ -2,6 +2,7 @@
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
         xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
         xmlns:local="clr-namespace:Blocker.Stub"
         Title="Blocked by WindowsDetox" Width="400" Height="440"
@@ -16,12 +17,10 @@
         or resizes (no flicker); the empty transparent part lets clicks through.
     -->
     <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,16,16">
-        <Border x:Name="Details" Margin="0,0,0,8" Padding="20,16" Width="340" HorizontalAlignment="Right" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Panel}"
-                BorderBrush="{DynamicResource Blocker.Separator}" Background="{DynamicResource Blocker.Bg.Raised}"
+        <Border x:Name="Details" Margin="0,0,0,8" Width="340" HorizontalAlignment="Right" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Widget}"
+                BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Canvas.Blobs}" Effect="{StaticResource Blocker.Glass.Shadow}"
                 Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisible}}">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.4" Color="#000000" />
-            </Border.Effect>
+            <Border Padding="24" Background="{DynamicResource Blocker.Glass.Fill}" CornerRadius="{StaticResource Blocker.Radius.Widget}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -29,7 +28,14 @@
                 </Grid.RowDefinitions>
                 <ScrollViewer Grid.Row="0" Margin="0,0,0,16" MaxHeight="260" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="{Binding ReasonText}" />
+                        <bc:ShapeBadge Width="56" Height="56" Shape="SoftBurst" HorizontalAlignment="Left"
+                                       Fill="{DynamicResource Blocker.Tertiary.Container}" Foreground="{DynamicResource Blocker.On.Tertiary.Container}">
+                            <Path Width="24" Height="24" Stretch="Uniform" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}"
+                                  Data="M8 11 V8 A4 4 0 0 1 16 8 V11 M7 11 H17 A1 1 0 0 1 18 12 V19 A1 1 0 0 1 17 20 H7 A1 1 0 0 1 6 19 V12 A1 1 0 0 1 7 11 Z" />
+                        </bc:ShapeBadge>
+                        <TextBlock Style="{DynamicResource Blocker.Text.Title}" Margin="0,16,0,8" Text="{Binding AppName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Text="{Binding ReasonText}" TextWrapping="Wrap" />
 
                         <StackPanel Margin="0,16,0,0" Visibility="{Binding SessionIsRunning, Converter={StaticResource BoolToVisible}}">
                             <TextBlock Style="{DynamicResource Blocker.Text.Clock}" FontSize="34" Text="{Binding ClockText}"
@@ -78,13 +84,14 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Button Grid.Column="0" HorizontalAlignment="Left" Style="{DynamicResource Blocker.Button.Outlined}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" FontSize="13"
+                        <Button Grid.Column="0" HorizontalAlignment="Left" Style="{DynamicResource Blocker.Button.Tonal}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" FontSize="13"
                                 Command="{Binding UseEmergencyExitCommand}" Content="{Binding EmergencyLabel}" />
                         <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.SubtleCompact}"
                                 Command="{Binding CloseCommand}" Content="Close" IsDefault="True" />
                     </Grid>
                 </StackPanel>
             </Grid>
+            </Border>
         </Border>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Cursor="Hand" MouseLeftButtonUp="OnHeaderClicked"
@@ -93,8 +100,8 @@
                 <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.4" Color="#000000" />
             </StackPanel.Effect>
             <Border x:Name="TabClip" Width="300" Height="44" ClipToBounds="True" Margin="0,0,-20,0">
-                <Border x:Name="Tab" Width="300" Padding="16,0,28,0" BorderThickness="1" CornerRadius="20,0,0,20" Visibility="Collapsed"
-                        BorderBrush="{DynamicResource Blocker.Separator}" Background="{DynamicResource Blocker.Bg.Raised}"
+                <Border x:Name="Tab" Width="300" Padding="20,0,28,0" BorderThickness="1" CornerRadius="22,0,0,22" Visibility="Collapsed"
+                        BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Bg.Raised}"
                         HorizontalAlignment="Right" RenderTransformOrigin="1,0.5">
                     <Border.RenderTransform>
                         <TranslateTransform X="300" />
@@ -118,12 +125,12 @@
                     </Grid>
                 </Border>
             </Border>
-            <Border Width="44" Height="44" CornerRadius="20" BorderThickness="1" Panel.ZIndex="1"
-                    BorderBrush="{DynamicResource Blocker.Separator}" Background="{DynamicResource Blocker.Bg.Raised}">
+            <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1" Panel.ZIndex="1"
+                    BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Bg.Raised}">
                 <Grid>
                     <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.4"
                           Width="18" Height="18" Stretch="Uniform" />
-                    <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource Blocker.Bg.Selected}">
+                    <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Blocker.Glass.FillStrong}">
                         <Image Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
                                Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
                     </Border>

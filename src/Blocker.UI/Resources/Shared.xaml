@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
                     xmlns:cv="clr-namespace:Blocker.UI.Converters">
 
     <cv:BoolToVisibilityConverter x:Key="BoolToVisible" />
@@ -12,16 +13,65 @@
     <Style x:Key="App.Chip" TargetType="Border">
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Small}" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+
+    <Style x:Key="App.Badge" TargetType="bc:ShapeBadge">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Shape" Value="Cookie9" />
+        <Setter Property="Fill" Value="{DynamicResource Blocker.Primary.Container}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Primary.Container}" />
+    </Style>
+
+    <Style x:Key="App.Badge.Olive" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}" />
+
+    <Style x:Key="App.Badge.Steel" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
+        <Setter Property="Shape" Value="Flower" />
+        <Setter Property="Fill" Value="{DynamicResource Blocker.Secondary.Container}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
+    </Style>
+
+    <Style x:Key="App.Badge.Lavender" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
+        <Setter Property="Shape" Value="SoftBurst" />
+        <Setter Property="Fill" Value="{DynamicResource Blocker.Tertiary.Container}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Tertiary.Container}" />
+    </Style>
+
+    <Style x:Key="App.Badge.Neutral" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
+        <Setter Property="Shape" Value="Cookie4" />
+        <Setter Property="Fill" Value="{DynamicResource Blocker.Neutral.Container}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Neutral.Container}" />
     </Style>
 
     <Style x:Key="App.ChipText" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+    </Style>
+
+    <Style x:Key="App.Badge.Cycle" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="1">
+                <Setter Property="Shape" Value="Flower" />
+                <Setter Property="Fill" Value="{DynamicResource Blocker.Secondary.Container}" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="2">
+                <Setter Property="Shape" Value="SoftBurst" />
+                <Setter Property="Fill" Value="{DynamicResource Blocker.Tertiary.Container}" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Tertiary.Container}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="3">
+                <Setter Property="Shape" Value="Cookie4" />
+                <Setter Property="Fill" Value="{DynamicResource Blocker.Neutral.Container}" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Neutral.Container}" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="App.PillItem" TargetType="ListBoxItem">
@@ -61,21 +111,19 @@
                                 <VisualState x:Name="SelectedInactive">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Outline" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="24" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="20" Duration="0" />
                                         <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
                                         <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                                        To="{StaticResource Blocker.On.Secondary.Container.Color}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Selected">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Outline" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="24" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="20" Duration="0" />
                                         <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
                                         <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                                        To="{StaticResource Blocker.On.Secondary.Container.Color}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
@@ -91,12 +139,12 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="8" Opacity="0" />
-                        <Border x:Name="Selected" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
-                        <Border x:Name="Outline" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1" CornerRadius="8" IsHitTestVisible="False" />
+                        <Border x:Name="Face" Background="{DynamicResource Blocker.Glass.FillStrong}" CornerRadius="{StaticResource Blocker.Radius.Control}" IsHitTestVisible="False" />
+                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" />
+                        <Border x:Name="Selected" Background="{DynamicResource Blocker.Secondary.Container}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" IsHitTestVisible="False" />
                         <StackPanel x:Name="Content" Orientation="Horizontal" Margin="12,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Border x:Name="CheckHost" Width="0" Height="16" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left">
-                                <Path Data="M 3,8.5 L 6.5,12 L 13,4.5" Width="16" Height="16" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.Text.Primary}" StrokeThickness="1.75"
+                            <Border x:Name="CheckHost" Width="0" Height="14" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left">
+                                <Path Data="M 2,7.5 L 5.5,11 L 12,3.5" Width="14" Height="14" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                             </Border>
                             <ContentPresenter x:Name="Label" VerticalAlignment="Center">
@@ -106,7 +154,7 @@
                             </ContentPresenter>
                         </StackPanel>
                         <Border x:Name="Focus" Margin="-3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
-                                CornerRadius="11" Opacity="0" IsHitTestVisible="False" />
+                                CornerRadius="13" Opacity="0" IsHitTestVisible="False" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -118,7 +166,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Default}" />
+        <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -150,15 +198,19 @@
                                 <VisualState x:Name="SelectedInactive">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="20" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
                                         <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                                        To="{StaticResource Blocker.On.Secondary.Container.Color}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Selected">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="20" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
                                         <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
-                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                                        To="{StaticResource Blocker.On.Secondary.Container.Color}" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                             </VisualStateGroup>
@@ -174,19 +226,21 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="Hover" Margin="3" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="9" Opacity="0" />
-                        <Border x:Name="Thumb" Margin="3" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="9" Opacity="0" IsHitTestVisible="False">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.3" Color="#000000" />
-                            </Border.Effect>
-                        </Border>
-                        <ContentPresenter x:Name="Label" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextElement.Foreground>
-                                <SolidColorBrush Color="{StaticResource Blocker.Text.Secondary.Color}" />
-                            </TextElement.Foreground>
-                        </ContentPresenter>
-                        <Border x:Name="Focus" Margin="-2" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="2"
-                                CornerRadius="11" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="16" Opacity="0" />
+                        <Border x:Name="Thumb" Background="{DynamicResource Blocker.Secondary.Container}" CornerRadius="16" Opacity="0" IsHitTestVisible="False" />
+                        <StackPanel Orientation="Horizontal" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border x:Name="CheckHost" Width="0" Height="14" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Path Data="M 2,7.5 L 5.5,11 L 12,3.5" Width="14" Height="14" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            </Border>
+                            <ContentPresenter x:Name="Label" VerticalAlignment="Center">
+                                <TextElement.Foreground>
+                                    <SolidColorBrush Color="{StaticResource Blocker.Text.Secondary.Color}" />
+                                </TextElement.Foreground>
+                            </ContentPresenter>
+                        </StackPanel>
+                        <Border x:Name="Focus" Margin="-3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
+                                CornerRadius="19" Opacity="0" IsHitTestVisible="False" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -208,8 +262,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <Border Height="{StaticResource Blocker.Control.Height.Default}" CornerRadius="{StaticResource Blocker.Radius.Input}"
-                            Background="{DynamicResource Blocker.Bg.Tonal}">
+                    <Border Height="{StaticResource Blocker.Control.Height.Default}" Padding="4" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                            Background="{DynamicResource Blocker.Glass.FillStrong}">
                         <ItemsPresenter />
                     </Border>
                 </ControlTemplate>
@@ -228,7 +282,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource Blocker.Radius.Control}" Padding="{TemplateBinding Padding}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualStateGroup.Transitions>
@@ -253,7 +307,7 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid>
-                            <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
+                            <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" IsHitTestVisible="False" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
@@ -263,7 +317,7 @@
     </Style>
 
     <Style x:Key="App.Bar" TargetType="ProgressBar">
-        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Bar}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Height" Value="8" />

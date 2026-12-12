@@ -43,7 +43,7 @@
             <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
             <Setter Property="Cursor" Value="SizeWE" />
             <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
-            <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
+            <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
@@ -142,8 +142,10 @@
                     <ListBoxItem AutomationProperties.Name="Websites" Content="Websites" />
                 </ListBox>
 
+                <Border Grid.Column="0" Grid.Row="1" Style="{DynamicResource Blocker.Panel}" Padding="12">
+                <Grid>
                 <!-- Apps: the ones with limits first; an icon on the right shows what decides about each right now. -->
-                <Grid Grid.Column="0" Grid.Row="1" Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToCollapsed}}">
+                <Grid Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToCollapsed}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -180,7 +182,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="22" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="24" Height="24" CornerRadius="7" Background="{DynamicResource Blocker.Bg.Raised}" VerticalAlignment="Center">
+                                        <Border Width="24" Height="24" CornerRadius="8" Background="{DynamicResource Blocker.Glass.FillStrong}" VerticalAlignment="Center">
                                             <Image Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
                                                    Source="{Binding App.IconPng, Converter={StaticResource PngToMutedIcon}}" />
                                         </Border>
@@ -222,7 +224,7 @@
                 </Grid>
 
                 <!-- Websites: one row per domain; a new one is blocked all week once it is saved. -->
-                <Grid Grid.Column="0" Grid.Row="1" Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToVisible}}">
+                <Grid Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToVisible}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -267,6 +269,8 @@
                     </Grid>
                 </Grid>
 
+                </Grid>
+                </Border>
                 
                 <!-- Editor of the selected app or website. -->
                 <ui:SymbolIcon Grid.Column="2" Grid.RowSpan="2" Symbol="Hourglass24" FontSize="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
@@ -291,7 +295,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource Blocker.Bg.Raised}" VerticalAlignment="Center">
+                                <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Blocker.Glass.FillStrong}" VerticalAlignment="Center">
                                     <Image Width="24" Height="24" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
                                            Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
                                 </Border>
@@ -389,12 +393,12 @@
                                 </StackPanel.Style>
                                     <WrapPanel Margin="0,0,0,12">
                                         <Grid Height="32" Margin="0,0,8,8">
-                                            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}" IsHitTestVisible="False" />
+                                            <Border CornerRadius="{StaticResource Blocker.Radius.Control}" Background="{DynamicResource Blocker.Glass.FillStrong}" IsHitTestVisible="False" />
                                             <Button Style="{StaticResource App.ChipButton}" Height="32" Padding="12,0" Content="Work hours (Mon–Fri 9–17)"
                                                     Command="{Binding ApplyPresetCommand}" CommandParameter="work" />
                                         </Grid>
                                         <Grid Height="32" Margin="0,0,8,8">
-                                            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}" IsHitTestVisible="False" />
+                                            <Border CornerRadius="{StaticResource Blocker.Radius.Control}" Background="{DynamicResource Blocker.Glass.FillStrong}" IsHitTestVisible="False" />
                                             <Button Style="{StaticResource App.ChipButton}" Height="32" Padding="12,0" Content="Evenings (18–23)"
                                                     Command="{Binding ApplyPresetCommand}" CommandParameter="evenings" />
                                         </Grid>

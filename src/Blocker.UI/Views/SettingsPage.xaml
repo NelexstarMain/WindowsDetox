@@ -3,6 +3,7 @@
              x:ClassModifier="internal"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
       xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
       xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -12,11 +13,22 @@
             <TextBlock Style="{DynamicResource Blocker.Text.Display}" Text="Settings" />
             <Border Height="24" />
 
-            <ItemsControl ItemsSource="{Binding Sections}">
+            <ItemsControl ItemsSource="{Binding Sections}" AlternationCount="4">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="0,0,0,32">
-                            <TextBlock Style="{DynamicResource Blocker.Text.Section}" Text="{Binding Title}" Margin="0,0,0,8" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <bc:ShapeBadge Style="{StaticResource App.Badge.Cycle}">
+                                    <Grid>
+                                        <Path Width="18" Height="18" Stretch="Uniform" Data="{Binding Icon}"
+                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=bc:ShapeBadge}}"
+                                              Visibility="{Binding Icon, Converter={StaticResource HasTextToVisible}}" />
+                                        <ui:SymbolIcon Symbol="PuzzlePiece24" FontSize="18"
+                                                       Visibility="{Binding Icon, Converter={StaticResource HasTextToCollapsed}}" />
+                                    </Grid>
+                                </bc:ShapeBadge>
+                                <TextBlock Style="{DynamicResource Blocker.Text.Section}" Text="{Binding Title}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
                             <rd:UiNodeView Node="{Binding Node}" IsGrouped="True"
                                            bh:UiNodeActions.Contribution="{Binding}"
                                            bh:UiNodeActions.Command="{Binding DataContext.SendSectionActionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
@@ -31,11 +43,15 @@
                     <Border Style="{DynamicResource Blocker.GroupedRow}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Show when an app is blocked" VerticalAlignment="Center" />
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
+                            <bc:ShapeBadge Style="{StaticResource App.Badge.Olive}" Margin="0,0,12,0">
+                                <ui:SymbolIcon Symbol="Alert24" FontSize="18" />
+                            </bc:ShapeBadge>
+                            <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Text="Show when an app is blocked" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
                                              IsChecked="{Binding ShowBlockNotice, Mode=TwoWay}" IsEnabled="{Binding CanChangeBlockNotice}" />
                         </Grid>
                     </Border>
@@ -49,11 +65,15 @@
                         <Border Style="{DynamicResource Blocker.GroupedRow}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
+                                <bc:ShapeBadge Style="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
+                                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="18" />
+                                </bc:ShapeBadge>
+                                <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
+                                <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
                                                  IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
                             </Grid>
                         </Border>
@@ -61,12 +81,16 @@
                         <Border Style="{DynamicResource Blocker.GroupedRow}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                <bc:ShapeBadge Style="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
+                                    <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="18" />
+                                </bc:ShapeBadge>
+                                <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
                                            Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8,16,8" />
-                                <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.Tonal}" Content="Check for updates"
+                                <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.Tonal}" Content="Check for updates"
                                         VerticalAlignment="Center" AutomationProperties.Name="Check for updates" Command="{Binding CheckCommand}" />
                             </Grid>
                         </Border>
@@ -74,11 +98,15 @@
                         <Border Style="{DynamicResource Blocker.GroupedRow}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Version" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                <bc:ShapeBadge Style="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
+                                    <ui:SymbolIcon Symbol="Info24" FontSize="18" />
+                                </bc:ShapeBadge>
+                                <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Body}" Text="Version" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
                                            Text="{Binding DataContext.VersionText, RelativeSource={RelativeSource AncestorType=Page}}" VerticalAlignment="Center" />
                             </Grid>
                         </Border>
@@ -92,12 +120,16 @@
                     <Border Style="{DynamicResource Blocker.GroupedRow}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8,24,8"
+                            <bc:ShapeBadge Style="{StaticResource App.Badge.Lavender}" Margin="0,0,12,0">
+                                <ui:SymbolIcon Symbol="Bug24" FontSize="18" />
+                            </bc:ShapeBadge>
+                            <TextBlock Grid.Column="1" Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8,24,8"
                                        Text="{Binding ReportProblemHint}" />
-                            <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.Tonal}" Content="Report a problem"
+                            <Button Grid.Column="2" Style="{DynamicResource Blocker.Button.Tonal}" Content="Report a problem"
                                     VerticalAlignment="Center" Command="{Binding OpenReportProblemCommand}" AutomationProperties.Name="Report a problem" />
                         </Grid>
                     </Border>
