@@ -50,11 +50,20 @@ internal static class TextVisuals
         var stack = new StackPanel();
         stack.Children.Add(StatLabel(tile));
 
+        (string figures, string? unit) = HeroNumber.Split(tile.Value);
         RollingText value = owner.KeepValue(tile.Label, () => HeroValue());
-        value.Text = tile.Value;
-        var badge = new ShapeBadge { Height = HeroHeight, HorizontalAlignment = HorizontalAlignment.Left, Content = value, Margin = new Thickness(0, 8, 0, 0) };
+        value.Text = figures;
+        var badge = new ShapeBadge { Height = HeroHeight, Content = value };
         WidgetTones.StyleHero(badge, owner.HeroTone);
-        stack.Children.Add(badge);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        row.Children.Add(badge);
+        if (unit is not null)
+        {
+            TextBlock unitText = Styled(new TextBlock { Text = unit, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }, "Blocker.Text.Subtitle");
+            row.Children.Add(unitText);
+        }
+
+        stack.Children.Add(row);
 
         if (!string.IsNullOrEmpty(tile.Caption))
         {
