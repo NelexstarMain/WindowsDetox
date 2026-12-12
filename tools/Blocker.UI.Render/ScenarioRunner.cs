@@ -259,6 +259,8 @@ internal sealed class ScenarioRunner
         await Task.Delay(600);
         await Interaction.SettleAsync(shell.Window);
         await SaveSettledAsync(shell.Window, shot.Name);
+        await ((Wpf.Ui.Controls.SnackbarPresenter)shell.Window.FindName("RootSnackbar")).HideCurrent();
+        await Interaction.SettleAsync(shell.Window);
     }
 
     private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)

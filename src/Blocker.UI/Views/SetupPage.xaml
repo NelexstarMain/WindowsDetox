@@ -7,13 +7,6 @@
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
       Title="Session setup" Background="Transparent">
-    <Page.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Blocker.UI;component/Resources/SegmentedFlush.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Page.Resources>
     <!-- DataContext is the SetupViewModel (length, passes, summary). The picker and the saved-set row take the allowlist and set view models in code-behind. -->
     <!-- The navigation host measures pages without a height limit, so the page takes the visible height itself: the lists and panels
          below scroll on their own and the primary actions stay in view. -->
@@ -52,7 +45,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ListBox x:Name="PickerTabs" Grid.Column="0" Style="{StaticResource App.SegmentedFlush.List}" ItemContainerStyle="{StaticResource App.SegmentedFlush.Item}" SelectedIndex="0"
+                    <ListBox x:Name="PickerTabs" Grid.Column="0" Style="{StaticResource App.SegmentedList}" ItemContainerStyle="{StaticResource App.SegmentedItem}" SelectedIndex="0"
                              AutomationProperties.Name="Allowlist section">
                         <ListBoxItem AutomationProperties.Name="Apps">
                             <StackPanel Orientation="Horizontal">

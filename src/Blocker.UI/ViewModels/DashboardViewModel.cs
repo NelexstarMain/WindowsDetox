@@ -113,8 +113,8 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     /// <summary>Gets the widgets the user put on the dashboard.</summary>
     public WidgetBoardViewModel Board { get; }
 
-    /// <summary>Gets the part of the clock ring that is lit: all of it when idle, the time left while a session runs.</summary>
-    public double RingFraction => IsSessionRunning ? 1 - ProgressRatio : 1;
+    /// <summary>Gets the part of the clock ring that is lit: the time left while a session runs, none when idle.</summary>
+    public double RingFraction => IsSessionRunning ? 1 - ProgressRatio : 0;
 
     /// <summary>Gets whether no session is running.</summary>
     public bool IsIdle => !IsSessionRunning;

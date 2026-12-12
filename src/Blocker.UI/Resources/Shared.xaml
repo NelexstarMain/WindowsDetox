@@ -118,7 +118,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Default}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -174,8 +174,8 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="9" Opacity="0" />
-                        <Border x:Name="Thumb" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="9" Opacity="0" IsHitTestVisible="False">
+                        <Border x:Name="Hover" Margin="3" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="9" Opacity="0" />
+                        <Border x:Name="Thumb" Margin="3" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="9" Opacity="0" IsHitTestVisible="False">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.3" Color="#000000" />
                             </Border.Effect>
@@ -208,7 +208,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <Border Height="{StaticResource Blocker.Control.Height.Default}" Padding="3" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                    <Border Height="{StaticResource Blocker.Control.Height.Default}" CornerRadius="{StaticResource Blocker.Radius.Input}"
                             Background="{DynamicResource Blocker.Bg.Tonal}">
                         <ItemsPresenter />
                     </Border>

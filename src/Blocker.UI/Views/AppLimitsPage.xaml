@@ -11,9 +11,6 @@
       Title="App limits" Background="Transparent">
     <Page.Resources>
         <ResourceDictionary>
-        <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="/Blocker.UI;component/Resources/SegmentedFlush.xaml" />
-        </ResourceDictionary.MergedDictionaries>
         <!-- A glyph that shows only for one state of a list item. -->
         <Style x:Key="App.Glyph.ScheduledBlock" TargetType="FrameworkElement">
             <Setter Property="Visibility" Value="Collapsed" />
@@ -139,7 +136,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <ListBox Grid.Column="0" Grid.Row="0" Margin="0,0,0,12" Style="{StaticResource App.SegmentedFlush.List}"
+                <ListBox Grid.Column="0" Grid.Row="0" Margin="0,0,0,12" Style="{StaticResource App.SegmentedList}"
                          SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" AutomationProperties.Name="List type">
                     <ListBoxItem AutomationProperties.Name="Apps" Content="Apps" />
                     <ListBoxItem AutomationProperties.Name="Websites" Content="Websites" />
@@ -332,9 +329,9 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <ListBox x:Name="EditorTabs" SelectedIndex="0" AutomationProperties.Name="Limit type" ItemContainerStyle="{StaticResource App.SegmentedFlush.Item}">
+                                <ListBox x:Name="EditorTabs" SelectedIndex="0" AutomationProperties.Name="Limit type" ItemContainerStyle="{StaticResource App.SegmentedItem}">
                                     <ListBox.Style>
-                                        <Style TargetType="ListBox" BasedOn="{StaticResource App.SegmentedFlush.List}">
+                                        <Style TargetType="ListBox" BasedOn="{StaticResource App.SegmentedList}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsWebsitesMode}" Value="True">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -423,7 +420,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <ListBox Style="{StaticResource App.SegmentedFlush.List}" ItemContainerStyle="{StaticResource App.SegmentedFlush.Item}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
+                                <ListBox Style="{StaticResource App.SegmentedList}" ItemContainerStyle="{StaticResource App.SegmentedItem}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
                                          AutomationProperties.Name="Time pool mode">
                                     <ListBoxItem Content="Off" />
                                     <ListBoxItem Content="Every day" />
