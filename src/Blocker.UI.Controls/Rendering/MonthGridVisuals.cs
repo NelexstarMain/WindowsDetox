@@ -39,7 +39,6 @@ internal static class MonthGridVisuals
         for (int c = 0; c < 7; c++)
         {
             TextBlock label = Caption(month.WeekdayLabels[c]);
-            label.FontSize = compact ? 10 : 11;
             label.HorizontalAlignment = HorizontalAlignment.Center;
             label.Margin = new Thickness(0, 0, 0, compact ? 2 : 6);
             Grid.SetColumn(label, c);
@@ -60,7 +59,7 @@ internal static class MonthGridVisuals
             {
                 // Faint divider lines between the cells of a full-size month: left and top only on the first column and row, so no line is drawn twice.
                 var lines = new Border { BorderThickness = new Thickness(i % 7 == 0 ? 1 : 0, row == 1 ? 1 : 0, 1, 1), Child = cell };
-                lines.SetResourceReference(Border.BorderBrushProperty, "Blocker.Border.Subtle");
+                lines.SetResourceReference(Border.BorderBrushProperty, "Blocker.Separator");
                 cell = lines;
             }
 
@@ -97,17 +96,12 @@ internal static class MonthGridVisuals
 
     internal static Button MonthNavButton(UiVisualBuilder owner, SymbolRegular symbol, string name, string id, bool compact)
     {
-        double size = compact ? 28 : 32;
         var button = new Button
         {
-            Width = size,
-            Height = size,
-            MinHeight = 0,
-            Padding = new Thickness(0),
-            Margin = new Thickness(2, 0, 0, 0),
+            Margin = new Thickness(4, 0, 0, 0),
             Content = new SymbolIcon { Symbol = symbol, FontSize = compact ? 14 : 16 },
         };
-        button.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Button.Subtle");
+        button.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Button.IconSmall");
         AutomationProperties.SetName(button, name);
         AutomationProperties.SetAutomationId(button, id);
         button.Click += (_, _) => owner.Raise(UiAction.Click(id));
@@ -130,10 +124,10 @@ internal static class MonthGridVisuals
             FontSize = compact ? 12 : 13,
         };
         button.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Button.Subtle");
+        button.Template = ChoiceVisuals.FaceTemplate(compact ? 8 : 10, 0);
         if (cell.IsSelected)
         {
-            button.SetResourceReference(Control.BackgroundProperty, "Blocker.Bg.Raised");
-            button.SetResourceReference(Control.BorderBrushProperty, "Blocker.Border.Strong");
+            button.SetResourceReference(Control.BackgroundProperty, "Blocker.Bg.Selected");
         }
 
         if (tall)
@@ -158,7 +152,7 @@ internal static class MonthGridVisuals
         if (cell.IsToday)
         {
             var circle = new Border { Width = badge, Height = badge, CornerRadius = new CornerRadius(badge / 2), Child = number, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            circle.BorderThickness = new Thickness(1);
+            circle.BorderThickness = new Thickness(1.5);
             circle.SetResourceReference(Border.BorderBrushProperty, "Blocker.Accent.Text");
             face = circle;
         }
@@ -226,13 +220,12 @@ internal static class MonthGridVisuals
         var panel = new StackPanel { Margin = new Thickness(3, 0, 3, MonthCellChipsBottomPadding), Opacity = cell.IsOutside ? 0.45 : 1 };
         for (int i = 0; i < visible; i++)
         {
-            var bar = new Border { Width = 3, CornerRadius = new CornerRadius(2, 0, 0, 2) };
+            var bar = new Border { Width = 3, CornerRadius = new CornerRadius(6, 0, 0, 6) };
             bar.SetResourceReference(Border.BackgroundProperty, cell.Tone == UiTone.Accent ? "Blocker.Accent.Bar" : ToneMap.FillKey(cell.Tone));
             DockPanel.SetDock(bar, Dock.Left);
             var text = new TextBlock
             {
                 Text = titles[i],
-                FontSize = 11,
                 Margin = new Thickness(5, 0, 4, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.NoWrap,
@@ -243,7 +236,7 @@ internal static class MonthGridVisuals
             var chip = new Border
             {
                 Height = MonthChipMath.ChipHeight,
-                CornerRadius = new CornerRadius(3),
+                CornerRadius = new CornerRadius(6),
                 Margin = new Thickness(0, i == 0 ? 0 : MonthChipMath.ChipGap, 0, 0),
                 Child = new DockPanel { Children = { bar, text } },
             };
@@ -254,7 +247,6 @@ internal static class MonthGridVisuals
         if (visible < total)
         {
             TextBlock more = Caption("+" + (total - visible).ToString(CultureInfo.InvariantCulture) + " more");
-            more.FontSize = 11;
             more.Height = MonthChipMath.OverflowHeight;
             more.Margin = new Thickness(4, MonthChipMath.ChipGap, 0, 0);
             more.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Muted");

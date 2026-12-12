@@ -10,6 +10,7 @@
       xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
       Title="App limits" Background="Transparent">
     <Page.Resources>
+        <ResourceDictionary>
         <!-- A glyph that shows only for one state of a list item. -->
         <Style x:Key="App.Glyph.ScheduledBlock" TargetType="FrameworkElement">
             <Setter Property="Visibility" Value="Collapsed" />
@@ -38,15 +39,15 @@
 
         <!-- One step of the precedence strip in the header: a circle, lit when it is the one deciding about the app right now; drag it to reorder. -->
         <Style x:Key="App.Step" TargetType="ContentControl">
-            <Setter Property="Width" Value="30" />
-            <Setter Property="Height" Value="30" />
+            <Setter Property="Width" Value="{StaticResource Blocker.Control.Height.Small}" />
+            <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
             <Setter Property="Cursor" Value="SizeWE" />
             <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
             <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="15">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="16">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                     </ControlTemplate>
@@ -86,30 +87,30 @@
         <!-- One row of the app and website lists. -->
         <Style x:Key="App.LimitRow" TargetType="ListBoxItem">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,10,2" />
+            <Setter Property="Margin" Value="0,0,8,2" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Row" Padding="10,8" CornerRadius="{StaticResource Blocker.Radius.Control}"
-                                BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
-                            <ContentPresenter />
+                        <Border x:Name="Row" MinHeight="40" Padding="8,0" CornerRadius="{StaticResource Blocker.Radius.Input}" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Row" Property="BorderBrush" Value="#40FFFFFF" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Bg.Hover}" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Bg.Hover}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Glass.SurfaceStrong}" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Page.Resources>
 
     <!-- The navigation host measures pages without a height limit, so the page takes the visible height itself: the list and the editor
@@ -122,12 +123,12 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Margin="0,0,0,20" Style="{DynamicResource Blocker.Text.Title}" Text="App limits" />
+            <TextBlock Grid.Row="0" Margin="0,0,0,24" Style="{DynamicResource Blocker.Text.Display}" Text="App limits" />
 
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260" />
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="280" />
+                    <ColumnDefinition Width="24" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
@@ -148,17 +149,20 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <ui:TextBox Grid.Row="0" PlaceholderText="Search apps" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                AutomationProperties.Name="Search apps" />
+                                AutomationProperties.Name="Search apps">
+                        <ui:TextBox.Icon>
+                            <ui:SymbolIcon Symbol="Search24" />
+                        </ui:TextBox.Icon>
+                    </ui:TextBox>
                     <Grid Grid.Row="1" Margin="0,12,0,0">
-                        <ListBox x:Name="AppList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}" bc:Motion.Busy="{Binding IsScanning}"
+                        <ListBox x:Name="AppList" FocusVisualStyle="{x:Null}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}" bc:Motion.Busy="{Binding IsScanning}"
                                  Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="Apps">
                             <ListBox.GroupStyle>
                                 <GroupStyle>
                                     <GroupStyle.HeaderTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" Margin="10,8,0,6" FontSize="11" FontWeight="SemiBold"
-                                                       Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                            <TextBlock Text="{Binding Name}" Margin="8,12,0,4" Style="{DynamicResource Blocker.Text.Section}" />
                                         </DataTemplate>
                                     </GroupStyle.HeaderTemplate>
                                 </GroupStyle>
@@ -176,12 +180,14 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="22" />
                                         </Grid.ColumnDefinitions>
-                                        <Image Width="24" Height="24" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
-                                               Source="{Binding App.IconPng, Converter={StaticResource PngToMutedIcon}}" />
-                                        <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding App.DisplayName}" Style="{DynamicResource Blocker.Text.Body}" FontSize="13"
+                                        <Border Width="24" Height="24" CornerRadius="7" Background="{DynamicResource Blocker.Bg.Raised}" VerticalAlignment="Center">
+                                            <Image Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
+                                                   Source="{Binding App.IconPng, Converter={StaticResource PngToMutedIcon}}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding App.DisplayName}" Style="{DynamicResource Blocker.Text.Body}"
                                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                                            <ProgressBar Minimum="0" Maximum="1" Height="3" Margin="0,5,0,0"
+                                            <ProgressBar Minimum="0" Maximum="1" Height="4" Margin="0,2,0,2"
                                                          Value="{Binding UsageFraction, Mode=OneWay}"
                                                          Visibility="{Binding HasPool, Converter={StaticResource BoolToVisible}}">
                                                 <ProgressBar.Style>
@@ -233,14 +239,14 @@
                                 <KeyBinding Key="Enter" Command="{Binding AddSiteCommand}" />
                             </ui:TextBox.InputBindings>
                         </ui:TextBox>
-                        <Button Grid.Column="1" Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Primary}" Content="Add"
+                        <Button Grid.Column="1" Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Tonal}" Content="Add"
                                 Command="{Binding AddSiteCommand}" AutomationProperties.Name="Add" />
                     </Grid>
                     <TextBlock Grid.Row="1" Margin="2,8,0,0" Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
                                TextWrapping="Wrap" Text="{Binding SiteMessage}"
                                Visibility="{Binding SiteMessage, Converter={StaticResource HasTextToVisible}}" />
                     <Grid Grid.Row="2" Margin="0,12,0,0">
-                        <ListBox x:Name="SiteList" ItemsSource="{Binding SiteItems}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
+                        <ListBox x:Name="SiteList" FocusVisualStyle="{x:Null}" ItemsSource="{Binding SiteItems}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
                                  Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="Websites list">
                             <ListBox.ItemContainerStyle>
@@ -250,7 +256,7 @@
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:SiteLimitItemViewModel}">
-                                    <TextBlock Text="{Binding Domain}" Style="{DynamicResource Blocker.Text.Body}" FontSize="13"
+                                    <TextBlock Text="{Binding Domain}" Style="{DynamicResource Blocker.Text.Body}"
                                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -261,22 +267,22 @@
                     </Grid>
                 </Grid>
 
-                <Border Grid.Column="1" Grid.RowSpan="2" Width="1" Margin="24,0" Background="{DynamicResource Blocker.Border.Subtle}" />
-
+                
                 <!-- Editor of the selected app or website. -->
                 <ui:SymbolIcon Grid.Column="2" Grid.RowSpan="2" Symbol="Hourglass24" FontSize="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding HasNoEditing, Converter={StaticResource BoolToVisible}}" />
-                <Grid Grid.Column="2" Grid.RowSpan="2" Visibility="{Binding HasEditing, Converter={StaticResource BoolToVisible}}">
+                <Border Grid.Column="2" Grid.RowSpan="2" Style="{DynamicResource Blocker.Panel}" Visibility="{Binding HasEditing, Converter={StaticResource BoolToVisible}}">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
                         <StackPanel>
                             <Border Height="36" Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToVisible}}">
-                                <TextBlock VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.CardTitle}" FontSize="20"
+                                <TextBlock VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.Title}"
                                            TextTrimming="CharacterEllipsis" Text="{Binding EditingSite.Domain}" />
                             </Border>
                             <Grid Visibility="{Binding IsWebsitesMode, Converter={StaticResource BoolToCollapsed}}">
@@ -285,9 +291,11 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Image Width="36" Height="36" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
-                                       Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
-                                <TextBlock Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.CardTitle}" FontSize="20"
+                                <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource Blocker.Bg.Raised}" VerticalAlignment="Center">
+                                    <Image Width="24" Height="24" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
+                                           Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center" Style="{DynamicResource Blocker.Text.Title}"
                                            Text="{Binding Editing.App.DisplayName}" ToolTip="{Binding Editing.StatusText}" />
                                 <!-- What decides, in order; the one deciding right now is lit. Drag a step to change the order for this app. -->
                                 <ItemsControl Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Precedence}"
@@ -321,7 +329,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <ListBox x:Name="EditorTabs" SelectedIndex="0" AutomationProperties.Name="Limit type">
+                                <ListBox x:Name="EditorTabs" SelectedIndex="0" AutomationProperties.Name="Limit type" ItemContainerStyle="{StaticResource App.SegmentedItem}">
                                     <ListBox.Style>
                                         <Style TargetType="ListBox" BasedOn="{StaticResource App.SegmentedList}">
                                             <Style.Triggers>
@@ -334,14 +342,14 @@
                                     <ListBoxItem AutomationProperties.Name="Scheduled block"
                                                  ToolTip="The app cannot run in the marked times, every week. Drag on the grid to add a block; drag a block to move it or its bottom edge to resize it.">
                                         <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Symbol="LockClosed24" FontSize="15" Margin="0,0,8,0" />
+                                            <ui:SymbolIcon Symbol="LockClosed24" FontSize="16" Margin="0,0,8,0" />
                                             <TextBlock Text="Block" />
                                         </StackPanel>
                                     </ListBoxItem>
                                     <ListBoxItem AutomationProperties.Name="Time pool"
                                                  ToolTip="How long the app may be used when it is not blocked. The count restarts at midnight, or on Monday for a weekly pool.">
                                         <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Symbol="Hourglass24" FontSize="15" Margin="0,0,8,0" />
+                                            <ui:SymbolIcon Symbol="Hourglass24" FontSize="16" Margin="0,0,8,0" />
                                             <TextBlock Text="Time pool" />
                                         </StackPanel>
                                     </ListBoxItem>
@@ -359,7 +367,7 @@
                                     <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Style="{DynamicResource Blocker.Text.MonoSmall}"
                                                Text="{Binding SelectedBlockText}"
                                                Visibility="{Binding SelectedBlockText, Converter={StaticResource HasTextToVisible}}" />
-                                    <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="Remove block"
+                                    <Button Style="{DynamicResource Blocker.Button.Tonal}" Content="Remove block"
                                             Command="{Binding RemoveSelectedBlockCommand}" ToolTip="Delete" />
                                 </StackPanel>
                             </Grid>
@@ -380,11 +388,17 @@
                                     </Style>
                                 </StackPanel.Style>
                                     <WrapPanel Margin="0,0,0,12">
-                                        <Button Margin="0,0,8,0" Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="Work hours (Mon–Fri 9–17)"
-                                                Command="{Binding ApplyPresetCommand}" CommandParameter="work" />
-                                        <Button Margin="0,0,8,0" Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="Evenings (18–23)"
-                                                Command="{Binding ApplyPresetCommand}" CommandParameter="evenings" />
-                                        <Button Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Clear"
+                                        <Grid Height="32" Margin="0,0,8,8">
+                                            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}" IsHitTestVisible="False" />
+                                            <Button Style="{StaticResource App.ChipButton}" Height="32" Padding="12,0" Content="Work hours (Mon–Fri 9–17)"
+                                                    Command="{Binding ApplyPresetCommand}" CommandParameter="work" />
+                                        </Grid>
+                                        <Grid Height="32" Margin="0,0,8,8">
+                                            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}" IsHitTestVisible="False" />
+                                            <Button Style="{StaticResource App.ChipButton}" Height="32" Padding="12,0" Content="Evenings (18–23)"
+                                                    Command="{Binding ApplyPresetCommand}" CommandParameter="evenings" />
+                                        </Grid>
+                                        <Button Style="{DynamicResource Blocker.Button.Text}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" Margin="0,0,0,8" Content="Clear"
                                                 Command="{Binding ApplyPresetCommand}" CommandParameter="clear" />
                                     </WrapPanel>
                                     <rd:UiNodeView x:Name="GridView" Node="{Binding ScheduleNode}" ActionInvoked="OnGridAction">
@@ -406,7 +420,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <ListBox Style="{StaticResource App.SegmentedList}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
+                                <ListBox Style="{StaticResource App.SegmentedList}" ItemContainerStyle="{StaticResource App.SegmentedItem}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
                                          AutomationProperties.Name="Time pool mode">
                                     <ListBoxItem Content="Off" />
                                     <ListBoxItem Content="Every day" />
@@ -417,12 +431,12 @@
                                 <StackPanel Margin="0,16,0,0" Orientation="Horizontal" Visibility="{Binding IsDailyMode, Converter={StaticResource BoolToVisible}}">
                                     <StackPanel>
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
-                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="24" SmallChange="1" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="144" Minimum="0" Maximum="24" SmallChange="1" MaxDecimalPlaces="0"
                                                       Value="{Binding DailyHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Margin="12,0,0,0">
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
-                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="144" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
                                                       Value="{Binding DailyMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -430,12 +444,12 @@
                                 <StackPanel Margin="0,16,0,0" Orientation="Horizontal" Visibility="{Binding IsWeeklyMode, Converter={StaticResource BoolToVisible}}">
                                     <StackPanel>
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
-                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="168" SmallChange="1" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="144" Minimum="0" Maximum="168" SmallChange="1" MaxDecimalPlaces="0"
                                                       Value="{Binding WeeklyHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Margin="12,0,0,0">
                                         <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
-                                        <ui:NumberBox ClearButtonEnabled="False" Width="128" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
+                                        <ui:NumberBox ClearButtonEnabled="False" Width="144" Minimum="0" Maximum="59" SmallChange="5" MaxDecimalPlaces="0"
                                                       Value="{Binding WeeklyMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -453,8 +467,8 @@
                                                 <StackPanel Margin="0,0,8,8">
                                                     <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Text="{Binding Label}" Margin="2,0,0,4"
                                                                Foreground="{DynamicResource Blocker.Text.Muted}" />
-                                                    <ui:NumberBox ClearButtonEnabled="False" Width="80" Minimum="0" Maximum="1440" SmallChange="15" MaxDecimalPlaces="0"
-                                                                  SpinButtonPlacementMode="Hidden" AutomationProperties.Name="{Binding Label}"
+                                                    <ui:NumberBox ClearButtonEnabled="False" Width="144" Minimum="0" Maximum="1440" SmallChange="15" MaxDecimalPlaces="0"
+                                                                  AutomationProperties.Name="{Binding Label}"
                                                                   Value="{Binding Minutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                                 </StackPanel>
                                             </DataTemplate>
@@ -467,7 +481,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <ProgressBar Style="{StaticResource App.Bar}" Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
+                                    <ProgressBar Style="{StaticResource App.Bar}" Minimum="0" Maximum="1" Height="8" VerticalAlignment="Center"
                                                  Value="{Binding UsageFraction, Mode=OneWay}" />
                                     <TextBlock Grid.Column="1" Margin="12,0,0,0" Style="{DynamicResource Blocker.Text.MonoSmall}" Text="{Binding UsageText}" />
                                 </Grid>
@@ -475,15 +489,16 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <Border Grid.Row="1" Margin="0,12,12,0" Padding="0,16,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Blocker.Border.Subtle}">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{DynamicResource Blocker.Button.Primary}" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" ToolTip="Ctrl+S" />
-                            <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Secondary}" Content="Remove rule" Command="{Binding RemoveRuleCommand}" />
-                            <Ellipse Margin="16,0,0,0" Width="8" Height="8" Fill="{DynamicResource Blocker.Accent.Text}" ToolTip="Unsaved changes"
+                    <Border Grid.Row="1" Margin="0,16,0,0" Padding="0,16,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Blocker.Separator}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Ellipse Margin="0,0,16,0" Width="8" Height="8" Fill="{DynamicResource Blocker.Accent.Text}" ToolTip="Unsaved changes"
                                      Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisible}}" />
+                            <Button Style="{DynamicResource Blocker.Button.Text}" Content="Remove rule" Command="{Binding RemoveRuleCommand}" />
+                            <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Filled}" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" ToolTip="Ctrl+S" />
                         </StackPanel>
                     </Border>
                 </Grid>
+                </Border>
             </Grid>
         </Grid>
     </Border>

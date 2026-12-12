@@ -22,6 +22,7 @@ internal sealed class ScenarioRunner
 
     private readonly RunOptions _options;
     private PluginWorld? _world;
+    private LayoutAudit? _audit;
 
     public ScenarioRunner(RunOptions options) => _options = options;
 
@@ -39,6 +40,7 @@ internal sealed class ScenarioRunner
         }
 
         _ = Directory.CreateDirectory(_options.OutputDirectory);
+        _audit = new LayoutAudit(_options.OutputDirectory);
         string pluginsDirectory = Path.Combine(AppContext.BaseDirectory, "plugins");
         var time = new FakeTimeProvider(Now);
         _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
@@ -95,6 +97,13 @@ internal sealed class ScenarioRunner
                 if (shot.Target.StartsWith(SkeletonTarget, StringComparison.Ordinal))
                 {
                     await RenderSkeletonAsync(shot, shot.Target[SkeletonTarget.Length..]);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (shot.Target == ComponentSheet.Target)
+                {
+                    await RenderComponentSheetAsync(shot);
                     log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
                     continue;
                 }
@@ -186,6 +195,17 @@ internal sealed class ScenarioRunner
         gallery.Close();
     }
 
+    private async Task RenderComponentSheetAsync(Scenario shot)
+    {
+        var sheet = new ComponentSheet(shot.Size is { Length: 2 } ? shot.Size[0] : 1600, shot.Size is { Length: 2 } ? shot.Size[1] : 2500);
+        sheet.Window.Show();
+        await Interaction.SettleAsync(sheet.Window);
+        sheet.Finish();
+        await Interaction.SettleAsync(sheet.Window);
+        await SaveSettledAsync(sheet.Window, shot.Name);
+        sheet.Window.Close();
+    }
+
     private async Task RenderDialogAsync(RenderShell shell, Scenario shot, string variant)
     {
         SizeWindow(shell.Window, shot.Size);
@@ -239,6 +259,8 @@ internal sealed class ScenarioRunner
         await Task.Delay(600);
         await Interaction.SettleAsync(shell.Window);
         await SaveSettledAsync(shell.Window, shot.Name);
+        await ((Wpf.Ui.Controls.SnackbarPresenter)shell.Window.FindName("RootSnackbar")).HideCurrent();
+        await Interaction.SettleAsync(shell.Window);
     }
 
     private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)
@@ -356,6 +378,7 @@ internal sealed class ScenarioRunner
     {
         await Task.Delay(Motion.Turn + TimeSpan.FromMilliseconds(80));
         await Interaction.SettleAsync(window);
+        _audit?.Run(window, name);
         Save(window, Path.Combine(_options.OutputDirectory, name + ".png"));
     }
 

@@ -45,7 +45,7 @@ internal sealed partial class UiaDesktop(string appPath, string outputDirectory)
 
         System.Windows.Rect bounds = element.Current.BoundingRectangle;
         System.Windows.Point center = new(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
-        if (!Screen.PrimaryScreen!.Bounds.Contains((int)center.X, (int)center.Y))
+        if (!Screen.PrimaryScreen!.Bounds.Contains((int)center.X, (int)center.Y) || !Windows().Any(w => w.Current.BoundingRectangle.Contains(center)))
         {
             return TryInvoke(element);
         }

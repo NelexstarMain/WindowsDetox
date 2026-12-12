@@ -5,6 +5,14 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Icons and motion follow "Expressive Glass" (owner, 2026-12-12): an in-house rounded icon set shown inside tone shape badges
+  (widget headers, settings rows, plugin entries, dialogs, empty states, nav) and lively spring motion with shape morphing. This
+  supersedes the "No decorative icons in plugins" entry for badges; icons on text buttons and in running text stay forbidden.
+- Component language "Expressive Glass" replaces "Soft": Pixel / Material 3 Expressive shapes (cookie and flower badges, pills,
+  arches, wavy progress, capsule calendar days, a scalloped session clock face) on frosted glass panels over a dark canvas with soft
+  olive / steel / lavender colour blobs, across the whole app including plugin widgets. The palette is refined into Material You tonal
+  roles (olive primary, steel, lavender, neutral containers); `docs/design/STYLE.md` holds the values. Earlier entries about button
+  and pill shapes are superseded by it; the other colour entries below still hold. (owner, 2026-12-12)
 - Forest keeps its asset graphics: every shop item shows a picture of what you buy (its model), never a name-only list. The world
   turns freely with a right-button drag, plus the quarter-turn buttons. (owner, 2026-12-02; conflicts with the name-only shop in #29)
 - No orange anywhere. Warning tone is muted steel blue `#9DB1C4`; warning buttons are neutral outlines. (#15)
@@ -16,7 +24,7 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Every message and dialog is drawn by the app (themed in-app dialog: dimmed overlay, raised card, pill buttons). No OS-native message
   boxes; only file pickers, UAC and the tray menu stay native. (#23)
 - Calendar colour tags are muted fills (Blue `#2F4156`, Green `#354A38`, Violet `#473A5C`, Red `#5A3338`, Grey `#44444B`). (#8)
-- Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching pills on one row. (#15)
+- Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching tonal buttons on one row. (#15)
 
 ## Product
 - After a requested change is green, merge it and release a new version with everything asked for; do not wait for another go-ahead. (owner, 2026-12-02)

@@ -43,6 +43,11 @@ internal sealed class UiVisualBuilder
 
     internal bool Flat { get; }
 
+    /// <summary>Builds <paramref name="node"/> as an iOS grouped list: the root's children become the rows of one panel.</summary>
+    /// <param name="node">The root node.</param>
+    /// <returns>The element.</returns>
+    public FrameworkElement BuildGrouped(UiNode node) => GroupedVisuals.BuildList(this, GroupedVisuals.RootChildren(node));
+
     internal bool InPopover { get; private set; }
 
     internal void Raise(UiAction action) => _raise(action);
@@ -105,6 +110,7 @@ internal sealed class UiVisualBuilder
     public FrameworkElement Build(UiNode node, bool insideCard = false) => node switch
     {
         UiPage page => LayoutVisuals.BuildPage(this, page),
+        UiStack stack when ChoiceVisuals.IsTile(stack) => ChoiceVisuals.BuildTile(this, stack),
         UiStack stack => LayoutVisuals.BuildStack(this, stack, insideCard),
         UiGrid grid => LayoutVisuals.BuildGrid(this, grid, insideCard),
         UiCard card => LayoutVisuals.BuildCard(this, card),
@@ -138,8 +144,7 @@ internal sealed class UiVisualBuilder
         stack.Children.Add(reason);
         foreach (string error in errors.Take(3))
         {
-            TextBlock line = Styled(new TextBlock { Text = error, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.Mono");
-            line.FontSize = 11;
+            TextBlock line = Styled(new TextBlock { Text = error, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.MonoSmall");
             line.TextWrapping = TextWrapping.Wrap;
             line.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Danger");
             stack.Children.Add(line);

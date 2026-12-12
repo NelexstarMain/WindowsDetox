@@ -14,7 +14,7 @@
                  Foreground="{DynamicResource Blocker.Text.Primary}">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="214" />
+            <ColumnDefinition Width="240" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -24,20 +24,18 @@
         </Grid.RowDefinitions>
         <Grid Grid.ColumnSpan="2" Grid.RowSpan="3" Background="{DynamicResource Blocker.Canvas.Gradient}" />
 
-        <!-- Full-height sidebar: a translucent glass surface over the canvas with a hairline edge. -->
-        <Border Grid.Column="0" Grid.RowSpan="3" Background="{DynamicResource Blocker.Glass.Surface}"
-                BorderBrush="{DynamicResource Blocker.Glass.Border}" BorderThickness="0,0,1,0" />
+        <Border Grid.Column="0" Grid.RowSpan="3" Background="{DynamicResource Blocker.Bg.Base}" />
 
-        <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,4,12,0">
-            <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{StaticResource Blocker.Nav.Muted}"
-                  Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center" />
-            <TextBlock Text="Windows Detox" FontFamily="{DynamicResource Blocker.Font.Ui}" FontSize="13.5" FontWeight="Medium"
-                       Foreground="{StaticResource Blocker.Nav.Muted}" Margin="10,0,0,0" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,4,12,0">
+            <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{StaticResource Blocker.Logo.Brush}"
+                  Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" />
+            <TextBlock Text="Windows Detox" FontFamily="{DynamicResource Blocker.Font.Display}" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{StaticResource Blocker.Text.Primary}" Margin="12,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 
         <StackPanel Grid.Column="1" Grid.Row="1">
-            <Border Padding="24,8" Background="{DynamicResource Blocker.Warning.Soft}"
-                    BorderBrush="{DynamicResource Blocker.Warning}" BorderThickness="0,0,0,1"
+            <Border Margin="24,8,24,0" Padding="16,6" HorizontalAlignment="Left" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                    Background="{DynamicResource Blocker.Bg.Raised}"
                     Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisible}}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="PlugConnected24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
@@ -46,11 +44,22 @@
                 </StackPanel>
             </Border>
 
-            <!-- Update notice: one small ghost button, and a barely visible note for progress, waiting and failure. Its data context is the update view model. -->
-            <StackPanel x:Name="UpdateBanner" Margin="24,8,24,0" HorizontalAlignment="Right"
+            <!-- Update notice: one small tonal capsule, and a barely visible note for progress, waiting and failure. Its data context is the update view model. -->
+            <StackPanel x:Name="UpdateBanner" Margin="24,8,24,0" HorizontalAlignment="Right" Orientation="Horizontal"
                         Visibility="{Binding IsBannerVisible, Converter={StaticResource BoolToVisible}}">
-                <Button Style="{DynamicResource Blocker.Button.GhostPill}" Content="{Binding ActionLabel}" Height="26" MinHeight="0" Padding="12,0" FontSize="12"
-                        HorizontalAlignment="Right" AutomationProperties.Name="Install update" Command="{Binding InstallCommand}"
+                <Border Margin="0,0,8,0" Padding="16,4,4,4" MinHeight="{StaticResource Blocker.Control.Height.Small}" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                        Background="{DynamicResource Blocker.Bg.Raised}" VerticalAlignment="Center"
+                        Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisible}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}"
+                                   MaxWidth="480" TextWrapping="Wrap" Text="{Binding NoteText}" VerticalAlignment="Center" />
+                        <Button Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Try again" Margin="8,0,0,0"
+                                AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
+                                Visibility="{Binding ShowRetry, Converter={StaticResource BoolToVisible}}" />
+                    </StackPanel>
+                </Border>
+                <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="{Binding ActionLabel}"
+                        VerticalAlignment="Center" AutomationProperties.Name="Install update" Command="{Binding InstallCommand}"
                         IsEnabled="{Binding CanInstall}" Visibility="{Binding ShowInstall, Converter={StaticResource BoolToVisible}}"
                         ToolTipService.IsEnabled="{Binding HasNotes}" ToolTipService.ShowDuration="30000">
                     <Button.ToolTip>
@@ -58,21 +67,12 @@
                                  DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" />
                     </Button.ToolTip>
                 </Button>
-                <Border Margin="0,6,0,0" Padding="10,5" CornerRadius="6" Background="#08FFFFFF" BorderBrush="#12FFFFFF" BorderThickness="1" HorizontalAlignment="Right"
-                        Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisible}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" FontSize="11.5" Foreground="{DynamicResource Blocker.Text.Muted}"
-                                   MaxWidth="560" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding NoteText}" VerticalAlignment="Center" />
-                        <Button Style="{DynamicResource Blocker.Button.GhostPill}" Content="Try again" Height="22" MinHeight="0" Padding="10,0" FontSize="11.5" Margin="10,0,0,0"
-                                AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
-                                Visibility="{Binding ShowRetry, Converter={StaticResource BoolToVisible}}" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </StackPanel>
 
         <ui:NavigationView x:Name="RootNavigation" Grid.Row="2" Grid.ColumnSpan="2"
-                           PaneDisplayMode="Left" OpenPaneLength="214"
+                           PaneDisplayMode="Left" OpenPaneLength="240" FrameMargin="-8,0,0,0"
+                           ItemTemplate="{StaticResource Blocker.NavItem.Template}"
                            IsBackButtonVisible="Collapsed" IsPaneToggleVisible="False"
                            Transition="None"
                            Background="Transparent">
@@ -109,7 +109,7 @@
 
         <!-- One highlight for the active rail item; NavigationIndicator slides it between items. -->
         <Border x:Name="NavIndicator" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
-                CornerRadius="{DynamicResource ControlCornerRadius}" Background="{StaticResource Blocker.Nav.Indicator}" />
+                CornerRadius="18" Background="{StaticResource Blocker.Nav.Indicator}" />
 
         <!-- Window controls and drag area over the workspace column only, so nothing cuts across the sidebar. -->
         <ui:TitleBar Grid.Column="1" Grid.Row="0" Title="" Height="36" VerticalAlignment="Top" Background="Transparent" />

@@ -386,7 +386,7 @@ internal static class MonthChipMath
     public const double ChipGap = 2;
 
     /// <summary>Height of the "+N" overflow line.</summary>
-    public const double OverflowHeight = 14;
+    public const double OverflowHeight = 16;
 
     /// <summary>Gets the number of chips to draw so that they, and the overflow line when some are left out, fit the height.</summary>
     /// <param name="total">Chips offered by the plugin.</param>

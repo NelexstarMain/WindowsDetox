@@ -8,16 +8,16 @@ namespace Blocker.UI.ViewModels;
 internal static class WidgetSpans
 {
     /// <summary>Height of one grid row in DIPs.</summary>
-    public const double CellHeight = 140;
+    public const double CellHeight = 160;
 
     /// <summary>Smallest width of one grid column in DIPs.</summary>
-    public const double CellMinWidth = 260;
+    public const double CellMinWidth = 300;
 
     /// <summary>Gap between cells in DIPs.</summary>
-    public const double Gap = 12;
+    public const double Gap = 16;
 
-    // Widget surface padding plus the host header (icon and name), and the gap host content uses between flat nodes.
-    private const double ChromeHeight = 52;
+    // Widget panel padding plus the host header (icon and name) and the gap below it, and the gap host content uses between flat nodes.
+    private const double ChromeHeight = 72;
     private const double FlatGap = 10;
 
     // Content may overrun a row by this much before another row is added: the cell clips and fades its bottom edge, and the estimate

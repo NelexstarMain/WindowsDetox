@@ -9,79 +9,185 @@
     <cv:PngBytesToThemedIconConverter x:Key="PngToMutedIcon" />
     <cv:PngBytesToThemedIconConverter x:Key="PngToActiveIcon" Active="True" />
 
-    <!-- Small borderless pill label used for state, source badges and capabilities. -->
     <Style x:Key="App.Chip" TargetType="Border">
-        <Setter Property="Padding" Value="10,4" />
-        <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Pill}" />
-        <Setter Property="Background" Value="#0FFFFFFF" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Small}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Margin" Value="0,0,8,8" />
     </Style>
 
     <Style x:Key="App.ChipText" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
         <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
     </Style>
 
-    <!-- Selectable pill for the duration presets. -->
     <Style x:Key="App.PillItem" TargetType="ListBoxItem">
         <Setter Property="Margin" Value="0,0,8,8" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Blocker.FocusVisual}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Pill" Padding="16,8" CornerRadius="18" BorderThickness="1"
-                            Background="#0FFFFFFF"
-                            BorderBrush="Transparent">
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pill" Property="Background" Value="#14FFFFFF" />
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Pill" Property="Background" Value="#14FFFFFF" />
-                            <Setter TargetName="Pill" Property="BorderBrush" Value="#40FFFFFF" />
-                            <Setter Property="Foreground" Value="#ECECEF" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- Segmented switch: a few mutually exclusive choices on one shared track (picker tabs, pool mode). -->
-    <Style x:Key="App.SegmentedItem" TargetType="ListBoxItem">
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+        <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Segment" Padding="16,6" CornerRadius="6" BorderThickness="1" Background="Transparent" BorderBrush="Transparent">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Text}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Segment" Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Segment" Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
-                            <Setter TargetName="Segment" Property="BorderBrush" Value="#40FFFFFF" />
-                            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
+                    <Grid SnapsToDevicePixels="True">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Content" Storyboard.TargetProperty="Opacity" To="0.38" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SelectionStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unselected" />
+                                <VisualState x:Name="SelectedInactive">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Outline" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="24" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Outline" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Width" To="24" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="CheckHost" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="8" Opacity="0" />
+                        <Border x:Name="Selected" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Outline" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1" CornerRadius="8" IsHitTestVisible="False" />
+                        <StackPanel x:Name="Content" Orientation="Horizontal" Margin="12,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border x:Name="CheckHost" Width="0" Height="16" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left">
+                                <Path Data="M 3,8.5 L 6.5,12 L 13,4.5" Width="16" Height="16" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.Text.Primary}" StrokeThickness="1.75"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            </Border>
+                            <ContentPresenter x:Name="Label" VerticalAlignment="Center">
+                                <TextElement.Foreground>
+                                    <SolidColorBrush Color="{StaticResource Blocker.Text.Secondary.Color}" />
+                                </TextElement.Foreground>
+                            </ContentPresenter>
+                        </StackPanel>
+                        <Border x:Name="Focus" Margin="-3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
+                                CornerRadius="11" Opacity="0" IsHitTestVisible="False" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="App.SegmentedItem" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Default}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid SnapsToDevicePixels="True">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="Opacity" To="0.38" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SelectionStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Normal}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unselected" />
+                                <VisualState x:Name="SelectedInactive">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Thumb" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <ColorAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(TextElement.Foreground).(SolidColorBrush.Color)"
+                                                        To="{StaticResource Blocker.Text.Primary.Color}" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Focus" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" Margin="3" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="9" Opacity="0" />
+                        <Border x:Name="Thumb" Margin="3" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="9" Opacity="0" IsHitTestVisible="False">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.3" Color="#000000" />
+                            </Border.Effect>
+                        </Border>
+                        <ContentPresenter x:Name="Label" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextElement.Foreground>
+                                <SolidColorBrush Color="{StaticResource Blocker.Text.Secondary.Color}" />
+                            </TextElement.Foreground>
+                        </ContentPresenter>
+                        <Border x:Name="Focus" Margin="-2" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="2"
+                                CornerRadius="11" Opacity="0" IsHitTestVisible="False" />
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -102,7 +208,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <Border Padding="3" CornerRadius="9" BorderThickness="1" Background="#0FFFFFFF" BorderBrush="{DynamicResource Blocker.Border.Subtle}">
+                    <Border Height="{StaticResource Blocker.Control.Height.Default}" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                            Background="{DynamicResource Blocker.Bg.Tonal}">
                         <ItemsPresenter />
                     </Border>
                 </ControlTemplate>
@@ -110,48 +217,62 @@
         </Setter>
     </Style>
 
-    <!-- Flat button inside a saved-set chip: the chip itself carries the surface. -->
     <Style x:Key="App.ChipButton" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
         <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8,0" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="{StaticResource Blocker.Motion.Fast}" GeneratedEasingFunction="{StaticResource Blocker.Motion.EaseOut}" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.38" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid>
+                            <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Opacity" Value="0.5" />
-                            <Setter Property="Cursor" Value="Arrow" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- Thin usage bar: a rounded track and a rounded fill. -->
     <Style x:Key="App.Bar" TargetType="ProgressBar">
         <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
+        <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Bar}" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Height" Value="8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" CornerRadius="3" Background="{TemplateBinding Background}" />
-                        <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="3" Background="{TemplateBinding Foreground}" />
+                        <Border x:Name="PART_Track" CornerRadius="4" Background="{TemplateBinding Background}" />
+                        <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4" Background="{TemplateBinding Foreground}" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

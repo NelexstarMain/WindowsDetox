@@ -46,10 +46,28 @@ internal static class DonutMath
         return (centerX + (radius * Math.Sin(radians)), centerY - (radius * Math.Cos(radians)));
     }
 
-    /// <summary>Ring thickness for a diameter (16 percent, at least 4).</summary>
-    /// <param name="diameter">Outer diameter.</param>
-    /// <returns>The thickness.</returns>
-    public static double Thickness(double diameter) => Math.Max(4, diameter * 0.16);
+    /// <summary>Thickness of the ring in pixels.</summary>
+    public const double RingThickness = 14;
+
+    /// <summary>Visible gap between two capsule ends in pixels.</summary>
+    public const double CapsuleGap = 2;
+
+    /// <summary>Shortens an arc at both ends so the round caps of neighbours leave <see cref="CapsuleGap"/> between them.</summary>
+    /// <param name="arc">The slice arc.</param>
+    /// <param name="midRadius">Radius of the ring centre line.</param>
+    /// <returns>The start angle and sweep to stroke with round caps, or <see langword="null"/> when the slice is too small to show.</returns>
+    public static (double Start, double Sweep)? CapsuleSpan(DonutArc arc, double midRadius)
+    {
+        if (arc.Sweep >= MaxSweep)
+        {
+            return (arc.StartAngle, arc.Sweep);
+        }
+
+        double trim = (RingThickness / 2) + (CapsuleGap / 2);
+        double trimDegrees = trim / midRadius * 180 / Math.PI;
+        double sweep = arc.Sweep - (2 * trimDegrees);
+        return sweep > 0 ? (arc.StartAngle + trimDegrees, sweep) : null;
+    }
 
     /// <summary>Formats a share such as <c>42.5%</c>.</summary>
     /// <param name="fraction">Share, 0..1.</param>
