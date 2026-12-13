@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace Blocker.UI.Render;
 
@@ -21,23 +21,18 @@ internal static class AppIcons
             letter.ToString(),
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
-            new Typeface("Segoe UI Semibold"),
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold),
             18,
-            Brushes.White,
-            1.0);
-        var visual = new DrawingVisual();
-        using (DrawingContext context = visual.RenderOpen())
+            Brushes.White);
+        var bitmap = new RenderTargetBitmap(new PixelSize(Size, Size), new Vector(96, 96));
+        using (DrawingContext context = bitmap.CreateDrawingContext())
         {
-            context.DrawRoundedRectangle(tile, null, new Rect(1, 1, Size - 2, Size - 2), 7, 7);
+            context.DrawRectangle(tile, null, new RoundedRect(new Rect(1, 1, Size - 2, Size - 2), 7));
             context.DrawText(text, new Point((Size - text.Width) / 2, (Size - text.Height) / 2));
         }
 
-        var bitmap = new RenderTargetBitmap(Size, Size, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = new MemoryStream();
-        encoder.Save(stream);
+        bitmap.Save(stream, PngBitmapEncoderOptions.Default);
         return Convert.ToBase64String(stream.ToArray());
     }
 }

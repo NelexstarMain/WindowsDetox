@@ -1,23 +1,24 @@
 ---
 name: ui-render
 description: >-
-  Render the real WindowsDetox WPF UI (main window pages, plugin pages, widgets,
-  and gallery views with fake data) to PNGs on Linux under Wine. Use to inspect
-  layout, theme, clipping, or animation strips after UI or plugin changes.
+  Render the real WindowsDetox Avalonia UI (main window pages, plugin pages, widgets,
+  and gallery views with fake data) to PNGs on Linux with Avalonia.Headless and Skia.
+  Use to inspect layout, theme, clipping, or animation strips after UI or plugin changes.
 ---
 
-# UI Render Harness (`eng/render.sh`, Linux + Wine)
+# UI Render Harness (`eng/render.sh`, Linux, Avalonia.Headless)
 
-`tools/Blocker.UI.Render` runs the real `MainWindow`, pages, and view models on `StubServiceConnection` with the 4 bundled plugins (`Calendar`, `FocusForest`, `FocusInsights`, `GoalsTasks`) and a frozen clock (`Monday 2026-11-23 10:30`), rendering scenarios at 96 DPI via `RenderTargetBitmap`.
+`tools/Blocker.UI.Render` runs the real `MainWindow`, pages, and view models on `StubServiceConnection` with the 4 bundled plugins (`Calendar`, `FocusForest`, `FocusInsights`, `GoalsTasks`) and a frozen clock (`Monday 2026-11-23 10:30`), rendering scenarios at 96 DPI with Avalonia.Headless + Skia (no Wine, no display server): input is injected with the headless `MouseDown/MouseMove/MouseUp/MouseWheel` extensions and frames are taken with `CaptureRenderedFrame()`. The tool targets `net10.0-windows10.0.19041.0` (it references the UI executables) but runs framework-dependent on Linux through `dotnet` (`BlockerHostTool` in its csproj switches off the win-x64 self-contained defaults).
 
 ## 1. Run
 ```bash
-eng/render.sh                           # all shots -> artifacts/renders/<name>.png (~8 s warm)
+eng/render.sh                           # builds the tool, renders all shots -> artifacts/renders/<name>.png (about 2 minutes: animations run in real time)
 eng/render.sh --only calendar-week,goals
 eng/render.sh --out /tmp/shots
 ```
-- Wine always runs under `env -i` inside `eng/render.sh` (a large environment crashes Wine).
-- Under Wine the capture shows only the first animated value of a Freezable (e.g. a `TranslateTransform` X/Y): a slide looks frozen part-way. Verify start and end positions there; element properties such as `Opacity` do animate.
+- Needs only the dotnet SDK (and ImageMagick `convert`/`montage` for the GIFs and filmstrips). Inter is bundled with the app, so text matches the product.
+- Animations run on the real clock (`Motion.Animate` uses a `DispatcherTimer`); stills wait for the longest motion to land, filmstrip frames are captured while it runs.
+- Transparent windows (the block notice) render on black, so only its content is meaningful.
 - Open generated PNGs (downscale if large to save context) to verify theme, contrast, alignment, and absence of clipping. For `"animate": true`, review `anim/<name>-strip.png` (numbered filmstrip) rather than `.gif`.
 
 ## 2. Add or Edit Scenarios (`tools/Blocker.UI.Render/scenarios.json`)

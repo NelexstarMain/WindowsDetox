@@ -1,4 +1,5 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using Blocker.Contracts;
 using Blocker.Sdk.Session;
 using Blocker.Stub;
@@ -14,7 +15,7 @@ internal static class BlockNoticeShot
 
     public static Window Create()
     {
-        Application.Current.Resources["ExeIcon"] = new ExecutableIconConverter();
+        Application.Current!.Resources["ExeIcon"] = new ExecutableIconConverter();
         Application.Current.Resources["HasText"] = new HasTextToVisibilityConverter();
         var viewModel = new BlockScreenViewModel(
             new FakeStubService(),
@@ -22,7 +23,7 @@ internal static class BlockNoticeShot
             new FakeStubTicker(),
             new FakeTimeProvider(ScenarioRunner.Now));
         _ = viewModel.InitializeCommand.ExecuteAsync(null);
-        return new BlockWindow(viewModel) { Left = 0, Top = 0 };
+        return new BlockWindow(viewModel) { Position = new PixelPoint(0, 0) };
     }
 
     private sealed class FakeStubTicker : IStubTicker

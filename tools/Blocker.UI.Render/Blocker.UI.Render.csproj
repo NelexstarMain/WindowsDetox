@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Developer tool, not part of the product: renders the real WPF shell and the bundled plugins with fake data to PNG files so
-       the UI can be reviewed on Linux under Wine (see eng/render.sh). Never packaged, never part of the installer. -->
+  <!-- Developer tool, not part of the product: renders the real Avalonia shell and the bundled plugins with fake data to PNG files on
+       Avalonia.Headless + Skia, on Linux and Windows alike (see eng/render.sh). Never packaged, never part of the installer. -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <BlockerHostTool>true</BlockerHostTool>
     <RootNamespace>Blocker.UI.Render</RootNamespace>
     <AssemblyName>Blocker.UI.Render</AssemblyName>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- The app executable is referenced only for its internal view models and pages (NETSDK1151). -->
+    <!-- The app executables are referenced only for their internal view models and pages (NETSDK1151). -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -22,7 +22,9 @@
     <ProjectReference Include="..\..\src\Blocker.Contracts\Blocker.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
@@ -38,6 +40,5 @@
     <Compile Include="..\..\plugins\FocusInsights\*.cs" Exclude="..\..\plugins\FocusInsights\*Tests.cs" LinkBase="Plugins\FocusInsights" />
     <Content Include="..\..\plugins\*\plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="plugins" />
     <Content Include="scenarios.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Resource Include="..\..\src\Blocker.UI\Assets\app.ico" Link="Assets\app.ico" />
   </ItemGroup>
 </Project>
