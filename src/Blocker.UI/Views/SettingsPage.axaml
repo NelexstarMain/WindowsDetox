@@ -1,91 +1,76 @@
-<Page x:Class="Blocker.UI.Views.SettingsPage"
-      ScrollViewer.CanContentScroll="True"
+<UserControl x:Class="Blocker.UI.Views.SettingsPage"
              x:ClassModifier="internal"
-      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
-      xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
-      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-      Title="Settings" Background="Transparent">
+             x:DataType="vm:SettingsViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
+             xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
+             xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Settings" />
+            <TextBlock Theme="{StaticResource Blocker.Text.Title}" Text="Settings" />
             <Border Height="24" />
 
             <ItemsControl ItemsSource="{Binding Sections}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+                    <DataTemplate DataType="vm:ContributionViewModel">
+                        <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
                             <StackPanel>
-                                <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="{Binding Title}" Margin="0,0,0,16" />
+                                <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="{Binding Title}" Margin="0,0,0,16" />
                                 <rd:UiNodeView Node="{Binding Node}"
                                                bh:UiNodeActions.Contribution="{Binding}"
-                                               bh:UiNodeActions.Command="{Binding DataContext.SendSectionActionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                               bh:UiNodeActions.Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SendSectionActionCommand}" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+            <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
                 <StackPanel>
-                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Block notice" Margin="0,0,0,16" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                    <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="Block notice" Margin="0,0,0,16" />
+                    <Grid ColumnDefinitions="*,Auto">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Show when an app is blocked" />
+                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" Text="Show when an app is blocked" />
                         </StackPanel>
-                        <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
-                                         IsChecked="{Binding ShowBlockNotice, Mode=TwoWay}" IsEnabled="{Binding CanChangeBlockNotice}" />
+                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
+                                      OnContent="" OffContent=""
+                                      IsChecked="{Binding ShowBlockNotice, Mode=TwoWay}" IsEnabled="{Binding CanChangeBlockNotice}" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border x:Name="UpdatesSection" Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+            <Border x:Name="UpdatesSection" x:DataType="vm:UpdatesViewModel" Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
                 <StackPanel>
-                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Updates" Margin="0,0,0,16" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
-                        <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
-                                         IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
+                    <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="Updates" Margin="0,0,0,16" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Theme="{StaticResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
+                                      OnContent="" OffContent=""
+                                      IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
                     </Grid>
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                    <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto">
+                        <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
                                    Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.SecondaryPill}" Content="Check for updates"
+                        <Button Grid.Column="1" Theme="{StaticResource Blocker.Button.SecondaryPill}" Content="Check for updates"
                                 AutomationProperties.Name="Check for updates" Command="{Binding CheckCommand}" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
+            <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
                 <StackPanel>
-                    <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="Report a problem" Margin="0,0,0,16" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0"
+                    <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="Report a problem" Margin="0,0,0,16" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0"
                                    Text="{Binding ReportProblemHint}" />
-                        <Button Grid.Column="1" Style="{DynamicResource Blocker.Button.Secondary}" Content="Report a problem"
+                        <Button Grid.Column="1" Theme="{StaticResource Blocker.Button.Secondary}" Content="Report a problem"
                                 Command="{Binding OpenReportProblemCommand}" AutomationProperties.Name="Report a problem" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <TextBlock Style="{DynamicResource Blocker.Text.MonoSmall}" Margin="0,8,0,0" Foreground="{DynamicResource Blocker.Text.Muted}" Text="{Binding VersionText}" />
+            <TextBlock Theme="{StaticResource Blocker.Text.MonoSmall}" Margin="0,8,0,0" Foreground="{DynamicResource Blocker.Text.Muted}" Text="{Binding VersionText}" />
         </StackPanel>
     </ScrollViewer>
-</Page>
+</UserControl>
