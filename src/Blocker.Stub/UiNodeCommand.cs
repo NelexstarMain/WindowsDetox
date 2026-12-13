@@ -1,5 +1,6 @@
-using System.Windows;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 
@@ -9,40 +10,37 @@ namespace Blocker.Stub;
 internal static class UiNodeCommand
 {
     /// <summary>Identifies the <c>Command</c> attached property.</summary>
-    public static readonly DependencyProperty CommandProperty =
-        DependencyProperty.RegisterAttached("Command", typeof(ICommand), typeof(UiNodeCommand), new PropertyMetadata(null, OnCommandChanged));
+    public static readonly AttachedProperty<ICommand?> CommandProperty =
+        AvaloniaProperty.RegisterAttached<UiNodeView, ICommand?>("Command", typeof(UiNodeCommand));
 
     /// <summary>Identifies the <c>Contribution</c> attached property.</summary>
-    public static readonly DependencyProperty ContributionProperty =
-        DependencyProperty.RegisterAttached("Contribution", typeof(BlockContribution), typeof(UiNodeCommand), new PropertyMetadata(null));
+    public static readonly AttachedProperty<BlockContribution?> ContributionProperty =
+        AvaloniaProperty.RegisterAttached<UiNodeView, BlockContribution?>("Contribution", typeof(UiNodeCommand));
+
+    static UiNodeCommand() => CommandProperty.Changed.AddClassHandler<UiNodeView>(OnCommandChanged);
 
     /// <summary>Gets the command.</summary>
     /// <param name="element">The view.</param>
     /// <returns>The command, if set.</returns>
-    public static ICommand? GetCommand(DependencyObject element) => (ICommand?)element.GetValue(CommandProperty);
+    public static ICommand? GetCommand(AvaloniaObject element) => element.GetValue(CommandProperty);
 
     /// <summary>Sets the command.</summary>
     /// <param name="element">The view.</param>
     /// <param name="value">The command.</param>
-    public static void SetCommand(DependencyObject element, ICommand? value) => element.SetValue(CommandProperty, value);
+    public static void SetCommand(AvaloniaObject element, ICommand? value) => element.SetValue(CommandProperty, value);
 
     /// <summary>Gets the rendered contribution.</summary>
     /// <param name="element">The view.</param>
     /// <returns>The contribution, if set.</returns>
-    public static BlockContribution? GetContribution(DependencyObject element) => (BlockContribution?)element.GetValue(ContributionProperty);
+    public static BlockContribution? GetContribution(AvaloniaObject element) => element.GetValue(ContributionProperty);
 
     /// <summary>Sets the rendered contribution.</summary>
     /// <param name="element">The view.</param>
     /// <param name="value">The contribution.</param>
-    public static void SetContribution(DependencyObject element, BlockContribution? value) => element.SetValue(ContributionProperty, value);
+    public static void SetContribution(AvaloniaObject element, BlockContribution? value) => element.SetValue(ContributionProperty, value);
 
-    private static void OnCommandChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    private static void OnCommandChanged(UiNodeView view, AvaloniaPropertyChangedEventArgs e)
     {
-        if (sender is not UiNodeView view)
-        {
-            return;
-        }
-
         view.ActionInvoked -= OnActionInvoked;
         if (e.NewValue is not null)
         {
