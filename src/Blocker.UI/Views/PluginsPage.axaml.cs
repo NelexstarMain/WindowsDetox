@@ -1,10 +1,10 @@
-using System.Windows.Controls;
+using Avalonia.Controls;
 using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Views;
 
 /// <summary>Plugins page; all behaviour lives in <see cref="PluginsViewModel"/>.</summary>
-internal sealed partial class PluginsPage : Page, IPageShortcuts
+internal sealed partial class PluginsPage : UserControl, IPageShortcuts
 {
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Its view model.</param>
