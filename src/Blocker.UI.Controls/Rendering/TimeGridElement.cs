@@ -112,13 +112,49 @@ internal sealed class TimeGridElement : Grid
     /// <inheritdoc />
     protected override Size MeasureOverride(Size constraint)
     {
-        double viewport = TimeGridMath.ViewportHeight(constraint.Height);
+        double available = double.IsFinite(constraint.Height) ? constraint.Height : HostHeightBelowTop();
+        double viewport = TimeGridMath.ViewportHeight(available);
         if (_scroller.Height != viewport)
         {
             _scroller.Height = viewport;
         }
 
         return base.MeasureOverride(constraint);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        LayoutUpdated += OnLayoutUpdated;
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        LayoutUpdated -= OnLayoutUpdated;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs e)
+    {
+        double available = HostHeightBelowTop();
+        if (double.IsFinite(available) && TimeGridMath.ViewportHeight(available) != _scroller.Height)
+        {
+            InvalidateMeasure();
+        }
+    }
+
+    // A scrolling page measures its content with infinite height, so the grid fills what the outermost scroller shows below its top edge.
+    private double HostHeightBelowTop()
+    {
+        ScrollViewer? host = this.GetVisualAncestors().OfType<ScrollViewer>().LastOrDefault();
+        if (host is null || host.Viewport.Height <= 0 || this.TranslatePoint(default, host) is not { } top)
+        {
+            return double.PositiveInfinity;
+        }
+
+        return host.Viewport.Height - (top.Y + host.Offset.Y);
     }
 
     private static TextBox? FindFirstInput(Visual root) =>
