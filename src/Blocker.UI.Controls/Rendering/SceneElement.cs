@@ -1,22 +1,30 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.VisualTree;
 using Blocker.UI.Sdk;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
-using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
+
+using static Blocker.UI.Controls.Rendering.UiVisuals;
 
 namespace Blocker.UI.Controls.Rendering;
 
 /// <summary>Host rendering of a <see cref="UiScene"/>: the drawn world plus, when allowed, two buttons that turn the camera by a quarter and a right-drag that turns it freely.</summary>
 internal sealed class SceneElement : Grid
 {
+    private static readonly Geometry TurnLeftIcon = Geometry.Parse("M5.1 4a.9.9 0 0 1 .9.9V8.3A8 8 0 1 1 4 12a.9.9 0 0 1 1.8 0 6.2 6.2 0 1 0 2.2-4.7H10a.9.9 0 0 1 0 1.8H5.1a.9.9 0 0 1-.9-.9V4.9a.9.9 0 0 1 .9-.9Z");
+    private static readonly Geometry TurnRightIcon = Geometry.Parse("M18.9 4a.9.9 0 0 0-.9.9V8.3A8 8 0 1 0 20 12a.9.9 0 0 0-1.8 0 6.2 6.2 0 1 1-2.2-4.7H14a.9.9 0 0 0 0 1.8h4.9a.9.9 0 0 0 .9-.9V4.9a.9.9 0 0 0-.9-.9Z");
+
     private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, Dictionary<string, SceneMotion.Glide>>> GlideMemory = new();
     private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, InputState>> KeyboardMemory = new();
 
@@ -52,11 +60,11 @@ internal sealed class SceneElement : Grid
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
         };
-        buttons.Children.Add(TurnButton(SymbolRegular.ArrowRotateCounterclockwise24, "Turn view left", counterClockwise: true));
-        buttons.Children.Add(TurnButton(SymbolRegular.ArrowRotateClockwise24, "Turn view right", counterClockwise: false));
+        buttons.Children.Add(TurnButton(TurnLeftIcon, "Turn view left", counterClockwise: true));
+        buttons.Children.Add(TurnButton(TurnRightIcon, "Turn view right", counterClockwise: false));
         Children.Add(buttons);
 
-        Button TurnButton(SymbolRegular symbol, string name, bool counterClockwise)
+        Button TurnButton(Geometry icon, string name, bool counterClockwise)
         {
             var button = new Button
             {
@@ -65,10 +73,10 @@ internal sealed class SceneElement : Grid
                 MinHeight = 0,
                 Padding = new Thickness(0),
                 Margin = new Thickness(2, 0, 0, 0),
-                Content = new SymbolIcon { Symbol = symbol, FontSize = 16 },
-                ToolTip = name,
+                Content = new PathIcon { Data = icon, Width = 16, Height = 16 },
             };
-            button.SetResourceReference(StyleProperty, "Blocker.Button.Subtle");
+            ToolTip.SetTip(button, name);
+            Styled(button, "Blocker.Button.Subtle");
             AutomationProperties.SetName(button, name);
             button.Click += (_, _) => surface.TurnTo(SceneCamera.NextQuarter(surface.TargetYaw, counterClockwise));
             return button;
@@ -88,23 +96,25 @@ internal sealed class SceneElement : Grid
     }
 
     /// <summary>Draws the projected polygons and turns mouse input into item clicks, tile picks and, with the right button, camera yaw.</summary>
-    private sealed class SceneSurface : FrameworkElement
+    private sealed class SceneSurface : Control
     {
         private const double Inset = 8;
 
         private readonly UiScene _scene;
         private readonly Action<UiAction> _raise;
-        private readonly Dictionary<Color, Brush> _brushes = [];
-        private static readonly Brush ShadowBrush = CreateShadowBrush();
-        private static readonly Brush CastShadowBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x0A, 0x22, 0x14)));
-        private static readonly Brush FoliageTexture = CreateTexture(7, PaintFoliage);
-        private static readonly Brush GrassTexture = CreateTexture(11, PaintGrass);
-        private static readonly Brush SoilTexture = CreateTexture(13, PaintSoil);
+        private readonly Dictionary<Color, IBrush> _brushes = [];
+        private static readonly IBrush ShadowBrush = CreateShadowBrush();
+        private static readonly IBrush CastShadowBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x0A, 0x22, 0x14));
+        private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+        private static readonly Cursor TurnCursor = new(StandardCursorType.SizeWestEast);
+        private static readonly WriteableBitmap FoliageTexture = CreateTexture(7, PaintFoliage);
+        private static readonly WriteableBitmap GrassTexture = CreateTexture(11, PaintGrass);
+        private static readonly WriteableBitmap SoilTexture = CreateTexture(13, PaintSoil);
 
-        private readonly Dictionary<SceneMaterial, Brush> _scaledTextures = [];
+        private readonly Dictionary<SceneMaterial, ImageBrush> _scaledTextures = [];
 
         private readonly Dictionary<Color, Pen> _seams = [];
-        private readonly Dictionary<Color, Brush> _gradients = [];
+        private readonly Dictionary<Color, IBrush> _gradients = [];
         private readonly Dictionary<string, UiSceneItem> _itemsById;
         private readonly HashSet<(int, int)> _occupied;
         private SceneProjection _projection;
@@ -131,6 +141,7 @@ internal sealed class SceneElement : Grid
         private double _inertiaVelocity;
         private TimeSpan _lastFrame;
         private bool _subscribed;
+        private int _loopId;
         private readonly InputState _keyboard;
 
         public SceneSurface(UiScene scene, Action<UiAction> raise, double yaw, Dictionary<string, Dictionary<string, SceneMotion.Glide>> memory, InputState keyboard)
@@ -155,14 +166,12 @@ internal sealed class SceneElement : Grid
             memory[scene.Id] = _glides;
             _projection = ProjectNow();
             Focusable = scene.Items.Count > 0 || scene.AllowPick || scene.AllowRotate;
-            SetResourceReference(FocusVisualStyleProperty, "Blocker.FocusVisual");
-            Loaded += (_, _) =>
+            AttachedToVisualTree += (_, _) =>
             {
                 EnsureRunning();
                 RestoreKeyboardFocus();
             };
-            IsVisibleChanged += OnVisibleChanged;
-            Unloaded += (_, _) => StopAnimating();
+            DetachedFromVisualTree += (_, _) => StopAnimating();
         }
 
         private static TimeSpan Now => TimeSpan.FromSeconds(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
@@ -182,24 +191,16 @@ internal sealed class SceneElement : Grid
             return SceneMath.Project(_scene, _yaw, offsets);
         }
 
-        private static Brush Frozen(Brush brush)
-        {
-            brush.Freeze();
-            return brush;
-        }
-
-        private static Brush CreateShadowBrush()
-        {
-            var brush = new RadialGradientBrush(
-                new GradientStopCollection
+        private static IBrush CreateShadowBrush() =>
+            new RadialGradientBrush
+            {
+                GradientStops =
                 {
-                    new(Color.FromArgb(0x70, 0x10, 0x18, 0x08), 0),
-                    new(Color.FromArgb(0x38, 0x10, 0x18, 0x08), 0.55),
-                    new(Color.FromArgb(0x00, 0x10, 0x18, 0x08), 1),
-                });
-            brush.Freeze();
-            return brush;
-        }
+                    new GradientStop(Color.FromArgb(0x70, 0x10, 0x18, 0x08), 0),
+                    new GradientStop(Color.FromArgb(0x38, 0x10, 0x18, 0x08), 0.55),
+                    new GradientStop(Color.FromArgb(0x00, 0x10, 0x18, 0x08), 1),
+                },
+            }.ToImmutable();
 
         public Action<double>? YawChanged { get; init; }
 
@@ -215,7 +216,7 @@ internal sealed class SceneElement : Grid
         public void TurnTo(double yaw)
         {
             _inertiaVelocity = 0;
-            if (!Motion.Enabled || !IsVisible)
+            if (!Motion.Enabled || !IsEffectivelyVisible)
             {
                 _turning = false;
                 SetYaw(yaw);
@@ -233,14 +234,20 @@ internal sealed class SceneElement : Grid
 
         private void EnsureRunning()
         {
-            if (_subscribed || !IsVisible || !Motion.Enabled || !HasWork(Now))
+            if (_subscribed || !IsEffectivelyVisible || !Motion.Enabled || !HasWork(Now) || TopLevel.GetTopLevel(this) is not { } top)
             {
                 return;
             }
 
             _subscribed = true;
             _lastFrame = Now;
-            CompositionTarget.Rendering += OnFrame;
+            RequestFrame(top);
+        }
+
+        private void RequestFrame(TopLevel top)
+        {
+            int loop = ++_loopId;
+            top.RequestAnimationFrame(_ => OnFrame(loop));
         }
 
         private bool HasWork(TimeSpan now) =>
@@ -251,9 +258,15 @@ internal sealed class SceneElement : Grid
             || (_hoverItem is not null && !_hoverAmounts.ContainsKey(_hoverItem))
             || _tileAmount != (_hoverTile is null ? 0 : 1);
 
-        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            if ((bool)e.NewValue)
+            base.OnPropertyChanged(change);
+            if (change.Property != IsEffectivelyVisibleProperty)
+            {
+                return;
+            }
+
+            if (change.GetNewValue<bool>())
             {
                 EnsureRunning();
             }
@@ -263,9 +276,14 @@ internal sealed class SceneElement : Grid
             }
         }
 
-        private void OnFrame(object? sender, EventArgs e)
+        private void OnFrame(int loop)
         {
-            if (!IsVisible)
+            if (loop != _loopId || !_subscribed)
+            {
+                return;
+            }
+
+            if (!IsEffectivelyVisible)
             {
                 FinishAnimations();
                 return;
@@ -284,6 +302,14 @@ internal sealed class SceneElement : Grid
 
             InvalidateVisual();
             if (!HasWork(now))
+            {
+                StopAnimating();
+            }
+            else if (TopLevel.GetTopLevel(this) is { } top)
+            {
+                RequestFrame(top);
+            }
+            else
             {
                 StopAnimating();
             }
@@ -368,18 +394,15 @@ internal sealed class SceneElement : Grid
 
         private void StopAnimating()
         {
-            if (_subscribed)
-            {
-                _subscribed = false;
-                CompositionTarget.Rendering -= OnFrame;
-            }
+            _subscribed = false;
+            _loopId++;
         }
 
         private void SetHover(string? item, (int Column, int Row)? tile)
         {
             _hoverItem = item;
             _hoverTile = tile;
-            if (IsVisible)
+            if (IsEffectivelyVisible)
             {
                 ContinueHoverOfLastRender(item, tile);
                 _keyboard.HoverItem = item;
@@ -416,8 +439,8 @@ internal sealed class SceneElement : Grid
         {
             _yaw = SceneCamera.Normalize(yaw);
             _projection = ProjectNow();
-            _hoverItem = IsKeyboardFocused && _keyboard.Cursor is { } cursor ? ItemOn(cursor) : null;
-            _hoverTile = IsKeyboardFocused && _hoverItem is null ? _keyboard.Cursor : null;
+            _hoverItem = IsFocused && _keyboard.Cursor is { } cursor ? ItemOn(cursor) : null;
+            _hoverTile = IsFocused && _hoverItem is null ? _keyboard.Cursor : null;
             YawChanged?.Invoke(_yaw);
             InvalidateVisual();
         }
@@ -427,16 +450,16 @@ internal sealed class SceneElement : Grid
         protected override Size MeasureOverride(Size availableSize) =>
             new(double.IsInfinity(availableSize.Width) ? _scene.Height : availableSize.Width, _scene.Height);
 
-        protected override void OnRender(DrawingContext dc)
+        public override void Render(DrawingContext dc)
         {
-            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size));
             Rect bounds = _projection.Bounds;
-            double width = Math.Max(1, ActualWidth - (2 * Inset));
-            double height = Math.Max(1, ActualHeight - (2 * Inset));
+            double width = Math.Max(1, Bounds.Width - (2 * Inset));
+            double height = Math.Max(1, Bounds.Height - (2 * Inset));
             _scale = Math.Min(width / Math.Max(bounds.Width, 1e-6), height / Math.Max(bounds.Height, 1e-6));
             _offset = new Vector(
-                (ActualWidth / 2) - ((bounds.Left + (bounds.Width / 2)) * _scale),
-                (ActualHeight / 2) - ((bounds.Top + (bounds.Height / 2)) * _scale));
+                (Bounds.Width / 2) - ((bounds.Left + (bounds.Width / 2)) * _scale),
+                (Bounds.Height / 2) - ((bounds.Top + (bounds.Height / 2)) * _scale));
 
             bool marksDrawn = false;
             foreach (ScenePolygon polygon in _projection.Polygons)
@@ -448,7 +471,7 @@ internal sealed class SceneElement : Grid
                 }
 
                 Color fill = Grade(polygon.ItemId is not null && _hoverAmounts.TryGetValue(polygon.ItemId, out double hover) ? Lighten(polygon.Fill, Motion.EaseInOut(hover)) : polygon.Fill);
-                StreamGeometry geometry = Geometry(polygon.Points);
+                Geometry geometry = Geometry(polygon.Points);
                 if (polygon.Opacity < 1)
                 {
                     // No seam stroke on see-through faces: it would draw every edge darker than the face.
@@ -470,9 +493,9 @@ internal sealed class SceneElement : Grid
             }
         }
 
-        protected override void OnMouseMove(MouseEventArgs e)
+        protected override void OnPointerMoved(PointerEventArgs e)
         {
-            base.OnMouseMove(e);
+            base.OnPointerMoved(e);
             if (_leftPress is { } press && !_dragging && SceneCamera.IsTurnDrag(e.GetPosition(this).X - press.X, e.GetPosition(this).Y - press.Y))
             {
                 StartTurn(press.X);
@@ -491,30 +514,36 @@ internal sealed class SceneElement : Grid
             (int, int)? tile = item is null && _scene.AllowPick ? FreeTileAt(e.GetPosition(this)) : null;
             if (item != _hoverItem || tile != _hoverTile)
             {
-                Cursor = item is not null || tile is not null ? Cursors.Hand : null;
-                ToolTip = item is not null ? _itemsById[item].Label : null;
+                Cursor = item is not null || tile is not null ? HandCursor : null;
+                ToolTip.SetTip(this, item is not null ? _itemsById[item].Label : null);
                 SetHover(item, tile);
             }
         }
 
-        protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
-            base.OnMouseRightButtonDown(e);
-            if (!_scene.AllowRotate || !CaptureMouse())
+            base.OnPointerPressed(e);
+            PointerUpdateKind kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+            if (kind == PointerUpdateKind.RightButtonPressed)
             {
-                return;
+                if (!_scene.AllowRotate)
+                {
+                    return;
+                }
+
+                e.Pointer.Capture(this);
+                StartTurn(e.GetPosition(this).X);
+                e.Handled = true;
+            }
+            else if (kind == PointerUpdateKind.LeftButtonPressed && _scene.AllowRotate)
+            {
+                e.Pointer.Capture(this);
+                _leftPress = e.GetPosition(this);
             }
 
-            StartTurn(e.GetPosition(this).X);
-            e.Handled = true;
-        }
-
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-        {
-            base.OnMouseLeftButtonDown(e);
-            if (_scene.AllowRotate && CaptureMouse())
+            if (kind == PointerUpdateKind.LeftButtonPressed && Focusable)
             {
-                _leftPress = e.GetPosition(this);
+                Focus();
             }
         }
 
@@ -527,23 +556,13 @@ internal sealed class SceneElement : Grid
             _dragging = true;
             _dragStartX = x;
             _dragStartYaw = _yaw;
-            Cursor = Cursors.SizeWE;
-            ToolTip = null;
+            Cursor = TurnCursor;
+            ToolTip.SetTip(this, null);
         }
 
-        protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+        protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
         {
-            base.OnMouseRightButtonUp(e);
-            if (_dragging)
-            {
-                ReleaseMouseCapture();
-                e.Handled = true;
-            }
-        }
-
-        protected override void OnLostMouseCapture(MouseEventArgs e)
-        {
-            base.OnLostMouseCapture(e);
+            base.OnPointerCaptureLost(e);
             _leftPress = null;
             if (_dragging)
             {
@@ -557,20 +576,20 @@ internal sealed class SceneElement : Grid
             }
         }
 
-        protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        protected override void OnGotFocus(FocusChangedEventArgs e)
         {
-            base.OnGotKeyboardFocus(e);
+            base.OnGotFocus(e);
             _keyboard.Focused = true;
-            if (InputManager.Current.MostRecentInputDevice is KeyboardDevice)
+            if (e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional)
             {
                 ShowCursor(_keyboard.Cursor ?? (_scene.Columns / 2, _scene.Rows / 2));
             }
         }
 
-        protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        protected override void OnLostFocus(FocusChangedEventArgs e)
         {
-            base.OnLostKeyboardFocus(e);
-            if (IsVisible)
+            base.OnLostFocus(e);
+            if (IsEffectivelyVisible)
             {
                 _keyboard.Focused = false;
                 SetHover(null, null);
@@ -611,7 +630,7 @@ internal sealed class SceneElement : Grid
         {
             _keyboard.Cursor = tile;
             string? item = ItemOn(tile);
-            ToolTip = item is not null ? _itemsById[item].Label : null;
+            ToolTip.SetTip(this, item is not null ? _itemsById[item].Label : null);
             SetHover(item, item is null ? tile : null);
         }
 
@@ -632,9 +651,9 @@ internal sealed class SceneElement : Grid
 
         private void RestoreKeyboardFocus()
         {
-            if (_keyboard.Focused && Focusable && Keyboard.FocusedElement is null or Window or UIElement { IsVisible: false })
+            if (_keyboard.Focused && Focusable && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null or Window or Visual { IsEffectivelyVisible: false })
             {
-                Keyboard.Focus(this);
+                Focus();
                 if (_keyboard.Cursor is { } cursor)
                 {
                     ShowCursor(cursor);
@@ -649,19 +668,44 @@ internal sealed class SceneElement : Grid
                 ["row"] = tile.Row.ToString(CultureInfo.InvariantCulture),
             }));
 
-        protected override void OnMouseLeave(MouseEventArgs e)
+        protected override void OnPointerExited(PointerEventArgs e)
         {
-            base.OnMouseLeave(e);
-            SetHover(null, null);
+            base.OnPointerExited(e);
+            if (!_dragging)
+            {
+                SetHover(null, null);
+            }
         }
 
-        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        protected override void OnPointerReleased(PointerReleasedEventArgs e)
         {
-            base.OnMouseLeftButtonUp(e);
+            base.OnPointerReleased(e);
+            PointerUpdateKind kind = e.InitialPressMouseButton switch
+            {
+                MouseButton.Right => PointerUpdateKind.RightButtonReleased,
+                MouseButton.Left => PointerUpdateKind.LeftButtonReleased,
+                _ => PointerUpdateKind.Other,
+            };
+            if (kind == PointerUpdateKind.RightButtonReleased)
+            {
+                if (_dragging)
+                {
+                    e.Pointer.Capture(null);
+                    e.Handled = true;
+                }
+
+                return;
+            }
+
+            if (kind != PointerUpdateKind.LeftButtonReleased)
+            {
+                return;
+            }
+
             bool turned = _dragging;
             if (_leftPress is not null)
             {
-                ReleaseMouseCapture();
+                e.Pointer.Capture(null);
             }
 
             if (turned)
@@ -690,15 +734,14 @@ internal sealed class SceneElement : Grid
             if (_projection.CastShadows.Count > 0)
             {
                 // One translucent layer, so overlapping faces of the same object do not darken each other.
-                dc.PushClip(Geometry(_projection.GroundOutline));
-                dc.PushOpacity(0.3);
-                foreach (Point[] shadow in _projection.CastShadows)
+                using (dc.PushGeometryClip(Geometry(_projection.GroundOutline)))
+                using (dc.PushOpacity(0.3))
                 {
-                    dc.DrawGeometry(CastShadowBrush, null, Geometry(shadow));
+                    foreach (Point[] shadow in _projection.CastShadows)
+                    {
+                        dc.DrawGeometry(CastShadowBrush, null, Geometry(shadow));
+                    }
                 }
-
-                dc.Pop();
-                dc.Pop();
             }
 
             foreach (SceneShadow shadow in _projection.Shadows)
@@ -707,7 +750,6 @@ internal sealed class SceneElement : Grid
             }
 
             var selected = new Pen(Brushes.White, 2);
-            selected.Freeze();
             foreach (UiSceneItem item in _scene.Items.Where(i => i.IsSelected))
             {
                 dc.DrawGeometry(Brush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), selected, Tile(item.Column, item.Row));
@@ -747,14 +789,15 @@ internal sealed class SceneElement : Grid
             var geometry = new StreamGeometry();
             using (StreamGeometryContext ctx = geometry.Open())
             {
-                ctx.BeginFigure(Transform(points[0]), isFilled: true, isClosed: true);
+                ctx.BeginFigure(Transform(points[0]), isFilled: true);
                 for (int i = 1; i < points.Length; i++)
                 {
-                    ctx.LineTo(Transform(points[i]), isStroked: true, isSmoothJoin: true);
+                    ctx.LineTo(Transform(points[i]));
                 }
+
+                ctx.EndFigure(isClosed: true);
             }
 
-            geometry.Freeze();
             return geometry;
         }
 
@@ -773,9 +816,9 @@ internal sealed class SceneElement : Grid
             static byte Byte(double v) => (byte)Math.Clamp(Math.Round(v * 255), 0, 255);
         }
 
-        private Brush? Texture(SceneMaterial surface)
+        private IBrush? Texture(SceneMaterial surface)
         {
-            Brush? texture = surface switch
+            WriteableBitmap? texture = surface switch
             {
                 SceneMaterial.Item => FoliageTexture,
                 SceneMaterial.Grass => GrassTexture,
@@ -789,29 +832,34 @@ internal sealed class SceneElement : Grid
 
             // The texture tile follows the zoom so the grain keeps its size relative to the world, within readable limits.
             double tile = Math.Clamp(_scale * 0.9, 24, 96);
-            if (!_scaledTextures.TryGetValue(surface, out Brush? scaled) || Math.Abs(((TileBrush)scaled).Viewport.Width - tile) > 0.5)
+            if (!_scaledTextures.TryGetValue(surface, out ImageBrush? scaled) || Math.Abs(scaled.DestinationRect.Rect.Width - tile) > 0.5)
             {
-                TileBrush copy = ((TileBrush)texture).Clone();
-                copy.Viewport = new Rect(0, 0, tile, tile);
-                copy.Freeze();
-                _scaledTextures[surface] = copy;
-                scaled = copy;
+                scaled = new ImageBrush(texture)
+                {
+                    TileMode = TileMode.Tile,
+                    Stretch = Stretch.Fill,
+                    DestinationRect = new RelativeRect(0, 0, tile, tile, RelativeUnit.Absolute),
+                };
+                _scaledTextures[surface] = scaled;
             }
 
             return scaled;
         }
 
         // Procedural textures: a deterministic noise pattern drawn once into a small tiled bitmap.
-        private static ImageBrush CreateTexture(int seed, Action<Random, byte[], int> paint)
+        private static WriteableBitmap CreateTexture(int seed, Action<Random, byte[], int> paint)
         {
             const int size = 64;
             byte[] pixels = new byte[size * size * 4];
             paint(new Random(seed), pixels, size);
-            var bitmap = BitmapSource.Create(size, size, 96, 96, PixelFormats.Pbgra32, null, pixels, size * 4);
-            bitmap.Freeze();
-            var brush = new ImageBrush(bitmap) { TileMode = TileMode.Tile, ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, 48, 48), Stretch = Stretch.Fill };
-            brush.Freeze();
-            return brush;
+            var bitmap = new WriteableBitmap(new PixelSize(size, size), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using ILockedFramebuffer buffer = bitmap.Lock();
+            for (int row = 0; row < size; row++)
+            {
+                Marshal.Copy(pixels, row * size * 4, buffer.Address + (row * buffer.RowBytes), size * 4);
+            }
+
+            return bitmap;
         }
 
         // Soft blotches of light and dark, like leaf clusters and bark grain.
@@ -893,34 +941,36 @@ internal sealed class SceneElement : Grid
         {
             if (!_seams.TryGetValue(fill, out Pen? pen))
             {
-                pen = new Pen(Brush(fill), 0.5) { LineJoin = PenLineJoin.Round };
-                pen.Freeze();
+                pen = new Pen(Brush(fill), 0.5, lineJoin: PenLineJoin.Round);
                 _seams[fill] = pen;
             }
 
             return pen;
         }
 
-        private Brush Gradient(Color fill)
+        private IBrush Gradient(Color fill)
         {
-            if (!_gradients.TryGetValue(fill, out Brush? brush))
+            if (!_gradients.TryGetValue(fill, out IBrush? brush))
             {
                 Color top = Color.FromRgb((byte)Math.Min(255, fill.R * 1.07), (byte)Math.Min(255, fill.G * 1.07), (byte)Math.Min(255, fill.B * 1.07));
                 Color bottom = Color.FromRgb((byte)(fill.R * 0.9), (byte)(fill.G * 0.9), (byte)(fill.B * 0.9));
-                brush = new LinearGradientBrush(top, bottom, 90);
-                brush.Freeze();
+                brush = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
+                    GradientStops = { new GradientStop(top, 0), new GradientStop(bottom, 1) },
+                }.ToImmutable();
                 _gradients[fill] = brush;
             }
 
             return brush;
         }
 
-        private Brush Brush(Color colour)
+        private IBrush Brush(Color colour)
         {
-            if (!_brushes.TryGetValue(colour, out Brush? brush))
+            if (!_brushes.TryGetValue(colour, out IBrush? brush))
             {
-                brush = new SolidColorBrush(colour);
-                brush.Freeze();
+                brush = new ImmutableSolidColorBrush(colour);
                 _brushes[colour] = brush;
             }
 
@@ -928,7 +978,7 @@ internal sealed class SceneElement : Grid
         }
     }
 
-    private sealed class SceneAutomationPeer(FrameworkElement owner) : FrameworkElementAutomationPeer(owner)
+    private sealed class SceneAutomationPeer(Control owner) : ControlAutomationPeer(owner)
     {
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
 

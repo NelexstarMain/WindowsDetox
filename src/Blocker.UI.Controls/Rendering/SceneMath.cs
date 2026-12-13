@@ -1,5 +1,5 @@
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Rendering;
@@ -175,7 +175,7 @@ internal static class SceneMath
             }
 
             Vector step = TileCentre(columns, rows, yawDegrees, next) - from;
-            double score = Vector.Multiply(step, direction) / step.Length;
+            double score = ((step.X * direction.X) + (step.Y * direction.Y)) / step.Length;
             if (score > bestScore)
             {
                 best = next;
@@ -381,14 +381,11 @@ internal static class SceneMath
             return new Rect(-halfWidth, -(halfHeight + (top * Vertical)), 2 * halfWidth, (2 * halfHeight) + ((top - bottom) * Vertical));
         }
 
-        Rect bounds = Rect.Empty;
-        foreach ((double x, double z) in new[] { (0.0, 0.0), (view.Columns, 0.0), (view.Columns, view.Rows), (0.0, view.Rows) })
-        {
-            bounds.Union(Screen(view.ToCamera(x, bottom, z)));
-            bounds.Union(Screen(view.ToCamera(x, top, z)));
-        }
-
-        return bounds;
+        Point[] corners = [.. new[] { (0.0, 0.0), (view.Columns, 0.0), (view.Columns, view.Rows), (0.0, view.Rows) }
+            .SelectMany(c => new[] { Screen(view.ToCamera(c.Item1, bottom, c.Item2)), Screen(view.ToCamera(c.Item1, top, c.Item2)) })];
+        double left = corners.Min(p => p.X);
+        double upper = corners.Min(p => p.Y);
+        return new Rect(left, upper, corners.Max(p => p.X) - left, corners.Max(p => p.Y) - upper);
     }
 
     private static Vec3 Normal(IReadOnlyList<Vec3> polygon)

@@ -1,8 +1,10 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
@@ -12,7 +14,7 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Bar, line, donut and heatmap charts with their shared title and summary wrapper.</summary>
 internal static class ChartVisuals
 {
-    internal static FrameworkElement BuildBarChart(UiBarChart chart, bool animate = false)
+    internal static Control BuildBarChart(UiBarChart chart, bool animate = false)
     {
         var element = new BarChartElement(chart.Points, chart.ValueSuffix) { HorizontalAlignment = HorizontalAlignment.Stretch };
         if (animate)
@@ -24,7 +26,7 @@ internal static class ChartVisuals
         return WithChartTitle(element, chart.Title, summary);
     }
 
-    internal static FrameworkElement BuildLineChart(UiLineChart chart, bool animate = false)
+    internal static Control BuildLineChart(UiLineChart chart, bool animate = false)
     {
         var element = new LineChartElement(chart.Series, chart.ValueSuffix) { HorizontalAlignment = HorizontalAlignment.Stretch };
         if (animate)
@@ -36,7 +38,7 @@ internal static class ChartVisuals
         return WithChartTitle(element, chart.Title, summary);
     }
 
-    internal static FrameworkElement BuildDonutChart(UiDonutChart chart, bool animate = false)
+    internal static Control BuildDonutChart(UiDonutChart chart, bool animate = false)
     {
         const double diameter = 160;
         double thickness = DonutMath.Thickness(diameter);
@@ -51,7 +53,7 @@ internal static class ChartVisuals
         if (total <= 0)
         {
             var empty = new Ellipse { Width = diameter - thickness, Height = diameter - thickness, StrokeThickness = thickness };
-            empty.SetResourceReference(Shape.StrokeProperty, "Blocker.Bg.Raised");
+            Resource(empty, Shape.StrokeProperty, "Blocker.Bg.Raised");
             Canvas.SetLeft(empty, thickness / 2);
             Canvas.SetTop(empty, thickness / 2);
             canvas.Children.Add(empty);
@@ -70,11 +72,11 @@ internal static class ChartVisuals
                 {
                     Data = DonutSlice(outer, inner, arcs[i]),
                     StrokeThickness = 2,
-                    StrokeLineJoin = PenLineJoin.Round,
-                    ToolTip = slice.Label + ": " + ChartScale.FormatValue(slice.Value) + " (" + DonutMath.Percent(arcs[i].Fraction) + ")",
+                    StrokeJoin = PenLineJoin.Round,
                 };
-                path.SetResourceReference(Shape.FillProperty, UiMetrics.SeriesKey(i));
-                path.SetResourceReference(Shape.StrokeProperty, "Blocker.Bg.Card");
+                ToolTip.SetTip(path, slice.Label + ": " + ChartScale.FormatValue(slice.Value) + " (" + DonutMath.Percent(arcs[i].Fraction) + ")");
+                Resource(path, Shape.FillProperty, UiMetrics.SeriesKey(i));
+                Resource(path, Shape.StrokeProperty, "Blocker.Bg.Card");
                 canvas.Children.Add(path);
             }
         }
@@ -87,8 +89,8 @@ internal static class ChartVisuals
         {
             TextBlock big = Styled(new TextBlock { Text = centerValue, TextAlignment = TextAlignment.Center }, "Blocker.Text.Mono");
             big.FontSize = total <= 0 ? 12 : 26;
-            big.FontWeight = FontWeights.Normal;
-            big.SetResourceReference(TextBlock.ForegroundProperty, total <= 0 ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
+            big.FontWeight = FontWeight.Normal;
+            Resource(big, TextBlock.ForegroundProperty, total <= 0 ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
             center.Children.Add(big);
         }
 
@@ -112,11 +114,11 @@ internal static class ChartVisuals
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 40 });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var swatch = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            swatch.SetResourceReference(Border.BackgroundProperty, UiMetrics.SeriesKey(i));
+            Resource(swatch, Border.BackgroundProperty, UiMetrics.SeriesKey(i));
             TextBlock name = Caption(slice.Label);
             name.TextTrimming = TextTrimming.CharacterEllipsis;
             name.Margin = new Thickness(0, 0, 16, 0);
-            name.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
+            Resource(name, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             string text = ChartScale.FormatValue(slice.Value) + (total > 0 ? "  " + DonutMath.Percent(arcs[i].Fraction) : string.Empty);
             TextBlock value = Styled(new TextBlock { Text = text }, "Blocker.Text.Mono");
             value.FontSize = 12;
@@ -152,17 +154,17 @@ internal static class ChartVisuals
         var geometry = new StreamGeometry();
         using (StreamGeometryContext ctx = geometry.Open())
         {
-            ctx.BeginFigure(new Point(p1.X, p1.Y), true, true);
-            ctx.ArcTo(new Point(p2.X, p2.Y), new Size(outer, outer), 0, large, SweepDirection.Clockwise, true, false);
-            ctx.LineTo(new Point(p3.X, p3.Y), true, false);
-            ctx.ArcTo(new Point(p4.X, p4.Y), new Size(inner, inner), 0, large, SweepDirection.Counterclockwise, true, false);
+            ctx.BeginFigure(new Point(p1.X, p1.Y), true);
+            ctx.ArcTo(new Point(p2.X, p2.Y), new Size(outer, outer), 0, large, SweepDirection.Clockwise);
+            ctx.LineTo(new Point(p3.X, p3.Y));
+            ctx.ArcTo(new Point(p4.X, p4.Y), new Size(inner, inner), 0, large, SweepDirection.CounterClockwise);
+            ctx.EndFigure(true);
         }
 
-        geometry.Freeze();
         return geometry;
     }
 
-    internal static FrameworkElement BuildHeatmap(UiHeatmap map, bool animate = false)
+    internal static Control BuildHeatmap(UiHeatmap map, bool animate = false)
     {
         // Columns share the width of the card; cells are wide rather than square so the map reads as a band, not a thumbnail.
         const double cell = 22;
@@ -216,7 +218,7 @@ internal static class ChartVisuals
                 double value = r < map.Values.Count && c < map.Values[r].Count ? map.Values[r][c] : 0;
                 Border box = HeatCell(HeatmapMath.Intensity(value, max), double.NaN, cell);
                 box.Margin = new Thickness(0, 0, gap, gap);
-                box.ToolTip = map.RowLabels[r] + " · " + map.ColumnLabels[c] + ": " + ChartScale.FormatValue(value, map.ValueSuffix);
+                ToolTip.SetTip(box, map.RowLabels[r] + " · " + map.ColumnLabels[c] + ": " + ChartScale.FormatValue(value, map.ValueSuffix));
                 Grid.SetRow(box, r + 1);
                 Grid.SetColumn(box, c + 1);
                 grid.Children.Add(box);
@@ -226,7 +228,7 @@ internal static class ChartVisuals
         var legend = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
         TextBlock less = Caption("Less");
         less.FontSize = 10;
-        less.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
+        Resource(less, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
         less.Margin = new Thickness(0, 0, 6, 0);
         less.VerticalAlignment = VerticalAlignment.Center;
         legend.Children.Add(less);
@@ -239,7 +241,7 @@ internal static class ChartVisuals
 
         TextBlock more = Caption("More");
         more.FontSize = 10;
-        more.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
+        Resource(more, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
         more.Margin = new Thickness(3, 0, 0, 0);
         more.VerticalAlignment = VerticalAlignment.Center;
         legend.Children.Add(more);
@@ -258,24 +260,25 @@ internal static class ChartVisuals
         if (intensity <= 0)
         {
             (byte r, byte g, byte b) = HeatmapMath.Blend(0);
-            box.Background = Frozen(new SolidColorBrush(Color.FromRgb(r, g, b)));
+            box.Background = new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
         }
         else
         {
             (byte r, byte g, byte b) = HeatmapMath.Blend(HeatmapMath.Lift(intensity));
-            box.Background = Frozen(new SolidColorBrush(Color.FromRgb(r, g, b)));
+            box.Background = new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
         }
 
         return box;
     }
 
-    internal static Brush Frozen(SolidColorBrush brush)
+    internal static T Resource<T>(T element, AvaloniaProperty property, string key)
+        where T : AvaloniaObject
     {
-        brush.Freeze();
-        return brush;
+        element.Bind(property, new DynamicResourceExtension(key));
+        return element;
     }
 
-    internal static FrameworkElement WithChartTitle(FrameworkElement chart, string? title, string summary)
+    internal static Control WithChartTitle(Control chart, string? title, string summary)
     {
         AutomationProperties.SetName(chart, title ?? "Chart");
         AutomationProperties.SetHelpText(chart, summary);
