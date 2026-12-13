@@ -1,5 +1,5 @@
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace Blocker.UI.Views;
 
@@ -17,13 +17,13 @@ internal sealed class HeaderRowPanel : Panel
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (InternalChildren.Count != 2)
+        if (Children.Count != 2)
         {
             return default;
         }
 
-        UIElement title = InternalChildren[0];
-        UIElement actions = InternalChildren[1];
+        Control title = Children[0];
+        Control actions = Children[1];
         title.Measure(new Size(double.PositiveInfinity, availableSize.Height));
         actions.Measure(new Size(double.PositiveInfinity, availableSize.Height));
         _stacked = title.DesiredSize.Width + ColumnGap + actions.DesiredSize.Width > availableSize.Width;
@@ -40,13 +40,13 @@ internal sealed class HeaderRowPanel : Panel
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size finalSize)
     {
-        if (InternalChildren.Count != 2)
+        if (Children.Count != 2)
         {
             return finalSize;
         }
 
-        UIElement title = InternalChildren[0];
-        UIElement actions = InternalChildren[1];
+        Control title = Children[0];
+        Control actions = Children[1];
         if (_stacked)
         {
             title.Arrange(new Rect(0, 0, finalSize.Width, title.DesiredSize.Height));
