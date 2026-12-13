@@ -1,6 +1,8 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Blocker.UI.ViewModels;
 using Blocker.UI.Views;
 
@@ -13,31 +15,32 @@ namespace Blocker.UI.Behaviors;
 /// </summary>
 internal static class PrecedenceStripReorder
 {
-    /// <summary>Identifies the <c>ViewModel</c> attached property.</summary>
-    public static readonly DependencyProperty ViewModelProperty = DependencyProperty.RegisterAttached(
-        "ViewModel", typeof(AppLimitsViewModel), typeof(PrecedenceStripReorder), new PropertyMetadata(null, OnViewModelChanged));
+    private const double DragThreshold = 4;
 
-    private static readonly DependencyProperty ControllerProperty = DependencyProperty.RegisterAttached(
-        "Controller", typeof(Controller), typeof(PrecedenceStripReorder), new PropertyMetadata(null));
+    /// <summary>Identifies the <c>ViewModel</c> attached property.</summary>
+    public static readonly AttachedProperty<AppLimitsViewModel?> ViewModelProperty =
+        AvaloniaProperty.RegisterAttached<ItemsControl, AppLimitsViewModel?>("ViewModel", typeof(PrecedenceStripReorder));
+
+    private static readonly AttachedProperty<Controller?> ControllerProperty =
+        AvaloniaProperty.RegisterAttached<ItemsControl, Controller?>("Controller", typeof(PrecedenceStripReorder));
+
+    private static readonly DataFormat<PrecedenceStepViewModel> StepFormat = DataFormat.CreateInProcessFormat<PrecedenceStepViewModel>("Blocker.PrecedenceStep");
+
+    static PrecedenceStripReorder() => ViewModelProperty.Changed.AddClassHandler<ItemsControl>(OnViewModelChanged);
 
     /// <summary>Gets the view model whose precedence the strip shows.</summary>
     /// <param name="element">The strip.</param>
     /// <returns>The view model, if set.</returns>
-    public static AppLimitsViewModel? GetViewModel(DependencyObject element) => (AppLimitsViewModel?)element.GetValue(ViewModelProperty);
+    public static AppLimitsViewModel? GetViewModel(AvaloniaObject element) => element.GetValue(ViewModelProperty);
 
     /// <summary>Sets the view model whose precedence the strip shows.</summary>
     /// <param name="element">The strip.</param>
     /// <param name="value">The view model.</param>
-    public static void SetViewModel(DependencyObject element, AppLimitsViewModel? value) => element.SetValue(ViewModelProperty, value);
+    public static void SetViewModel(AvaloniaObject element, AppLimitsViewModel? value) => element.SetValue(ViewModelProperty, value);
 
-    private static void OnViewModelChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    private static void OnViewModelChanged(ItemsControl strip, AvaloniaPropertyChangedEventArgs e)
     {
-        if (sender is not ItemsControl strip)
-        {
-            return;
-        }
-
-        Controller controller = (Controller?)strip.GetValue(ControllerProperty) ?? new Controller(strip);
+        Controller controller = strip.GetValue(ControllerProperty) ?? new Controller(strip);
         strip.SetValue(ControllerProperty, controller);
         controller.ViewModel = (AppLimitsViewModel?)e.NewValue;
     }
@@ -46,6 +49,7 @@ internal static class PrecedenceStripReorder
     {
         private readonly ItemsControl _strip;
         private readonly DragReorder _reorder = new();
+        private PointerPressedEventArgs? _pressedArgs;
         private PrecedenceStepViewModel? _pressed;
         private PrecedenceStepViewModel? _dragged;
         private Point _start;
@@ -53,45 +57,56 @@ internal static class PrecedenceStripReorder
         public Controller(ItemsControl strip)
         {
             _strip = strip;
-            strip.AllowDrop = true;
-            strip.PreviewMouseLeftButtonDown += OnMouseDown;
-            strip.PreviewMouseMove += OnMouseMove;
-            strip.PreviewDragOver += OnDragOver;
+            DragDrop.SetAllowDrop(strip, true);
+            strip.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
+            strip.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
+            strip.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
+            DragDrop.AddDragOverHandler(strip, OnDragOver);
         }
 
         public AppLimitsViewModel? ViewModel { get; set; }
 
-        private PrecedenceStepViewModel? StepAt(object source) =>
-            source is DependencyObject element && ItemsControl.ContainerFromElement(_strip, element) is { } container
-                ? _strip.ItemContainerGenerator.ItemFromContainer(container) as PrecedenceStepViewModel
+        private static PrecedenceStepViewModel? StepAt(object? source) =>
+            source is Visual visual
+                ? visual.GetSelfAndVisualAncestors().OfType<StyledElement>().Select(element => element.DataContext).OfType<PrecedenceStepViewModel>().FirstOrDefault()
                 : null;
 
-        private void OnMouseDown(object sender, MouseButtonEventArgs e)
+        private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
         {
-            _pressed = StepAt(e.OriginalSource);
+            _pressed = e.GetCurrentPoint(_strip).Properties.IsLeftButtonPressed ? StepAt(e.Source) : null;
+            _pressedArgs = e;
             _start = e.GetPosition(_strip);
         }
 
-        private void OnMouseMove(object sender, MouseEventArgs e)
+        private void OnPointerReleased(object? sender, PointerReleasedEventArgs e) => _pressed = null;
+
+        private void OnPointerMoved(object? sender, PointerEventArgs e)
         {
-            if (_pressed is not { } step || e.LeftButton != MouseButtonState.Pressed)
+            if (_pressed is not { } step || _pressedArgs is not { } pressedArgs || !e.GetCurrentPoint(_strip).Properties.IsLeftButtonPressed)
             {
                 _pressed = null;
                 return;
             }
 
             Vector moved = e.GetPosition(_strip) - _start;
-            if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance)
+            if (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold)
             {
                 return;
             }
 
             _pressed = null;
+            _ = DragAsync(pressedArgs, step);
+        }
+
+        private async Task DragAsync(PointerPressedEventArgs pressedArgs, PrecedenceStepViewModel step)
+        {
             _dragged = step;
             _reorder.Begin(_start.X, _start.Y);
+            DataTransfer transfer = new();
+            transfer.Add(DataTransferItem.Create(StepFormat, step));
             try
             {
-                DragDrop.DoDragDrop(_strip, new DataObject(typeof(PrecedenceStepViewModel), step), DragDropEffects.Move);
+                await DragDrop.DoDragDropAsync(pressedArgs, transfer, DragDropEffects.Move);
             }
             finally
             {
@@ -99,21 +114,22 @@ internal static class PrecedenceStripReorder
             }
         }
 
-        private void OnDragOver(object sender, DragEventArgs e)
+        private void OnDragOver(object? sender, DragEventArgs e)
         {
-            e.Effects = _dragged is null ? DragDropEffects.None : DragDropEffects.Move;
+            e.DragEffects = _dragged is null ? DragDropEffects.None : DragDropEffects.Move;
             e.Handled = true;
             if (_dragged is not { } dragged || ViewModel is not { } viewModel)
             {
                 return;
             }
 
-            PrecedenceStepViewModel? over = StepAt(e.OriginalSource);
+            IList<PrecedenceStepViewModel> steps = _strip.Items.OfType<PrecedenceStepViewModel>().ToList();
+            PrecedenceStepViewModel? over = StepAt(e.Source);
             Point point = e.GetPosition(_strip);
-            int target = _reorder.TargetIndex(_strip.Items.IndexOf(dragged), over is null ? -1 : _strip.Items.IndexOf(over), point.X, point.Y);
-            if (target >= 0 && _strip.Items[target] is PrecedenceStepViewModel other)
+            int target = _reorder.TargetIndex(steps.IndexOf(dragged), over is null ? -1 : steps.IndexOf(over), point.X, point.Y);
+            if (target >= 0 && target < steps.Count)
             {
-                viewModel.MovePrecedence(dragged, other);
+                viewModel.MovePrecedence(dragged, steps[target]);
                 _reorder.Swapped(point.X, point.Y);
             }
         }
