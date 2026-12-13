@@ -1,7 +1,8 @@
+using System.Globalization;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 
 namespace Blocker.UI.Controls;
 
@@ -9,13 +10,23 @@ namespace Blocker.UI.Controls;
 public static class TaskLabelConverters
 {
     private static readonly TextDecorationCollection Struck = [new TextDecoration { Location = TextDecorationLocation.Strikethrough }];
-    private static readonly ImmutableSolidColorBrush Muted = new(Color.Parse("#85858F"));
 
-    /// <summary>Gets a converter from <c>bool?</c> to the strikethrough decoration, or null when not ticked.</summary>
-    public static IValueConverter Strikethrough { get; } =
-        new FuncValueConverter<bool?, TextDecorationCollection?>(ticked => ticked == true ? Struck : null);
+    /// <summary>Gets a converter from <c>bool?</c> to the strikethrough decoration; an unticked task keeps its own decorations.</summary>
+    public static IValueConverter Strikethrough { get; } = new WhenTicked(Struck);
 
-    /// <summary>Gets a converter from <c>bool?</c> to the muted text brush, or null when not ticked.</summary>
+    /// <summary>Gets a converter from <c>bool?</c> to the label brush: muted text once ticked, primary text otherwise.</summary>
     public static IValueConverter MutedForeground { get; } =
-        new FuncValueConverter<bool?, IBrush?>(ticked => ticked == true ? Muted : null);
+        new FuncValueConverter<bool?, IBrush?>(ticked => ticked == true ? Theme("Blocker.Text.Muted") : Theme("Blocker.Text.Primary"));
+
+    private static IBrush? Theme(string key) =>
+        Application.Current?.TryFindResource(key, Application.Current.ActualThemeVariant, out object? brush) == true ? brush as IBrush : null;
+
+    private sealed class WhenTicked(object ticked) : IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            value is true ? ticked : AvaloniaProperty.UnsetValue;
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
 }
