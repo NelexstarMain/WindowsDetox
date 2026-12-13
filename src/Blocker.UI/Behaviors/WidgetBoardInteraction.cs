@@ -1,9 +1,11 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Blocker.UI.ViewModels;
 using Blocker.UI.Views;
 
@@ -18,80 +20,64 @@ namespace Blocker.UI.Behaviors;
 internal static class WidgetBoardInteraction
 {
     /// <summary>Identifies the <c>Board</c> attached property.</summary>
-    public static readonly DependencyProperty BoardProperty = DependencyProperty.RegisterAttached(
-        "Board", typeof(WidgetBoardViewModel), typeof(WidgetBoardInteraction), new PropertyMetadata(null, OnBoardChanged));
+    public static readonly AttachedProperty<WidgetBoardViewModel?> BoardProperty =
+        AvaloniaProperty.RegisterAttached<Control, WidgetBoardViewModel?>("Board", typeof(WidgetBoardInteraction));
 
     /// <summary>Identifies the <c>IsResizeHandle</c> attached property.</summary>
-    public static readonly DependencyProperty IsResizeHandleProperty = DependencyProperty.RegisterAttached(
-        "IsResizeHandle", typeof(bool), typeof(WidgetBoardInteraction), new PropertyMetadata(false));
+    public static readonly AttachedProperty<bool> IsResizeHandleProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("IsResizeHandle", typeof(WidgetBoardInteraction));
 
-    private static readonly DependencyProperty ControllerProperty = DependencyProperty.RegisterAttached(
-        "Controller", typeof(Controller), typeof(WidgetBoardInteraction), new PropertyMetadata(null));
+    private static readonly AttachedProperty<Controller?> ControllerProperty =
+        AvaloniaProperty.RegisterAttached<Control, Controller?>("Controller", typeof(WidgetBoardInteraction));
+
+    static WidgetBoardInteraction() => BoardProperty.Changed.AddClassHandler<ItemsControl>(OnBoardChanged);
 
     /// <summary>Gets the board the element's widgets belong to.</summary>
     /// <param name="element">The items control.</param>
     /// <returns>The board, if set.</returns>
-    public static WidgetBoardViewModel? GetBoard(DependencyObject element) => (WidgetBoardViewModel?)element.GetValue(BoardProperty);
+    public static WidgetBoardViewModel? GetBoard(AvaloniaObject element) => element.GetValue(BoardProperty);
 
     /// <summary>Sets the board the element's widgets belong to.</summary>
     /// <param name="element">The items control.</param>
     /// <param name="value">The board.</param>
-    public static void SetBoard(DependencyObject element, WidgetBoardViewModel? value) => element.SetValue(BoardProperty, value);
+    public static void SetBoard(AvaloniaObject element, WidgetBoardViewModel? value) => element.SetValue(BoardProperty, value);
 
     /// <summary>Gets whether the element is a widget's resize handle.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> for a resize handle.</returns>
-    public static bool GetIsResizeHandle(DependencyObject element) => (bool)element.GetValue(IsResizeHandleProperty);
+    public static bool GetIsResizeHandle(AvaloniaObject element) => element.GetValue(IsResizeHandleProperty);
 
     /// <summary>Marks the element as a widget's resize handle.</summary>
     /// <param name="element">The element.</param>
     /// <param name="value">Whether it is a resize handle.</param>
-    public static void SetIsResizeHandle(DependencyObject element, bool value) => element.SetValue(IsResizeHandleProperty, value);
+    public static void SetIsResizeHandle(AvaloniaObject element, bool value) => element.SetValue(IsResizeHandleProperty, value);
 
-    private static void OnBoardChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    private static void OnBoardChanged(ItemsControl items, AvaloniaPropertyChangedEventArgs e)
     {
-        if (sender is not ItemsControl items)
-        {
-            return;
-        }
-
-        Controller controller = (Controller?)items.GetValue(ControllerProperty) ?? new Controller(items);
+        Controller controller = items.GetValue(ControllerProperty) ?? new Controller(items);
         items.SetValue(ControllerProperty, controller);
         controller.Board = (WidgetBoardViewModel?)e.NewValue;
     }
 
-    private static DependencyObject? ParentOf(DependencyObject element) =>
-        element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
-
-    private static T? FindDescendant<T>(DependencyObject root)
-        where T : DependencyObject
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-            T? found = child as T ?? FindDescendant<T>(child);
-            if (found is not null)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
+    private static WidgetItemViewModel? ItemOf(Control container) =>
+        (container as ContentPresenter)?.Content as WidgetItemViewModel ?? container.DataContext as WidgetItemViewModel;
 
     private sealed class Controller
     {
         private const double ScrollEdge = 40;
         private const double ScrollStep = 14;
+        private const double DragDistance = 4;
         private static readonly TimeSpan LongPress = TimeSpan.FromMilliseconds(450);
 
         private readonly ItemsControl _items;
         private readonly DispatcherTimer _longPress;
         private Mode _mode;
         private WidgetGridPanel? _panel;
-        private UIElement? _container;
+        private Control? _container;
         private WidgetItemViewModel? _item;
+        private IPointer? _pointer;
         private Point _start;
+        private Point _last;
         private Window? _window;
         private ScrollViewer? _scroll;
 
@@ -107,13 +93,12 @@ internal static class WidgetBoardInteraction
         public Controller(ItemsControl items)
         {
             _items = items;
-            _longPress = new DispatcherTimer(DispatcherPriority.Input, items.Dispatcher) { Interval = LongPress };
-            _longPress.Tick += OnLongPress;
-            items.PreviewMouseLeftButtonDown += OnDown;
-            items.PreviewMouseMove += OnMove;
-            items.PreviewMouseLeftButtonUp += OnUp;
-            items.LostMouseCapture += OnLostCapture;
-            items.Unloaded += (_, _) => Cancel();
+            _longPress = new DispatcherTimer(LongPress, DispatcherPriority.Input, OnLongPress) { IsEnabled = false };
+            items.AddHandler(InputElement.PointerPressedEvent, OnDown, RoutingStrategies.Tunnel);
+            items.AddHandler(InputElement.PointerMovedEvent, OnMove, RoutingStrategies.Tunnel);
+            items.AddHandler(InputElement.PointerReleasedEvent, OnUp, RoutingStrategies.Tunnel);
+            items.PointerCaptureLost += OnLostCapture;
+            items.DetachedFromVisualTree += (_, _) => Cancel();
         }
 
         private enum Mode
@@ -126,22 +111,23 @@ internal static class WidgetBoardInteraction
 
         public WidgetBoardViewModel? Board { get; set; }
 
-        private void OnDown(object sender, MouseButtonEventArgs e)
+        private void OnDown(object? sender, PointerPressedEventArgs e)
         {
-            if (_mode != Mode.Idle || Board is not { } board || FindDescendant<WidgetGridPanel>(_items) is not { } panel)
+            if (_mode != Mode.Idle || !e.GetCurrentPoint(_items).Properties.IsLeftButtonPressed
+                || Board is not { } board || _items.GetVisualDescendants().OfType<WidgetGridPanel>().FirstOrDefault() is not { } panel)
             {
                 return;
             }
 
             bool handle = false;
             bool interactive = false;
-            UIElement? container = null;
+            Control? container = null;
             WidgetItemViewModel? item = null;
-            for (DependencyObject? d = e.OriginalSource as DependencyObject; d is not null && d != panel; d = ParentOf(d))
+            for (Visual? d = e.Source as Visual; d is not null && d != panel; d = d.GetVisualParent())
             {
-                handle |= GetIsResizeHandle(d);
-                interactive |= d is ButtonBase or TextBoxBase or Selector or ScrollBar or Thumb;
-                if (ParentOf(d) == panel && d is FrameworkElement { DataContext: WidgetItemViewModel found } element)
+                handle |= d is Control marked && GetIsResizeHandle(marked);
+                interactive |= d is Button or TextBox or SelectingItemsControl or ScrollBar or Thumb;
+                if (d.GetVisualParent() == panel && d is Control element && ItemOf(element) is { } found)
                 {
                     (container, item) = (element, found);
                 }
@@ -153,8 +139,8 @@ internal static class WidgetBoardInteraction
                 return;
             }
 
-            (_panel, _container, _item) = (panel, container, item);
-            _start = e.GetPosition(panel);
+            (_panel, _container, _item, _pointer) = (panel, container, item, e.Pointer);
+            _start = _last = e.GetPosition(panel);
             if (handle)
             {
                 BeginResize();
@@ -174,7 +160,7 @@ internal static class WidgetBoardInteraction
             }
 
             ListenToWindow();
-            _items.CaptureMouse();
+            e.Pointer.Capture(_items);
             e.Handled = true;
         }
 
@@ -184,29 +170,28 @@ internal static class WidgetBoardInteraction
             if (_mode == Mode.Pressed && Board is { } board && _panel is not null)
             {
                 board.IsEditing = true;
-                BeginDrag(Mouse.GetPosition(_panel));
+                BeginDrag(_last);
             }
         }
 
-        private void OnMove(object sender, MouseEventArgs e)
+        private void OnMove(object? sender, PointerEventArgs e)
         {
             if (_mode == Mode.Idle || _panel is null)
             {
                 return;
             }
 
-            if (e.LeftButton != MouseButtonState.Pressed)
+            if (!e.GetCurrentPoint(_items).Properties.IsLeftButtonPressed)
             {
                 // The release happened where this control could not see it (another window, a dialog): treat it as a cancel.
                 Cancel();
                 return;
             }
 
-            Point pointer = e.GetPosition(_panel);
+            Point pointer = _last = e.GetPosition(_panel);
             switch (_mode)
             {
-                case Mode.Pressed when Math.Abs(pointer.X - _start.X) > SystemParameters.MinimumHorizontalDragDistance
-                    || Math.Abs(pointer.Y - _start.Y) > SystemParameters.MinimumVerticalDragDistance:
+                case Mode.Pressed when Math.Abs(pointer.X - _start.X) > DragDistance || Math.Abs(pointer.Y - _start.Y) > DragDistance:
                     if (Board?.IsEditing == true)
                     {
                         BeginDrag(pointer);
@@ -228,7 +213,7 @@ internal static class WidgetBoardInteraction
             }
         }
 
-        private void OnUp(object sender, MouseButtonEventArgs e)
+        private void OnUp(object? sender, PointerReleasedEventArgs e)
         {
             if (_mode == Mode.Idle)
             {
@@ -255,16 +240,15 @@ internal static class WidgetBoardInteraction
             e.Handled = true;
         }
 
-        private void OnLostCapture(object sender, MouseEventArgs e)
+        private void OnLostCapture(object? sender, PointerCaptureLostEventArgs e)
         {
-            // Lost-capture bubbles up from descendants; only losing the capture this control took ends the gesture.
-            if (_mode != Mode.Idle && ReferenceEquals(e.OriginalSource, _items))
+            if (_mode != Mode.Idle)
             {
                 Cancel();
             }
         }
 
-        private void OnKey(object sender, KeyEventArgs e)
+        private void OnKey(object? sender, KeyEventArgs e)
         {
             if (e.Key == Key.Escape && _mode != Mode.Idle)
             {
@@ -294,7 +278,7 @@ internal static class WidgetBoardInteraction
             }
 
             panel.MoveDrag(pointer);
-            UIElement? target = panel.ChildAt(pointer);
+            Control? target = panel.ChildAt(pointer);
             int to = _reorder.TargetIndex(panel.DragIndex, target is null ? -1 : panel.IndexOfChild(target), pointer.X, pointer.Y);
             if (to >= 0 && panel.MoveDragTo(to))
             {
@@ -331,9 +315,9 @@ internal static class WidgetBoardInteraction
             _resized |= board.Resize(item, cols, rows, commit: false);
         }
 
-        private void AutoScroll(MouseEventArgs e)
+        private void AutoScroll(PointerEventArgs e)
         {
-            _scroll ??= FindAncestor<ScrollViewer>(_items);
+            _scroll ??= _items.FindAncestorOfType<ScrollViewer>();
             if (_scroll is null)
             {
                 return;
@@ -342,35 +326,21 @@ internal static class WidgetBoardInteraction
             double y = e.GetPosition(_scroll).Y;
             if (y < ScrollEdge)
             {
-                _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset - ScrollStep);
+                _scroll.Offset = new Vector(_scroll.Offset.X, Math.Max(0, _scroll.Offset.Y - ScrollStep));
             }
-            else if (y > _scroll.ActualHeight - ScrollEdge)
+            else if (y > _scroll.Bounds.Height - ScrollEdge)
             {
-                _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset + ScrollStep);
+                _scroll.Offset = new Vector(_scroll.Offset.X, _scroll.Offset.Y + ScrollStep);
             }
-        }
-
-        private static T? FindAncestor<T>(DependencyObject start)
-            where T : DependencyObject
-        {
-            for (DependencyObject? d = ParentOf(start); d is not null; d = ParentOf(d))
-            {
-                if (d is T found)
-                {
-                    return found;
-                }
-            }
-
-            return null;
         }
 
         // Esc and losing the foreground (Alt+Tab, a dialog) abandon any gesture, including a long press that has not fired yet.
         private void ListenToWindow()
         {
-            _window = Window.GetWindow(_items);
+            _window = TopLevel.GetTopLevel(_items) as Window;
             if (_window is not null)
             {
-                _window.PreviewKeyDown += OnKey;
+                _window.AddHandler(InputElement.KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
                 _window.Deactivated += OnDeactivated;
             }
         }
@@ -402,14 +372,18 @@ internal static class WidgetBoardInteraction
             _longPress.Stop();
             if (_window is not null)
             {
-                _window.PreviewKeyDown -= OnKey;
+                _window.RemoveHandler(InputElement.KeyDownEvent, OnKey);
                 _window.Deactivated -= OnDeactivated;
                 _window = null;
             }
 
             _mode = Mode.Idle;
-            _items.ReleaseMouseCapture();
-            (_panel, _container, _item) = (null, null, null);
+            IPointer? pointer = _pointer;
+            (_panel, _container, _item, _pointer) = (null, null, null, null);
+            if (pointer?.Captured == _items)
+            {
+                pointer.Capture(null);
+            }
         }
     }
 }
