@@ -1,31 +1,36 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Rendering;
 
 /// <summary>Shared drawing helpers for the lightweight, dependency-free charts.</summary>
-internal abstract class ChartElementBase : FrameworkElement
+internal abstract class ChartElementBase : Control
 {
     private const double MinChartWidth = 160;
 
     protected const double AxisFontSize = 11;
     protected const double PlotGap = 8;
 
+    internal static readonly StyledProperty<double> RevealProperty =
+        AvaloniaProperty.Register<ChartElementBase, double>(nameof(Reveal), 1d);
+
+    static ChartElementBase()
+    {
+        AffectsRender<ChartElementBase>(RevealProperty);
+    }
+
     protected ChartElementBase()
     {
-        SnapsToDevicePixels = true;
         UseLayoutRounding = true;
     }
 
-    internal static readonly DependencyProperty RevealProperty = DependencyProperty.Register(
-        nameof(Reveal), typeof(double), typeof(ChartElementBase), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
-
     internal double Reveal
     {
-        get => (double)GetValue(RevealProperty);
+        get => GetValue(RevealProperty);
         set => SetValue(RevealProperty, value);
     }
 
@@ -39,27 +44,22 @@ internal abstract class ChartElementBase : FrameworkElement
         }
 
         Reveal = 0;
-        RoutedEventHandler? start = null;
-        start = (_, _) =>
-        {
-            Loaded -= start;
-            BeginAnimation(RevealProperty, Motion.Animate(0, 1, Motion.Emphasis, hold: true));
-        };
-        Loaded += start;
+        ChartReveal.WhenAttached(this, () => ChartReveal.Play(this, Motion.Emphasis, progress => Reveal = progress));
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
         new(double.IsInfinity(availableSize.Width) ? MinChartWidth * 2 : Math.Max(availableSize.Width, MinChartWidth), PreferredHeight);
 
-    protected Brush ThemeBrush(string key, Color fallback) => TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
+    protected IBrush ThemeBrush(string key, Color fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out object? found) && found is IBrush brush ? brush : new ImmutableSolidColorBrush(fallback);
 
     protected Typeface MonoFace() => FaceFor("Blocker.Font.Ui", "Segoe UI");
 
     protected Typeface UiFace() => FaceFor("Blocker.Font.Ui", "Segoe UI Variable Text, Segoe UI");
 
-    protected FormattedText Text(string text, Typeface face, Brush brush, double maxWidth = double.PositiveInfinity, double size = AxisFontSize)
+    protected FormattedText Text(string text, Typeface face, IBrush brush, double maxWidth = double.PositiveInfinity, double size = AxisFontSize)
     {
-        var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection, face, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+        var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection, face, size, brush)
         {
             MaxLineCount = 1,
             Trimming = TextTrimming.CharacterEllipsis,
@@ -79,7 +79,7 @@ internal abstract class ChartElementBase : FrameworkElement
     protected static double Crisp(double v) => Math.Floor(v) + 0.5;
 
     private Typeface FaceFor(string key, string fallback) =>
-        new(TryFindResource(key) as FontFamily ?? new FontFamily(fallback), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        new(this.TryFindResource(key, ActualThemeVariant, out object? found) && found is FontFamily family ? family : new FontFamily(fallback));
 }
 
 /// <summary>Single-series bar chart drawn directly with <see cref="DrawingContext"/>.</summary>
@@ -99,30 +99,30 @@ internal sealed class BarChartElement : ChartElementBase
     // Left edge of the first slot, remembered by the last render so the tooltip can map the pointer to a bar.
     private double _plotLeft;
 
-    protected override void OnMouseMove(MouseEventArgs e)
+    protected override void OnPointerMoved(PointerEventArgs e)
     {
-        base.OnMouseMove(e);
-        double slot = (ActualWidth - _plotLeft) / Math.Max(1, _points.Count);
+        base.OnPointerMoved(e);
+        double slot = (Bounds.Width - _plotLeft) / Math.Max(1, _points.Count);
         int index = (int)Math.Floor((e.GetPosition(this).X - _plotLeft) / slot);
-        ToolTip = index >= 0 && index < _points.Count
+        ToolTip.SetTip(this, index >= 0 && index < _points.Count
             ? _points[index].Label + ": " + ChartScale.FormatValue(_points[index].Value, _suffix)
-            : null;
+            : null);
     }
 
-    protected override void OnRender(DrawingContext dc)
+    public override void Render(DrawingContext dc)
     {
-        double width = ActualWidth;
-        double height = ActualHeight;
+        double width = Bounds.Width;
+        double height = Bounds.Height;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height));
         if (_points.Count == 0 || width < 40 || height < 40)
         {
             return;
         }
 
-        Brush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
-        Brush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
-        Brush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
-        Brush accent = ThemeBrush("Blocker.Chart.Series1", Color.FromRgb(0x7C, 0x91, 0x3D));
+        IBrush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
+        IBrush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
+        IBrush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
+        IBrush accent = ThemeBrush("Blocker.Chart.Series1", Color.FromRgb(0x7C, 0x91, 0x3D));
         Typeface mono = MonoFace();
         Typeface ui = UiFace();
         Pen grid = HairPen();
@@ -166,15 +166,16 @@ internal sealed class BarChartElement : ChartElementBase
             double y = ChartReveal.Rise(zero, Y(point.Value), Reveal);
             double barTop = Math.Min(y, zero);
             double barHeight = Math.Max(Math.Abs(zero - y), 1);
-            dc.DrawRoundedRectangle(accent, null, new Rect(x, barTop, barWidth, barHeight), 3, 3);
+            dc.DrawRectangle(accent, null, new Rect(x, barTop, barWidth, barHeight), 3, 3);
 
             if (showValues)
             {
                 FormattedText value = Text(ChartScale.FormatValue(point.Value, _suffix), mono, primary, slot);
                 double vy = point.Value >= 0 ? barTop - value.Height - 3 : barTop + barHeight + 3;
-                dc.PushOpacity(Reveal);
-                dc.DrawText(value, new Point(left + (i * slot) + ((slot - value.Width) / 2), Math.Max(0, vy)));
-                dc.Pop();
+                using (dc.PushOpacity(Reveal))
+                {
+                    dc.DrawText(value, new Point(left + (i * slot) + ((slot - value.Width) / 2), Math.Max(0, vy)));
+                }
             }
 
             if (i % labelEvery == 0)
@@ -201,20 +202,20 @@ internal sealed class LineChartElement : ChartElementBase
 
     protected override double PreferredHeight => _series.Count > 1 ? 232 : 208;
 
-    protected override void OnRender(DrawingContext dc)
+    public override void Render(DrawingContext dc)
     {
-        double width = ActualWidth;
-        double height = ActualHeight;
+        double width = Bounds.Width;
+        double height = Bounds.Height;
         int pointCount = _series.Count == 0 ? 0 : _series.Max(s => s.Points.Count);
         if (pointCount == 0 || width < 40 || height < 60)
         {
             return;
         }
 
-        Brush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
-        Brush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
-        Brush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
-        Brush card = ThemeBrush("Blocker.Bg.Card", Color.FromRgb(0x0B, 0x0C, 0x0F));
+        IBrush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
+        IBrush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
+        IBrush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
+        IBrush card = ThemeBrush("Blocker.Bg.Card", Color.FromRgb(0x0B, 0x0C, 0x0F));
         Typeface mono = MonoFace();
         Typeface ui = UiFace();
         Pen grid = HairPen();
@@ -265,19 +266,20 @@ internal sealed class LineChartElement : ChartElementBase
                 continue;
             }
 
-            Brush stroke = ThemeBrush(UiMetrics.SeriesKey(s), Color.FromRgb(0x5F, 0x6F, 0x2E));
+            IBrush stroke = ThemeBrush(UiMetrics.SeriesKey(s), Color.FromRgb(0x5F, 0x6F, 0x2E));
             var line = new StreamGeometry();
             using (StreamGeometryContext ctx = line.Open())
             {
-                ctx.BeginFigure(new Point(X(0), RevealedY(series.Points[0].Value)), false, false);
+                ctx.BeginFigure(new Point(X(0), RevealedY(series.Points[0].Value)), false);
                 for (int i = 1; i < series.Points.Count; i++)
                 {
-                    ctx.LineTo(new Point(X(i), RevealedY(series.Points[i].Value)), true, true);
+                    ctx.LineTo(new Point(X(i), RevealedY(series.Points[i].Value)));
                 }
+
+                ctx.EndFigure(false);
             }
 
-            line.Freeze();
-            var pen = new Pen(stroke, 2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            var pen = new Pen(stroke, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             dc.DrawGeometry(null, pen, line);
 
             if (series.Points.Count <= 31)
@@ -294,9 +296,10 @@ internal sealed class LineChartElement : ChartElementBase
                 int last = series.Points.Count - 1;
                 FormattedText value = Text(ChartScale.FormatValue(series.Points[last].Value, _suffix), mono, primary);
                 double vx = Math.Clamp(X(last) - value.Width, left, width - value.Width);
-                dc.PushOpacity(Reveal);
-                dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[last].Value) - value.Height - 6)));
-                dc.Pop();
+                using (dc.PushOpacity(Reveal))
+                {
+                    dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[last].Value) - value.Height - 6)));
+                }
             }
         }
 
@@ -306,14 +309,14 @@ internal sealed class LineChartElement : ChartElementBase
             double y = height - 15;
             for (int s = 0; s < _series.Count; s++)
             {
-                Brush swatch = ThemeBrush(UiMetrics.SeriesKey(s), Color.FromRgb(0x5F, 0x6F, 0x2E));
+                IBrush swatch = ThemeBrush(UiMetrics.SeriesKey(s), Color.FromRgb(0x5F, 0x6F, 0x2E));
                 FormattedText name = Text(_series[s].Name, ui, secondary, 140);
                 if (x + 16 + name.Width > width)
                 {
                     break;
                 }
 
-                dc.DrawRoundedRectangle(swatch, null, new Rect(x, y + 2, 8, 8), 2, 2);
+                dc.DrawRectangle(swatch, null, new Rect(x, y + 2, 8, 8), 2, 2);
                 dc.DrawText(name, new Point(x + 14, y - 1));
                 x += 14 + name.Width + 16;
             }
