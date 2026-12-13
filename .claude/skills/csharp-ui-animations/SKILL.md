@@ -1,6 +1,6 @@
 ---
 name: csharp-ui-animations
-description: Principles, good practice and pitfalls for designing and implementing animations in C# (WPF) apps. Use when writing, reviewing or refactoring any animation, transition, storyboard, CompositionTarget.Rendering loop or motion resource.
+description: Principles, good practice and pitfalls for designing and implementing animations in C# (Avalonia) apps. Use when writing, reviewing or refactoring any animation, transition (Transitions, Animation, Motion.Animate), RequestAnimationFrame loop or motion resource.
 ---
 
 # Animations in C# apps
@@ -12,8 +12,8 @@ When you design, write or refactor an animation, check every area below. In Wind
 - **Avoid layout passes:** do not animate properties that move or resize other elements (`Width`, `Height`, `Margin`, `Padding`)
   unless unavoidable. Animate render transforms (`Scale`, `Translate`, `Rotate`) and `Opacity`, which are hardware accelerated.
 - **Never block the UI thread:** helper computation around an animation must not load the UI thread, or frames drop.
-- **Native mechanisms over hand-written loops:** prefer the framework's animation system (storyboards, VSM transitions,
-  `BeginAnimation`) to custom timers that set properties in a loop.
+- **Native mechanisms over hand-written loops:** prefer the framework's animation system (property `Transitions`
+  in control themes, `Animation.RunAsync`, `Motion.Animate`) to custom timers that set properties in a loop.
 
 ## 2. Time, sync and smoothness
 - **Hardware independence (delta time):** never base progress on frame counts or `Thread.Sleep`. A custom loop uses real elapsed
@@ -27,7 +27,7 @@ When you design, write or refactor an animation, check every area below. In Wind
 
 ## 4. Lifecycle and edge cases
 - **Interruption and overlap:** expect a second click mid-animation, a closed window or a changed view. Cancel the previous
-  animation cleanly (hand-off with `HandoffBehavior.SnapshotAndReplace`, `BeginAnimation(p, null)`, a `CancellationToken`) before the next.
+  animation cleanly (a new `Motion.Animate` on the same property replaces the running one, `Motion.Stop`, a `CancellationToken`) before the next.
 - **Leaks:** when a view closes or an animation ends, stop timers, dispose resources and detach handlers (`Completed`,
   `CompositionTarget.Rendering`, `Unloaded`).
 - **Consistent end state:** after an interrupted or finished animation, visibility, position and `IsEnabled` match the logical state.

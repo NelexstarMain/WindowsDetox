@@ -12,7 +12,7 @@ Approved 2026-11-17. Target: Windows 10/11, .NET 10 LTS, self-contained + ReadyT
 | Blocker.Service | SYSTEM, Session 0 | Sole decision maker: session clock, allowlist engine (ETW + IFEO), WFP dynamic session, local CONNECT/SNI proxy, rollback journal, pipe server. `--console`, `--dev-mode` (DEVMODE builds only). |
 | Blocker.Watchdog | SYSTEM service | Mutual supervision with Service (process-handle waits + SCM restart actions), < 1 s restart. |
 | Blocker.PluginHost | restricted token (low IL / AppContainer) | Roslyn compile, API-policy analysis, test run, plugin execution. Killable → hard circuit breaker. |
-| Blocker.UI (`--agent` mode too) | user | WPF-UI shell. Agent mode: foreground window, idle, toasts, graceful WM_CLOSE. Never decides. |
+| Blocker.UI (`--agent` mode too) | user | Avalonia shell (ADR 0006). Agent mode: foreground window, idle, toasts, graceful WM_CLOSE. Never decides. |
 | Blocker.Stub | user | Block screen (renders plugin UiNode trees). |
 
 ## Key decisions

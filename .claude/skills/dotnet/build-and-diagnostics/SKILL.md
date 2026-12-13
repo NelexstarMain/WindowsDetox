@@ -10,7 +10,7 @@ description: >-
 ## 1. Repository Build Layout (Do Not Break)
 - **Solution & props:** `WindowsDetox.slnx`, `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props` (Central Package Management — **never** add inline `Version="..."` to `.csproj` `PackageReference` items).
 - **Unified artifacts:** `ArtifactsPath` routes all `bin/`/`obj/` outputs to `$(MSBuildThisFileDirectory)artifacts/`. Never override `OutputPath` or `BaseIntermediateOutputPath` in individual `.csproj` files.
-- **Cross-OS WPF build:** `<EnableWindowsTargeting>true</EnableWindowsTargeting>` lets Linux CI compile `net10.0-windows` projects.
+- **Cross-OS build:** `<EnableWindowsTargeting>true</EnableWindowsTargeting>` lets Linux CI compile `net10.0-windows` projects.
 - **Installer packaging:** `eng/build-installer.sh Release` builds `out/WindowsDetox-Setup.exe` and zips `plugins/*/` containing `plugin.json` into `bundled-plugins/<id>.zip`.
 
 ## 2. Test Execution & MTP Filter Syntax

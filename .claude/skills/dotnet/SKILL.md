@@ -1,7 +1,7 @@
 ---
 name: dotnet
 description: >-
-  Writing clean modern C# (.NET 10) code without comments, WPF-UI desktop architecture,
+  Writing clean modern C# (.NET 10) code without comments, Avalonia desktop architecture,
   Windows P/Invoke & security hardening, and MSBuild/diagnostics for WindowsDetox.
   Load only the subskill matching the active task.
 ---
@@ -12,7 +12,7 @@ Pair with [tdd-and-gates](../workflow/tdd-and-gates/SKILL.md): **always write te
 
 Route to ONLY the relevant subskill:
 
-- **How to write good, clean C# (.NET 10) code (no comments, records, pattern matching, YAGNI, error handling, async/Span perf, WPF-UI/MVVM, PublicAPI):**
+- **How to write good, clean C# (.NET 10) code (no comments, records, pattern matching, YAGNI, error handling, async/Span perf, Avalonia/MVVM, PublicAPI):**
   Read [csharp-clean-code](./csharp-clean-code/SKILL.md)
 - **Windows platform interop (`CsWin32` / `LibraryImport`, `SafeHandle`), Named Pipe ACLs, ETW/WFP/IFEO/DACL, DPAPI Rollback Journal, or Roslyn sandbox security:**
   Read [windows-security-and-interop](./windows-security-and-interop/SKILL.md)

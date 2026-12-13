@@ -8,7 +8,7 @@ Usage:
   python3 preview_icon.py <path-or-json> --compare 'others/*/plugin.json'    # optional: compare with other plugins' manifests
 
 Stdlib only. Writes icon.svg, icon-18.png, icon-24.png, icon-96.png and icon-sheet.png (18/24/96 px, light and dark,
-plus the 18 px icon enlarged 8x). Mirrors the host: WPF Geometry.Parse (even-odd fill, no F command), Stretch.Uniform
+plus the 18 px icon enlarged 8x). Mirrors the host: Avalonia Geometry.Parse (even-odd fill, no F command), Stretch.Uniform
 (the geometry's bounding box is scaled to the icon square, so the 0..100 box is only a drawing convention).
 Exit code 1 when the path data would be rejected by UiTreeValidator.IsValidPathData.
 """
@@ -181,7 +181,7 @@ def bbox(polys):
 
 
 def rasterize(polys, size, ss=4):
-    """Even-odd coverage 0..255, bounding box scaled uniformly into size x size (WPF Stretch.Uniform)."""
+    """Even-odd coverage 0..255, bounding box scaled uniformly into size x size (Stretch.Uniform)."""
     x0, y0, x1, y1 = bbox(polys)
     w, h = max(x1 - x0, 1e-6), max(y1 - y0, 1e-6)
     k = size / max(w, h)
