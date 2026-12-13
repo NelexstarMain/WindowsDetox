@@ -13,7 +13,7 @@ Where things live and how the repository may grow. `eng/layout/layout.py` enforc
 | `tests/human`, `tests/human-update` | UI scenarios for `tools/Blocker.HumanTest` | Data, not projects. |
 | `tools/Blocker.*` | .NET dev tools (HumanTest, SmokeTest, UI.Render) | |
 | `tools/<kebab-name>` | Non-.NET tooling (`issue-relay` worker, `claude-mods`) | Root `.claude-plugin/marketplace.json` publishes `claude-mods`. |
-| `eng/` | Build, release and policy scripts (`autofix`, `layout`, `test-history`, `release-smoke`) | Policy code has a `test_*.py` beside it. |
+| `eng/` | Build, release and policy scripts (`autofix`, `layout`, `test-history`, `release-smoke`, `clock-font`) | Policy code has a `test_*.py` beside it. |
 | `GLOSSARY.md` | Domain language (Pocock `domain-modeling` format) | Root, where the vendored skills look for it. |
 | `docs/adr/` | Architectural decision records `NNNN-slug.md` | Hard-to-reverse decisions after `ARCHITECTURE.md`. |
 | `docs/` | `ARCHITECTURE.md`, `AUTOFIX.md`, `CODING_STANDARDS.md`, `VM_TESTING.md`, `design/STYLE.md`, `audits/`, `releases/`, `screenshots/` | `screenshots/` (incl. `anim/` frames for `eng/site-images.py`) is rewritten by CI; do not edit by hand. |
