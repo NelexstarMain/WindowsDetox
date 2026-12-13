@@ -1,0 +1,145 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+
+namespace Blocker.UI.Controls.Services;
+
+/// <summary>
+/// Shows transient notifications as quiet raised cards stacked at the bottom right of its parent. Each card disappears after its
+/// timeout; the countdown holds while the pointer is over the card or keyboard focus is inside it. Place it as the last child of the
+/// window's root grid.
+/// </summary>
+public sealed class SnackbarHost : StackPanel
+{
+    private const int MaxVisible = 4;
+
+    /// <summary>Initializes a new instance of the <see cref="SnackbarHost"/> class.</summary>
+    public SnackbarHost()
+    {
+        Spacing = 8;
+        HorizontalAlignment = HorizontalAlignment.Right;
+        VerticalAlignment = VerticalAlignment.Bottom;
+        Margin = new Thickness(24);
+    }
+
+    /// <summary>Shows a notification. Call on the UI thread.</summary>
+    /// <param name="title">Title.</param>
+    /// <param name="message">Message text.</param>
+    /// <param name="severity">Severity; errors get a small marker dot.</param>
+    /// <param name="timeout">Display time.</param>
+    /// <param name="time">Clock of the countdown.</param>
+    public void Show(string title, string message, NotificationSeverity severity, TimeSpan timeout, TimeProvider time)
+    {
+        while (Children.Count >= MaxVisible)
+        {
+            Children.RemoveAt(0);
+        }
+
+        Card card = new(this, title, message, severity);
+        Children.Add(card.Root);
+        card.Arrive();
+        card.StartCountdown(time, timeout);
+    }
+
+    private IBrush Brush(string key, string fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out object? value) && value is IBrush brush ? brush : Avalonia.Media.Brush.Parse(fallback);
+
+    private sealed class Card
+    {
+        private readonly SnackbarHost _host;
+        private readonly TranslateTransform _shift = new();
+        private PausableCountdown? _countdown;
+        private bool _leaving;
+
+        public Card(SnackbarHost host, string title, string message, NotificationSeverity severity)
+        {
+            _host = host;
+            Button close = new() { Theme = host.TryFindResource("Blocker.Snackbar.CloseButton", host.ActualThemeVariant, out object? theme) ? theme as ControlTheme : null, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 0, 0, 0) };
+            AutomationProperties.SetName(close, "Dismiss");
+            close.Click += (_, _) => _ = LeaveAsync();
+
+            Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            if (severity == NotificationSeverity.Error)
+            {
+                grid.Children.Add(new Ellipse
+                {
+                    Width = 7,
+                    Height = 7,
+                    Margin = new Thickness(0, 7, 10, 0),
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Fill = host.Brush("Blocker.Text.Secondary", "#A1A1AA"),
+                });
+            }
+
+            StackPanel text = new()
+            {
+                Children =
+                {
+                    new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Foreground = host.Brush("Blocker.Text.Primary", "#ECECEF") },
+                    new TextBlock { Text = message, FontSize = 13, LineHeight = 19, TextWrapping = TextWrapping.Wrap, Foreground = host.Brush("Blocker.Text.Muted", "#85858F") },
+                },
+            };
+            grid.Children.Add(text);
+            grid.Children.Add(close);
+            Grid.SetColumn(text, 1);
+            Grid.SetColumn(close, 2);
+
+            Root = new Border
+            {
+                MinWidth = 300,
+                MaxWidth = 420,
+                Padding = new Thickness(16, 12, 10, 14),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Background = host.Brush("Blocker.Bg.Raised", "#1C1C1F"),
+                BorderBrush = host.Brush("Blocker.Border.Strong", "#3A3A40"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 8, Blur = 28, Color = Color.Parse("#80000000") }),
+                RenderTransform = _shift,
+                Child = grid,
+            };
+            AutomationProperties.SetName(Root, $"{title}. {message}");
+            Root.PointerEntered += (_, _) => Hold();
+            Root.PointerExited += (_, _) => Hold();
+            Root.GotFocus += (_, _) => Hold();
+            Root.LostFocus += (_, _) => Hold();
+        }
+
+        public Border Root { get; }
+
+        public void Arrive()
+        {
+            _ = Motion.Animate(Root, Visual.OpacityProperty, 0, 1, Motion.Normal, hold: true);
+            _ = Motion.Animate(_shift, TranslateTransform.XProperty, Motion.Enabled ? Motion.FlyoutOffset : 0, 0, Motion.Normal, hold: true);
+        }
+
+        public void StartCountdown(TimeProvider time, TimeSpan timeout) =>
+            _countdown = new PausableCountdown(time, timeout, () => Dispatcher.UIThread.Post(() => _ = LeaveAsync()));
+
+        private void Hold()
+        {
+            if (_countdown is { } countdown)
+            {
+                countdown.Paused = Root.IsPointerOver || Root.IsKeyboardFocusWithin;
+            }
+        }
+
+        private async Task LeaveAsync()
+        {
+            if (_leaving)
+            {
+                return;
+            }
+
+            _leaving = true;
+            _countdown?.Dispose();
+            await Motion.Animate(Root, Visual.OpacityProperty, 1, 0, Motion.Exit, leaving: true, hold: true);
+            _ = _host.Children.Remove(Root);
+        }
+    }
+}

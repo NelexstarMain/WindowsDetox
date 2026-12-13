@@ -1,8 +1,10 @@
-using System.Windows;
-using System.Windows.Automation.Peers;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Blocker.UI.Controls;
 
@@ -20,12 +22,11 @@ public enum SkeletonShape
 /// Stand-in for a list that is still loading: faint shapes where the icons and names will be, fading out towards the bottom, with one
 /// soft light band sweeping across all of them. Calm and colourless; when Windows has animations switched off the shapes stay still.
 /// </summary>
-public sealed class SkeletonPlaceholder : FrameworkElement
+public sealed class SkeletonPlaceholder : Control
 {
-    /// <summary>Identifies the <see cref="Shape"/> dependency property.</summary>
-    public static readonly DependencyProperty ShapeProperty = DependencyProperty.Register(
-        nameof(Shape), typeof(SkeletonShape), typeof(SkeletonPlaceholder),
-        new FrameworkPropertyMetadata(SkeletonShape.Tiles, FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>Identifies the <see cref="Shape"/> styled property.</summary>
+    public static readonly StyledProperty<SkeletonShape> ShapeProperty =
+        AvaloniaProperty.Register<SkeletonPlaceholder, SkeletonShape>(nameof(Shape), SkeletonShape.Tiles);
 
     /// <summary>One sweep of the shimmer plus its pause.</summary>
     public static readonly TimeSpan SweepPeriod = TimeSpan.FromMilliseconds(1600);
@@ -39,6 +40,7 @@ public sealed class SkeletonPlaceholder : FrameworkElement
     private static readonly double[] TitleShares = [0.72, 0.5, 0.86, 0.62];
     private static readonly Color BoneColor = Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF);
     private static readonly Color GlintColor = Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF);
+    private static readonly ISolidColorBrush BoneBrush = new ImmutableSolidColorBrush(BoneColor);
 
     private long? _shownAt;
     private bool _leaving;
@@ -48,22 +50,25 @@ public sealed class SkeletonPlaceholder : FrameworkElement
     private TimeSpan _elapsed;
     private bool _ticking;
 
-    static SkeletonPlaceholder() =>
-        VisibilityProperty.OverrideMetadata(typeof(SkeletonPlaceholder), new FrameworkPropertyMetadata(Visibility.Visible, null, CoerceVisibility));
+    static SkeletonPlaceholder()
+    {
+        IsVisibleProperty.OverrideMetadata<SkeletonPlaceholder>(new StyledPropertyMetadata<bool>(true, coerce: CoerceIsVisible));
+        AffectsRender<SkeletonPlaceholder>(ShapeProperty);
+        IsVisibleProperty.Changed.AddClassHandler<SkeletonPlaceholder>((skeleton, _) => skeleton.UpdateTicking());
+    }
 
     /// <summary>Initializes a new instance of the <see cref="SkeletonPlaceholder"/> class.</summary>
     public SkeletonPlaceholder()
     {
         IsHitTestVisible = false;
-        IsVisibleChanged += (_, _) => UpdateTicking();
-        Loaded += (_, _) => UpdateTicking();
-        Unloaded += (_, _) => StopTicking();
+        AttachedToVisualTree += (_, _) => UpdateTicking();
+        DetachedFromVisualTree += (_, _) => StopTicking();
     }
 
     /// <summary>Gets or sets which list the placeholder stands in for.</summary>
     public SkeletonShape Shape
     {
-        get => (SkeletonShape)GetValue(ShapeProperty);
+        get => GetValue(ShapeProperty);
         set => SetValue(ShapeProperty, value);
     }
 
@@ -95,56 +100,51 @@ public sealed class SkeletonPlaceholder : FrameworkElement
     }
 
     /// <inheritdoc />
-    protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
+    protected override AutomationPeer OnCreateAutomationPeer() => new ControlAutomationPeer(this);
 
     /// <inheritdoc />
-    protected override void OnRender(DrawingContext drawingContext)
+    public override void Render(DrawingContext context)
     {
-        Size size = RenderSize;
-        Brush fill = Motion.Enabled ? Glint(size.Width) : new SolidColorBrush(BoneColor);
+        Size size = Bounds.Size;
+        IBrush fill = Motion.Enabled ? Glint(size.Width) : BoneBrush;
         foreach (Bone bone in Layout(Shape, size))
         {
             double fade = 1 - (0.75 * (bone.Bounds.Top / Math.Max(size.Height, 1)));
             double radius = bone.IsIcon ? 6 : bone.Bounds.Height / 2;
-            drawingContext.PushOpacity(fade);
-            drawingContext.DrawRoundedRectangle(fill, null, bone.Bounds, radius, radius);
-            drawingContext.Pop();
+            using (context.PushOpacity(fade))
+            {
+                context.DrawRectangle(fill, null, new RoundedRect(bone.Bounds, radius));
+            }
         }
     }
 
-    private static object CoerceVisibility(DependencyObject d, object value)
+    private static bool CoerceIsVisible(AvaloniaObject d, bool value)
     {
         var skeleton = (SkeletonPlaceholder)d;
-        if ((Visibility)value == Visibility.Visible)
+        if (value)
         {
             skeleton.Show();
-            return value;
+            return true;
         }
 
-        return skeleton.ShouldLinger() ? Visibility.Visible : value;
+        return skeleton.ShouldLinger();
     }
 
     private static double BandHalfWidth(double width) => Math.Max(width * 0.25, 60);
 
-    private Brush Glint(double width)
+    private static LinearGradientBrush GlintBrush(double center, double half) => new()
     {
-        double center = BandCenter(_elapsed, width);
-        double half = BandHalfWidth(width);
-        var brush = new LinearGradientBrush
+        StartPoint = new RelativePoint(center - half, 0, RelativeUnit.Absolute),
+        EndPoint = new RelativePoint(center + half, 0, RelativeUnit.Absolute),
+        GradientStops =
         {
-            MappingMode = BrushMappingMode.Absolute,
-            StartPoint = new Point(center - half, 0),
-            EndPoint = new Point(center + half, 0),
-            GradientStops =
-            {
-                new GradientStop(BoneColor, 0),
-                new GradientStop(GlintColor, 0.5),
-                new GradientStop(BoneColor, 1),
-            },
-        };
-        brush.Freeze();
-        return brush;
-    }
+            new GradientStop(BoneColor, 0),
+            new GradientStop(GlintColor, 0.5),
+            new GradientStop(BoneColor, 1),
+        },
+    };
+
+    private IBrush Glint(double width) => GlintBrush(BandCenter(_elapsed, width), BandHalfWidth(width));
 
     private static List<Bone> TileBones(Size size)
     {
@@ -180,7 +180,8 @@ public sealed class SkeletonPlaceholder : FrameworkElement
     private void Show()
     {
         _holdTimer?.Stop();
-        BeginAnimation(OpacityProperty, null);
+        Motion.Stop(this, OpacityProperty);
+        ClearValue(OpacityProperty);
         _leaving = false;
         _gone = false;
         _shownAt = TimeProvider.System.GetTimestamp();
@@ -188,7 +189,7 @@ public sealed class SkeletonPlaceholder : FrameworkElement
 
     private bool ShouldLinger()
     {
-        if (_gone || !IsLoaded || !Motion.Enabled || _shownAt is null)
+        if (_gone || !this.IsAttachedToVisualTree() || !Motion.Enabled || _shownAt is null)
         {
             _leaving = false;
             return false;
@@ -198,11 +199,11 @@ public sealed class SkeletonPlaceholder : FrameworkElement
         {
             _leaving = true;
             TimeSpan hold = Motion.SkeletonHold(TimeProvider.System.GetElapsedTime(_shownAt.Value));
-            _holdTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher) { Interval = hold };
+            _holdTimer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = hold };
             _holdTimer.Tick += (_, _) =>
             {
                 _holdTimer.Stop();
-                FadeOut();
+                _ = FadeOutAsync();
             };
             _holdTimer.Start();
         }
@@ -210,32 +211,28 @@ public sealed class SkeletonPlaceholder : FrameworkElement
         return true;
     }
 
-    private void FadeOut()
+    private async Task FadeOutAsync()
     {
-        DoubleAnimation fade = Motion.Animate(1, 0, Motion.Normal, leaving: true, hold: true);
-        fade.Completed += (_, _) =>
+        await Motion.Animate(this, OpacityProperty, 1, 0, Motion.Normal, leaving: true, hold: true);
+        if (!_leaving)
         {
-            if (!_leaving)
-            {
-                return;
-            }
+            return;
+        }
 
-            _gone = true;
-            CoerceValue(VisibilityProperty);
-            BeginAnimation(OpacityProperty, null);
-        };
-        BeginAnimation(OpacityProperty, fade);
+        _gone = true;
+        CoerceValue(IsVisibleProperty);
+        ClearValue(OpacityProperty);
     }
 
     private void UpdateTicking()
     {
-        if (IsVisible && IsLoaded && Motion.Enabled)
+        if (IsVisible && this.IsAttachedToVisualTree() && Motion.Enabled)
         {
             if (!_ticking)
             {
                 _ticking = true;
                 _start = null;
-                CompositionTarget.Rendering += OnFrame;
+                RequestFrame();
             }
         }
         else
@@ -244,20 +241,20 @@ public sealed class SkeletonPlaceholder : FrameworkElement
         }
     }
 
-    private void StopTicking()
-    {
-        if (_ticking)
-        {
-            _ticking = false;
-            CompositionTarget.Rendering -= OnFrame;
-        }
-    }
+    private void StopTicking() => _ticking = false;
 
-    private void OnFrame(object? sender, EventArgs e)
+    private void RequestFrame() => TopLevel.GetTopLevel(this)?.RequestAnimationFrame(OnFrame);
+
+    private void OnFrame(TimeSpan now)
     {
-        TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
+        if (!_ticking)
+        {
+            return;
+        }
+
         _start ??= now;
         _elapsed = now - _start.Value;
         InvalidateVisual();
+        RequestFrame();
     }
 }

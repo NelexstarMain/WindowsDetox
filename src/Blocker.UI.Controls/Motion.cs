@@ -1,6 +1,10 @@
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Animation.Easings;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace Blocker.UI.Controls;
 
@@ -44,8 +48,8 @@ public static class Motion
     /// <see cref="BusyOpacity"/>; when it turns <see langword="false"/> the element fades back in without moving, so content
     /// that was just reloaded (a fresh app scan) settles instead of popping in; the rise belongs to the first arrival only.
     /// </summary>
-    public static readonly DependencyProperty BusyProperty = DependencyProperty.RegisterAttached(
-        "Busy", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnBusyChanged));
+    public static readonly AttachedProperty<bool> BusyProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("Busy", typeof(Motion));
 
     /// <summary>Opacity an incoming page starts from, so a page change never shows an empty frame.</summary>
     public const double PageFloor = 0.3;
@@ -81,9 +85,22 @@ public static class Motion
 
     /// <summary>
     /// Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects) and the app is not shown
-    /// over Remote Desktop, where frames arrive late and motion only delays the user.
+    /// over Remote Desktop, where frames arrive late and motion only delays the user. Always <see langword="true"/> outside Windows.
     /// </summary>
-    public static bool Enabled => SystemParameters.ClientAreaAnimation && !SystemParameters.IsRemoteSession;
+    public static bool Enabled => !OperatingSystem.IsWindows() || AnimationSettings.ClientAreaAnimation && !AnimationSettings.IsRemoteSession;
+
+    /// <summary>The ease-out curve as an Avalonia easing, for transitions and animations; the same shape as <see cref="EaseOut(double)"/>.</summary>
+    public static Easing OutEasing { get; } = new QuinticEaseOut();
+
+    /// <summary>The ease-in curve as an Avalonia easing; the same shape as <see cref="EaseIn(double)"/>.</summary>
+    public static Easing InEasing { get; } = new CubicEaseIn();
+
+    /// <summary>The ease-in-out curve as an Avalonia easing; the same shape as <see cref="EaseInOut(double)"/>.</summary>
+    public static Easing InOutEasing { get; } = new CubicEaseInOut();
+
+    private static readonly ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, Run>> Runs = new();
+
+    static Motion() => BusyProperty.Changed.AddClassHandler<Control>((element, e) => OnBusyChanged(element, e.GetNewValue<bool>()));
 
     /// <summary>How long the child at <paramref name="index"/> waits before it arrives; later children share the capped delay.</summary>
     /// <param name="index">Zero-based position among the siblings.</param>
@@ -127,79 +144,87 @@ public static class Motion
         return clamped * clamped * clamped;
     }
 
-    /// <summary>Creates a double animation with the app's easing; durations are scaled by <see cref="Scaled"/>.</summary>
-    /// <param name="from">Start value.</param>
+    /// <summary>
+    /// Drives a double property from <paramref name="from"/> to <paramref name="to"/> with the app's easing, like the WPF
+    /// <c>BeginAnimation</c> it replaces: a new animation of the same property cancels the one running; durations are scaled by
+    /// <see cref="Scaled"/> and the final value is applied at once when animations are switched off. Call on the UI thread.
+    /// </summary>
+    /// <param name="target">The element or transform whose property is animated.</param>
+    /// <param name="property">The property to animate.</param>
+    /// <param name="from">Start value, applied immediately.</param>
     /// <param name="to">End value.</param>
     /// <param name="duration">One of the shared durations.</param>
     /// <param name="leaving">Whether the element is leaving (ease-in) rather than arriving or moving (ease-out).</param>
-    /// <param name="hold">Whether the end value stays after the animation instead of falling back to the base value.</param>
-    /// <returns>The animation.</returns>
-    public static DoubleAnimation Animate(double from, double to, TimeSpan duration, bool leaving = false, bool hold = false) => new(from, to, Scaled(duration))
+    /// <param name="hold">Whether the end value stays afterwards instead of the property returning to the value it had before.</param>
+    /// <param name="delay">Wait before the motion starts; <paramref name="from"/> shows meanwhile.</param>
+    /// <returns>A task that completes when the animation ended or was replaced by another.</returns>
+    public static Task Animate(
+        AvaloniaObject target,
+        AvaloniaProperty<double> property,
+        double from,
+        double to,
+        TimeSpan duration,
+        bool leaving = false,
+        bool hold = false,
+        TimeSpan delay = default)
     {
-        EasingFunction = leaving ? new CubicEase { EasingMode = EasingMode.EaseIn } : new QuinticEase { EasingMode = EasingMode.EaseOut },
-        FillBehavior = hold ? FillBehavior.HoldEnd : FillBehavior.Stop,
-    };
+        Dictionary<AvaloniaProperty, Run> runs = Runs.GetOrCreateValue(target);
+        Run? previous = runs.GetValueOrDefault(property);
+        previous?.Cancel();
+        Run run = new(previous?.RestingValue ?? Capture(target, property));
+        runs[property] = run;
+        if (!Enabled)
+        {
+            Finish(target, property, to, hold, run);
+            runs.Remove(property);
+            return Task.CompletedTask;
+        }
+
+        target.SetValue(property, from);
+        return Drive(target, property, run, from, to, Scaled(duration), delay, leaving, hold);
+    }
+
+    /// <summary>Stops the animation running on <paramref name="property"/>, if any, leaving the value where it is.</summary>
+    /// <param name="target">The animated element or transform.</param>
+    /// <param name="property">The animated property.</param>
+    public static void Stop(AvaloniaObject target, AvaloniaProperty property)
+    {
+        if (Runs.TryGetValue(target, out Dictionary<AvaloniaProperty, Run>? runs) && runs.Remove(property, out Run? run))
+        {
+            run.Cancel();
+        }
+    }
 
     /// <summary>
     /// Lets an element arrive: it fades in while rising <paramref name="rise"/> DIPs into place over <see cref="Emphasis"/>. Replaces the
-    /// element's render transform; nothing happens when Windows has animations switched off.
+    /// element's render transform; nothing happens when animations are switched off.
     /// </summary>
     /// <param name="element">A page, panel or freshly loaded content.</param>
     /// <param name="rise">Distance it travels upwards; <see cref="ContentOffset"/> by default.</param>
     /// <param name="fromOpacity">Opacity it starts from; fully transparent by default.</param>
     /// <param name="delay">Wait before it starts; the element shows <paramref name="fromOpacity"/> meanwhile.</param>
-    public static void Enter(UIElement element, double rise = ContentOffset, double fromOpacity = 0, TimeSpan delay = default)
+    public static void Enter(Control element, double rise = ContentOffset, double fromOpacity = 0, TimeSpan delay = default)
     {
         if (!Enabled)
         {
             return;
         }
 
-        var shift = new TranslateTransform(0, delay > TimeSpan.Zero ? rise : 0);
+        TranslateTransform shift = new(0, delay > TimeSpan.Zero ? rise : 0);
         element.RenderTransform = shift;
-        DoubleAnimation fade = Animate(fromOpacity, 1, Emphasis, hold: true);
-        DoubleAnimation lift = Animate(rise, 0, Emphasis, hold: true);
-        fade.BeginTime = delay;
-        lift.BeginTime = delay;
-        object restingOpacity = element.ReadLocalValue(UIElement.OpacityProperty);
-        fade.Completed += (_, _) =>
-        {
-            element.BeginAnimation(UIElement.OpacityProperty, null);
-            RestoreOpacity(element, restingOpacity);
-            shift.BeginAnimation(TranslateTransform.YProperty, null);
-            shift.Y = 0;
-        };
-        if (delay > TimeSpan.Zero)
-        {
-            element.Opacity = fromOpacity;
-        }
-
-        element.BeginAnimation(UIElement.OpacityProperty, fade);
-        shift.BeginAnimation(TranslateTransform.YProperty, lift);
-    }
-
-    // The waiting opacity of a delayed arrival is a local value; once the element has arrived it gets back the value it had before.
-    private static void RestoreOpacity(UIElement element, object restingOpacity)
-    {
-        if (restingOpacity == DependencyProperty.UnsetValue)
-        {
-            element.ClearValue(UIElement.OpacityProperty);
-        }
-        else
-        {
-            element.SetValue(UIElement.OpacityProperty, restingOpacity);
-        }
+        _ = Animate(element, Visual.OpacityProperty, fromOpacity, 1, Emphasis, delay: delay);
+        _ = Animate(shift, TranslateTransform.YProperty, rise, 0, Emphasis, hold: true, delay: delay);
     }
 
     /// <summary>Lets a page arrive at once: it rises into place from <see cref="PageFloor"/>.</summary>
     /// <param name="page">The page that was just navigated to.</param>
-    public static void EnterPage(UIElement page) => Enter(page, ContentOffset, PageFloor);
+    public static void EnterPage(Control page) => Enter(page, ContentOffset, PageFloor);
 
     /// <summary>Lets the children of a container arrive one after another, each delayed by <see cref="StaggerDelay"/>.</summary>
     /// <param name="children">The siblings, in reading order.</param>
     /// <param name="rise">Distance each travels upwards.</param>
     /// <param name="fromOpacity">Opacity each waits and starts at; <see cref="PageFloor"/> by default so a page never shows an empty frame.</param>
-    public static void EnterStaggered(IReadOnlyList<UIElement> children, double rise = ContentOffset, double fromOpacity = PageFloor)
+    public static void EnterStaggered(IReadOnlyList<Control> children, double rise = ContentOffset, double fromOpacity = PageFloor)
     {
         for (int i = 0; i < children.Count; i++)
         {
@@ -210,40 +235,19 @@ public static class Motion
     /// <summary>Gets whether <paramref name="element"/> shows as busy.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value of the attached property.</returns>
-    public static bool GetBusy(DependencyObject element) => (bool)element.GetValue(BusyProperty);
+    public static bool GetBusy(AvaloniaObject element) => element.GetValue(BusyProperty);
 
     /// <summary>Sets whether <paramref name="element"/> shows as busy.</summary>
     /// <param name="element">The element.</param>
     /// <param name="value">Whether it is being refreshed.</param>
-    public static void SetBusy(DependencyObject element, bool value) => element.SetValue(BusyProperty, value);
-
-    private static void OnBusyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is not UIElement element)
-        {
-            return;
-        }
-
-        if ((bool)e.NewValue)
-        {
-            element.BeginAnimation(UIElement.OpacityProperty, Animate(element.Opacity, BusyOpacity, Normal, hold: true));
-        }
-        else if (Enabled)
-        {
-            element.BeginAnimation(UIElement.OpacityProperty, Animate(element.Opacity, 1, Normal));
-        }
-        else
-        {
-            element.BeginAnimation(UIElement.OpacityProperty, null);
-        }
-    }
+    public static void SetBusy(AvaloniaObject element, bool value) => element.SetValue(BusyProperty, value);
 
     /// <summary>
-    /// Writes the shared timings into the <c>Blocker.Motion.*</c> resources of a dictionary tree (zero when Windows has animations
+    /// Writes the shared timings into the <c>Blocker.Motion.*</c> resources of <paramref name="resources"/> (zero when animations are
     /// switched off). Call once at startup, before any page that uses them is created.
     /// </summary>
     /// <param name="resources">The application resources.</param>
-    public static void Apply(ResourceDictionary resources)
+    public static void Apply(IResourceDictionary resources)
     {
         Dictionary<string, TimeSpan> durations = new()
         {
@@ -252,30 +256,130 @@ public static class Motion
             ["Emphasis"] = Emphasis,
             ["Exit"] = Exit,
             ["Press"] = Press,
+            ["TickDelay"] = TickDelay,
         };
         foreach ((string name, TimeSpan duration) in durations)
         {
-            Set(resources, ResourcePrefix + name, new Duration(Scaled(duration)));
+            resources[ResourcePrefix + name] = Scaled(duration);
         }
 
-        Set(resources, ResourcePrefix + "TickDelay", Scaled(TickDelay));
-        Set(resources, ResourcePrefix + "PanelOffset", Enabled ? PanelOffset : 0d);
-        Set(resources, ResourcePrefix + "FlyoutOffset", Enabled ? FlyoutOffset : 0d);
-        Set(resources, ResourcePrefix + "ContentOffset", Enabled ? ContentOffset : 0d);
-        Set(resources, ResourcePrefix + "PressScale", Enabled ? PressScale : 1d);
-        Set(resources, ResourcePrefix + "DialogScale", Enabled ? DialogScale : 1d);
+        resources[ResourcePrefix + "PanelOffset"] = Enabled ? PanelOffset : 0d;
+        resources[ResourcePrefix + "FlyoutOffset"] = Enabled ? FlyoutOffset : 0d;
+        resources[ResourcePrefix + "ContentOffset"] = Enabled ? ContentOffset : 0d;
+        resources[ResourcePrefix + "PressScale"] = Enabled ? PressScale : 1d;
+        resources[ResourcePrefix + "DialogScale"] = Enabled ? DialogScale : 1d;
     }
 
-    private static void Set(ResourceDictionary resources, string key, object value)
+    private static void OnBusyChanged(Control element, bool busy)
     {
-        if (resources.Contains(key))
+        if (busy)
         {
-            resources[key] = value;
+            _ = Animate(element, Visual.OpacityProperty, element.Opacity, BusyOpacity, Normal, hold: true);
         }
-
-        foreach (ResourceDictionary merged in resources.MergedDictionaries)
+        else if (Enabled)
         {
-            Set(merged, key, value);
+            _ = Animate(element, Visual.OpacityProperty, element.Opacity, 1, Normal, hold: true);
+        }
+        else
+        {
+            Stop(element, Visual.OpacityProperty);
+            element.ClearValue(Visual.OpacityProperty);
         }
     }
+
+    private static Resting Capture(AvaloniaObject target, AvaloniaProperty property) =>
+        target.IsSet(property) ? new Resting(true, target.GetValue(property)) : new Resting(false, null);
+
+    private static void Finish(AvaloniaObject target, AvaloniaProperty<double> property, double to, bool hold, Run run)
+    {
+        if (hold)
+        {
+            target.SetValue(property, to);
+        }
+        else if (run.RestingValue.IsSet)
+        {
+            target.SetValue(property, run.RestingValue.Value);
+        }
+        else
+        {
+            target.ClearValue(property);
+        }
+    }
+
+    private static Task Drive(
+        AvaloniaObject target,
+        AvaloniaProperty<double> property,
+        Run run,
+        double from,
+        double to,
+        TimeSpan duration,
+        TimeSpan delay,
+        bool leaving,
+        bool hold)
+    {
+        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        long started = TimeProvider.System.GetTimestamp();
+        DispatcherTimer timer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(8) };
+        run.Cancelled += () =>
+        {
+            timer.Stop();
+            done.TrySetResult();
+        };
+        timer.Tick += (_, _) =>
+        {
+            TimeSpan elapsed = TimeProvider.System.GetElapsedTime(started) - delay;
+            if (elapsed < TimeSpan.Zero)
+            {
+                return;
+            }
+
+            double progress = duration <= TimeSpan.Zero ? 1 : Math.Min(elapsed / duration, 1);
+            if (progress < 1)
+            {
+                double eased = leaving ? EaseIn(progress) : EaseOut(progress);
+                target.SetValue(property, from + ((to - from) * eased));
+                return;
+            }
+
+            timer.Stop();
+            if (Runs.TryGetValue(target, out Dictionary<AvaloniaProperty, Run>? runs) && runs.GetValueOrDefault(property) == run)
+            {
+                runs.Remove(property);
+            }
+
+            Finish(target, property, to, hold, run);
+            done.TrySetResult();
+        };
+        timer.Start();
+        return done.Task;
+    }
+
+    private readonly record struct Resting(bool IsSet, object? Value);
+
+    private sealed class Run(Resting resting)
+    {
+        public Resting RestingValue { get; } = resting;
+
+        public event Action? Cancelled;
+
+        public void Cancel() => Cancelled?.Invoke();
+    }
+}
+
+internal static partial class AnimationSettings
+{
+    private const uint GetClientAreaAnimation = 0x1042;
+    private const int RemoteSessionMetric = 0x1000;
+
+    public static bool ClientAreaAnimation => SystemParametersInfo(GetClientAreaAnimation, 0, out int value, 0) == 0 || value != 0;
+
+    public static bool IsRemoteSession => GetSystemMetrics(RemoteSessionMetric) != 0;
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int SystemParametersInfo(uint action, uint parameter, out int value, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int GetSystemMetrics(int index);
 }

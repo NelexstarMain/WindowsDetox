@@ -3,6 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Blocker.UI.Controls</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Shared Avalonia controls: monochrome dark theme and the declarative UiNode renderer.</Description>
   </PropertyGroup>
