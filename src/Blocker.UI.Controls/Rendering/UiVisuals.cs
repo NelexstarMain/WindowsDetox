@@ -33,15 +33,15 @@ internal static class UiVisuals
         return block;
     }
 
-    internal static PathIcon Icon(UiIcon icon, double size, string? brushKey = null)
+    internal static GlyphIcon Icon(UiIcon icon, double size, string? brushKey = null)
     {
-        var symbol = new PathIcon { Data = UiIconMap.ToGeometry(icon), Width = size, Height = size };
+        var glyph = new GlyphIcon { Icon = icon, Size = size };
         if (brushKey is not null)
         {
-            BindResource(symbol, PathIcon.ForegroundProperty, brushKey);
+            BindResource(glyph, GlyphIcon.ForegroundProperty, brushKey);
         }
 
-        return symbol;
+        return glyph;
     }
 
     internal static Grid LeftFrame(Control content, double maxWidth)

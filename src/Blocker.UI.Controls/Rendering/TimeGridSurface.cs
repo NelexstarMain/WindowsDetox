@@ -188,17 +188,9 @@ internal sealed class TimeGridSurface : Panel
             return;
         }
 
-        IBrush lineBrush = this.FindBrush("Blocker.Border.Strong", Brushes.DimGray);
+        IBrush lineBrush = this.FindBrush("Blocker.Separator", Brushes.DimGray);
         var linePen = new Pen(lineBrush, 1);
-        if (_todayColumn >= 0)
-        {
-            using (context.PushOpacity(0.35))
-            {
-                context.DrawRectangle(this.FindBrush("Blocker.Accent.Soft", Brushes.DarkOliveGreen), null, new Rect(_geometry.ColumnX(_todayColumn), 0, _geometry.ColumnWidth, height));
-            }
-        }
-
-        using (context.PushOpacity(0.2))
+        using (context.PushOpacity(0.5))
         {
             for (int hour = 0; hour < 24; hour++)
             {
@@ -207,19 +199,16 @@ internal sealed class TimeGridSurface : Panel
             }
         }
 
-        using (context.PushOpacity(0.55))
+        for (int hour = 1; hour < 24; hour++)
         {
-            for (int hour = 1; hour < 24; hour++)
-            {
-                double y = Math.Round(_geometry.YOf(hour * 60)) + 0.5;
-                context.DrawLine(linePen, new Point(_geometry.ColumnsLeft - 6, y), new Point(width, y));
-            }
+            double y = Math.Round(_geometry.YOf(hour * 60)) + 0.5;
+            context.DrawLine(linePen, new Point(_geometry.ColumnsLeft - 6, y), new Point(width, y));
+        }
 
-            for (int day = 0; day < _geometry.DayCount; day++)
-            {
-                double x = Math.Round(_geometry.ColumnX(day)) + 0.5;
-                context.DrawLine(linePen, new Point(x, 0), new Point(x, height));
-            }
+        for (int day = 0; day < _geometry.DayCount; day++)
+        {
+            double x = Math.Round(_geometry.ColumnX(day)) + 0.5;
+            context.DrawLine(linePen, new Point(x, 0), new Point(x, height));
         }
 
         FormattedText[] labels = _hourLabels ??= BuildHourLabels();
@@ -395,7 +384,7 @@ internal sealed class TimeGridSurface : Panel
         var labels = new FormattedText[24];
         for (int hour = 0; hour < labels.Length; hour++)
         {
-            labels[hour] = new FormattedText(TimeGridMath.FormatTime(hour * 60), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 11, brush);
+            labels[hour] = new FormattedText(TimeGridMath.FormatTime(hour * 60), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 12, brush);
         }
 
         return labels;
@@ -492,6 +481,7 @@ internal sealed class TimeGridSurface : Panel
     /// </summary>
     private sealed class BlockVisual : Border
     {
+        private const double TextInset = 16;
         private const double NarrowBlockWidth = 100;
         private const double WrapMinHeight = 40;
         private const double PastOpacity = 0.55;
@@ -501,9 +491,11 @@ internal sealed class TimeGridSurface : Panel
         private readonly TextBlock _detail;
         private readonly Grid _oneLine = new();
         private readonly TextBlock _oneLineTime;
+        private readonly TextBlock _oneLineTitle;
         private readonly string? _baseDetail;
         private readonly bool _selected;
         private string _time;
+        private double _oneLineWidth;
 
         public BlockVisual(UiTimeGridEvent ev)
         {
@@ -511,17 +503,17 @@ internal sealed class TimeGridSurface : Panel
             _time = _baseDetail ?? string.Empty;
             _selected = ev.IsSelected;
             IsHitTestVisible = false;
-            CornerRadius = new CornerRadius(6);
+            CornerRadius = new CornerRadius(10);
             bool tagged = ev.ColorSlot is >= 1 and <= UiTimeGridEvent.MaxColorSlot;
             this.BindResource(BackgroundProperty, tagged ? "Blocker.Event.Tag" + ev.ColorSlot.ToString(CultureInfo.InvariantCulture) : EventFillKey(ev.Tone));
             string textKey = tagged || ev.Tone is UiTone.Neutral or UiTone.Accent ? "Blocker.Text.Primary" : "Blocker.Event.OnLight";
 
             _title = CreateLabel(ev.Title, 12, FontWeight.SemiBold, textKey);
-            _detail = CreateLabel(_time, 11, FontWeight.Normal, textKey);
+            _detail = CreateLabel(_time, 12, FontWeight.Normal, textKey);
             _detail.Opacity = DetailOpacity;
 
             // The title gives way to the time: a short block keeps its start readable and cuts the title instead.
-            _oneLineTime = CreateLabel(string.Empty, 11, FontWeight.Normal, textKey);
+            _oneLineTime = CreateLabel(string.Empty, 12, FontWeight.Normal, textKey);
             _oneLineTime.TextTrimming = TextTrimming.None;
             _oneLineTime.Opacity = DetailOpacity;
             _oneLineTime.Margin = new Thickness(6, 0, 0, 0);
@@ -529,12 +521,13 @@ internal sealed class TimeGridSurface : Panel
             _oneLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             _oneLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Grid.SetColumn(_oneLineTime, 1);
-            _oneLine.Children.Add(CreateLabel(ev.Title, 12, FontWeight.SemiBold, textKey));
+            _oneLineTitle = CreateLabel(ev.Title, 12, FontWeight.SemiBold, textKey);
+            _oneLine.Children.Add(_oneLineTitle);
             _oneLine.Children.Add(_oneLineTime);
             _oneLine.IsVisible = false;
             UpdateOneLineTime();
 
-            var texts = new StackPanel { Margin = new Thickness(8, 3, 6, 3), VerticalAlignment = VerticalAlignment.Top };
+            var texts = new StackPanel { Margin = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Top };
             texts.Children.Add(_oneLine);
             texts.Children.Add(_title);
             texts.Children.Add(_detail);
@@ -544,7 +537,7 @@ internal sealed class TimeGridSurface : Panel
             if (ev.IsSelected)
             {
                 // The ring is its own overlay so it stays crisp on every fill colour and does not shift the text.
-                var ring = new Border { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(2), IsHitTestVisible = false };
+                var ring = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), IsHitTestVisible = false };
                 ring.BindResource(BorderBrushProperty, "Blocker.Text.Primary");
                 content.Children.Add(ring);
                 BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 3, Blur = 12, Color = Color.FromArgb(140, 0, 0, 0) });
@@ -572,6 +565,8 @@ internal sealed class TimeGridSurface : Panel
             SetVisible(_title, stacked || wrap);
             SetVisible(_detail, stacked && hasTime);
             _title.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            _oneLineWidth = width - TextInset;
+            UpdateOneLineTime();
         }
 
         /// <summary>Replaces the detail with the live time range while the block is dragged.</summary>
@@ -604,10 +599,15 @@ internal sealed class TimeGridSurface : Panel
 
         private static void SetVisible(Control element, bool visible) => element.IsVisible = visible;
 
+        // The time only stays when the whole title still fits beside it; a trimmed title is worth more than the start time.
         private void UpdateOneLineTime()
         {
-            string start = TimeGridMath.StartOf(_time);
-            _oneLineTime.Text = start;
+            _oneLineTime.Text = TimeGridMath.StartOf(_time);
+            _oneLineTime.IsVisible = true;
+            _oneLineTitle.Measure(Size.Infinity);
+            _oneLineTime.Measure(Size.Infinity);
+            bool fits = _oneLineTitle.DesiredSize.Width + _oneLineTime.DesiredSize.Width + _oneLineTime.Margin.Left <= _oneLineWidth;
+            _oneLineTime.IsVisible = fits || _oneLineWidth <= 0;
         }
     }
 
@@ -639,17 +639,17 @@ internal sealed class TimeGridSurface : Panel
         public GhostVisual()
         {
             IsHitTestVisible = false;
-            var fill = new Border { CornerRadius = new CornerRadius(6), Opacity = 0.85 };
+            var fill = new Border { CornerRadius = new CornerRadius(10), Opacity = 0.85 };
             fill.BindResource(Border.BackgroundProperty, "Blocker.Event.Accent");
             Children.Add(fill);
 
             _title = CreateLabel(NoTitle, 12, FontWeight.SemiBold, "Blocker.Text.Primary");
-            _detail = CreateLabel(string.Empty, 11, FontWeight.Normal, "Blocker.Text.Primary");
+            _detail = CreateLabel(string.Empty, 12, FontWeight.Normal, "Blocker.Text.Primary");
             _oneLine = CreateLabel(string.Empty, 12, FontWeight.SemiBold, "Blocker.Text.Primary");
             _oneLine.Inlines = [new Run(NoTitle), _oneLineTime];
             _oneLine.IsVisible = false;
 
-            var texts = new StackPanel { Margin = new Thickness(8, 3, 6, 3), VerticalAlignment = VerticalAlignment.Top };
+            var texts = new StackPanel { Margin = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Top };
             texts.Children.Add(_oneLine);
             texts.Children.Add(_title);
             texts.Children.Add(_detail);
@@ -686,10 +686,10 @@ internal sealed class TimeGridSurface : Panel
 
         public override void Render(DrawingContext context)
         {
-            IBrush brush = this.FindBrush("Blocker.Danger", Brushes.IndianRed);
+            IBrush brush = this.FindBrush("Blocker.Accent.Bar", Brushes.YellowGreen);
             double y = BandHeight / 2;
             context.DrawRectangle(brush, null, new Rect(0, y - 1, Bounds.Width, 2));
-            context.DrawEllipse(brush, null, new Point(5, y), 5, 5);
+            context.DrawEllipse(brush, null, new Point(4, y), 4, 4);
         }
     }
 }

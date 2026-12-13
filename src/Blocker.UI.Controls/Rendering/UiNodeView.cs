@@ -22,6 +22,12 @@ public sealed class UiNodeView : ContentControl
     /// <summary>Identifies the <see cref="IsFlat"/> styled property.</summary>
     public static readonly StyledProperty<bool> IsFlatProperty = AvaloniaProperty.Register<UiNodeView, bool>(nameof(IsFlat));
 
+    /// <summary>Identifies the <see cref="IsGrouped"/> styled property.</summary>
+    public static readonly StyledProperty<bool> IsGroupedProperty = AvaloniaProperty.Register<UiNodeView, bool>(nameof(IsGrouped));
+
+    /// <summary>Identifies the <see cref="Tone"/> styled property.</summary>
+    public static readonly StyledProperty<WidgetTone> ToneProperty = AvaloniaProperty.Register<UiNodeView, WidgetTone>(nameof(Tone), WidgetTone.None);
+
     private readonly TimeGridViewState _timeGridState = new();
 
     private string? _shownPage;
@@ -32,6 +38,8 @@ public sealed class UiNodeView : ContentControl
     {
         NodeProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
         IsFlatProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
+        IsGroupedProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
+        ToneProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
     }
 
     /// <summary>Initializes a new instance of the <see cref="UiNodeView"/> class.</summary>
@@ -63,6 +71,23 @@ public sealed class UiNodeView : ContentControl
     {
         get => (bool)GetValue(IsFlatProperty);
         set => SetValue(IsFlatProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether the root's children are drawn as the rows of one iOS grouped list (a settings section): a label with
+    /// a control on its right per row, rows 52 high and separated by inset hairlines inside one panel.
+    /// </summary>
+    public bool IsGrouped
+    {
+        get => GetValue(IsGroupedProperty);
+        set => SetValue(IsGroupedProperty, value);
+    }
+
+    /// <summary>Gets or sets the tone of the widget that hosts the tree: its first stat becomes a hero value in this tone's shape.</summary>
+    public WidgetTone Tone
+    {
+        get => GetValue(ToneProperty);
+        set => SetValue(ToneProperty, value);
     }
 
     private void ReleasePointer()
@@ -109,7 +134,8 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        Control visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving).Build(node);
+        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving, Tone);
+        Control visual = IsGrouped && node is not UiPage ? builder.BuildGrouped(node) : builder.Build(node);
         string? previousPage = _shownPage;
         _shownPage = (node as UiPage)?.Title;
         if (node is UiPage page && page.Title == previousPage && Content is ScrollViewer kept)
