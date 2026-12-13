@@ -1,21 +1,17 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Tests;
 
-[Trait("Category", "WindowsOnly")]
 public sealed class KeyShortcutsTests
 {
-    private static readonly Lazy<Dispatcher> UiThread = new(StartUiThread);
-
     [Fact]
-    public void Delete_in_a_row_clicks_the_rows_delete_button() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_in_a_row_clicks_the_rows_delete_button() =>
+        HeadlessUi.RunAsync(() =>
         {
             (Button edit, Button delete, Func<int> clicks) = Row();
             var row = new StackPanel { Children = { edit, delete } };
@@ -26,15 +22,15 @@ public sealed class KeyShortcutsTests
         });
 
     [Fact]
-    public void Delete_in_an_item_of_a_list_clicks_that_items_delete_button() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_in_an_item_of_a_list_clicks_that_items_delete_button() =>
+        HeadlessUi.RunAsync(() =>
         {
             (Button edit, Button delete, Func<int> clicks) = Row();
             (Button otherEdit, Button otherDelete, Func<int> otherClicks) = Row();
             var list = new ItemsControl();
             list.Items.Add(new StackPanel { Children = { edit, delete } });
             list.Items.Add(new StackPanel { Children = { otherEdit, otherDelete } });
-            Layout(list);
+            HeadlessUi.Layout(list);
 
             Assert.True(KeyShortcuts.TryDelete(otherEdit));
             Assert.Equal(0, clicks());
@@ -42,8 +38,8 @@ public sealed class KeyShortcutsTests
         });
 
     [Fact]
-    public void Delete_on_the_delete_button_itself_clicks_it() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_on_the_delete_button_itself_clicks_it() =>
+        HeadlessUi.RunAsync(() =>
         {
             (_, Button delete, Func<int> clicks) = Row();
 
@@ -52,8 +48,8 @@ public sealed class KeyShortcutsTests
         });
 
     [Fact]
-    public void Delete_outside_any_row_deletes_nothing() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_outside_any_row_deletes_nothing() =>
+        HeadlessUi.RunAsync(() =>
         {
             (Button edit, Button delete, Func<int> clicks) = Row();
             _ = new StackPanel { Children = { edit, delete } };
@@ -63,8 +59,8 @@ public sealed class KeyShortcutsTests
         });
 
     [Fact]
-    public void Delete_in_a_row_with_two_delete_buttons_deletes_nothing() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_in_a_row_with_two_delete_buttons_deletes_nothing() =>
+        HeadlessUi.RunAsync(() =>
         {
             (Button edit, Button delete, Func<int> clicks) = Row();
             (_, Button second, Func<int> secondClicks) = Row();
@@ -76,8 +72,8 @@ public sealed class KeyShortcutsTests
         });
 
     [Fact]
-    public void Delete_in_a_text_box_stays_with_the_text() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_in_a_text_box_stays_with_the_text() =>
+        HeadlessUi.RunAsync(() =>
         {
             (_, Button delete, Func<int> clicks) = Row();
             var box = new TextBox();
@@ -89,8 +85,8 @@ public sealed class KeyShortcutsTests
         });
 
     [Fact]
-    public void Delete_in_a_disabled_delete_button_row_deletes_nothing() =>
-        UiThread.Value.Invoke(() =>
+    public Task Delete_in_a_disabled_delete_button_row_deletes_nothing() =>
+        HeadlessUi.RunAsync(() =>
         {
             (Button edit, Button delete, Func<int> clicks) = Row();
             delete.IsEnabled = false;
@@ -105,15 +101,15 @@ public sealed class KeyShortcutsTests
     [InlineData("Remove", null)]
     [InlineData("Delete", null)]
     [InlineData("Clear", UiIcon.Delete)]
-    public void Delete_in_a_plugin_row_clicks_its_remove_button(string label, UiIcon? icon)
+    public async Task Delete_in_a_plugin_row_clicks_its_remove_button(string label, UiIcon? icon)
     {
-        List<UiAction> actions = UiThread.Value.Invoke(() =>
+        List<UiAction> actions = await HeadlessUi.RunAsync(() =>
         {
             List<UiAction> raised = [];
             UiNodeView view = new();
             view.ActionInvoked += (_, action) => raised.Add(action);
             view.Node = Ui.Page("Goals", [Ui.Row(new UiButton("done", "Done"), new UiButton("remove", label, UiButtonVariant.Subtle, icon) { IconOnly = icon is not null })]);
-            Layout(view);
+            HeadlessUi.Layout(view);
 
             Assert.True(KeyShortcuts.TryDelete(Find(view, "done")));
             return raised;
@@ -123,15 +119,15 @@ public sealed class KeyShortcutsTests
     }
 
     [Fact]
-    public void Delete_beside_an_ordinary_plugin_button_deletes_nothing()
+    public async Task Delete_beside_an_ordinary_plugin_button_deletes_nothing()
     {
-        List<UiAction> actions = UiThread.Value.Invoke(() =>
+        List<UiAction> actions = await HeadlessUi.RunAsync(() =>
         {
             List<UiAction> raised = [];
             UiNodeView view = new();
             view.ActionInvoked += (_, action) => raised.Add(action);
             view.Node = Ui.Page("Goals", [Ui.Row(new UiButton("done", "Done"), new UiButton("open", "Open"))]);
-            Layout(view);
+            HeadlessUi.Layout(view);
 
             Assert.False(KeyShortcuts.TryDelete(Find(view, "done")));
             return raised;
@@ -150,45 +146,6 @@ public sealed class KeyShortcutsTests
         return (edit, delete, () => clicks);
     }
 
-    private static Button Find(DependencyObject root, string automationId) =>
-        Descendants(root).OfType<Button>().First(b => AutomationProperties.GetAutomationId(b) == automationId);
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-            yield return child;
-            foreach (DependencyObject nested in Descendants(child))
-            {
-                yield return nested;
-            }
-        }
-    }
-
-    private static void Layout(UIElement view)
-    {
-        view.Measure(new Size(600, 400));
-        view.Arrange(new Rect(0, 0, 600, 400));
-        view.UpdateLayout();
-    }
-
-    private static Dispatcher StartUiThread()
-    {
-        Dispatcher? dispatcher = null;
-        using ManualResetEventSlim ready = new();
-        Thread thread = new(() =>
-        {
-            dispatcher = Dispatcher.CurrentDispatcher;
-            ready.Set();
-            Dispatcher.Run();
-        })
-        {
-            IsBackground = true,
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        ready.Wait();
-        return dispatcher!;
-    }
+    private static Button Find(Visual root, string automationId) =>
+        root.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetAutomationId(b) == automationId);
 }
