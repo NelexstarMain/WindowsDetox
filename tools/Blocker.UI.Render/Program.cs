@@ -1,5 +1,6 @@
-using System.Windows;
-using Blocker.UI.Controls;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Threading;
 
 namespace Blocker.UI.Render;
 
@@ -19,15 +20,15 @@ internal static class Program
             return 2;
         }
 
-        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        // The same dictionaries as src/Blocker.UI/App.xaml; the theme must be merged before any page is created.
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = BlockerTheme.ThemeUri });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Blocker.UI;component/Resources/Shared.xaml", UriKind.Absolute) });
-        Motion.Apply(app.Resources);
-        Blocker.UI.Behaviors.WheelPassThrough.Register();
+        _ = AppBuilder.Configure<RenderApp>()
+            .UseSkia()
+            .WithInterFont()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .SetupWithoutStarting();
 
         int exitCode = 0;
-        _ = app.Dispatcher.InvokeAsync(async () =>
+        using CancellationTokenSource finished = new();
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
         {
             try
             {
@@ -40,10 +41,10 @@ internal static class Program
             }
             finally
             {
-                app.Shutdown();
+                finished.Cancel();
             }
         });
-        _ = app.Run();
+        Dispatcher.UIThread.MainLoop(finished.Token);
         return exitCode;
     }
 }
