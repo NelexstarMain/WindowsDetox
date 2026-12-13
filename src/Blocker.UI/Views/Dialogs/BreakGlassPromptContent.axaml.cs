@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+using Avalonia.Controls;
 
 namespace Blocker.UI.Views.Dialogs;
 

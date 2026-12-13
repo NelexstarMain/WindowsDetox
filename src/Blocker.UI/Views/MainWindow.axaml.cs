@@ -1,16 +1,15 @@
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
-using Blocker.UI.Controls.Services;
-using Wpf.Ui.Abstractions;
-using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Views;
 
 /// <summary>Main window: hosts the navigation rail, dialogs and snackbars. All behaviour lives in view models and services.</summary>
-internal sealed partial class MainWindow : FluentWindow
+internal sealed partial class MainWindow : Window
 {
     private readonly NavigationBinder _binder;
     private object? _currentPage;
@@ -26,32 +25,53 @@ internal sealed partial class MainWindow : FluentWindow
         ShellViewModel viewModel,
         UpdatesViewModel updates,
         IDialogService dialogs,
-        Blocker.UI.Controls.Services.ISnackbarService snackbars,
+        ISnackbarService snackbars,
         INavigator navigator,
-        INavigationViewPageProvider pageProvider)
+        DiPageProvider pageProvider)
     {
         DataContext = viewModel;
         InitializeComponent();
         UpdateBanner.DataContext = updates;
+        _binder = new NavigationBinder(RootNavigation, viewModel, navigator, pageProvider);
         _ = new NavigationIndicator(RootNavigation, NavIndicator);
-        RootNavigation.Navigated += (_, e) =>
+        RootNavigation.Navigated += (_, page) =>
         {
-            _currentPage = e.Page;
-            if (e.Page is System.Windows.UIElement page)
+            _currentPage = page;
+            if (page is Control control)
             {
-                Blocker.UI.Controls.Motion.EnterPage(page);
+                Blocker.UI.Controls.Motion.EnterPage(control);
             }
         };
-        KeyDown += OnKeyDown;
+        AddHandler(KeyDownEvent, OnKeyDown);
+        DragArea.PointerPressed += OnDragAreaPressed;
+        DragArea.DoubleTapped += OnDragAreaDoubleTapped;
 
         dialogs.SetHost(RootContentDialog);
         snackbars.SetPresenter(RootSnackbar);
-        _binder = new NavigationBinder(RootNavigation, viewModel, navigator, pageProvider);
     }
 
-    private void OnKeyDown(object sender, KeyEventArgs e)
+    /// <summary>Gets the binder that wires the rail; kept alive for the window's lifetime.</summary>
+    internal NavigationBinder Binder => _binder;
+
+    /// <summary>Gets the navigation rail, for tools that drive the shell.</summary>
+    internal NavigationRail Navigation => RootNavigation;
+
+    private static bool InsideDialog(object? element)
     {
-        if (e.Handled || InsideDialog(e.OriginalSource as DependencyObject) || AppShortcuts.Resolve(e.Key, Keyboard.Modifiers) is not { } shortcut)
+        for (Visual? current = element as Visual; current is not null; current = current.GetVisualParent())
+        {
+            if (current is DialogHost)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || InsideDialog(e.Source) || AppShortcuts.Resolve(e.Key, e.KeyModifiers) is not { } shortcut)
         {
             return;
         }
@@ -64,19 +84,14 @@ internal sealed partial class MainWindow : FluentWindow
         };
     }
 
-    private static bool InsideDialog(DependencyObject? element)
+    private void OnDragAreaPressed(object? sender, PointerPressedEventArgs e)
     {
-        for (DependencyObject? current = element; current is not null; current = current is Visual ? VisualTreeHelper.GetParent(current) : null)
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            if (current is ContentDialog)
-            {
-                return true;
-            }
+            BeginMoveDrag(e);
         }
-
-        return false;
     }
 
-    /// <summary>Gets the binder that wires the rail; kept alive for the window's lifetime.</summary>
-    internal NavigationBinder Binder => _binder;
+    private void OnDragAreaDoubleTapped(object? sender, TappedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 }

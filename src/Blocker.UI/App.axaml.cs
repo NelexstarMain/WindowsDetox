@@ -1,4 +1,6 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Blocker.UI.Controls;
@@ -10,32 +12,41 @@ namespace Blocker.UI;
 /// Application entry. Hosts the generic host for the whole process lifetime. In window mode it shows <see cref="MainWindow"/>;
 /// with <c>--agent</c> there is no window and the agent service drives everything.
 /// </summary>
-internal sealed partial class App : Application
+internal sealed class App : Application
 {
+    private static readonly TimeSpan HostStopTimeout = TimeSpan.FromSeconds(5);
+
     private IHost? _host;
     private Mutex? _agentLock;
 
-    private void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) =>
-        Dispatcher.BeginInvoke(() => Motion.Apply(Resources));
+    /// <inheritdoc />
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     /// <inheritdoc />
-    protected override async void OnStartup(StartupEventArgs e)
+    public override void OnFrameworkInitializationCompleted()
     {
-        base.OnStartup(e);
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.Exit += (_, _) => Stop();
+            _ = StartAsync(desktop);
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private async Task StartAsync(IClassicDesktopStyleApplicationLifetime desktop)
+    {
         Motion.Apply(Resources);
         KeyShortcuts.Register();
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-        Behaviors.WheelPassThrough.Register();
         Behaviors.SmoothScroll.Register();
-        StartupOptions options = StartupOptions.Parse(e.Args);
+        StartupOptions options = StartupOptions.Parse(desktop.Args ?? []);
 
         if (options.IsAgent)
         {
-            // One agent per user session; a second launch exits quietly.
             _agentLock = new Mutex(initiallyOwned: true, @"Local\WindowsDetox.Agent", out bool createdNew);
             if (!createdNew)
             {
-                Shutdown();
+                desktop.Shutdown();
                 return;
             }
         }
@@ -47,7 +58,9 @@ internal sealed partial class App : Application
         {
             EnsureAgentRunning();
             MainWindow window = _host.Services.GetRequiredService<MainWindow>();
-            window.Closed += (_, _) => Shutdown();
+            window.Closed += (_, _) => desktop.Shutdown();
+            window.Activated += (_, _) => Motion.Apply(Resources);
+            desktop.MainWindow = window;
             window.Show();
         }
     }
@@ -67,17 +80,15 @@ internal sealed partial class App : Application
         }
     }
 
-    /// <inheritdoc />
-    protected override async void OnExit(ExitEventArgs e)
+    private void Stop()
     {
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         if (_host is not null)
         {
-            await _host.StopAsync();
-            _host.Dispose();
+            IHost host = _host;
+            _ = Task.Run(() => host.StopAsync()).Wait(HostStopTimeout);
+            host.Dispose();
         }
 
         _agentLock?.Dispose();
-        base.OnExit(e);
     }
 }

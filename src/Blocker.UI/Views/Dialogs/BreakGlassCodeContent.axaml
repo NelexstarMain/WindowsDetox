@@ -1,10 +1,11 @@
 <UserControl x:Class="Blocker.UI.Views.Dialogs.BreakGlassCodeContent"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             x:DataType="vm:BreakGlassCodeDialogViewModel"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:vm="using:Blocker.UI.ViewModels">
     <StackPanel MinWidth="420">
-        <TextBlock Style="{DynamicResource Blocker.Text.Body}"
+        <TextBlock Theme="{StaticResource Blocker.Text.Body}"
                    Text="Ends the session early. Shown once; save it now." />
         <Border Margin="0,16,0,0" Padding="16" CornerRadius="6"
                 Background="{DynamicResource Blocker.Bg.Base}"
@@ -15,10 +16,11 @@
                      AutomationProperties.Name="Break-glass code" />
         </Border>
         <Button Margin="0,16,0,0" HorizontalAlignment="Left"
-                Style="{DynamicResource Blocker.Button.SecondaryPill}"
+                Theme="{StaticResource Blocker.Button.SecondaryPill}"
                 Command="{Binding CopyCommand}">
             <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon Symbol="Copy24" Margin="0,0,8,0" />
+                <PathIcon Width="14" Height="14" Margin="0,0,8,0"
+                          Data="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
                 <TextBlock Text="{Binding CopyLabel}" />
             </StackPanel>
         </Button>

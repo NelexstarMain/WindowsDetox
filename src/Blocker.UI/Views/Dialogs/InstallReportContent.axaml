@@ -1,75 +1,70 @@
 <UserControl x:Class="Blocker.UI.Views.Dialogs.InstallReportContent"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             x:DataType="vm:PluginInstallReport"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisible" />
-    </UserControl.Resources>
+             xmlns:vm="using:Blocker.UI.ViewModels">
     <ScrollViewer MaxHeight="460" MinWidth="460" VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Text="Stages" Margin="0,0,0,8" />
+            <TextBlock Theme="{StaticResource Blocker.Text.Subtitle}" Text="Stages" Margin="0,0,0,8" />
             <ItemsControl ItemsSource="{Binding Stages}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:InstallStage}">
+                    <DataTemplate x:DataType="vm:InstallStage">
                         <StackPanel Orientation="Horizontal" Margin="0,4">
-                            <ui:SymbolIcon x:Name="Glyph" Symbol="Dismiss24" Margin="0,0,8,0" FontSize="16"
-                                           Foreground="{DynamicResource Blocker.Text.Muted}" />
-                            <TextBlock x:Name="Label" Text="{Binding Name}" Style="{DynamicResource Blocker.Text.Body}" />
-                            <TextBlock x:Name="Result" Margin="8,0,0,0" Style="{DynamicResource Blocker.Text.Caption}" VerticalAlignment="Center" />
+                            <Panel Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Blocker.Success}"
+                                          Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                                          IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstallStageStatus.Passed}}" />
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Blocker.Danger}"
+                                          Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+                                          IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstallStageStatus.Failed}}" />
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Blocker.Text.Muted}"
+                                          Data="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                                          IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstallStageStatus.NotRun}}" />
+                            </Panel>
+                            <TextBlock Text="{Binding Name}" Theme="{StaticResource Blocker.Text.Body}" />
+                            <Panel Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Passed"
+                                           IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstallStageStatus.Passed}}" />
+                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Failed"
+                                           IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstallStageStatus.Failed}}" />
+                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Not run"
+                                           IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstallStageStatus.NotRun}}" />
+                            </Panel>
                         </StackPanel>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Status}" Value="Passed">
-                                <Setter TargetName="Glyph" Property="Symbol" Value="CheckmarkCircle24" />
-                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Blocker.Success}" />
-                                <Setter TargetName="Result" Property="Text" Value="Passed" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                <Setter TargetName="Glyph" Property="Symbol" Value="ErrorCircle24" />
-                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Blocker.Danger}" />
-                                <Setter TargetName="Result" Property="Text" Value="Failed" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="NotRun">
-                                <Setter TargetName="Result" Property="Text" Value="Not run" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <StackPanel Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisible}}" Margin="0,16,0,0">
-                <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Text="Problems" Margin="0,0,0,8" />
+            <StackPanel IsVisible="{Binding HasErrors}" Margin="0,16,0,0">
+                <TextBlock Theme="{StaticResource Blocker.Text.Subtitle}" Text="Problems" Margin="0,0,0,8" />
                 <ItemsControl ItemsSource="{Binding Errors}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" Margin="0,4" Style="{DynamicResource Blocker.Text.MonoSmall}"
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding}" Margin="0,4" Theme="{StaticResource Blocker.Text.MonoSmall}"
                                        TextWrapping="Wrap" Foreground="{DynamicResource Blocker.Danger}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
 
-            <StackPanel Visibility="{Binding HasTests, Converter={StaticResource BoolToVisible}}" Margin="0,16,0,0">
-                <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Text="Plugin tests" Margin="0,0,0,8" />
+            <StackPanel IsVisible="{Binding HasTests}" Margin="0,16,0,0">
+                <TextBlock Theme="{StaticResource Blocker.Text.Subtitle}" Text="Plugin tests" Margin="0,0,0,8" />
                 <ItemsControl ItemsSource="{Binding Tests}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:InstallTestResult}">
+                        <DataTemplate x:DataType="vm:InstallTestResult">
                             <StackPanel Margin="0,4">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="Verdict" Text="Fail" Width="40" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource Blocker.Danger}"
-                                               FontFamily="{DynamicResource Blocker.Font.Mono}" />
-                                    <TextBlock Text="{Binding Name}" Style="{DynamicResource Blocker.Text.Body}" />
+                                    <Panel Width="40">
+                                        <TextBlock Text="Pass" FontWeight="SemiBold" Foreground="{DynamicResource Blocker.Success}"
+                                                   FontFamily="{DynamicResource Blocker.Font.Mono}" IsVisible="{Binding Passed}" />
+                                        <TextBlock Text="Fail" FontWeight="SemiBold" Foreground="{DynamicResource Blocker.Danger}"
+                                                   FontFamily="{DynamicResource Blocker.Font.Mono}" IsVisible="{Binding !Passed}" />
+                                    </Panel>
+                                    <TextBlock Text="{Binding Name}" Theme="{StaticResource Blocker.Text.Body}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding Detail}" Margin="40,4,0,0" Style="{DynamicResource Blocker.Text.Caption}" />
+                                <TextBlock Text="{Binding Detail}" Margin="40,4,0,0" Theme="{StaticResource Blocker.Text.Caption}" />
                             </StackPanel>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding Passed}" Value="True">
-                                    <Setter TargetName="Verdict" Property="Text" Value="Pass" />
-                                    <Setter TargetName="Verdict" Property="Foreground" Value="{DynamicResource Blocker.Success}" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
