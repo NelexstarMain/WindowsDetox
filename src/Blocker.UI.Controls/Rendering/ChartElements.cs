@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Rendering;

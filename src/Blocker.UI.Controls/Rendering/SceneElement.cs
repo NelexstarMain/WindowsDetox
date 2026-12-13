@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
@@ -261,12 +262,12 @@ internal sealed class SceneElement : Grid
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property != IsEffectivelyVisibleProperty)
+            if (change.Property != IsVisibleProperty)
             {
                 return;
             }
 
-            if (change.GetNewValue<bool>())
+            if (IsEffectivelyVisible)
             {
                 EnsureRunning();
             }

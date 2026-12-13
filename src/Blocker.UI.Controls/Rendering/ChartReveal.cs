@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.VisualTree;
 
 namespace Blocker.UI.Controls.Rendering;
 
@@ -29,7 +28,7 @@ internal static class ChartReveal
             start ??= now;
             double progress = Math.Clamp((now - start.Value) / duration, 0, 1);
             step(Motion.EaseOut(progress));
-            if (progress < 1 && host.GetVisualRoot() is not null)
+            if (progress < 1 && TopLevel.GetTopLevel(host) is not null)
             {
                 top.RequestAnimationFrame(Frame);
             }
@@ -43,7 +42,7 @@ internal static class ChartReveal
     /// <param name="start">The action to run.</param>
     public static void WhenAttached(Control control, Action start)
     {
-        if (control.GetVisualRoot() is not null)
+        if (TopLevel.GetTopLevel(control) is not null)
         {
             start();
             return;

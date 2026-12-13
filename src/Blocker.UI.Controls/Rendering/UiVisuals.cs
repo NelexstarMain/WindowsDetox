@@ -38,7 +38,7 @@ internal static class UiVisuals
         var symbol = new PathIcon { Data = UiIconMap.ToGeometry(icon), Width = size, Height = size };
         if (brushKey is not null)
         {
-            BindResource(symbol, TextElement.ForegroundProperty, brushKey);
+            BindResource(symbol, PathIcon.ForegroundProperty, brushKey);
         }
 
         return symbol;

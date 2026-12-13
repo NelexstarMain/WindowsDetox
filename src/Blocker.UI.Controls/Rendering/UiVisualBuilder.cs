@@ -61,8 +61,7 @@ internal sealed class UiVisualBuilder
         {
             kept = new KeptToggle(create());
             KeptToggle wired = kept;
-            kept.Control.Checked += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, true));
-            kept.Control.Unchecked += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, false));
+            kept.Control.IsCheckedChanged += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, wired.Control.IsChecked == true));
         }
         else
         {
