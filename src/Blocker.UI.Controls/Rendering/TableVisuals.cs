@@ -1,6 +1,8 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
@@ -10,7 +12,7 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Tables.</summary>
 internal static class TableVisuals
 {
-    internal static FrameworkElement BuildTable(UiTable table)
+    internal static Control BuildTable(UiTable table)
     {
         var grid = new Grid();
         int columns = table.Columns.Count;
@@ -32,8 +34,8 @@ internal static class TableVisuals
         {
             UiTableColumn column = table.Columns[c];
             TextBlock header = Caption(column.Header);
-            header.FontWeight = FontWeights.SemiBold;
-            header.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Muted");
+            header.FontWeight = FontWeight.SemiBold;
+            BindResource(header, TextBlock.ForegroundProperty, "Blocker.Text.Muted");
             PlaceCell(grid, header, 0, c, column.Alignment);
         }
 
@@ -58,7 +60,7 @@ internal static class TableVisuals
     internal static void AddRowDivider(Grid grid, int row, int columns, string brushKey)
     {
         var divider = new Border { BorderThickness = new Thickness(0, 0, 0, 1), IsHitTestVisible = false };
-        divider.SetResourceReference(Border.BorderBrushProperty, brushKey);
+        BindResource(divider, Border.BorderBrushProperty, brushKey);
         Grid.SetRow(divider, row);
         Grid.SetColumnSpan(divider, columns);
         grid.Children.Add(divider);

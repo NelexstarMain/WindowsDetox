@@ -1,11 +1,11 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
 
@@ -14,19 +14,19 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Text, stat tiles, progress bars and glyphs: the read-only content nodes.</summary>
 internal static class TextVisuals
 {
-    internal static FrameworkElement BuildText(UiVisualBuilder owner, UiText text)
+    internal static Control BuildText(UiVisualBuilder owner, UiText text)
     {
         TextBlock block = Styled(new TextBlock { Text = text.Text }, ToneMap.TextStyleKey(text.Style));
         FitStackPanel.SetKeepWithNext(block, owner.Flat && text.Style == UiTextStyle.Caption);
         if (text.Tone != UiTone.Neutral)
         {
-            block.SetResourceReference(TextBlock.ForegroundProperty, ToneMap.ForegroundKey(text.Tone));
+            BindResource(block, TextBlock.ForegroundProperty, ToneMap.ForegroundKey(text.Tone));
         }
 
         return block;
     }
 
-    internal static FrameworkElement BuildStatTile(UiStatTile tile, bool insideCard, bool flat)
+    internal static Control BuildStatTile(UiStatTile tile, bool insideCard, bool flat)
     {
         var stack = new StackPanel();
 
@@ -36,7 +36,7 @@ internal static class TextVisuals
         labelRow.Children.Add(Caption(tile.Label));
         if (tile.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 16, "Blocker.Text.Muted");
+            PathIcon symbol = Icon(icon, 16, "Blocker.Text.Muted");
             Grid.SetColumn(symbol, 1);
             symbol.Margin = new Thickness(8, 0, 0, 0);
             labelRow.Children.Add(symbol);
@@ -49,10 +49,10 @@ internal static class TextVisuals
         value.TextTrimming = TextTrimming.CharacterEllipsis;
 
         bool numeric = tile.Value.Any(char.IsDigit);
-        value.FontWeight = FontWeights.Normal;
+        value.FontWeight = FontWeight.Normal;
         if (numeric && tile.Tone != UiTone.Neutral)
         {
-            value.SetResourceReference(TextBlock.ForegroundProperty, ToneMap.ForegroundKey(tile.Tone));
+            BindResource(value, TextBlock.ForegroundProperty, ToneMap.ForegroundKey(tile.Tone));
         }
 
         stack.Children.Add(value);
@@ -61,7 +61,7 @@ internal static class TextVisuals
         {
             TextBlock caption = Caption(tile.Caption);
             caption.Margin = new Thickness(0, 4, 0, 0);
-            caption.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Muted");
+            BindResource(caption, TextBlock.ForegroundProperty, "Blocker.Text.Muted");
             stack.Children.Add(caption);
         }
 
@@ -82,7 +82,7 @@ internal static class TextVisuals
         return border;
     }
 
-    internal static FrameworkElement BuildProgress(UiProgress progress, bool animate = false)
+    internal static Control BuildProgress(UiProgress progress, bool animate = false)
     {
         double ratio = ChartScale.Ratio(progress.Value, progress.Maximum);
         var stack = new StackPanel();
@@ -95,7 +95,7 @@ internal static class TextVisuals
             row.Children.Add(Caption(progress.Label));
             TextBlock percent = Styled(new TextBlock { Text = (ratio * 100).ToString("0", CultureInfo.InvariantCulture) + "%" }, "Blocker.Text.Mono");
             percent.FontSize = 12;
-            percent.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
+            BindResource(percent, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             Grid.SetColumn(percent, 1);
             row.Children.Add(percent);
             row.Margin = new Thickness(0, 0, 0, 6);
@@ -104,7 +104,7 @@ internal static class TextVisuals
 
         var bar = new Grid { Height = 4 };
         var track = new Border { CornerRadius = new CornerRadius(2) };
-        track.SetResourceReference(Border.BackgroundProperty, "Blocker.Bg.Raised");
+        BindResource(track, Border.BackgroundProperty, "Blocker.Bg.Raised");
         bar.Children.Add(track);
 
         var fillHost = new Grid();
@@ -113,7 +113,7 @@ internal static class TextVisuals
         if (ratio > 0)
         {
             var fill = new Border { CornerRadius = new CornerRadius(2) };
-            fill.SetResourceReference(Border.BackgroundProperty, ToneMap.FillKey(progress.Tone));
+            BindResource(fill, Border.BackgroundProperty, ToneMap.FillKey(progress.Tone));
             fillHost.Children.Add(fill);
             ChartReveal.GrowFromLeft(fillHost, animate);
         }
@@ -127,13 +127,12 @@ internal static class TextVisuals
     }
 
 
-    internal static FrameworkElement BuildGlyph(UiGlyph glyph)
+    internal static Control BuildGlyph(UiGlyph glyph)
     {
         Geometry geometry;
         try
         {
             geometry = Geometry.Parse(glyph.PathData);
-            geometry.Freeze();
         }
         catch (Exception ex) when (ex is FormatException or InvalidOperationException or ArgumentException)
         {
@@ -148,7 +147,7 @@ internal static class TextVisuals
             Height = glyph.Size,
             HorizontalAlignment = HorizontalAlignment.Left,
         };
-        path.SetResourceReference(Shape.FillProperty, glyph.Tone == UiTone.Accent ? "Blocker.Logo.Brush" : ToneMap.FillKey(glyph.Tone));
+        BindResource(path, Shape.FillProperty, glyph.Tone == UiTone.Accent ? "Blocker.Logo.Brush" : ToneMap.FillKey(glyph.Tone));
         AutomationProperties.SetName(path, "Logo");
         return path;
     }

@@ -1,52 +1,58 @@
+using Avalonia.Media;
 using Blocker.UI.Sdk;
-using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Controls.Rendering;
 
-/// <summary>Maps the curated <see cref="UiIcon"/> set to Fluent system icons.</summary>
+/// <summary>Maps the curated <see cref="UiIcon"/> set to 24x24 vector path data.</summary>
 public static class UiIconMap
 {
-    /// <summary>Gets the WPF-UI symbol for <paramref name="icon"/>.</summary>
+    /// <summary>Gets the path data (24x24 grid, filled) for <paramref name="icon"/>.</summary>
     /// <param name="icon">The curated icon.</param>
-    /// <returns>The matching symbol.</returns>
+    /// <returns>SVG path data of the matching glyph.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="icon"/> is not a defined value.</exception>
-    public static SymbolRegular ToSymbol(UiIcon icon) => icon switch
+    public static string ToPathData(UiIcon icon) => icon switch
     {
-        UiIcon.Clock => SymbolRegular.Clock24,
-        UiIcon.Timer => SymbolRegular.Timer24,
-        UiIcon.Shield => SymbolRegular.Shield24,
-        UiIcon.Lock => SymbolRegular.LockClosed24,
-        UiIcon.Unlock => SymbolRegular.LockOpen24,
-        UiIcon.Play => SymbolRegular.Play24,
-        UiIcon.Pause => SymbolRegular.Pause24,
-        UiIcon.Stop => SymbolRegular.Stop24,
-        UiIcon.Warning => SymbolRegular.Warning24,
-        UiIcon.Info => SymbolRegular.Info24,
-        UiIcon.Checkmark => SymbolRegular.Checkmark24,
-        UiIcon.Dismiss => SymbolRegular.Dismiss24,
-        UiIcon.Settings => SymbolRegular.Settings24,
-        UiIcon.Chart => SymbolRegular.DataBarVertical24,
-        UiIcon.Calendar => SymbolRegular.Calendar24,
-        UiIcon.Apps => SymbolRegular.Apps24,
-        UiIcon.Globe => SymbolRegular.Globe24,
-        UiIcon.Plug => SymbolRegular.PlugConnected24,
-        UiIcon.Flame => SymbolRegular.Fire24,
-        UiIcon.Leaf => SymbolRegular.LeafTwo24,
-        UiIcon.Target => SymbolRegular.Target24,
-        UiIcon.Star => SymbolRegular.Star24,
-        UiIcon.Heart => SymbolRegular.Heart24,
-        UiIcon.Book => SymbolRegular.Book24,
-        UiIcon.Code => SymbolRegular.Code24,
-        UiIcon.Music => SymbolRegular.MusicNote124,
-        UiIcon.Game => SymbolRegular.Games24,
-        UiIcon.Moon => SymbolRegular.WeatherMoon24,
-        UiIcon.Sun => SymbolRegular.WeatherSunny24,
-        UiIcon.Coffee => SymbolRegular.DrinkCoffee24,
-        UiIcon.Folder => SymbolRegular.Folder24,
-        UiIcon.Trophy => SymbolRegular.Trophy24,
-        UiIcon.Edit => SymbolRegular.Edit24,
-        UiIcon.Copy => SymbolRegular.Copy24,
-        UiIcon.Delete => SymbolRegular.Delete24,
+        UiIcon.Clock => "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+        UiIcon.Timer => "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+        UiIcon.Shield => "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z",
+        UiIcon.Lock => "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z",
+        UiIcon.Unlock => "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z",
+        UiIcon.Play => "M8 5v14l11-7z",
+        UiIcon.Pause => "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+        UiIcon.Stop => "M6 6h12v12H6z",
+        UiIcon.Warning => "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+        UiIcon.Info => "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+        UiIcon.Checkmark => "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+        UiIcon.Dismiss => "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+        UiIcon.Settings => "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+        UiIcon.Chart => "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
+        UiIcon.Calendar => "M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z",
+        UiIcon.Apps => "M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z",
+        UiIcon.Globe => "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z",
+        UiIcon.Plug => "M16 7V3h-2v4h-4V3H8v4H7c-1.1 0-2 .9-2 2v5.5L8.5 18v3h7v-3l3.5-3.5V9c0-1.1-.9-2-2-2h-1z",
+        UiIcon.Flame => "M12 2c0 4-5 6-5 11a5 5 0 0 0 10 0c0-2-1-3.5-2-4.5 0 2-1 3-2 3 1-3 0-6-1-9.5z",
+        UiIcon.Leaf => "M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z",
+        UiIcon.Target => "M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10 10-4.49 10-10S17.51 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+        UiIcon.Star => "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+        UiIcon.Heart => "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+        UiIcon.Book => "M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z",
+        UiIcon.Code => "M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z",
+        UiIcon.Music => "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z",
+        UiIcon.Game => "M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z",
+        UiIcon.Moon => "M9 2c-1.05 0-2.05.16-3 .46 4.06 1.27 7 5.06 7 9.54 0 4.48-2.94 8.27-7 9.54.95.3 1.95.46 3 .46 5.52 0 10-4.48 10-10S14.52 2 9 2z",
+        UiIcon.Sun => "M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7 1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91 1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z",
+        UiIcon.Coffee => "M18.5 3H6c-1.1 0-2 .9-2 2v5.71c0 3.83 2.95 7.18 6.78 7.29 3.96.12 7.22-3.06 7.22-7v-1h.5c1.93 0 3.5-1.57 3.5-3.5S20.43 3 18.5 3zM16 5v3H6V5h10zm2.5 3H18V5h.5c.83 0 1.5.67 1.5 1.5S19.33 8 18.5 8zM4 19h16v2H4z",
+        UiIcon.Folder => "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
+        UiIcon.Trophy => "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z",
+        UiIcon.Edit => "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+        UiIcon.Copy => "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+        UiIcon.Delete => "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, null),
     };
+
+    /// <summary>Gets the geometry for <paramref name="icon"/>.</summary>
+    /// <param name="icon">The curated icon.</param>
+    /// <returns>The parsed glyph.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="icon"/> is not a defined value.</exception>
+    public static Geometry ToGeometry(UiIcon icon) => Geometry.Parse(ToPathData(icon));
 }

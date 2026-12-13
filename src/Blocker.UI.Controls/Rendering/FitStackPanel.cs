@@ -1,5 +1,5 @@
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace Blocker.UI.Controls.Rendering;
 
@@ -11,8 +11,8 @@ namespace Blocker.UI.Controls.Rendering;
 internal sealed class FitStackPanel : Panel
 {
     /// <summary>Marks a child that introduces the next one, so it is dropped when the next one does not fit.</summary>
-    public static readonly DependencyProperty KeepWithNextProperty = DependencyProperty.RegisterAttached(
-        "KeepWithNext", typeof(bool), typeof(FitStackPanel), new PropertyMetadata(false));
+    public static readonly AttachedProperty<bool> KeepWithNextProperty =
+        AvaloniaProperty.RegisterAttached<FitStackPanel, Control, bool>("KeepWithNext");
 
     /// <summary>Initializes a new instance of the <see cref="FitStackPanel"/> class.</summary>
     public FitStackPanel() => ClipToBounds = true;
@@ -20,18 +20,18 @@ internal sealed class FitStackPanel : Panel
     /// <summary>Reads <see cref="KeepWithNextProperty"/>.</summary>
     /// <param name="element">The child.</param>
     /// <returns>Whether the child introduces the next one.</returns>
-    public static bool GetKeepWithNext(DependencyObject element) => (bool)element.GetValue(KeepWithNextProperty);
+    public static bool GetKeepWithNext(AvaloniaObject element) => element.GetValue(KeepWithNextProperty);
 
     /// <summary>Sets <see cref="KeepWithNextProperty"/>.</summary>
     /// <param name="element">The child.</param>
     /// <param name="value">Whether the child introduces the next one.</param>
-    public static void SetKeepWithNext(DependencyObject element, bool value) => element.SetValue(KeepWithNextProperty, value);
+    public static void SetKeepWithNext(AvaloniaObject element, bool value) => element.SetValue(KeepWithNextProperty, value);
 
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = 0;
-        foreach (UIElement child in InternalChildren)
+        foreach (Control child in Children)
         {
             child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
             width = Math.Max(width, child.DesiredSize.Width);
@@ -41,7 +41,7 @@ internal sealed class FitStackPanel : Panel
         double height = 0;
         for (int i = 0; i < visible; i++)
         {
-            height += InternalChildren[i].DesiredSize.Height;
+            height += Children[i].DesiredSize.Height;
         }
 
         return new Size(width, height);
@@ -52,9 +52,9 @@ internal sealed class FitStackPanel : Panel
     {
         int visible = CountThatFit(finalSize.Height);
         double y = 0;
-        for (int i = 0; i < InternalChildren.Count; i++)
+        for (int i = 0; i < Children.Count; i++)
         {
-            UIElement child = InternalChildren[i];
+            Control child = Children[i];
             double height = child.DesiredSize.Height;
             if (i < visible)
             {
@@ -73,7 +73,7 @@ internal sealed class FitStackPanel : Panel
 
     private int CountThatFit(double available)
     {
-        int count = InternalChildren.Count;
+        int count = Children.Count;
         if (double.IsInfinity(available))
         {
             return count;
@@ -81,13 +81,13 @@ internal sealed class FitStackPanel : Panel
 
         double used = 0;
         int fit = 0;
-        while (fit < count && (fit == 0 || used + InternalChildren[fit].DesiredSize.Height <= available + 0.5))
+        while (fit < count && (fit == 0 || used + Children[fit].DesiredSize.Height <= available + 0.5))
         {
-            used += InternalChildren[fit].DesiredSize.Height;
+            used += Children[fit].DesiredSize.Height;
             fit++;
         }
 
-        while (fit > 1 && fit < count && GetKeepWithNext(InternalChildren[fit - 1]))
+        while (fit > 1 && fit < count && GetKeepWithNext(Children[fit - 1]))
         {
             fit--;
         }
