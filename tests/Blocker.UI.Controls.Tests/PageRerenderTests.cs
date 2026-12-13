@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 
@@ -65,16 +66,19 @@ public sealed class PageRerenderTests
     {
         double opacity = await HeadlessUi.RunAsync(async () =>
         {
+            TaskCompletionSource<double> arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Border element = new();
             Motion.Enter(element, Motion.ContentOffset, Motion.PageFloor, TimeSpan.FromMilliseconds(30));
-            using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            deadline.CancelAfter(TimeSpan.FromSeconds(5));
-            while (element.Opacity < 1 && !deadline.IsCancellationRequested)
+            DispatcherTimer poll = new(TimeSpan.FromMilliseconds(15), DispatcherPriority.Background, (sender, _) =>
             {
-                await Task.Delay(15, CancellationToken.None);
-            }
-
-            return element.Opacity;
+                if (element.Opacity >= 1)
+                {
+                    ((DispatcherTimer)sender!).Stop();
+                    arrived.TrySetResult(element.Opacity);
+                }
+            });
+            poll.Start();
+            return await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         });
 
         Assert.Equal(1, opacity);
