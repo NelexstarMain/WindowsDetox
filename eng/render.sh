@@ -21,6 +21,7 @@ scenarios="$repo/tools/Blocker.UI.Render/scenarios.json"
 now_ms() { date +%s%3N; }
 total_start=$(now_ms)
 
+mkdir -p "$repo/artifacts"
 echo "build harness"
 start=$(now_ms)
 dotnet build tools/Blocker.UI.Render -c Release -m:2 --disable-build-servers -v quiet -nologo > "$repo/artifacts/render-build.log" 2>&1 \
