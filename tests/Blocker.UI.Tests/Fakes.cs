@@ -3,7 +3,6 @@ using Blocker.Sdk.Session;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
-using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Tests;
 
@@ -92,9 +91,12 @@ internal sealed class FakeDialogService : IDialogService
 
     public List<(string Title, string Message, string Confirm)> Confirmations { get; } = [];
 
-    public void SetHost(ContentDialogHost host)
+    public void SetHost(DialogHost host)
     {
     }
+
+    public Task<DialogResult> ShowAsync(object content, string title, string primaryText = "", string closeText = "", CancellationToken cancellationToken = default) =>
+        Task.FromResult(DialogResult.None);
 
     public Task ShowMessageAsync(string title, string message, string closeText = "Close", CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -109,7 +111,7 @@ internal sealed class FakeSnackbarService : Blocker.UI.Controls.Services.ISnackb
 {
     public List<(string Title, string Message, NotificationSeverity Severity)> Shown { get; } = [];
 
-    public void SetPresenter(SnackbarPresenter presenter)
+    public void SetPresenter(SnackbarHost presenter)
     {
     }
 
