@@ -1,11 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Blocker.UI.Controls;
+using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
+using Blocker.UI.Views;
 
 namespace Blocker.UI.Render;
 
@@ -42,7 +45,24 @@ internal static class IconSheet
         }
 
         root.Children.Add(tiles);
+        root.Children.Add(Heading("Navigation"));
+        root.Children.Add(NavigationRow());
         return root;
+    }
+
+    private static StackPanel NavigationRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (IconArt art in new[] { AppIconArt.Session, AppIconArt.Setup, AppIconArt.Limits, AppIconArt.Plugins, AppIconArt.Settings })
+        {
+            foreach (bool filled in new[] { false, true })
+            {
+                row.Children.Add(new LineIcon { Art = art, Filled = filled, Size = 24, Margin = new Thickness(0, 0, 14, 0) });
+            }
+        }
+
+        TextElement.SetForeground(row, Ink);
+        return row;
     }
 
     private static IBrush Frozen(string hex) => new ImmutableSolidColorBrush(Color.Parse(hex));

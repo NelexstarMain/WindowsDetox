@@ -80,7 +80,7 @@ public sealed class DialogHost : Panel
     private static Control BodyOf(object? content) => content switch
     {
         Control control => control,
-        string text => new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 21 },
+        string text => new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 20 },
         _ => new ContentControl { Content = content },
     };
 
@@ -129,7 +129,7 @@ public sealed class DialogHost : Panel
             Button? secondary = null;
             if (!string.IsNullOrEmpty(closeText))
             {
-                _close = FooterButton(closeText, "Blocker.Dialog.Button", DialogResult.Close);
+                _close = FooterButton(closeText, "Blocker.Dialog.CancelButton", DialogResult.Close);
             }
 
             if (!string.IsNullOrEmpty(secondaryText))
@@ -203,6 +203,12 @@ public sealed class DialogHost : Panel
         private IBrush Brush(string key, string fallback) =>
             _host.TryFindResource(key, _host.ActualThemeVariant, out object? value) && value is IBrush brush ? brush : Avalonia.Media.Brush.Parse(fallback);
 
+        private CornerRadius Radius(string key, double fallback) =>
+            _host.TryFindResource(key, _host.ActualThemeVariant, out object? value) && value is CornerRadius radius ? radius : new CornerRadius(fallback);
+
+        private BoxShadows Shadow() =>
+            _host.TryFindResource("Blocker.Glass.Shadow", _host.ActualThemeVariant, out object? value) && value is BoxShadows shadows ? shadows : default;
+
         private ControlTheme? Theme(string key) =>
             _host.TryFindResource(key, _host.ActualThemeVariant, out object? value) ? value as ControlTheme : null;
 
@@ -218,10 +224,10 @@ public sealed class DialogHost : Panel
             TextBlock heading = new()
             {
                 Text = title,
-                FontSize = 19,
+                FontSize = 22,
                 FontWeight = FontWeight.SemiBold,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 14),
+                Margin = new Thickness(0, 0, 0, 16),
                 Foreground = Brush("Blocker.Text.Primary", "#ECECEF"),
             };
             if (_host.TryFindResource("Blocker.Font.Display", _host.ActualThemeVariant, out object? font) && font is FontFamily family)
@@ -238,7 +244,7 @@ public sealed class DialogHost : Panel
             ScrollViewer scroll = new()
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Padding = new Thickness(28, 26, 28, 22),
+                Padding = new Thickness(24, 24, 24, 0),
                 Content = new StackPanel { Children = { heading, body } },
             };
 
@@ -247,11 +253,7 @@ public sealed class DialogHost : Panel
             footerRow.Children.AddRange(footerButtons);
             Border footer = new()
             {
-                Padding = new Thickness(28, 14),
-                Background = Brush("Blocker.Glass.Surface", "#0AFFFFFF"),
-                BorderBrush = Brush("Blocker.Border.Subtle", "#232327"),
-                BorderThickness = new Thickness(0, 1, 0, 0),
-                CornerRadius = new CornerRadius(0, 0, 16, 16),
+                Padding = new Thickness(24),
                 IsVisible = footerButtons.Length > 0,
                 Child = footerRow,
             };
@@ -269,10 +271,10 @@ public sealed class DialogHost : Panel
                 MinWidth = 360,
                 MaxWidth = CardMaxWidth,
                 Background = Brush("Blocker.Bg.Raised", "#1C1C1F"),
-                BorderBrush = Brush("Blocker.Border.Strong", "#3A3A40"),
+                BorderBrush = Brush("Blocker.Glass.Stroke", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 12, Blur = 40, Color = Color.Parse("#8C000000") }),
+                CornerRadius = Radius("Blocker.Radius.Dialog", 28),
+                BoxShadow = Shadow(),
                 RenderTransformOrigin = RelativePoint.Center,
                 RenderTransform = new TransformGroup { Children = { _scale, _shift } },
                 Child = layout,

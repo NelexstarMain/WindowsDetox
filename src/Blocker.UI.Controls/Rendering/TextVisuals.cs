@@ -16,7 +16,6 @@ namespace Blocker.UI.Controls.Rendering;
 internal static class TextVisuals
 {
     private const double HeroHeight = 56;
-    private const double HeroPadding = 20;
 
     internal static Control BuildText(UiVisualBuilder owner, UiText text)
     {
@@ -54,10 +53,8 @@ internal static class TextVisuals
         (string figures, string? unit) = HeroNumber.Split(tile.Value);
         RollingText value = owner.KeepValue(tile.Label, HeroValue);
         value.Text = figures;
-        var badge = new ShapeBadge { Height = HeroHeight, Content = value };
-        WidgetTones.StyleHero(badge, owner.HeroTone);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        row.Children.Add(badge);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), Height = HeroHeight };
+        row.Children.Add(value);
         if (unit is not null)
         {
             TextBlock unitText = Styled(new TextBlock { Text = unit, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }, "Blocker.Text.Subtitle");
@@ -78,7 +75,7 @@ internal static class TextVisuals
 
     private static RollingText HeroValue()
     {
-        var value = new RollingText { Margin = new Thickness(HeroPadding, 0, HeroPadding, 0), VerticalAlignment = VerticalAlignment.Center };
+        var value = new RollingText { VerticalAlignment = VerticalAlignment.Center };
         BindResource(value, RollingText.TextStyleProperty, "Blocker.Text.Hero");
         return value;
     }

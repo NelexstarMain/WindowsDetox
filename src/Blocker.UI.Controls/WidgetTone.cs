@@ -111,8 +111,6 @@ public static class WidgetTones
 
     internal static void StyleBadge(ShapeBadge badge, WidgetTone tone) => Style(badge, BadgeShape(tone), tone);
 
-    internal static void StyleHero(ShapeBadge badge, WidgetTone tone) => Style(badge, HeroShape(tone), tone);
-
     private static void Style(ShapeBadge badge, ExpressiveShape shape, WidgetTone tone)
     {
         badge.Shape = shape;

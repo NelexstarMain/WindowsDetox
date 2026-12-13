@@ -329,8 +329,8 @@
             <Color x:Key="Blocker.On.Secondary.Container.Color">#101512</Color>
             <Color x:Key="Blocker.Tertiary.Container.Color">#424945</Color>
             <Color x:Key="Blocker.On.Tertiary.Container.Color">#F0F5F2</Color>
-            <Color x:Key="Blocker.Neutral.Container.Color">#1C221F</Color>
-            <Color x:Key="Blocker.On.Neutral.Container.Color">#E1E6E3</Color>
+            <Color x:Key="Blocker.Neutral.Container.Color">#3A423E</Color>
+            <Color x:Key="Blocker.On.Neutral.Container.Color">#F0F5F2</Color>
 
             <Color x:Key="Blocker.Glass.Fill.Color">#0FFFFFFF</Color>
             <Color x:Key="Blocker.Glass.FillStrong.Color">#17FFFFFF</Color>
@@ -372,7 +372,7 @@
             <SolidColorBrush x:Key="Blocker.On.Secondary.Container" Color="{StaticResource Blocker.On.Secondary.Container.Color}" />
             <LinearGradientBrush x:Key="Blocker.Tertiary.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#4B524E" Offset="0" /><GradientStop Color="#3A403D" Offset="1" /></LinearGradientBrush>
             <SolidColorBrush x:Key="Blocker.On.Tertiary.Container" Color="{StaticResource Blocker.On.Tertiary.Container.Color}" />
-            <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#202623" Offset="0" /><GradientStop Color="#171D19" Offset="1" /></LinearGradientBrush>
+            <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#454E49" Offset="0" /><GradientStop Color="#343C38" Offset="1" /></LinearGradientBrush>
             <SolidColorBrush x:Key="Blocker.On.Neutral.Container" Color="{StaticResource Blocker.On.Neutral.Container.Color}" />
 
             <LinearGradientBrush x:Key="Blocker.Glass.Fill" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#14FFFFFF" Offset="0" /><GradientStop Color="#08FFFFFF" Offset="1" /></LinearGradientBrush>
@@ -418,55 +418,8 @@
             </LinearGradientBrush>
             <BoxShadows x:Key="Blocker.Glass.Shadow">0 12 32 0 #59000000</BoxShadows>
 
-            <!-- Canvas blobs: the canvas colour lit by three soft radial colours (top-left, right, bottom). Static: no live blur. -->
-            <DrawingGroup x:Key="Blocker.Canvas.Blobs.Drawing">
-                <GeometryDrawing Brush="{StaticResource Blocker.Bg.Canvas}">
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,1000,660" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing>
-                    <GeometryDrawing.Brush>
-                        <RadialGradientBrush>
-                            <GradientStop Color="#10FFFFFF" Offset="0" />
-                            <GradientStop Color="#09FFFFFF" Offset="0.45" />
-                            <GradientStop Color="#03FFFFFF" Offset="0.75" />
-                            <GradientStop Color="#00FFFFFF" Offset="1" />
-                        </RadialGradientBrush>
-                    </GeometryDrawing.Brush>
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="100,80" RadiusX="600" RadiusY="600" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing>
-                    <GeometryDrawing.Brush>
-                        <RadialGradientBrush>
-                            <GradientStop Color="#0AFFFFFF" Offset="0" />
-                            <GradientStop Color="#06FFFFFF" Offset="0.45" />
-                            <GradientStop Color="#02FFFFFF" Offset="0.75" />
-                            <GradientStop Color="#00FFFFFF" Offset="1" />
-                        </RadialGradientBrush>
-                    </GeometryDrawing.Brush>
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="960,264" RadiusX="550" RadiusY="550" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing>
-                    <GeometryDrawing.Brush>
-                        <RadialGradientBrush>
-                            <GradientStop Color="#08FFFFFF" Offset="0" />
-                            <GradientStop Color="#05FFFFFF" Offset="0.45" />
-                            <GradientStop Color="#02FFFFFF" Offset="0.75" />
-                            <GradientStop Color="#00FFFFFF" Offset="1" />
-                        </RadialGradientBrush>
-                    </GeometryDrawing.Brush>
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="350,660" RadiusX="500" RadiusY="500" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingGroup>
-            <DrawingBrush x:Key="Blocker.Canvas.Blobs" Stretch="Fill" Drawing="{StaticResource Blocker.Canvas.Blobs.Drawing}" />
-            <DrawingBrush x:Key="Blocker.Canvas.Gradient" Stretch="Fill" Drawing="{StaticResource Blocker.Canvas.Blobs.Drawing}" />
+            <SolidColorBrush x:Key="Blocker.Canvas.Blobs" Color="#0D100F" />
+            <SolidColorBrush x:Key="Blocker.Canvas.Gradient" Color="#0D100F" />
 
             <!-- Brand logo: four wedges. -->
             <Color x:Key="Blocker.Logo.Color">#D4D4D8</Color>
@@ -627,7 +580,7 @@
             <ControlTheme x:Key="Blocker.Text.Hero" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
                 <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Clock}" />
                 <Setter Property="FontSize" Value="40" />
-                <Setter Property="LineHeight" Value="30" />
+                <Setter Property="LineHeight" Value="48" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="TextWrapping" Value="NoWrap" />
                 <Setter Property="FontFeatures" Value="tnum" />

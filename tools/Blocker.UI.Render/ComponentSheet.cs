@@ -67,7 +67,7 @@ internal sealed class ComponentSheet
             Position = new PixelPoint(0, 0),
             ShowInTaskbar = false,
             WindowDecorations = WindowDecorations.None,
-            Background = Brush("Blocker.Canvas.Blobs") ?? Brush("Blocker.Bg.Canvas"),
+            Background = Brush("Blocker.Canvas.Blobs"),
             Content = page,
         };
     }
@@ -92,7 +92,7 @@ internal sealed class ComponentSheet
     private static double Round(double value) => Math.Round(value * 2) / 2;
 
     private static T Res<T>(string key) =>
-        Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out object? value) && value is T typed ? typed : default!;
+        Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out object? value) && value is T typed ? typed : throw new InvalidOperationException($"Theme resource '{key}' of type {typeof(T).Name} is missing.");
 
     private static IBrush Brush(string key) => Res<IBrush>(key);
 
@@ -174,7 +174,7 @@ internal sealed class ComponentSheet
         Grid stage = new() { Width = 560, Height = 300 };
         stage.Children.Add(panel);
         stage.Children.Add(widget);
-        Border canvas = new() { Width = 560, Height = 300, Background = Brush("Blocker.Canvas.Blobs") ?? Brush("Blocker.Bg.Canvas"), CornerRadius = Res<CornerRadius>("Blocker.Radius.Panel"), Child = stage };
+        Border canvas = new() { Width = 560, Height = 300, Background = Brush("Blocker.Canvas.Blobs"), CornerRadius = Res<CornerRadius>("Blocker.Radius.Panel"), Child = stage };
         return Section("Canvas & glass", Sample(canvas, "Canvas.Blobs + Blocker.Panel + Blocker.Widget (Glass.Shadow)"));
     }
 
@@ -565,6 +565,6 @@ internal sealed class ComponentSheet
             Ui.Text("Saved", UiTextStyle.Caption, UiTone.Success),
             Ui.Button("s5", "Clear past entries"),
             Ui.Button("s6", "Reset all", UiButtonVariant.Warning));
-        return Section("Plugin settings section (IsGrouped)", Sample(new UiNodeView { Node = tree, Width = ColumnWidth }));
+        return Section("Plugin settings section (IsGrouped)", Sample(new UiNodeView { Node = tree, Width = ColumnWidth, IsGrouped = true }));
     }
 }

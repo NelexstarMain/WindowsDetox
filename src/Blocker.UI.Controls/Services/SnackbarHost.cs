@@ -46,6 +46,12 @@ public sealed class SnackbarHost : StackPanel
         card.StartCountdown(time, timeout);
     }
 
+    private CornerRadius Radius(string key, double fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out object? value) && value is CornerRadius radius ? radius : new CornerRadius(fallback);
+
+    private BoxShadows Shadow() =>
+        this.TryFindResource("Blocker.Glass.Shadow", ActualThemeVariant, out object? value) && value is BoxShadows shadows ? shadows : default;
+
     private IBrush Brush(string key, string fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out object? value) && value is IBrush brush ? brush : Avalonia.Media.Brush.Parse(fallback);
 
@@ -81,7 +87,7 @@ public sealed class SnackbarHost : StackPanel
                 Children =
                 {
                     new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Foreground = host.Brush("Blocker.Text.Primary", "#ECECEF") },
-                    new TextBlock { Text = message, FontSize = 13, LineHeight = 19, TextWrapping = TextWrapping.Wrap, Foreground = host.Brush("Blocker.Text.Muted", "#85858F") },
+                    new TextBlock { Text = message, FontSize = 13, LineHeight = 19, TextWrapping = TextWrapping.Wrap, Foreground = host.Brush("Blocker.Text.Secondary", "#A1A1AA") },
                 },
             };
             grid.Children.Add(text);
@@ -93,13 +99,13 @@ public sealed class SnackbarHost : StackPanel
             {
                 MinWidth = 300,
                 MaxWidth = 420,
-                Padding = new Thickness(16, 12, 10, 14),
+                Padding = new Thickness(20, 14),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Background = host.Brush("Blocker.Bg.Raised", "#1C1C1F"),
-                BorderBrush = host.Brush("Blocker.Border.Strong", "#3A3A40"),
+                BorderBrush = host.Brush("Blocker.Glass.Stroke", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 8, Blur = 28, Color = Color.Parse("#80000000") }),
+                CornerRadius = host.Radius("Blocker.Radius.Menu", 16),
+                BoxShadow = host.Shadow(),
                 RenderTransform = _shift,
                 Child = grid,
             };
