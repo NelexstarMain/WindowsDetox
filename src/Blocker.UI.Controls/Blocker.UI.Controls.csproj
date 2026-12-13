@@ -11,8 +11,8 @@
     <ProjectReference Include="..\Blocker.UI.SDK\Blocker.UI.SDK.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Fonts\DetoxClock.ttf" />
-    <None Include="Fonts\DetoxClock-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Fonts\Ouroboros-Regular.otf" />
+    <None Include="Fonts\Ouroboros-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

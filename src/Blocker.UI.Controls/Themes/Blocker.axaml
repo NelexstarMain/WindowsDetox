@@ -444,7 +444,7 @@
             <FontFamily x:Key="Blocker.Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
             <FontFamily x:Key="Blocker.Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
             <FontFamily x:Key="Blocker.Font.Mono">Segoe UI Variable Text, Segoe UI</FontFamily>
-            <FontFamily x:Key="Blocker.Font.Clock">avares://Blocker.UI.Controls/Fonts#Detox Clock, Segoe UI Variable Display, Segoe UI</FontFamily>
+            <FontFamily x:Key="Blocker.Font.Clock">avares://Blocker.UI.Controls/Fonts#Ouroboros, Segoe UI Variable Display, Segoe UI</FontFamily>
 
             <!-- ============================== Metrics ============================== -->
             <sys:Double x:Key="Blocker.Space.4">4</sys:Double>
