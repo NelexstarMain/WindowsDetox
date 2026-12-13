@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Blocker.UI\Blocker.UI.csproj" />
+    <ProjectReference Include="..\..\src\Blocker.Stub\Blocker.Stub.csproj" Aliases="StubApp" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

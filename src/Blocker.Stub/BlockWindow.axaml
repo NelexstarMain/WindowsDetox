@@ -20,7 +20,7 @@
     -->
     <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,16,16">
         <Border x:Name="Details" Margin="0,0,0,8" Width="340" HorizontalAlignment="Right" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Widget}"
-                BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Canvas.Blobs}" Effect="{DynamicResource Blocker.Glass.Shadow}"
+                BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Canvas.Blobs}" BoxShadow="{DynamicResource Blocker.Glass.Shadow}"
                 IsVisible="{Binding IsExpanded}">
             <Border Padding="24" Background="{DynamicResource Blocker.Glass.Fill}" CornerRadius="{StaticResource Blocker.Radius.Widget}">
                 <Grid>

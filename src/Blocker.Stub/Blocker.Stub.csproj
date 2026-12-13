@@ -31,6 +31,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Blocker.UI.Render" />
+    <InternalsVisibleTo Include="Blocker.UI.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- Small pure helpers shared with Blocker.UI by linking, so both executables format time identically. -->
