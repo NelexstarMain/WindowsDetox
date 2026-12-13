@@ -43,9 +43,10 @@ internal static class ChartVisuals
     internal static Control BuildDonutChart(UiDonutChart chart, bool animate = false)
     {
         const double diameter = 160;
-        double thickness = DonutMath.Thickness(diameter);
+        double thickness = DonutMath.RingThickness;
         double outer = diameter / 2;
         double inner = outer - thickness;
+        double midRadius = outer - (thickness / 2);
         double[] values = [.. chart.Slices.Select(s => s.Value)];
         IReadOnlyList<DonutArc> arcs = DonutMath.Arcs(values);
         double total = values.Where(v => double.IsFinite(v) && v > 0).Sum();
@@ -69,16 +70,20 @@ internal static class ChartVisuals
                     continue;
                 }
 
+                if (DonutMath.CapsuleSpan(arcs[i], midRadius) is not { } span)
+                {
+                    continue;
+                }
+
                 UiDataPoint slice = chart.Slices[i];
                 var path = new Path
                 {
-                    Data = DonutSlice(outer, inner, arcs[i]),
-                    StrokeThickness = 2,
-                    StrokeJoin = PenLineJoin.Round,
+                    Data = DonutStroke(outer, midRadius, span),
+                    StrokeThickness = thickness,
+                    StrokeLineCap = PenLineCap.Round,
                 };
                 ToolTip.SetTip(path, slice.Label + ": " + ChartScale.FormatValue(slice.Value) + " (" + DonutMath.Percent(arcs[i].Fraction) + ")");
-                Resource(path, Shape.FillProperty, UiMetrics.SeriesKey(i));
-                Resource(path, Shape.StrokeProperty, "Blocker.Bg.Card");
+                Resource(path, Shape.StrokeProperty, UiMetrics.SeriesKey(i));
                 canvas.Children.Add(path);
             }
         }
@@ -89,10 +94,12 @@ internal static class ChartVisuals
         string centerValue = total <= 0 ? "No data" : chart.CenterValue ?? string.Empty;
         if (centerValue.Length > 0)
         {
-            TextBlock big = Styled(new TextBlock { Text = centerValue, TextAlignment = TextAlignment.Center }, "Blocker.Text.Mono");
-            big.FontSize = total <= 0 ? 12 : 26;
-            big.FontWeight = FontWeight.Normal;
-            Resource(big, TextBlock.ForegroundProperty, total <= 0 ? "Blocker.Text.Muted" : "Blocker.Text.Primary");
+            TextBlock big = Styled(new TextBlock { Text = centerValue, TextAlignment = TextAlignment.Center }, total <= 0 ? "Blocker.Text.MonoSmall" : "Blocker.Text.Title");
+            if (total <= 0)
+            {
+                Resource(big, TextBlock.ForegroundProperty, "Blocker.Text.Muted");
+            }
+
             center.Children.Add(big);
         }
 
@@ -115,15 +122,14 @@ internal static class ChartVisuals
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 40 });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var swatch = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var swatch = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             Resource(swatch, Border.BackgroundProperty, UiMetrics.SeriesKey(i));
             TextBlock name = Caption(slice.Label);
             name.TextTrimming = TextTrimming.CharacterEllipsis;
             name.Margin = new Thickness(0, 0, 16, 0);
             Resource(name, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             string text = ChartScale.FormatValue(slice.Value) + (total > 0 ? "  " + DonutMath.Percent(arcs[i].Fraction) : string.Empty);
-            TextBlock value = Styled(new TextBlock { Text = text }, "Blocker.Text.Mono");
-            value.FontSize = 12;
+            TextBlock value = Styled(new TextBlock { Text = text }, "Blocker.Text.MonoSmall");
             Grid.SetColumn(name, 1);
             Grid.SetColumn(value, 2);
             row.Children.Add(swatch);
@@ -145,22 +151,16 @@ internal static class ChartVisuals
         return WithChartTitle(layout, chart.Title, summary);
     }
 
-    internal static Geometry DonutSlice(double outer, double inner, DonutArc arc)
+    internal static Geometry DonutStroke(double outer, double midRadius, (double Start, double Sweep) span)
     {
-        double end = arc.StartAngle + arc.Sweep;
-        (double X, double Y) p1 = DonutMath.ArcPoint(outer, outer, outer, arc.StartAngle);
-        (double X, double Y) p2 = DonutMath.ArcPoint(outer, outer, outer, end);
-        (double X, double Y) p3 = DonutMath.ArcPoint(outer, outer, inner, end);
-        (double X, double Y) p4 = DonutMath.ArcPoint(outer, outer, inner, arc.StartAngle);
-        bool large = arc.Sweep > 180;
         var geometry = new StreamGeometry();
         using (StreamGeometryContext ctx = geometry.Open())
         {
-            ctx.BeginFigure(new Point(p1.X, p1.Y), true);
-            ctx.ArcTo(new Point(p2.X, p2.Y), new Size(outer, outer), 0, large, SweepDirection.Clockwise);
-            ctx.LineTo(new Point(p3.X, p3.Y));
-            ctx.ArcTo(new Point(p4.X, p4.Y), new Size(inner, inner), 0, large, SweepDirection.CounterClockwise);
-            ctx.EndFigure(true);
+            (double X, double Y) from = DonutMath.ArcPoint(outer, outer, midRadius, span.Start);
+            (double X, double Y) to = DonutMath.ArcPoint(outer, outer, midRadius, span.Start + span.Sweep);
+            ctx.BeginFigure(new Point(from.X, from.Y), false);
+            ctx.ArcTo(new Point(to.X, to.Y), new Size(midRadius, midRadius), 0, span.Sweep > 180, SweepDirection.Clockwise);
+            ctx.EndFigure(false);
         }
 
         return geometry;
@@ -170,7 +170,7 @@ internal static class ChartVisuals
     {
         // Columns share the width of the card; cells are wide rather than square so the map reads as a band, not a thumbnail.
         const double cell = 22;
-        const double gap = 3;
+        const double gap = 2;
         double max = HeatmapMath.Max(map.Values);
         int rows = map.RowLabels.Count;
         int cols = map.ColumnLabels.Count;
@@ -195,7 +195,6 @@ internal static class ChartVisuals
             }
 
             TextBlock label = Caption(map.ColumnLabels[c]);
-            label.FontSize = 10;
             label.TextWrapping = TextWrapping.NoWrap;
             label.HorizontalAlignment = HorizontalAlignment.Left;
             label.Margin = new Thickness(0, 0, 0, 4);
@@ -208,7 +207,6 @@ internal static class ChartVisuals
             if (!string.IsNullOrEmpty(map.RowLabels[r]))
             {
                 TextBlock label = Caption(map.RowLabels[r]);
-                label.FontSize = 10;
                 label.VerticalAlignment = VerticalAlignment.Center;
                 label.Margin = new Thickness(0, 0, 8, 0);
                 Grid.SetRow(label, r + 1);
@@ -229,7 +227,6 @@ internal static class ChartVisuals
 
         var legend = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
         TextBlock less = Caption("Less");
-        less.FontSize = 10;
         Resource(less, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
         less.Margin = new Thickness(0, 0, 6, 0);
         less.VerticalAlignment = VerticalAlignment.Center;
@@ -242,7 +239,6 @@ internal static class ChartVisuals
         }
 
         TextBlock more = Caption("More");
-        more.FontSize = 10;
         Resource(more, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
         more.Margin = new Thickness(3, 0, 0, 0);
         more.VerticalAlignment = VerticalAlignment.Center;
@@ -258,7 +254,7 @@ internal static class ChartVisuals
 
     internal static Border HeatCell(double intensity, double width, double height)
     {
-        var box = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(2) };
+        var box = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(4) };
         if (intensity <= 0)
         {
             (byte r, byte g, byte b) = HeatmapMath.Blend(0);
@@ -290,7 +286,7 @@ internal static class ChartVisuals
         }
 
         var stack = new StackPanel();
-        TextBlock heading = Styled(new TextBlock { Text = title, Margin = new Thickness(0, 0, 0, 10) }, "Blocker.Text.CardTitle");
+        TextBlock heading = Styled(new TextBlock { Text = title, Margin = new Thickness(0, 0, 0, 12) }, "Blocker.Text.CardTitle");
         stack.Children.Add(heading);
         stack.Children.Add(chart);
         return stack;

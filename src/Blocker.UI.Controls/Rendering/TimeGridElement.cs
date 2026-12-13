@@ -31,6 +31,9 @@ internal sealed class TimeGridViewState
 
     /// <summary>Gets or sets the toggle controls of the latest render per <see cref="UiToggle"/> id, reused by the next render.</summary>
     public Dictionary<string, KeptToggle> Toggles { get; set; } = [];
+
+    /// <summary>Gets or sets the rolling hero values of the latest render per stat label, reused by the next render so a changed number rolls.</summary>
+    public Dictionary<string, RollingText> Values { get; set; } = [];
 }
 
 /// <summary>A toggle control kept across re-renders, so a state change animates and hover stays instead of starting over.</summary>
@@ -210,13 +213,13 @@ internal sealed class TimeGridElement : Grid
         }
 
         var border = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
-        border.BindResource(Border.BorderBrushProperty, "Blocker.Border.Strong");
+        border.BindResource(Border.BorderBrushProperty, "Blocker.Separator");
         return border;
     }
 
     private Button BuildDayButton(UiTimeGridDay day)
     {
-        var label = new TextBlock { Text = day.Label, HorizontalAlignment = HorizontalAlignment.Center, FontSize = 11, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        var label = new TextBlock { Text = day.Label, HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         label.BindResource(Control.ThemeProperty, "Blocker.Text.Caption");
         label.BindResource(TextBlock.ForegroundProperty, day.IsToday ? "Blocker.Text.Primary" : "Blocker.Text.Secondary");
 
@@ -227,25 +230,27 @@ internal sealed class TimeGridElement : Grid
             var text = new TextBlock
             {
                 Text = number.ToString(CultureInfo.InvariantCulture),
-                FontSize = 18,
-                FontWeight = day.IsToday ? FontWeight.SemiBold : FontWeight.Normal,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            text.BindResource(TextBlock.ForegroundProperty, "Blocker.Text.Primary");
-            var badge = new Border
+            text.BindResource(Control.ThemeProperty, "Blocker.Text.Body");
+            var badge = new ShapeBadge
             {
-                Width = 34,
-                Height = 34,
-                CornerRadius = new CornerRadius(17),
+                Width = 28,
+                Height = 28,
                 Margin = new Thickness(0, 2, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Child = text,
+                Content = text,
+                Shape = day.IsToday ? ExpressiveShape.Cookie9 : ExpressiveShape.Circle,
             };
             if (day.IsToday)
             {
-                badge.BorderThickness = new Thickness(1);
-                badge.BindResource(Border.BorderBrushProperty, "Blocker.Accent.Text");
+                badge.BindResource(ShapeBadge.FillProperty, "Blocker.Accent");
+                text.BindResource(TextBlock.ForegroundProperty, "Blocker.Text.OnAccent");
+            }
+            else
+            {
+                text.BindResource(TextBlock.ForegroundProperty, "Blocker.Text.Primary");
             }
 
             stack.Children.Add(badge);
@@ -281,34 +286,22 @@ internal sealed class TimeGridElement : Grid
         var face = new Border
         {
             Padding = new Thickness(20, 8, 20, 18),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(20),
             Child = layout,
             ClipToBounds = true,
         };
         face.BindResource(Control.ThemeProperty, "Blocker.CardBorder");
         face.BindResource(Border.BackgroundProperty, "Blocker.Bg.Raised");
-        face.BindResource(Border.BorderBrushProperty, "Blocker.Border.Strong");
-        face.Resources["Blocker.Text.Title"] = CreateHeadingTheme();
+        face.BorderThickness = new Thickness(0);
 
         return new Border
         {
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(20),
             Child = face,
             Opacity = 0,
             IsHitTestVisible = false,
             BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 8, Blur = 32, Color = Color.FromArgb(128, 0, 0, 0) }),
         };
-    }
-
-    private static ControlTheme CreateHeadingTheme()
-    {
-        var heading = new ControlTheme(typeof(TextBlock));
-        heading.Setters.Add(new Setter(TextBlock.FontFamilyProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Blocker.Font.Display")));
-        heading.Setters.Add(new Setter(TextBlock.FontSizeProperty, 20.0));
-        heading.Setters.Add(new Setter(TextBlock.FontWeightProperty, FontWeight.SemiBold));
-        heading.Setters.Add(new Setter(TextBlock.ForegroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Blocker.Text.Primary")));
-        heading.Setters.Add(new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap));
-        return heading;
     }
 
     private Button BuildCloseButton()
@@ -318,13 +311,10 @@ internal sealed class TimeGridElement : Grid
             Content = new PathIcon { Data = Geometry.Parse(DismissIcon), Width = 16, Height = 16 },
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
-            MinHeight = 0,
-            MinWidth = 0,
-            Padding = new Thickness(6),
             Margin = new Thickness(0, 0, -8, 4),
         };
         ToolTip.SetTip(close, "Close");
-        close.BindResource(Control.ThemeProperty, "Blocker.Button.Subtle");
+        close.BindResource(Control.ThemeProperty, "Blocker.Button.IconSmall");
         AutomationProperties.SetName(close, "Close");
         if (_grid.DismissId is { } dismissId)
         {

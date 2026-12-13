@@ -22,17 +22,18 @@ internal static class ControlVisuals
         if (node is { IconOnly: true, Icon: { } onlyIcon })
         {
             button.Content = Icon(onlyIcon, 18);
-            button.MinWidth = 32;
-            button.MinHeight = 32;
+            Styled(button, node.Variant == UiButtonVariant.Subtle ? "Blocker.Button.IconSmall" : ToneMap.ButtonStyleKey(node.Variant));
+            BindResource(button, Layoutable.HeightProperty, "Blocker.Control.Height.Small");
+            BindResource(button, Layoutable.MinWidthProperty, "Blocker.Control.Height.Small");
             button.Padding = new Thickness(8, 0, 8, 0);
             ToolTip.SetTip(button, node.Label);
         }
         else if (node.ShortLabel is { } shortLabel)
         {
             button.Content = shortLabel;
-            button.MinWidth = 32;
-            button.MinHeight = 32;
-            button.Padding = new Thickness(10, 0, 10, 0);
+            BindResource(button, Layoutable.HeightProperty, "Blocker.Control.Height.Small");
+            BindResource(button, Layoutable.MinWidthProperty, "Blocker.Control.Height.Small");
+            button.Padding = new Thickness(12, 0, 12, 0);
             ToolTip.SetTip(button, node.Label);
         }
         else
@@ -56,7 +57,7 @@ internal static class ControlVisuals
         }
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        PathIcon symbol = Icon(value, 16);
+        GlyphIcon symbol = Icon(value, 16);
         symbol.Margin = new Thickness(0, 0, 8, 0);
         symbol.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(symbol);

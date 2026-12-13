@@ -72,7 +72,7 @@ public sealed class GlyphIcon : Control
         double scale = Size / Grid;
         using (context.PushTransform(Matrix.CreateScale(scale, scale)))
         {
-            context.DrawGeometry(Foreground ?? Brushes.White, null, UiIconMap.ToGeometry(Icon));
+            context.DrawGeometry(Foreground ?? Brushes.White, null, UiIconMap.ToGeometry(Icon, IsFilled));
         }
     }
 }

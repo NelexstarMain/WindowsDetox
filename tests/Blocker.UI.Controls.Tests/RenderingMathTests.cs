@@ -25,9 +25,27 @@ public sealed class RenderingMathTests
         Assert.Equal(paths.Count, paths.Distinct().Count());
     }
 
+    [Theory]
+    [MemberData(nameof(AllIcons))]
+    public Task Every_icon_has_outline_and_filled_geometry_inside_the_grid(UiIcon icon) =>
+        HeadlessUi.RunAsync(() =>
+        {
+            foreach (bool filled in new[] { false, true })
+            {
+                Avalonia.Rect bounds = UiIconMap.ToGeometry(icon, filled).Bounds;
+
+                Assert.True(bounds.Width > 4 && bounds.Height > 4, $"{icon} filled={filled} is too small: {bounds}");
+                Assert.True(bounds.X >= 0 && bounds.Y >= 0 && bounds.Right <= 24 && bounds.Bottom <= 24, $"{icon} filled={filled} leaves the grid: {bounds}");
+            }
+        });
+
     [Fact]
     public void Icon_map_rejects_undefined_values() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToPathData((UiIcon)999));
+
+    [Fact]
+    public void Icon_art_rejects_undefined_values() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToArt((UiIcon)999));
 
     [Fact]
     public void Every_tone_has_theme_keys()

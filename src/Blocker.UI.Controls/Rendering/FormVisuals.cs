@@ -14,7 +14,7 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Forms: field layout, submit and footer actions, notes and the individual field controls.</summary>
 internal static class FormVisuals
 {
-    private const double FormFieldGap = 10;
+    private const double FormFieldGap = 12;
 
     internal static Control BuildForm(UiVisualBuilder owner, UiForm form)
     {
@@ -80,7 +80,7 @@ internal static class FormVisuals
             if (!labelled && !inlineComposer)
             {
                 TextBlock label = Caption(field.Label);
-                label.Margin = new Thickness(0, 0, 0, 6);
+                label.Margin = new Thickness(0, 0, 0, 8);
                 group.Children.Add(label);
             }
 
@@ -175,7 +175,7 @@ internal static class FormVisuals
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (note.Icon is { } icon)
         {
-            PathIcon symbol = Icon(icon, 18, "Blocker.Text.Secondary");
+            GlyphIcon symbol = Icon(icon, 18, "Blocker.Text.Secondary");
             symbol.Margin = new Thickness(0, 2, 12, 0);
             symbol.VerticalAlignment = VerticalAlignment.Top;
             row.Children.Add(symbol);
@@ -204,7 +204,7 @@ internal static class FormVisuals
         if (row.ColumnDefinitions.Count > 0)
         {
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var dash = new TextBlock { Text = "–", Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            var dash = new TextBlock { Text = "–", Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             BindResource(dash, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             Grid.SetRow(dash, 1);
             Grid.SetColumn(dash, row.ColumnDefinitions.Count - 1);

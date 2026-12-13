@@ -23,6 +23,9 @@ internal sealed class UiVisualBuilder
     private readonly TimeGridViewState _timeGridState;
     private readonly Dictionary<string, KeptToggle> _previousToggles;
     private readonly Dictionary<string, KeptToggle> _toggles = [];
+    private readonly Dictionary<string, RollingText> _previousValues;
+    private readonly Dictionary<string, RollingText> _values = [];
+    private bool _heroTaken;
 
     /// <summary>Initializes a new instance of the <see cref="UiVisualBuilder"/> class.</summary>
     /// <param name="raise">Called when the user interacts with a button, toggle or form.</param>
@@ -33,17 +36,37 @@ internal sealed class UiVisualBuilder
     /// </param>
     /// <param name="timeGridState">View state that survives re-renders (time grid scroll position); a fresh one when omitted.</param>
     /// <param name="animateArrival">Whether charts and progress bars play their arrival (grow from zero, fade in); only the first render of a view does.</param>
-    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false)
+    /// <param name="tone">The tone of the widget that hosts the tree; none outside widgets.</param>
+    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false, WidgetTone tone = WidgetTone.None)
     {
         _raise = raise;
+        Tone = tone;
         _animateArrival = animateArrival;
         Flat = flat;
         _timeGridState = timeGridState ?? new TimeGridViewState();
         _previousToggles = _timeGridState.Toggles;
         _timeGridState.Toggles = _toggles;
+        _previousValues = _timeGridState.Values;
+        _timeGridState.Values = _values;
     }
 
     internal bool Flat { get; }
+
+    internal WidgetTone Tone { get; }
+
+    internal WidgetTone HeroTone => Tone == WidgetTone.None ? WidgetTone.Neutral : Tone;
+
+    internal bool TakeHeroSlot()
+    {
+        bool available = !_heroTaken;
+        _heroTaken = true;
+        return available;
+    }
+
+    /// <summary>Builds <paramref name="node"/> as an iOS grouped list: the root's children become the rows of one panel.</summary>
+    /// <param name="node">The root node.</param>
+    /// <returns>The element.</returns>
+    public Control BuildGrouped(UiNode node) => GroupedVisuals.BuildList(this, GroupedVisuals.RootChildren(node));
 
     internal bool InPopover { get; private set; }
 
@@ -73,6 +96,24 @@ internal sealed class UiVisualBuilder
         kept.Settling = false;
         _toggles[id] = kept;
         return (T)kept.Control;
+    }
+
+    /// <summary>Returns the text block that showed the value labelled <paramref name="key"/> in the previous render, or a new one, so a changed number rolls.</summary>
+    internal RollingText KeepValue(string key, Func<RollingText> create)
+    {
+        RollingText block;
+        if (_values.ContainsKey(key) || !_previousValues.TryGetValue(key, out RollingText? kept))
+        {
+            block = create();
+        }
+        else
+        {
+            Detach(kept);
+            block = kept;
+        }
+
+        _values[key] = block;
+        return block;
     }
 
     private void RaiseUnlessSettling(KeptToggle toggle, UiAction action)
@@ -112,11 +153,12 @@ internal sealed class UiVisualBuilder
     public Control Build(UiNode node, bool insideCard = false) => node switch
     {
         UiPage page => LayoutVisuals.BuildPage(this, page),
+        UiStack stack when ChoiceVisuals.IsTile(stack) => ChoiceVisuals.BuildTile(this, stack),
         UiStack stack => LayoutVisuals.BuildStack(this, stack, insideCard),
         UiGrid grid => LayoutVisuals.BuildGrid(this, grid, insideCard),
-        UiCard card => LayoutVisuals.BuildCard(this, card),
+        UiCard card => LayoutVisuals.BuildCard(this, card, insideCard),
         UiText text => TextVisuals.BuildText(this, text),
-        UiStatTile tile => TextVisuals.BuildStatTile(tile, insideCard, Flat),
+        UiStatTile tile => TextVisuals.BuildStatTile(this, tile, insideCard),
         UiProgress progress => TextVisuals.BuildProgress(progress, _animateArrival),
         UiBarChart chart => ChartVisuals.BuildBarChart(chart, _animateArrival),
         UiLineChart chart => ChartVisuals.BuildLineChart(chart, _animateArrival),
@@ -145,8 +187,7 @@ internal sealed class UiVisualBuilder
         stack.Children.Add(reason);
         foreach (string error in errors.Take(3))
         {
-            TextBlock line = Styled(new TextBlock { Text = error, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.Mono");
-            line.FontSize = 11;
+            TextBlock line = Styled(new TextBlock { Text = error, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.MonoSmall");
             line.TextWrapping = TextWrapping.Wrap;
             BindResource(line, TextBlock.ForegroundProperty, "Blocker.Danger");
             stack.Children.Add(line);
