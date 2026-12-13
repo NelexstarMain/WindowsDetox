@@ -1,10 +1,11 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
 
@@ -19,7 +20,7 @@ internal static class LayoutVisuals
     private const double RowMaxWidth = 640;
     private const double DismissRestingOpacity = 0.55;
 
-    internal static FrameworkElement BuildPage(UiVisualBuilder owner, UiPage page)
+    internal static Control BuildPage(UiVisualBuilder owner, UiPage page)
     {
         var root = new StackPanel();
         root.Children.Add(Styled(new TextBlock { Text = page.Title }, "Blocker.Text.Title"));
@@ -35,7 +36,7 @@ internal static class LayoutVisuals
         return root;
     }
 
-    internal static FrameworkElement BuildStack(UiVisualBuilder owner, UiStack stack, bool insideCard) =>
+    internal static Control BuildStack(UiVisualBuilder owner, UiStack stack, bool insideCard) =>
         BuildChildren(owner, stack.Children, stack.Orientation, UiMetrics.GapPixels(stack.Gap), insideCard);
 
     internal static Panel BuildChildren(UiVisualBuilder owner, IReadOnlyList<UiNode> children, UiOrientation orientation, double gap, bool insideCard)
@@ -46,7 +47,7 @@ internal static class LayoutVisuals
         }
 
         var panel = new StackPanel();
-        foreach (FrameworkElement element in BuildSequence(owner, children, insideCard))
+        foreach (Control element in BuildSequence(owner, children, insideCard))
         {
             if (panel.Children.Count > 0)
             {
@@ -60,7 +61,7 @@ internal static class LayoutVisuals
     }
 
     // Consecutive task rows become one list (no gaps, a hairline between rows), so the caller's spacing applies around the list.
-    internal static IEnumerable<FrameworkElement> BuildSequence(UiVisualBuilder owner, IReadOnlyList<UiNode> children, bool insideCard)
+    internal static IEnumerable<Control> BuildSequence(UiVisualBuilder owner, IReadOnlyList<UiNode> children, bool insideCard)
     {
         int index = 0;
         while (index < children.Count)
@@ -84,19 +85,19 @@ internal static class LayoutVisuals
     internal static bool IsChecklistRow(UiNode node) => node is UiToggle { Style: UiToggleStyle.Checkbox }
         or UiStack { Orientation: UiOrientation.Horizontal, Children: [UiToggle { Style: UiToggleStyle.Checkbox }, ..] };
 
-    internal static Border ChecklistRow(FrameworkElement content)
+    internal static Border ChecklistRow(Control content)
     {
         var row = new Border { Child = content, Padding = new Thickness(8, 6, 8, 6), MinHeight = 44, BorderThickness = new Thickness(0, 0, 0, 1), Background = Brushes.Transparent };
-        row.SetResourceReference(Border.BorderBrushProperty, "Blocker.Border.Subtle");
-        row.MouseEnter += (_, _) => row.SetResourceReference(Border.BackgroundProperty, "Blocker.Bg.Raised");
-        row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+        BindResource(row, Border.BorderBrushProperty, "Blocker.Border.Subtle");
+        row.PointerEntered += (_, _) => BindResource(row, Border.BackgroundProperty, "Blocker.Bg.Raised");
+        row.PointerExited += (_, _) => row.Background = Brushes.Transparent;
         return row;
     }
 
     internal static Border ChecklistGroup(Panel list)
     {
         var group = new Border { Child = list, BorderThickness = new Thickness(0, 1, 0, 0) };
-        group.SetResourceReference(Border.BorderBrushProperty, "Blocker.Border.Subtle");
+        BindResource(group, Border.BorderBrushProperty, "Blocker.Border.Subtle");
         return group;
     }
 
@@ -107,11 +108,11 @@ internal static class LayoutVisuals
         var row = new Grid { Background = Brushes.Transparent };
         KeyShortcuts.SetIsScope(row, true);
         bool flexibleFirst = children.Count > 1 && children[0] is UiText or UiToggle or UiProgress;
-        FrameworkElement? dismiss = null;
+        Control? dismiss = null;
         for (int i = 0; i < children.Count; i++)
         {
             bool isDismiss = i > 0 && i == children.Count - 1 && IsDismissAction(children[i]) && children[0] is UiToggle or UiText;
-            FrameworkElement element = isDismiss ? BuildDismissIcon(owner, (UiButton)children[i]) : owner.Build(children[i], insideCard);
+            Control element = isDismiss ? BuildDismissIcon(owner, (UiButton)children[i]) : owner.Build(children[i], insideCard);
             if (i > 0)
             {
                 element.Margin = new Thickness(gap, 0, 0, 0);
@@ -146,10 +147,11 @@ internal static class LayoutVisuals
     // Removing a list entry is rare next to ticking it, so the "x" is muted until the pointer or keyboard focus is on its row.
     internal static bool IsDismissAction(UiNode node) => node is UiButton { Variant: UiButtonVariant.Subtle, Icon: UiIcon.Dismiss };
 
-    internal static FrameworkElement BuildDismissIcon(UiVisualBuilder owner, UiButton node)
+    internal static Control BuildDismissIcon(UiVisualBuilder owner, UiButton node)
     {
-        var button = new Button { IsEnabled = node.IsEnabled, Opacity = DismissRestingOpacity, MinHeight = 32, MinWidth = 32, Padding = new Thickness(8, 0, 8, 0), ToolTip = node.Label, Content = Icon(UiIcon.Dismiss, 16) };
-        button.SetResourceReference(FrameworkElement.StyleProperty, ToneMap.ButtonStyleKey(node.Variant));
+        var button = new Button { IsEnabled = node.IsEnabled, Opacity = DismissRestingOpacity, MinHeight = 32, MinWidth = 32, Padding = new Thickness(8, 0, 8, 0), Content = Icon(UiIcon.Dismiss, 16) };
+        ToolTip.SetTip(button, node.Label);
+        Styled(button, ToneMap.ButtonStyleKey(node.Variant));
         AutomationProperties.SetName(button, node.Label);
         AutomationProperties.SetAutomationId(button, node.Id);
         string id = node.Id;
@@ -157,22 +159,27 @@ internal static class LayoutVisuals
         return button;
     }
 
-    internal static void RevealOnHover(Grid row, FrameworkElement action)
+    internal static void RevealOnHover(Grid row, Control action)
     {
-        void Update() => action.Opacity = row.IsMouseOver || action.IsKeyboardFocusWithin ? 1 : DismissRestingOpacity;
-        row.MouseEnter += (_, _) => Update();
-        row.MouseLeave += (_, _) => Update();
-        action.GotKeyboardFocus += (_, _) => Update();
-        action.LostKeyboardFocus += (_, _) => Update();
+        void Update() => action.Opacity = row.IsPointerOver || action.IsKeyboardFocusWithin ? 1 : DismissRestingOpacity;
+        row.PointerEntered += (_, _) => Update();
+        row.PointerExited += (_, _) => Update();
+        action.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == InputElement.IsKeyboardFocusWithinProperty)
+            {
+                Update();
+            }
+        };
     }
 
-    internal static FrameworkElement BuildGrid(UiVisualBuilder owner, UiGrid grid, bool insideCard)
+    internal static Control BuildGrid(UiVisualBuilder owner, UiGrid grid, bool insideCard)
     {
         const double gap = 12;
         var panel = new UniformGrid { Columns = Math.Clamp(grid.Columns, 1, 6), Margin = new Thickness(-gap / 2) };
         foreach (UiNode child in grid.Children)
         {
-            FrameworkElement element = owner.Build(child, insideCard);
+            Control element = owner.Build(child, insideCard);
             element.Margin = new Thickness(gap / 2);
             panel.Children.Add(element);
         }
@@ -183,7 +190,7 @@ internal static class LayoutVisuals
         return wrapper;
     }
 
-    internal static FrameworkElement BuildCard(UiVisualBuilder owner, UiCard card)
+    internal static Control BuildCard(UiVisualBuilder owner, UiCard card)
     {
         Panel stack = BuildCardStack(owner, card);
         return owner.Flat ? stack : Styled(new Border { Child = stack }, "Blocker.CardBorder");
@@ -199,7 +206,7 @@ internal static class LayoutVisuals
         }
 
         bool first = true;
-        foreach (FrameworkElement element in BuildSequence(owner, card.Children, insideCard: true))
+        foreach (Control element in BuildSequence(owner, card.Children, insideCard: true))
         {
             if (!first || hasHeader)
             {
@@ -213,7 +220,7 @@ internal static class LayoutVisuals
         return stack;
     }
 
-    internal static FrameworkElement BuildCardHeader(UiCard card)
+    internal static Control BuildCardHeader(UiCard card)
     {
         var header = new Grid();
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -221,7 +228,7 @@ internal static class LayoutVisuals
 
         if (card.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 20, "Blocker.Text.Secondary");
+            PathIcon symbol = Icon(icon, 20, "Blocker.Text.Secondary");
             symbol.Margin = new Thickness(0, 1, 12, 0);
             symbol.VerticalAlignment = VerticalAlignment.Top;
             header.Children.Add(symbol);

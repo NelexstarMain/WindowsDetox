@@ -1,7 +1,9 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Rendering;
@@ -14,28 +16,32 @@ namespace Blocker.UI.Controls.Rendering;
 /// </summary>
 public sealed class UiNodeView : ContentControl
 {
-    /// <summary>Identifies the <see cref="Node"/> dependency property.</summary>
-    public static readonly DependencyProperty NodeProperty = DependencyProperty.Register(
-        nameof(Node), typeof(UiNode), typeof(UiNodeView), new PropertyMetadata(null, OnNodeChanged));
+    /// <summary>Identifies the <see cref="Node"/> styled property.</summary>
+    public static readonly StyledProperty<UiNode?> NodeProperty = AvaloniaProperty.Register<UiNodeView, UiNode?>(nameof(Node));
 
-    /// <summary>Identifies the <see cref="IsFlat"/> dependency property.</summary>
-    public static readonly DependencyProperty IsFlatProperty = DependencyProperty.Register(
-        nameof(IsFlat), typeof(bool), typeof(UiNodeView), new PropertyMetadata(false, OnNodeChanged));
+    /// <summary>Identifies the <see cref="IsFlat"/> styled property.</summary>
+    public static readonly StyledProperty<bool> IsFlatProperty = AvaloniaProperty.Register<UiNodeView, bool>(nameof(IsFlat));
 
     private readonly TimeGridViewState _timeGridState = new();
 
     private string? _shownPage;
     private bool _rebuildPending;
+    private bool _pointerHeld;
+
+    static UiNodeView()
+    {
+        NodeProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
+        IsFlatProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
+    }
 
     /// <summary>Initializes a new instance of the <see cref="UiNodeView"/> class.</summary>
     public UiNodeView()
     {
-        IsTabStop = false;
+        Focusable = false;
         BlockerTheme.EnsureApplied();
-        AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) => FlushPendingRebuild()), handledEventsToo: true);
-        AddHandler(MouseRightButtonUpEvent, new MouseButtonEventHandler((_, _) => FlushPendingRebuild()), handledEventsToo: true);
-        AddHandler(Mouse.LostMouseCaptureEvent, new MouseEventHandler((_, _) => FlushPendingRebuild()), handledEventsToo: true);
-        MouseLeave += (_, _) => FlushPendingRebuild();
+        AddHandler(PointerPressedEvent, (_, _) => _pointerHeld = true, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, (_, _) => ReleasePointer(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(PointerCaptureLostEvent, (_, _) => ReleasePointer(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     /// <summary>Raised when the user clicks a button, flips a toggle or submits a form. The argument is the action to deliver to the plugin.</summary>
@@ -44,7 +50,7 @@ public sealed class UiNodeView : ContentControl
     /// <summary>Gets or sets the tree to render.</summary>
     public UiNode? Node
     {
-        get => (UiNode?)GetValue(NodeProperty);
+        get => GetValue(NodeProperty);
         set => SetValue(NodeProperty, value);
     }
 
@@ -59,14 +65,15 @@ public sealed class UiNodeView : ContentControl
         set => SetValue(IsFlatProperty, value);
     }
 
-    private static void OnNodeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((UiNodeView)d).RequestRebuild();
-
-    private bool IsPointerHeld =>
-        IsMouseCaptureWithin || (IsMouseOver && (Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed));
+    private void ReleasePointer()
+    {
+        _pointerHeld = false;
+        FlushPendingRebuild();
+    }
 
     private void RequestRebuild()
     {
-        if (Content is not null && IsPointerHeld)
+        if (Content is not null && _pointerHeld)
         {
             _rebuildPending = true;
             return;
@@ -81,7 +88,7 @@ public sealed class UiNodeView : ContentControl
     {
         if (_rebuildPending)
         {
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, RequestRebuild);
+            Dispatcher.UIThread.Post(RequestRebuild, DispatcherPriority.Background);
         }
     }
 
@@ -102,7 +109,7 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        FrameworkElement visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving).Build(node);
+        Control visual = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving).Build(node);
         string? previousPage = _shownPage;
         _shownPage = (node as UiPage)?.Title;
         if (node is UiPage page && page.Title == previousPage && Content is ScrollViewer kept)
@@ -112,7 +119,7 @@ public sealed class UiNodeView : ContentControl
             return;
         }
 
-        FrameworkElement content = node is UiPage
+        Control content = node is UiPage
             ? new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = visual }
             : visual;
         Content = content;
@@ -121,7 +128,7 @@ public sealed class UiNodeView : ContentControl
             double rise = IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset;
             if (visual is Panel { Children.Count: > 1 } panel)
             {
-                Motion.EnterStaggered(panel.Children.Cast<UIElement>().ToList(), rise);
+                Motion.EnterStaggered(panel.Children.ToList(), rise);
             }
             else
             {
