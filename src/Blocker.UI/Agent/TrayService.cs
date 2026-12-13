@@ -128,15 +128,13 @@ internal sealed partial class TrayService : IHostedService, IDisposable
     {
         if (message == CallbackMessage)
         {
-            int notification = (int)(lParam & 0xFFFF);
-            switch (notification)
+            try
             {
-                case TrayNative.NinSelect or TrayNative.NinKeySelect:
-                    _launcher.OpenOrActivate();
-                    break;
-                case TrayNative.WmContextMenu:
-                    ShowMenu(window, (short)(wParam & 0xFFFF), (short)((wParam >> 16) & 0xFFFF));
-                    break;
+                OnTrayNotification(window, (int)(lParam & 0xFFFF), wParam);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                LogTrayActionFailed(_logger, ex);
             }
 
             return 0;
@@ -150,6 +148,19 @@ internal sealed partial class TrayService : IHostedService, IDisposable
         }
 
         return null;
+    }
+
+    private void OnTrayNotification(nint window, int notification, nint wParam)
+    {
+        switch (notification)
+        {
+            case TrayNative.NinSelect or TrayNative.NinKeySelect:
+                _launcher.OpenOrActivate();
+                break;
+            case TrayNative.WmContextMenu:
+                ShowMenu(window, (short)(wParam & 0xFFFF), (short)((wParam >> 16) & 0xFFFF));
+                break;
+        }
     }
 
     private void ShowMenu(nint window, int x, int y)
@@ -171,6 +182,9 @@ internal sealed partial class TrayService : IHostedService, IDisposable
             (Application.Current?.ApplicationLifetime as IControlledApplicationLifetime)?.Shutdown();
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A tray icon action failed; the agent keeps running.")]
+    private static partial void LogTrayActionFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The shell did not accept the tray icon.")]
     private static partial void LogAddFailed(ILogger logger);
