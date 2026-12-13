@@ -177,10 +177,10 @@ public sealed class DialogHost : Panel
         {
             _ = Motion.Animate(Scrim, Visual.OpacityProperty, 0, 1, Motion.Normal, hold: true);
             _ = Motion.Animate(Card, Visual.OpacityProperty, 0, 1, Motion.Emphasis, hold: true);
-            double dialogScale = Motion.Enabled ? Motion.DialogScale : 1;
-            _ = Motion.Animate(_scale, ScaleTransform.ScaleXProperty, dialogScale, 1, Motion.Emphasis, hold: true);
-            _ = Motion.Animate(_scale, ScaleTransform.ScaleYProperty, dialogScale, 1, Motion.Emphasis, hold: true);
-            _ = Motion.Animate(_shift, TranslateTransform.YProperty, Motion.Enabled ? Motion.FlyoutOffset : 0, 0, Motion.Emphasis, hold: true);
+            double dialogScale = Motion.Enabled ? Motion.DialogGrowScale : 1;
+            _ = Motion.Sprung(_scale, ScaleTransform.ScaleXProperty, dialogScale, 1, Motion.Entrance, hold: true);
+            _ = Motion.Sprung(_scale, ScaleTransform.ScaleYProperty, dialogScale, 1, Motion.Entrance, hold: true);
+            _ = Motion.Sprung(_shift, TranslateTransform.YProperty, Motion.Enabled ? Motion.FlyoutOffset : 0, 0, Motion.Entrance, hold: true);
         }
 
         public async Task LeaveAsync()
