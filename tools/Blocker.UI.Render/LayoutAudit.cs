@@ -52,9 +52,18 @@ internal sealed class LayoutAudit
             }
         }
 
+        foreach (Border border in Descendants(window).OfType<Border>().Where(b => b.IsVisible && b.Bounds.Width > 0 && IsStroked(b)))
+        {
+            if (StrokeClipReason(window, border) is { } reason)
+            {
+                Rect bounds = BoundsIn(window, border);
+                findings.Add((bounds.Y, bounds.X, "stroke", $"{reason}: [{Name(border)} {Format(bounds)}]"));
+            }
+        }
+
         string[] lines = [.. findings.OrderBy(f => f.Y).ThenBy(f => f.X).ThenBy(f => f.Text, StringComparer.Ordinal).Select(f => $"{f.Kind}: {f.Text}").Distinct()];
         File.WriteAllLines(Path.Combine(_directory, shot + ".txt"), lines);
-        _summary[shot] = string.Join(" ", new[] { "height", "centre", "size", "clip" }.Select(kind => $"{kind}={lines.Count(l => l.StartsWith(kind + ":", StringComparison.Ordinal))}"));
+        _summary[shot] = string.Join(" ", new[] { "height", "centre", "size", "clip", "stroke" }.Select(kind => $"{kind}={lines.Count(l => l.StartsWith(kind + ":", StringComparison.Ordinal))}"));
         File.WriteAllLines(Path.Combine(_directory, "summary.txt"), _summary.Select(pair => $"{pair.Key,-32} {pair.Value}"));
     }
 
@@ -201,6 +210,33 @@ internal sealed class LayoutAudit
                 {
                     return "overflows " + clipper.GetType().Name;
                 }
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsStroked(Border border) => border.BorderBrush is not null && border.BorderThickness != default;
+
+    private static string? StrokeClipReason(Window window, Border border)
+    {
+        Rect own = BoundsIn(window, border);
+        bool scrolled = false;
+        for (Visual? up = border.GetVisualParent(); up is not null and not Window; up = up.GetVisualParent())
+        {
+            scrolled |= up is Avalonia.Controls.Presenters.ScrollContentPresenter or ScrollViewer;
+            if (up is not Control clipper || !(clipper.ClipToBounds || clipper.Clip is not null))
+            {
+                continue;
+            }
+
+            Rect clip = clipper.Clip is { } geometry && clipper.TransformToVisual(window) is { } toWindow
+                ? geometry.Bounds.TransformToAABB(toWindow)
+                : BoundsIn(window, clipper);
+            bool scrolls = scrolled;
+            if (own.X < clip.X - 0.5 || own.Right > clip.Right + 0.5 || (!scrolls && (own.Y < clip.Y - 0.5 || own.Bottom > clip.Bottom + 0.5)))
+            {
+                return $"stroke cut by {clipper.GetType().Name} {Format(clip)}";
             }
         }
 

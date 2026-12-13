@@ -103,7 +103,7 @@ internal sealed class NavigationRail : Grid
         _menu = CreateList(MenuItems);
         _footer = CreateList(FooterItems);
         _footer.VerticalAlignment = VerticalAlignment.Bottom;
-        _footer.Margin = new Thickness(10, 0, 0, 12);
+        _footer.Padding = new Thickness(10, 6, 0, 12);
         DockPanel pane = new() { LastChildFill = true, Children = { _footer, _menu } };
         DockPanel.SetDock(_footer, Avalonia.Controls.Dock.Bottom);
         Children.Add(pane);
@@ -179,8 +179,7 @@ internal sealed class NavigationRail : Grid
         ItemsSource = items,
         Background = Avalonia.Media.Brushes.Transparent,
         BorderThickness = default,
-        Padding = new Thickness(0),
-        Margin = new Thickness(10, 8, 0, 0),
+        Padding = new Thickness(10, 8, 0, 0),
         SelectionMode = SelectionMode.Single,
     };
 

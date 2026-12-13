@@ -115,7 +115,7 @@
                                     </ContentPresenter.Transitions>
                                 </ContentPresenter>
                             </StackPanel>
-                            <Border x:Name="Focus" Margin="-3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
+                            <Border x:Name="Focus" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
                                     CornerRadius="13" Opacity="0" IsHitTestVisible="False">
                                 <Border.Transitions>
                                     <Transitions>
@@ -185,7 +185,7 @@
                                     </ContentPresenter.Transitions>
                                 </ContentPresenter>
                             </StackPanel>
-                            <Border x:Name="Focus" Margin="-3" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
+                            <Border x:Name="Focus" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
                                     CornerRadius="19" Opacity="0" IsHitTestVisible="False">
                                 <Border.Transitions>
                                     <Transitions>

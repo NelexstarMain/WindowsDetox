@@ -181,7 +181,7 @@
                           VerticalAlignment="Center" HorizontalAlignment="Center"
                           IsVisible="{Binding HasNoEditing}" />
                 <Grid Grid.Column="2" Grid.RowSpan="2" Margin="20" IsVisible="{Binding HasEditing}" RowDefinitions="*,Auto">
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Margin="-6,0,0,0" Padding="6,0,12,0">
                         <StackPanel>
                             <Border Height="36" IsVisible="{Binding IsWebsitesMode}">
                                 <TextBlock VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"

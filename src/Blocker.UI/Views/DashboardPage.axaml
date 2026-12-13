@@ -218,7 +218,7 @@
     </UserControl.Styles>
 
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-6,0" Padding="6,0">
             <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
                 <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Session" />
 

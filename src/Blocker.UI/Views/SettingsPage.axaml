@@ -8,7 +8,7 @@
              xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
              xmlns:v="using:Blocker.UI.Views"
              xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-6,0" Padding="6,0">
         <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left" bc:Stagger.IsEnabled="True">
             <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Settings" />
             <Border Height="24" />

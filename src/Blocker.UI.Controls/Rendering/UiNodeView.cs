@@ -46,6 +46,7 @@ public sealed class UiNodeView : ContentControl
     public UiNodeView()
     {
         Focusable = false;
+        ClipToBounds = false;
         BlockerTheme.EnsureApplied();
         AddHandler(PointerPressedEvent, (_, _) => _pointerHeld = true, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, (_, _) => ReleasePointer(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);

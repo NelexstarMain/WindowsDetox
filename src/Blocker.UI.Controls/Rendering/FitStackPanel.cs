@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 
 namespace Blocker.UI.Controls.Rendering;
 
@@ -10,12 +11,14 @@ namespace Blocker.UI.Controls.Rendering;
 /// </summary>
 internal sealed class FitStackPanel : Panel
 {
+    private const double FocusBleed = 6;
+
     /// <summary>Marks a child that introduces the next one, so it is dropped when the next one does not fit.</summary>
     public static readonly AttachedProperty<bool> KeepWithNextProperty =
         AvaloniaProperty.RegisterAttached<FitStackPanel, Control, bool>("KeepWithNext");
 
     /// <summary>Initializes a new instance of the <see cref="FitStackPanel"/> class.</summary>
-    public FitStackPanel() => ClipToBounds = true;
+    public FitStackPanel() => ClipToBounds = false;
 
     /// <summary>Reads <see cref="KeepWithNextProperty"/>.</summary>
     /// <param name="element">The child.</param>
@@ -50,6 +53,7 @@ internal sealed class FitStackPanel : Panel
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size finalSize)
     {
+        Clip = new RectangleGeometry(new Rect(-FocusBleed, 0, finalSize.Width + (2 * FocusBleed), finalSize.Height));
         int visible = CountThatFit(finalSize.Height);
         double y = 0;
         for (int i = 0; i < Children.Count; i++)

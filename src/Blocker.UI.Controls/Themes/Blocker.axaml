@@ -5,6 +5,10 @@
 
     <FluentTheme />
 
+    <Style Selector="Button, ToggleButton, RepeatButton, ListBoxItem, CheckBox, RadioButton, ToggleSwitch, Grid, StackPanel, DockPanel, WrapPanel, UserControl, ItemsControl, ContentPresenter">
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
@@ -690,7 +694,7 @@
                     <ControlTemplate>
                         <Grid>
                             <Border x:Name="FocusRing"
-                                    Margin="-5"
+                                    Margin="0"
                                     BorderBrush="{DynamicResource Blocker.Focus.Ring}"
                                     BorderThickness="3"
                                     CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}"
@@ -1027,7 +1031,7 @@
                                                   RecognizesAccessKey="True" />
                             </StackPanel>
                             <Border x:Name="FocusRing"
-                                    Margin="-3"
+                                    Margin="0"
                                     BorderBrush="{DynamicResource Blocker.Focus.Ring}"
                                     BorderThickness="3"
                                     CornerRadius="13"
@@ -1139,7 +1143,7 @@
                         <StackPanel x:Name="Root" Orientation="Horizontal" Background="Transparent">
                             <Panel VerticalAlignment="Center">
                                 <Border x:Name="FocusRing"
-                                        Margin="-5"
+                                        Margin="0"
                                         BorderBrush="{DynamicResource Blocker.Focus.Ring}"
                                         BorderThickness="3"
                                         CornerRadius="21"
@@ -1248,7 +1252,7 @@
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Grid>
-                            <Border x:Name="FocusRing" Margin="-5" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
+                            <Border x:Name="FocusRing" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
                                     CornerRadius="25" IsHitTestVisible="False" Opacity="0">
                                 <Border.Transitions>
                                     <Transitions>
@@ -1355,7 +1359,7 @@
                                         </Transitions>
                                     </Border.Transitions>
                                 </Border>
-                                <Border x:Name="FocusRing" Margin="-4" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3" CornerRadius="15" IsHitTestVisible="False" Opacity="0" />
+                                <Border x:Name="FocusRing" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3" CornerRadius="15" IsHitTestVisible="False" Opacity="0" />
                             </Grid>
                             <ContentPresenter x:Name="PART_ContentPresenter"
                                               Grid.Column="1"
