@@ -8,28 +8,18 @@
              xmlns:v="clr-namespace:Blocker.UI.Views">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
-            <v:HeaderRowPanel Margin="0,0,0,24">
-                <StackPanel>
-                    <TextBlock Theme="{StaticResource Blocker.Text.Title}" Text="Plugins" />
-                    <TextBlock Theme="{StaticResource Blocker.Text.Subtitle}" Margin="0,4,0,0" Text="{Binding AdminNote}" />
-                </StackPanel>
+            <v:HeaderRowPanel Margin="0,0,0,8">
+                <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Plugins" />
                 <StackPanel Orientation="Horizontal">
-                    <Button Theme="{StaticResource Blocker.Button.SecondaryPill}" Command="{Binding DownloadTemplateCommand}"
-                            ToolTip.Tip="Describe what you want to an AI agent, then install the finished .zip here. Blocker tests it before it is installed.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Template (.zip)" />
-                        </StackPanel>
-                    </Button>
-                    <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Primary}" Command="{Binding InstallCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Install (.zip)" />
-                        </StackPanel>
-                    </Button>
+                    <Button Theme="{StaticResource Blocker.Button.Tonal}" Content="Template (.zip)" Command="{Binding DownloadTemplateCommand}"
+                            ToolTip.Tip="Describe what you want to an AI agent, then install the finished .zip here. Blocker tests it before it is installed." />
+                    <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Filled}" Content="Install (.zip)" Command="{Binding InstallCommand}" />
                 </StackPanel>
             </v:HeaderRowPanel>
+            <TextBlock Theme="{StaticResource Blocker.Text.Subtitle}" Margin="0,0,0,24" Text="{Binding AdminNote}" />
 
-            <Border Margin="0,0,0,16" Padding="16,8" CornerRadius="6" BorderThickness="1"
-                    Background="Transparent" BorderBrush="{DynamicResource Blocker.Warning}"
+            <Border Margin="0,0,0,16" Padding="16,8" CornerRadius="{StaticResource Blocker.Radius.Pill}" HorizontalAlignment="Left"
+                    Background="{DynamicResource Blocker.Glass.FillStrong}" BorderBrush="{DynamicResource Blocker.Glass.Stroke}" BorderThickness="1"
                     IsVisible="{Binding IsLocked}">
                 <StackPanel Orientation="Horizontal">
                     <PathIcon Data="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"
@@ -46,78 +36,68 @@
                        Text="No plugins installed."
                        IsVisible="{Binding HasNoPlugins}" />
 
-            <ItemsControl ItemsSource="{Binding Plugins}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="vm:PluginItemViewModel">
-                        <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,20" Margin="0,0,0,20">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Classes.disabled="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PluginState.Disabled}}">
-                                    <StackPanel.Styles>
-                                        <Style Selector="StackPanel.disabled">
-                                            <Setter Property="Opacity" Value="0.6" />
-                                        </Style>
-                                    </StackPanel.Styles>
-                                    <WrapPanel>
-                                        <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                        <Border Theme="{StaticResource App.Chip}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                                Classes.faulted="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PluginState.Faulted}}">
-                                            <Border.Styles>
-                                                <Style Selector="Border.faulted">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Danger}" />
+            <Border Theme="{StaticResource Blocker.GroupedList}" IsVisible="{Binding !HasNoPlugins}">
+                <ItemsControl ItemsSource="{Binding Plugins}" bc:Stagger.IsEnabled="True">
+                    <ItemsControl.Styles>
+                        <Style Selector="ContentPresenter:nth-child(1) Border.separator">
+                            <Setter Property="IsVisible" Value="False" />
+                        </Style>
+                    </ItemsControl.Styles>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:PluginItemViewModel">
+                            <StackPanel>
+                                <Border Classes="separator" Theme="{StaticResource Blocker.GroupedSeparator}" />
+                                <Border Theme="{StaticResource Blocker.GroupedRow}" Padding="20,8" Background="Transparent">
+                                    <ToolTip.Tip>
+                                        <ItemsControl ItemsSource="{Binding Capabilities}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:CapabilityChip">
+                                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ToolTip.Tip>
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <bc:ShapeBadge Classes="cycle" Theme="{StaticResource App.Badge.Cycle}">
+                                            <v:LineIcon Art="{x:Static v:AppIconArt.Plugins}" />
+                                        </bc:ShapeBadge>
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                    Classes.disabled="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PluginState.Disabled}}">
+                                            <StackPanel.Styles>
+                                                <Style Selector="StackPanel.disabled">
+                                                    <Setter Property="Opacity" Value="0.6" />
                                                 </Style>
-                                            </Border.Styles>
-                                            <TextBlock Text="{Binding StateLabel}" Theme="{StaticResource App.ChipText}" />
-                                        </Border>
-                                    </WrapPanel>
-                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,4,0,8" TextWrapping="Wrap">
-                                        <Run Text="Version" /> <Run Text="{Binding Version, Mode=OneWay}" />
-                                        <Run Text=" by " /><Run Text="{Binding Author, Mode=OneWay}" />
-                                    </TextBlock>
-                                    <ItemsControl ItemsSource="{Binding Capabilities}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="vm:CapabilityChip">
-                                                <Border Theme="{StaticResource App.Chip}" Padding="10,3" Margin="0,0,6,6" BorderThickness="1"
-                                                        Classes.sensitive="{Binding IsPrivacySensitive}">
-                                                    <Border.Styles>
-                                                        <Style Selector="Border">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
-                                                        </Style>
-                                                        <Style Selector="Border.sensitive">
-                                                            <Setter Property="Background" Value="{DynamicResource Blocker.Warning.Soft}" />
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
-                                                        </Style>
-                                                    </Border.Styles>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <PathIcon Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" Width="12" Height="12" Margin="0,0,4,0"
-                                                                  Foreground="{DynamicResource Blocker.Warning}" IsVisible="{Binding IsPrivacySensitive}" />
-                                                        <TextBlock Text="{Binding Label}" Theme="{StaticResource App.ChipText}" FontSize="12" Foreground="{DynamicResource Blocker.Text.Secondary}" ToolTip.Tip="{Binding Name}" />
-                                                    </StackPanel>
+                                            </StackPanel.Styles>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Theme="{StaticResource Blocker.Text.Body}" FontWeight="SemiBold" Text="{Binding Name}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Border Margin="8,0,0,0" Padding="8,0" VerticalAlignment="Center" CornerRadius="{StaticResource Blocker.Radius.Pill}"
+                                                        Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="{Binding StateLabel}" />
                                                 </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
-                                               Text="Privacy: this plugin can read the titles of the windows you use."
-                                               IsVisible="{Binding HasPrivacySensitiveCapability}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
-                                    <Button Theme="{StaticResource Blocker.Button.SecondaryCompact}" Content="{Binding ToggleLabel}" MinWidth="72"
-                                            Command="{Binding $parent[ItemsControl].((vm:PluginsViewModel)DataContext).ToggleEnabledCommand}"
-                                            CommandParameter="{Binding}" />
-                                    <Button Margin="4,0,0,0" Theme="{StaticResource Blocker.Button.SubtleCompact}" Content="Remove"
-                                            Command="{Binding $parent[ItemsControl].((vm:PluginsViewModel)DataContext).RemoveCommand}" bc:KeyShortcuts.IsDeleteButton="True"
-                                            CommandParameter="{Binding}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                                            </StackPanel>
+                                            <TextBlock Theme="{StaticResource Blocker.Text.Caption}" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Version, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Author, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
+                                                       Text="Reads window titles"
+                                                       IsVisible="{Binding HasPrivacySensitiveCapability}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <Button Theme="{StaticResource Blocker.Button.SecondaryCompact}" Content="{Binding ToggleLabel}" MinWidth="72"
+                                                    Command="{Binding $parent[ItemsControl].((vm:PluginsViewModel)DataContext).ToggleEnabledCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Margin="4,0,0,0" Theme="{StaticResource Blocker.Button.SubtleCompact}" Content="Remove"
+                                                    Command="{Binding $parent[ItemsControl].((vm:PluginsViewModel)DataContext).RemoveCommand}" bc:KeyShortcuts.IsDeleteButton="True"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

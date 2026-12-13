@@ -89,7 +89,7 @@ internal static class RailTheme
 internal sealed class NavigationRail : Grid
 {
     /// <summary>Width of the left pane.</summary>
-    public const double PaneWidth = 214;
+    public const double PaneWidth = 240;
 
     private readonly ListBox _menu;
     private readonly ListBox _footer;

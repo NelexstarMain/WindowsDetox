@@ -70,7 +70,25 @@ internal sealed partial class BlockWindow : Window
         bool leaving = revealed == 0;
         TimeSpan duration = leaving ? Motion.Exit : Motion.Emphasis;
         var shift = (TranslateTransform)Tab.RenderTransform!;
-        _ = Motion.Animate(shift, TranslateTransform.XProperty, shift.X, TabWidth - revealed, duration, leaving, hold: true);
+        if (!leaving)
+        {
+            Tab.IsVisible = true;
+        }
+
+        Task slide = Motion.Animate(shift, TranslateTransform.XProperty, shift.X, TabWidth - revealed, duration, leaving, hold: true);
+        if (leaving)
+        {
+            _ = HideTabWhenGone(slide);
+        }
+    }
+
+    private async Task HideTabWhenGone(Task slide)
+    {
+        await slide;
+        if (!_viewModel.IsRevealed)
+        {
+            Tab.IsVisible = false;
+        }
     }
 
     private void OnHeaderClicked(object? sender, PointerReleasedEventArgs e)

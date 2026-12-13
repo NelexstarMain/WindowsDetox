@@ -8,7 +8,7 @@ using Blocker.UI.Controls;
 namespace Blocker.UI.Views;
 
 /// <summary>
-/// The single highlight behind the active rail item. It sits above the rail, ignores the pointer and slides to the newly active item
+/// The single highlight behind the active rail item. It sits behind the rail items, ignores the pointer and slides to the newly active item
 /// over <see cref="Motion.Normal"/>, starting from where it shows now when a slide is interrupted. It snaps (no slide) when it first
 /// appears, when the rail is resized and when Windows has animations switched off. Each move gets a fresh transform, as
 /// <see cref="Motion.Enter"/> does, so the renderer always sees a new value.
@@ -25,7 +25,7 @@ internal sealed class NavigationIndicator
 
     /// <summary>Connects the pill to the rail.</summary>
     /// <param name="navigation">The navigation rail.</param>
-    /// <param name="pill">The highlight, in the same grid as the rail and drawn above it.</param>
+    /// <param name="pill">The highlight, in the same grid as the rail and drawn below it.</param>
     public NavigationIndicator(NavigationRail navigation, Control pill)
     {
         _navigation = navigation;
@@ -83,7 +83,7 @@ internal sealed class NavigationIndicator
 
         TranslateTransform glide = new(target.X, target.Y);
         _pill.RenderTransform = glide;
-        _ = Motion.Animate(glide, TranslateTransform.XProperty, shown.X, target.X, Motion.Normal, hold: true);
-        _ = Motion.Animate(glide, TranslateTransform.YProperty, shown.Y, target.Y, Motion.Normal, hold: true);
+        _ = Motion.Sprung(glide, TranslateTransform.XProperty, shown.X, target.X, Motion.Entrance, hold: true);
+        _ = Motion.Sprung(glide, TranslateTransform.YProperty, shown.Y, target.Y, Motion.Entrance, hold: true);
     }
 }
