@@ -21,6 +21,7 @@ scenarios="$repo/tools/Blocker.UI.Render/scenarios.json"
 now_ms() { date +%s%3N; }
 total_start=$(now_ms)
 
+mkdir -p "$repo/artifacts"
 echo "build harness"
 start=$(now_ms)
 dotnet build tools/Blocker.UI.Render -c Release -m:2 --disable-build-servers -v quiet -nologo > "$repo/artifacts/render-build.log" 2>&1 \
@@ -43,7 +44,7 @@ for frames in "$out"/anim/*/; do
   [ -d "$frames" ] || continue
   name=$(basename "$frames")
   convert -delay 30 -loop 0 "$frames"*.png -resize 50% "$out/anim/$name.gif"
-  montage -label '%t' "$frames"*.png -resize 30% -tile 4x -geometry +6+6 -background '#111' -fill '#ccc' "$out/anim/$name-strip.png"
+  montage -font "$(fc-match -f '%{file}' sans)" -label '%t' "$frames"*.png -resize 30% -tile 4x -geometry +6+6 -background '#111' -fill '#ccc' "$out/anim/$name-strip.png"
   echo "animation $name: $(find "$frames" -name '*.png' | wc -l) frames -> anim/$name.gif, anim/$name-strip.png"
 done
 echo "build ${build_ms} ms, render process ${render_ms} ms, script total $(( $(now_ms) - total_start )) ms, ${count} images in ${out}"

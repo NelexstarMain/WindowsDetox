@@ -63,17 +63,32 @@ public sealed class ScenarioRunner(IDesktop desktop, TimeProvider clock, Func<Ti
     private async Task<string?> WaitAsync(Func<bool> attempt, HumanStep step, string failure)
     {
         DateTimeOffset deadline = clock.GetUtcNow() + step.Timeout;
-        while (!attempt())
+        Exception? lastReadFailure = null;
+        while (!TryAttempt(attempt, ref lastReadFailure))
         {
             if (clock.GetUtcNow() >= deadline)
             {
-                return $"{failure} within {step.Timeout.TotalSeconds:0.#} s";
+                string cause = lastReadFailure is null ? string.Empty : $" (last screen read failed: {lastReadFailure.Message})";
+                return $"{failure} within {step.Timeout.TotalSeconds:0.#} s{cause}";
             }
 
             await pause(PollInterval);
         }
 
         return null;
+    }
+
+    private static bool TryAttempt(Func<bool> attempt, ref Exception? lastReadFailure)
+    {
+        try
+        {
+            return attempt();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            lastReadFailure = ex;
+            return false;
+        }
     }
 
     private string TryDescribe()
