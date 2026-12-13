@@ -24,6 +24,7 @@ internal sealed class ScenarioRunner
 
     private readonly RunOptions _options;
     private PluginWorld? _world;
+    private LayoutAudit? _audit;
 
     public ScenarioRunner(RunOptions options) => _options = options;
 
@@ -41,6 +42,7 @@ internal sealed class ScenarioRunner
         }
 
         _ = Directory.CreateDirectory(_options.OutputDirectory);
+        _audit = new LayoutAudit(_options.OutputDirectory);
         string pluginsDirectory = Path.Combine(AppContext.BaseDirectory, "plugins");
         var time = new FakeTimeProvider(Now);
         _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
@@ -100,9 +102,23 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (shot.Target == ComponentSheet.Target)
+                {
+                    await RenderComponentSheetAsync(shot);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ForestGallery.TryParse(shot.Target, out int galleryTurns, out double galleryHeight, out int galleryColumns, out string[] galleryIds))
                 {
                     await RenderForestGalleryAsync(shot, galleryTurns, galleryHeight, galleryColumns, galleryIds);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (shot.Target == IconSheet.Target)
+                {
+                    await RenderIconSheetAsync(shot);
                     log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
                     continue;
                 }
@@ -183,6 +199,35 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(gallery);
         await SaveSettledAsync(gallery, shot.Name);
         gallery.Close();
+    }
+
+    private async Task RenderComponentSheetAsync(Scenario shot)
+    {
+        var sheet = new ComponentSheet(shot.Size is { Length: 2 } ? shot.Size[0] : 1600, shot.Size is { Length: 2 } ? shot.Size[1] : 2500);
+        sheet.Window.Show();
+        await Interaction.SettleAsync(sheet.Window);
+        sheet.Finish();
+        await Interaction.SettleAsync(sheet.Window);
+        await SaveSettledAsync(sheet.Window, shot.Name);
+        sheet.Window.Close();
+    }
+
+    private async Task RenderIconSheetAsync(Scenario shot)
+    {
+        var sheet = new Window
+        {
+            Width = shot.Size is { Length: 2 } ? shot.Size[0] : 1400,
+            Height = shot.Size is { Length: 2 } ? shot.Size[1] : 1000,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Position = new PixelPoint(0, 0),
+            ShowInTaskbar = false,
+            Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x0C)),
+            Content = IconSheet.Build(),
+        };
+        sheet.Show();
+        await Interaction.SettleAsync(sheet);
+        await SaveSettledAsync(sheet, shot.Name);
+        sheet.Close();
     }
 
     private async Task RenderDialogAsync(RenderShell shell, Scenario shot, string variant)
@@ -357,6 +402,7 @@ internal sealed class ScenarioRunner
     {
         await Task.Delay(Motion.Turn + TimeSpan.FromMilliseconds(80));
         await Interaction.SettleAsync(window);
+        _audit?.Run(window, name);
         Save(window, Path.Combine(_options.OutputDirectory, name + ".png"));
     }
 
