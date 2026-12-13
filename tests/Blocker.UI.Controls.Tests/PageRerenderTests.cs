@@ -1,64 +1,60 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Tests;
 
-[Trait("Category", "WindowsOnly")]
 public sealed class PageRerenderTests
 {
-    private static readonly Lazy<Dispatcher> UiThread = new(StartUiThread);
-
     [Fact]
-    public void A_redrawn_page_keeps_where_the_user_scrolled_to()
+    public async Task A_redrawn_page_keeps_where_the_user_scrolled_to()
     {
-        double offset = UiThread.Value.Invoke(() =>
+        double offset = await HeadlessUi.RunAsync(() =>
         {
             UiNodeView view = new();
             view.Node = Page("Forest", "first");
             Layout(view);
-            ((ScrollViewer)view.Content).ScrollToVerticalOffset(300);
+            ((ScrollViewer)view.Content!).Offset = new Vector(0, 300);
             Layout(view);
 
             view.Node = Page("Forest", "second");
             Layout(view);
-            return ((ScrollViewer)view.Content).VerticalOffset;
+            return ((ScrollViewer)view.Content!).Offset.Y;
         });
 
         Assert.Equal(300, offset);
     }
 
     [Fact]
-    public void Another_page_starts_at_the_top()
+    public async Task Another_page_starts_at_the_top()
     {
-        double offset = UiThread.Value.Invoke(() =>
+        double offset = await HeadlessUi.RunAsync(() =>
         {
             UiNodeView view = new();
             view.Node = Page("Forest", "first");
             Layout(view);
-            ((ScrollViewer)view.Content).ScrollToVerticalOffset(300);
+            ((ScrollViewer)view.Content!).Offset = new Vector(0, 300);
             Layout(view);
 
             view.Node = Page("Goals", "first");
             Layout(view);
-            return ((ScrollViewer)view.Content).VerticalOffset;
+            return ((ScrollViewer)view.Content!).Offset.Y;
         });
 
         Assert.Equal(0, offset);
     }
 
     [Fact]
-    public void A_page_arriving_never_hides_its_content_completely()
+    public async Task A_page_arriving_never_hides_its_content_completely()
     {
-        double lowest = UiThread.Value.Invoke(() =>
+        double lowest = await HeadlessUi.RunAsync(() =>
         {
             UiNodeView view = new();
             view.Node = Page("Goals", "first");
             Layout(view);
-            Panel body = (Panel)((ScrollViewer)view.Content).Content;
-            return body.Children.Cast<UIElement>().Min(child => child.Opacity);
+            Panel body = (Panel)((ScrollViewer)view.Content!).Content!;
+            return body.Children.Min(child => child.Opacity);
         });
 
         Assert.True(lowest >= Motion.PageFloor);
@@ -67,23 +63,19 @@ public sealed class PageRerenderTests
     [Fact]
     public async Task An_element_arriving_late_ends_fully_visible()
     {
-        TaskCompletionSource<double> arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        UiThread.Value.Invoke(() =>
+        double opacity = await HeadlessUi.RunAsync(async () =>
         {
             Border element = new();
             Motion.Enter(element, Motion.ContentOffset, Motion.PageFloor, TimeSpan.FromMilliseconds(30));
-            DispatcherTimer poll = new(TimeSpan.FromMilliseconds(15), DispatcherPriority.Background, (sender, _) =>
+            using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            while (element.Opacity < 1 && !deadline.IsCancellationRequested)
             {
-                if (!element.HasAnimatedProperties)
-                {
-                    ((DispatcherTimer)sender!).Stop();
-                    arrived.TrySetResult(element.Opacity);
-                }
-            }, Dispatcher.CurrentDispatcher);
-            poll.Start();
-        });
+                await Task.Delay(15, CancellationToken.None);
+            }
 
-        double opacity = await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            return element.Opacity;
+        });
 
         Assert.Equal(1, opacity);
     }
@@ -91,29 +83,5 @@ public sealed class PageRerenderTests
     private static UiPage Page(string title, string tag) =>
         Ui.Page(title, [.. Enumerable.Range(0, 60).Select(i => (UiNode)new UiText($"{tag} line {i}"))]);
 
-    private static void Layout(UIElement view)
-    {
-        view.Measure(new Size(400, 200));
-        view.Arrange(new Rect(0, 0, 400, 200));
-        view.UpdateLayout();
-    }
-
-    private static Dispatcher StartUiThread()
-    {
-        Dispatcher? dispatcher = null;
-        using ManualResetEventSlim ready = new();
-        Thread thread = new(() =>
-        {
-            dispatcher = Dispatcher.CurrentDispatcher;
-            ready.Set();
-            Dispatcher.Run();
-        })
-        {
-            IsBackground = true,
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        ready.Wait();
-        return dispatcher!;
-    }
+    private static void Layout(Control view) => HeadlessUi.Layout(view, 400, 200);
 }

@@ -1,5 +1,5 @@
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 using Vec3 = Blocker.UI.Controls.Rendering.SceneMath.Vec3;
@@ -112,7 +112,7 @@ public sealed class SceneMathTests
         Assert.True(projection.Polygons.Count > (2 * 3) + (2 * 3));
         Assert.All(projection.Polygons, p => Assert.Null(p.ItemId));
         Assert.Empty(projection.Shadows);
-        Assert.False(projection.Bounds.IsEmpty);
+        Assert.True(projection.Bounds.Width > 0 && projection.Bounds.Height > 0);
     }
 
     [Fact]
@@ -191,7 +191,8 @@ public sealed class SceneMathTests
             Point to = Centre(SceneMath.TileOutline(5, 5, yaw, next.Column, next.Row));
 
             Assert.Equal(1, Math.Abs(next.Column - start.Column) + Math.Abs(next.Row - start.Row));
-            Assert.True(Vector.Multiply(to - from, direction) > 0);
+            Point travel = to - from;
+            Assert.True((travel.X * direction.X) + (travel.Y * direction.Y) > 0);
         }
     }
 
