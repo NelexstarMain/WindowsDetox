@@ -5,6 +5,10 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Display face is Ouroboros (Velvetyne, SIL OFL), a free face close to Tan Rosebud, which the owner asked for (owner, 2026-12-13):
+  hero values and the session clock use it; body text stays Segoe UI Variable. The canvas is a calm, almost flat dark neutral with
+  much less colour (no visible grain or colour blobs). Light text never sits on a light fill: selected segments, nav items, chips and
+  toggles use dark text on the light fill. Hero values are plain large text without a pill behind them.
 - Colour is greyscale with one accent, pistachio `#C1DD91` (owner, 2026-12-12; the owner asked for the best-chosen values): neutral grey surfaces, text and tone containers (graphite,
   silver, smoke, neutral, with soft grey gradients), the canvas a barely visible grey glow, and the accent only on progress,
   the clock ring and its hour digits, the one filled button, switches when on, checkboxes, today and focus. The session clock's progress runs along
