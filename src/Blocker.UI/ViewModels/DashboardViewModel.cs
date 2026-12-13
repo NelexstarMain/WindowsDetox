@@ -34,12 +34,17 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     private string _stateLabel = "Idle";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HoursText))]
+    [NotifyPropertyChangedFor(nameof(MinutesText))]
+    [NotifyPropertyChangedFor(nameof(SecondsText))]
     private string _clockText = DurationFormat.NoClock;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RingFraction))]
     private bool _isSessionRunning;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RingFraction))]
     private double _progressRatio;
 
     [ObservableProperty]
@@ -111,8 +116,20 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     /// <summary>Gets the widgets the user put on the dashboard.</summary>
     public WidgetBoardViewModel Board { get; }
 
+    /// <summary>Gets the part of the clock ring that is lit: the time left while a session runs, none when idle.</summary>
+    public double RingFraction => IsSessionRunning ? 1 - ProgressRatio : 0;
+
     /// <summary>Gets whether no session is running.</summary>
     public bool IsIdle => !IsSessionRunning;
+
+    /// <summary>Gets the hours part of <see cref="ClockText"/>.</summary>
+    public string HoursText => ClockText.Split(':')[0];
+
+    /// <summary>Gets the minutes part of <see cref="ClockText"/>.</summary>
+    public string MinutesText => ClockText.Split(':')[1];
+
+    /// <summary>Gets the seconds part of <see cref="ClockText"/>.</summary>
+    public string SecondsText => ClockText.Split(':')[2];
 
     /// <summary>Gets whether the service is unreachable.</summary>
     public bool IsDisconnected => !Connection.IsConnected;

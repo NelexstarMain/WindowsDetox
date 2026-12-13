@@ -3,74 +3,115 @@
              x:DataType="vm:SettingsViewModel"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bc="using:Blocker.UI.Controls"
              xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
              xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
+             xmlns:v="using:Blocker.UI.Views"
              xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Theme="{StaticResource Blocker.Text.Title}" Text="Settings" />
+        <StackPanel Margin="{StaticResource Blocker.Thickness.Page}" MaxWidth="760" HorizontalAlignment="Left" bc:Stagger.IsEnabled="True">
+            <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Settings" />
             <Border Height="24" />
 
             <ItemsControl ItemsSource="{Binding Sections}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="vm:ContributionViewModel">
-                        <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
-                            <StackPanel>
-                                <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="{Binding Title}" Margin="0,0,0,16" />
-                                <rd:UiNodeView Node="{Binding Node}"
-                                               bh:UiNodeActions.Contribution="{Binding}"
-                                               bh:UiNodeActions.Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SendSectionActionCommand}" />
+                        <StackPanel Margin="0,0,0,32">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <bc:ShapeBadge Classes="cycle" Theme="{StaticResource App.Badge.Cycle}">
+                                    <Grid>
+                                        <Path Width="18" Height="18" Stretch="Uniform" Data="{Binding Icon}"
+                                              Fill="{Binding $parent[bc:ShapeBadge].Foreground}"
+                                              IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <v:LineIcon Art="{x:Static v:AppIconArt.PluginFallback}"
+                                                    IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    </Grid>
+                                </bc:ShapeBadge>
+                                <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="{Binding Title}" Margin="12,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Border>
+                            <rd:UiNodeView Node="{Binding Node}" IsGrouped="True"
+                                           bh:UiNodeActions.Contribution="{Binding}"
+                                           bh:UiNodeActions.Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SendSectionActionCommand}" />
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
-                <StackPanel>
-                    <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="Block notice" Margin="0,0,0,16" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" Text="Show when an app is blocked" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
-                                      OnContent="" OffContent=""
-                                      IsChecked="{Binding ShowBlockNotice, Mode=TwoWay}" IsEnabled="{Binding CanChangeBlockNotice}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+            <StackPanel Margin="0,0,0,32">
+                <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Block notice" Margin="0,0,0,8" />
+                <Border Theme="{StaticResource Blocker.GroupedList}">
+                    <Border Theme="{StaticResource Blocker.GroupedRow}">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <bc:ShapeBadge Theme="{StaticResource App.Badge.Olive}" Margin="0,0,12,0">
+                                <v:LineIcon Art="{x:Static v:AppIconArt.Notice}" />
+                            </bc:ShapeBadge>
+                            <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Body}" Text="Show when an app is blocked" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Show when an app is blocked"
+                                          OnContent="" OffContent=""
+                                          IsChecked="{Binding ShowBlockNotice, Mode=TwoWay}" IsEnabled="{Binding CanChangeBlockNotice}" />
+                        </Grid>
+                    </Border>
+                </Border>
+            </StackPanel>
 
-            <Border x:Name="UpdatesSection" x:DataType="vm:UpdatesViewModel" Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
-                <StackPanel>
-                    <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="Updates" Margin="0,0,0,16" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Theme="{StaticResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
-                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
-                                      OnContent="" OffContent=""
-                                      IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
-                    </Grid>
-                    <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto">
-                        <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
-                                   Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <Button Grid.Column="1" Theme="{StaticResource Blocker.Button.SecondaryPill}" Content="Check for updates"
-                                AutomationProperties.Name="Check for updates" Command="{Binding CheckCommand}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+            <StackPanel x:Name="UpdatesSection" x:DataType="vm:UpdatesViewModel" Margin="0,0,0,32">
+                <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Updates" Margin="0,0,0,8" />
+                <Border Theme="{StaticResource Blocker.GroupedList}">
+                    <StackPanel>
+                        <Border Theme="{StaticResource Blocker.GroupedRow}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <bc:ShapeBadge Theme="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
+                                    <v:LineIcon Art="{x:Static v:AppIconArt.UpdateCycle}" />
+                                </bc:ShapeBadge>
+                                <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Body}" Text="Check automatically" VerticalAlignment="Center" />
+                                <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically"
+                                              OnContent="" OffContent=""
+                                              IsChecked="{Binding AutoCheck, Mode=TwoWay}" IsEnabled="{Binding CanChangeAutoCheck}" />
+                            </Grid>
+                        </Border>
+                        <Border Theme="{StaticResource Blocker.GroupedSeparator}" />
+                        <Border Theme="{StaticResource Blocker.GroupedRow}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <bc:ShapeBadge Theme="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
+                                    <v:LineIcon Art="{x:Static v:AppIconArt.UpdateStatus}" />
+                                </bc:ShapeBadge>
+                                <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                           Text="{Binding CheckStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8,16,8" />
+                                <Button Grid.Column="2" Theme="{StaticResource Blocker.Button.Tonal}" Content="Check for updates"
+                                        VerticalAlignment="Center" AutomationProperties.Name="Check for updates" Command="{Binding CheckCommand}" />
+                            </Grid>
+                        </Border>
+                        <Border Theme="{StaticResource Blocker.GroupedSeparator}" />
+                        <Border Theme="{StaticResource Blocker.GroupedRow}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <bc:ShapeBadge Theme="{StaticResource App.Badge.Steel}" Margin="0,0,12,0">
+                                    <v:LineIcon Art="{x:Static v:AppIconArt.About}" />
+                                </bc:ShapeBadge>
+                                <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Body}" Text="Version" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                           Text="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).VersionText}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-            <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,24" Margin="0,0,0,24">
-                <StackPanel>
-                    <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="Report a problem" Margin="0,0,0,16" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0"
-                                   Text="{Binding ReportProblemHint}" />
-                        <Button Grid.Column="1" Theme="{StaticResource Blocker.Button.Secondary}" Content="Report a problem"
-                                Command="{Binding OpenReportProblemCommand}" AutomationProperties.Name="Report a problem" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <TextBlock Theme="{StaticResource Blocker.Text.MonoSmall}" Margin="0,8,0,0" Foreground="{DynamicResource Blocker.Text.Muted}" Text="{Binding VersionText}" />
+            <StackPanel Margin="0,0,0,32">
+                <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Report a problem" Margin="0,0,0,8" />
+                <Border Theme="{StaticResource Blocker.GroupedList}">
+                    <Border Theme="{StaticResource Blocker.GroupedRow}">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <bc:ShapeBadge Theme="{StaticResource App.Badge.Lavender}" Margin="0,0,12,0">
+                                <v:LineIcon Art="{x:Static v:AppIconArt.ReportProblem}" />
+                            </bc:ShapeBadge>
+                            <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8,24,8"
+                                       Text="{Binding ReportProblemHint}" />
+                            <Button Grid.Column="2" Theme="{StaticResource Blocker.Button.Tonal}" Content="Report a problem"
+                                    VerticalAlignment="Center" Command="{Binding OpenReportProblemCommand}" AutomationProperties.Name="Report a problem" />
+                        </Grid>
+                    </Border>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

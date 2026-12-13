@@ -1,6 +1,5 @@
 using System.Collections.Specialized;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
 
@@ -12,8 +11,6 @@ namespace Blocker.UI.Views;
 /// </summary>
 internal sealed class NavigationBinder
 {
-    private const string PuzzleOutline = "M5.5 7.5 H8.25 A2.5 2.5 0 1 1 12.25 7.5 H14.5 A2 2 0 0 1 16.5 9.5 V12 A2.5 2.5 0 1 1 16.5 16 V18.5 A2 2 0 0 1 14.5 20.5 H5.5 A2 2 0 0 1 3.5 18.5 V9.5 A2 2 0 0 1 5.5 7.5 Z";
-
     private readonly NavigationRail _navigation;
     private readonly ShellViewModel _shell;
     private readonly List<Control> _pluginItems = [];
@@ -110,7 +107,7 @@ internal sealed class NavigationBinder
             group.Add(new RailItem
             {
                 Label = page.Title,
-                Icon = (Control?)PluginPathIcon.TryCreate(page.Icon) ?? new LineIcon { Data = Geometry.Parse(PuzzleOutline) },
+                Icon = (Control?)PluginPathIcon.TryCreate(page.Icon) ?? new LineIcon { Art = AppIconArt.Plugins },
                 PageType = typeof(PluginPage),
                 Contribution = page,
             });

@@ -9,22 +9,40 @@
              xmlns:v="clr-namespace:Blocker.UI.Views"
              xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
     <UserControl.Resources>
-        <!-- What a widget shows: the plugin's icon and name (the only identity), then its content drawn flat on the host's surface. -->
+        <ControlTheme x:Key="ClockDigits" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Clock}">
+            <Setter Property="FontSize" Value="120" />
+            <Setter Property="LineHeight" Value="98" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </ControlTheme>
+        <ControlTheme x:Key="ClockHours" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Clock.Hours}" />
+        </ControlTheme>
+        <ControlTheme x:Key="ClockMinutes" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Clock.Minutes}" />
+        </ControlTheme>
+        <ControlTheme x:Key="ClockSeconds" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
+            <Setter Property="FontFeatures" Value="+tnum" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </ControlTheme>
+
+        <!-- What a widget shows: the plugin's icon in a tone badge and its name (the only identity), then its content drawn flat on the host's surface. -->
         <DataTemplate x:Key="App.WidgetFace" x:DataType="vm:ContributionViewModel">
             <Grid RowDefinitions="Auto,*">
-                <Grid Height="18" ColumnDefinitions="Auto,*">
-                    <Grid Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
-                        <Path Stretch="Uniform" Fill="{DynamicResource Blocker.Text.Secondary}" Data="{Binding Icon}" Opacity="0.85"
-                              IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <PathIcon Width="14" Height="14" Data="{StaticResource App.Icon.Puzzle}" Foreground="{DynamicResource Blocker.Text.Secondary}"
-                                  IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                    </Grid>
-                    <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center"
+                <Grid Height="32" ColumnDefinitions="Auto,*">
+                    <bc:ShapeBadge Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center" bc:WidgetTones.BadgeTone="{Binding Tone}">
+                        <Grid Width="18" Height="18">
+                            <Path Stretch="Uniform" Fill="{Binding $parent[bc:ShapeBadge].Foreground}" Data="{Binding Icon}"
+                                  IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <v:LineIcon Art="{x:Static v:AppIconArt.PluginFallback}"
+                                        IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </Grid>
+                    </bc:ShapeBadge>
+                    <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.CardTitle}" VerticalAlignment="Center"
                                Text="{Binding Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                AutomationProperties.Name="{Binding Title, StringFormat='Open {0}'}" />
                 </Grid>
-                <Grid Grid.Row="1" Margin="0,8,0,0" ClipToBounds="True">
-                    <rd:UiNodeView Node="{Binding Node}" IsFlat="True" VerticalAlignment="Top"
+                <Grid Grid.Row="1" Margin="0,16,0,0" ClipToBounds="True">
+                    <rd:UiNodeView Node="{Binding Node}" Tone="{Binding Tone}" IsFlat="True" VerticalAlignment="Top"
                                    bh:UiNodeActions.Contribution="{Binding}"
                                    bh:UiNodeActions.Command="{Binding $parent[v:DashboardPage].ViewModel.SendWidgetActionCommand}" />
                 </Grid>
@@ -66,14 +84,6 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
-        <Style Selector="Border.PassBadge">
-            <Setter Property="Background" Value="{DynamicResource Blocker.Glass.Surface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Edge}" />
-        </Style>
-        <Style Selector="Border.PassBadge.warning">
-            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
-        </Style>
-
         <Style Selector="TextBlock.EditToggle">
             <Setter Property="Text" Value="Edit" />
         </Style>
@@ -210,57 +220,63 @@
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
-                <TextBlock Theme="{StaticResource Blocker.Text.Title}" Text="Session" />
+                <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Session" />
 
-                <!-- The hero: the clock and the session controls drawn straight on the canvas. -->
-                <Grid Margin="0,56,0,40">
-                    <!-- Idle: one action, one shortcut. -->
-                    <StackPanel HorizontalAlignment="Center" IsVisible="{Binding IsIdle}">
-                        <!-- No session: a muted zero clock that keeps the layout of the running state (the dashes of the placeholder text get spaced out by the tabular digits). -->
-                        <TextBlock Theme="{StaticResource Blocker.Text.Clock}" Text="00:00:00" Foreground="{DynamicResource Blocker.Text.Muted}"
-                                   HorizontalAlignment="Center" Margin="0,0,0,32" AutomationProperties.Name="No session running" />
+                <Grid Margin="0,24,0,32" HorizontalAlignment="Center" RowDefinitions="Auto,Auto">
+                    <Grid Width="362" Height="362">
+                        <v:SessionRing Fraction="{Binding RingFraction}" Thickness="8" Shape="Cookie12"
+                                       FaceBrush="{DynamicResource Blocker.Clock.Face}"
+                                       TrackBrush="{DynamicResource Blocker.Border.Strong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
+                                       HeadBrush="{DynamicResource Blocker.Accent}" />
+                        <ContentControl HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="No session running"
+                                        IsVisible="{Binding IsIdle}">
+                            <StackPanel>
+                                <TextBlock Theme="{StaticResource ClockDigits}" Text="00" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                <TextBlock Theme="{StaticResource ClockDigits}" Text="00" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                            </StackPanel>
+                        </ContentControl>
+                        <ContentControl HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="Time remaining in session"
+                                        IsVisible="{Binding IsSessionRunning}">
+                            <StackPanel>
+                                <bc:RollingText TextStyle="{StaticResource ClockHours}" Text="{Binding HoursText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockMinutes}" Text="{Binding MinutesText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockSeconds}" Text="{Binding SecondsText}" Margin="0,4,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ContentControl>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsIdle}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button Theme="{StaticResource Blocker.Button.Primary}" Command="{Binding StartSessionCommand}" ToolTip.Tip="Ctrl+Enter">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="M 0,0 L 8,4.5 L 0,9 Z" Fill="{DynamicResource Blocker.Event.OnLight}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="Start session" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="12,0,0,0" Theme="{StaticResource Blocker.Button.SecondaryPill}"
+                            <Button Theme="{StaticResource Blocker.Button.Filled}" Command="{Binding StartSessionCommand}" Content="Start session" ToolTip.Tip="Ctrl+Enter" />
+                            <Button Margin="12,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}"
                                     Command="{Binding OpenAllowlistCommand}" Content="Allowlist" />
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Running: clock, progress, pass countdown and the exits. -->
-                    <StackPanel HorizontalAlignment="Center" IsVisible="{Binding IsSessionRunning}">
-                        <TextBlock Theme="{StaticResource Blocker.Text.Clock}" Text="{Binding ClockText}" HorizontalAlignment="Center"
-                                   AutomationProperties.Name="Time remaining in session" />
-                        <ProgressBar Width="360" Height="2" MinHeight="0" Margin="0,24,0,32" Minimum="0" Maximum="1"
-                                     Value="{Binding ProgressRatio, Mode=OneWay}" Background="{DynamicResource Blocker.Bg.Raised}"
-                                     Foreground="{DynamicResource Blocker.Accent.Bar}" BorderThickness="0" />
+                    <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsSessionRunning}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Theme="{StaticResource Blocker.Button.Tonal}" Command="{Binding UseEmergencyPassCommand}" Content="Emergency exit" />
+                            <Button Margin="12,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}" Command="{Binding EnterBreakGlassCodeCommand}" Content="Break-glass code" />
+                        </StackPanel>
 
-                        <Border Classes="PassBadge" Classes.warning="{Binding IsPassWarning}" Margin="0,0,0,20" Padding="14,6" CornerRadius="14"
-                                BorderThickness="1" HorizontalAlignment="Center" IsVisible="{Binding IsPassActive}">
+                        <Border Margin="0,16,0,0" Padding="12,4" HorizontalAlignment="Center" CornerRadius="{StaticResource Blocker.Radius.Pill}"
+                                Background="{DynamicResource Blocker.Glass.FillStrong}" IsVisible="{Binding IsPassActive}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding PassClockText}" Theme="{StaticResource Blocker.Text.Mono}" FontSize="14"
+                                <TextBlock Text="{Binding PassClockText}" Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Primary}"
                                            VerticalAlignment="Center" AutomationProperties.Name="Emergency pass time remaining" />
-                                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Caption}"
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Caption}"
                                            Text="Blocking is paused." IsVisible="{Binding !IsPassWarning}" />
-                                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Caption}"
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Caption}"
                                            Foreground="{DynamicResource Blocker.Text.Primary}"
                                            Text="Blocking resumes in under a minute." IsVisible="{Binding IsPassWarning}" />
                             </StackPanel>
                         </Border>
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button Theme="{StaticResource Blocker.Button.WarningPill}" Command="{Binding UseEmergencyPassCommand}" Content="Emergency exit" />
-                            <Button Margin="12,0,0,0" Theme="{StaticResource Blocker.Button.GhostPill}" Command="{Binding EnterBreakGlassCodeCommand}" Content="Break-glass code" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
                             <TextBlock Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center">
                                 <Run Text="{Binding PassesLeftText, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding PassLengthText, Mode=OneWay}" />
                             </TextBlock>
-                            <ContentControl Theme="{StaticResource Blocker.InfoBadge}" Margin="7,0,0,0">
+                            <ContentControl Theme="{StaticResource Blocker.InfoBadge}" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <ToolTip.Tip>
                                     <ToolTip Theme="{StaticResource Blocker.InfoTip.ToolTip}"
                                              Content="An emergency pass pauses blocking for a short time. Blocking resumes automatically when it expires." />
@@ -274,28 +290,28 @@
                 </Grid>
 
                 <!-- Plugin widgets the user chose. -->
-                <Grid Margin="0,8,0,16" ColumnDefinitions="*,Auto" IsVisible="{Binding Board.HasAvailable}">
-                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Muted}" Text="Widgets" VerticalAlignment="Center" />
+                <Grid Margin="0,0,0,8" ColumnDefinitions="*,Auto" IsVisible="{Binding Board.HasAvailable}">
+                    <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Widgets" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Theme="{StaticResource Blocker.Button.Subtle}" Padding="10,0" MinWidth="40"
+                        <Button Theme="{StaticResource Blocker.Button.IconSmall}"
                                 Command="{Binding Board.Picker.OpenCommand}" ToolTip.Tip="Add widgets"
                                 AutomationProperties.Name="Add widgets">
                             <PathIcon Width="16" Height="16" Data="{StaticResource App.Icon.Add}" />
                         </Button>
-                        <Button Theme="{StaticResource Blocker.Button.Subtle}" Padding="10,0" Margin="4,0,0,0"
+                        <Button Theme="{StaticResource Blocker.Button.Text}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" Margin="4,0,0,0"
                                 Command="{Binding Board.ToggleEditCommand}" ToolTip.Tip="Rearrange or remove widgets"
                                 AutomationProperties.Name="Edit widgets">
                             <TextBlock Classes="EditToggle" Classes.editing="{Binding Board.IsEditing}" VerticalAlignment="Center" />
                         </Button>
                     </StackPanel>
                 </Grid>
-                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,16" Text="{Binding WidgetsError}"
+                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,8" Text="{Binding WidgetsError}"
                            IsVisible="{Binding WidgetsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,16" Foreground="{DynamicResource Blocker.Warning}"
                            Text="{Binding Board.LayoutError}"
                            IsVisible="{Binding Board.LayoutError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,-8,0,16"
+                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,8"
                            Text="Drag a widget to move it. Drag its corner to resize. Press Esc to cancel."
                            IsVisible="{Binding Board.IsEditing}" />
 
@@ -305,7 +321,7 @@
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                             Command="{Binding Board.Picker.OpenCommand}" AutomationProperties.Name="Add first widget">
                         <Grid>
-                            <Rectangle Stroke="{DynamicResource Blocker.Border.Strong}" StrokeThickness="1" StrokeDashArray="4,4" RadiusX="12" RadiusY="12" />
+                            <Rectangle Stroke="{DynamicResource Blocker.Border.Strong}" StrokeThickness="1" StrokeDashArray="4,4" RadiusX="20" RadiusY="20" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <PathIcon Width="22" Height="22" Data="{StaticResource App.Icon.Add}" HorizontalAlignment="Center" Margin="0,0,0,6" />
                                 <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Add widgets" HorizontalAlignment="Center" />
@@ -327,22 +343,22 @@
                         <DataTemplate x:DataType="vm:WidgetItemViewModel">
                             <!-- One rounded surface per widget. Tapping it opens the plugin; edit mode swaps that for drag, resize and remove. -->
                             <Grid x:Name="Cell" Classes="WidgetCell" Classes.editing="{Binding IsEditing}" Background="Transparent">
-                                <Border Classes="Outline" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Glass.Border}"
+                                <Border Theme="{StaticResource Blocker.Widget}" />
+                                <ContentControl Classes="Face" ClipToBounds="True" Focusable="False" Margin="21"
+                                                Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}" />
+
+                                <Border Classes="Outline" CornerRadius="{StaticResource Blocker.Radius.Widget}" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}"
                                         Background="Transparent" IsHitTestVisible="False" />
 
                                 <!-- Hover outline: fades in and out instead of switching. -->
-                                <Border Classes="Hover" CornerRadius="12" Background="#0AFFFFFF" IsHitTestVisible="False" />
-
-                                <!-- Content taller than the cell loses whole trailing rows (FitStackPanel); the bottom padding keeps what stays off the edge. -->
-                                <ContentControl Classes="Face" Margin="15,13,15,12" ClipToBounds="True" Focusable="False"
-                                                Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}" />
+                                <Border Classes="Hover" CornerRadius="{StaticResource Blocker.Radius.Widget}" Background="{DynamicResource Blocker.Bg.Hover}" IsHitTestVisible="False" />
 
                                 <!-- Edit mode: dashed outline, remove button and resize handle fade in; they leave through a shorter fade and cannot be
                                      clicked while they do. -->
                                 <Grid Classes="EditLayer">
                                     <Rectangle Stroke="#40FFFFFF" StrokeThickness="1" StrokeDashArray="4,3"
-                                               RadiusX="12" RadiusY="12" Margin="0.5" IsHitTestVisible="False" />
-                                    <Button Classes="Remove" Theme="{StaticResource App.WidgetRemoveButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
+                                               RadiusX="28" RadiusY="28" Margin="0.5" IsHitTestVisible="False" />
+                                    <Button Classes="Remove" Theme="{StaticResource App.WidgetRemoveButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
                                             Command="{Binding $parent[v:DashboardPage].ViewModel.Board.RemoveCommand}"
                                             CommandParameter="{Binding}" ToolTip.Tip="Remove widget" bc:KeyShortcuts.IsDeleteButton="True"
                                             AutomationProperties.Name="{Binding Contribution.Title, StringFormat='Remove {0}'}" />
@@ -443,7 +459,7 @@
                                                         ClipToBounds="True">
                                                     <Viewbox Stretch="Uniform">
                                                         <Grid Width="{Binding SlotWidth}" Height="{Binding SlotHeight}" IsHitTestVisible="False">
-                                                            <ContentControl Margin="15,13,15,12" ClipToBounds="True" Focusable="False"
+                                                            <ContentControl Margin="20" ClipToBounds="True" Focusable="False"
                                                                             Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}" />
                                                         </Grid>
                                                     </Viewbox>

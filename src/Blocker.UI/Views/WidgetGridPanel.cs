@@ -243,7 +243,11 @@ internal sealed class WidgetGridPanel : Panel
             }
 
             _rects[child] = slot;
-            if (isNew && _hasArranged && animate)
+            if (isNew && !_hasArranged && animate)
+            {
+                Motion.Rise(child, TranslateOf(child), Motion.FlyoutOffset, Motion.PageFloor, Motion.EntranceDelay(i));
+            }
+            else if (isNew && _hasArranged && animate)
             {
                 _ = Motion.Animate(child, OpacityProperty, 0, 1, Motion.Normal);
                 Dispatcher.UIThread.Post(child.BringIntoView, DispatcherPriority.Loaded);
