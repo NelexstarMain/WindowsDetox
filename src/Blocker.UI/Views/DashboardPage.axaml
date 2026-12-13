@@ -10,8 +10,8 @@
              xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
     <UserControl.Resources>
         <ControlTheme x:Key="ClockDigits" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Clock}">
-            <Setter Property="FontSize" Value="120" />
-            <Setter Property="LineHeight" Value="98" />
+            <Setter Property="FontSize" Value="88" />
+            <Setter Property="LineHeight" Value="96" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </ControlTheme>
         <ControlTheme x:Key="ClockHours" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">

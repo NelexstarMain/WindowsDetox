@@ -83,7 +83,7 @@ hero shape: Olive = `Cookie9` / `Pill`, Steel = `Flower` / `Arch`, Lavender = `S
 | `Text.Body` | 14 / 20 | Regular | body, row titles, control labels |
 | `Text.Subtitle` | 13 / 18 | Regular, secondary | one muted line under a title |
 | `Text.Caption` | 12 / 16 | Regular, secondary | captions, axis, badges |
-| `Text.Clock` | 120 / 98 on the dashboard | **Ouroboros** (Ariel Martín Pérez / Velvetyne, SIL OFL, bundled in `Blocker.UI.Controls/Fonts`) | session clock, the one display face |
+| `Text.Clock` | 88 / 96 on the dashboard | **Ouroboros** (Ariel Martín Pérez / Velvetyne, SIL OFL, bundled in `Blocker.UI.Controls/Fonts`) | session clock, the one display face |
 No other font sizes. Buttons: 14 SemiBold (Default/Large), 13 SemiBold (Small).
 
 ### Spacing and size
