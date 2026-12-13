@@ -13,7 +13,7 @@ public sealed class TaskLabelTests
     {
         Color? colour = await HeadlessUi.RunAsync(() => LabelColour(isOn: false));
 
-        Assert.Equal(Color.Parse("#ECECEF"), colour);
+        Assert.Equal(Color.Parse("#E8ECEA"), colour);
     }
 
     [Fact]
@@ -21,7 +21,7 @@ public sealed class TaskLabelTests
     {
         Color? colour = await HeadlessUi.RunAsync(() => LabelColour(isOn: true));
 
-        Assert.Equal(Color.Parse("#85858F"), colour);
+        Assert.Equal(Color.Parse("#818884"), colour);
     }
 
     private static Color? LabelColour(bool isOn)
