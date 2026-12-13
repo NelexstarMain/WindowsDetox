@@ -1,28 +1,26 @@
-<Page x:Class="Blocker.UI.Views.PluginsPage"
-      ScrollViewer.CanContentScroll="True"
+<UserControl x:Class="Blocker.UI.Views.PluginsPage"
              x:ClassModifier="internal"
-      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
-      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-      xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
-      xmlns:v="clr-namespace:Blocker.UI.Views"
-      Title="Plugins" Background="Transparent">
+             x:DataType="vm:PluginsViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
+             xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
+             xmlns:v="clr-namespace:Blocker.UI.Views">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
             <v:HeaderRowPanel Margin="0,0,0,24">
                 <StackPanel>
-                    <TextBlock Style="{DynamicResource Blocker.Text.Title}" Text="Plugins" />
-                    <TextBlock Style="{DynamicResource Blocker.Text.Subtitle}" Margin="0,4,0,0" Text="{Binding AdminNote}" />
+                    <TextBlock Theme="{StaticResource Blocker.Text.Title}" Text="Plugins" />
+                    <TextBlock Theme="{StaticResource Blocker.Text.Subtitle}" Margin="0,4,0,0" Text="{Binding AdminNote}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Button Style="{DynamicResource Blocker.Button.SecondaryPill}" Command="{Binding DownloadTemplateCommand}"
-                            ToolTip="Describe what you want to an AI agent, then install the finished .zip here. Blocker tests it before it is installed.">
+                    <Button Theme="{StaticResource Blocker.Button.SecondaryPill}" Command="{Binding DownloadTemplateCommand}"
+                            ToolTip.Tip="Describe what you want to an AI agent, then install the finished .zip here. Blocker tests it before it is installed.">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Template (.zip)" />
                         </StackPanel>
                     </Button>
-                    <Button Margin="8,0,0,0" Style="{DynamicResource Blocker.Button.Primary}" Command="{Binding InstallCommand}">
+                    <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Primary}" Command="{Binding InstallCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Install (.zip)" />
                         </StackPanel>
@@ -32,57 +30,46 @@
 
             <Border Margin="0,0,0,16" Padding="16,8" CornerRadius="6" BorderThickness="1"
                     Background="Transparent" BorderBrush="{DynamicResource Blocker.Warning}"
-                    Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisible}}">
+                    IsVisible="{Binding IsLocked}">
                 <StackPanel Orientation="Horizontal">
-                    <ui:SymbolIcon Symbol="LockClosed24" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
-                    <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
+                    <PathIcon Data="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"
+                              Width="16" Height="16" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" />
+                    <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Primary}"
                                Text="{Binding LockMessage}" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
 
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,16" Foreground="{DynamicResource Blocker.Accent}"
-                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" AutomationProperties.Name="Working" />
+                         IsVisible="{Binding IsBusy}" AutomationProperties.Name="Working" />
 
-            <TextBlock Style="{DynamicResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+            <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
                        Text="No plugins installed."
-                       Visibility="{Binding HasNoPlugins, Converter={StaticResource BoolToVisible}}" />
+                       IsVisible="{Binding HasNoPlugins}" />
 
             <ItemsControl ItemsSource="{Binding Plugins}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:PluginItemViewModel}">
-                        <Border Style="{DynamicResource Blocker.SectionDivider}" Padding="0,0,0,20" Margin="0,0,0,20">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <StackPanel.Style>
-                                        <Style TargetType="StackPanel">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding State}" Value="Disabled">
-                                                    <Setter Property="Opacity" Value="0.6" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
+                    <DataTemplate DataType="vm:PluginItemViewModel">
+                        <Border Theme="{StaticResource Blocker.SectionDivider}" Padding="0,0,0,20" Margin="0,0,0,20">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Classes.disabled="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PluginState.Disabled}}">
+                                    <StackPanel.Styles>
+                                        <Style Selector="StackPanel.disabled">
+                                            <Setter Property="Opacity" Value="0.6" />
                                         </Style>
-                                    </StackPanel.Style>
+                                    </StackPanel.Styles>
                                     <WrapPanel>
-                                        <TextBlock Style="{DynamicResource Blocker.Text.CardTitle}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                        <Border VerticalAlignment="Center">
-                                            <Border.Style>
-                                                <Style TargetType="Border" BasedOn="{StaticResource App.Chip}">
-                                                    <Setter Property="Margin" Value="12,0,0,0" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding State}" Value="Faulted">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Danger}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
+                                        <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <Border Theme="{StaticResource App.Chip}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                Classes.faulted="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PluginState.Faulted}}">
+                                            <Border.Styles>
+                                                <Style Selector="Border.faulted">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Danger}" />
                                                 </Style>
-                                            </Border.Style>
-                                            <TextBlock Text="{Binding StateLabel}" Style="{StaticResource App.ChipText}" />
+                                            </Border.Styles>
+                                            <TextBlock Text="{Binding StateLabel}" Theme="{StaticResource App.ChipText}" />
                                         </Border>
                                     </WrapPanel>
-                                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Margin="0,4,0,8" TextWrapping="Wrap">
+                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,4,0,8" TextWrapping="Wrap">
                                         <Run Text="Version" /> <Run Text="{Binding Version, Mode=OneWay}" />
                                         <Run Text=" by " /><Run Text="{Binding Author, Mode=OneWay}" />
                                     </TextBlock>
@@ -93,41 +80,37 @@
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:CapabilityChip}">
-                                                <Border>
-                                                    <Border.Style>
-                                                        <Style TargetType="Border" BasedOn="{StaticResource App.Chip}">
-                                                            <Setter Property="Padding" Value="10,3" />
-                                                            <Setter Property="Margin" Value="0,0,6,6" />
-                                                            <Setter Property="BorderThickness" Value="1" />
+                                            <DataTemplate DataType="vm:CapabilityChip">
+                                                <Border Theme="{StaticResource App.Chip}" Padding="10,3" Margin="0,0,6,6" BorderThickness="1"
+                                                        Classes.sensitive="{Binding IsPrivacySensitive}">
+                                                    <Border.Styles>
+                                                        <Style Selector="Border">
                                                             <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsPrivacySensitive}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource Blocker.Warning.Soft}" />
-                                                                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
                                                         </Style>
-                                                    </Border.Style>
+                                                        <Style Selector="Border.sensitive">
+                                                            <Setter Property="Background" Value="{DynamicResource Blocker.Warning.Soft}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Warning}" />
+                                                        </Style>
+                                                    </Border.Styles>
                                                     <StackPanel Orientation="Horizontal">
-                                                        <ui:SymbolIcon Symbol="Warning24" FontSize="12" Margin="0,0,4,0" Foreground="{DynamicResource Blocker.Warning}"
-                                                                       Visibility="{Binding IsPrivacySensitive, Converter={StaticResource BoolToVisible}}" />
-                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource App.ChipText}" FontSize="12" Foreground="{DynamicResource Blocker.Text.Secondary}" ToolTip="{Binding Name}" />
+                                                        <PathIcon Data="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" Width="12" Height="12" Margin="0,0,4,0"
+                                                                  Foreground="{DynamicResource Blocker.Warning}" IsVisible="{Binding IsPrivacySensitive}" />
+                                                        <TextBlock Text="{Binding Label}" Theme="{StaticResource App.ChipText}" FontSize="12" Foreground="{DynamicResource Blocker.Text.Secondary}" ToolTip.Tip="{Binding Name}" />
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Style="{DynamicResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
+                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
                                                Text="Privacy: this plugin can read the titles of the windows you use."
-                                               Visibility="{Binding HasPrivacySensitiveCapability, Converter={StaticResource BoolToVisible}}" />
+                                               IsVisible="{Binding HasPrivacySensitiveCapability}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
-                                    <Button Style="{DynamicResource Blocker.Button.SecondaryCompact}" Content="{Binding ToggleLabel}" MinWidth="72"
-                                            Command="{Binding DataContext.ToggleEnabledCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    <Button Theme="{StaticResource Blocker.Button.SecondaryCompact}" Content="{Binding ToggleLabel}" MinWidth="72"
+                                            Command="{Binding $parent[ItemsControl].((vm:PluginsViewModel)DataContext).ToggleEnabledCommand}"
                                             CommandParameter="{Binding}" />
-                                    <Button Margin="4,0,0,0" Style="{DynamicResource Blocker.Button.SubtleCompact}" Content="Remove"
-                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" bc:KeyShortcuts.IsDeleteButton="True"
+                                    <Button Margin="4,0,0,0" Theme="{StaticResource Blocker.Button.SubtleCompact}" Content="Remove"
+                                            Command="{Binding $parent[ItemsControl].((vm:PluginsViewModel)DataContext).RemoveCommand}" bc:KeyShortcuts.IsDeleteButton="True"
                                             CommandParameter="{Binding}" />
                                 </StackPanel>
                             </Grid>
@@ -137,4 +120,4 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
-</Page>
+</UserControl>

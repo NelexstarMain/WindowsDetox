@@ -1,8 +1,9 @@
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Platform;
 using Blocker.UI.Controls;
 
 namespace Blocker.Stub;
@@ -22,30 +23,38 @@ internal sealed partial class BlockWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
-        PlaceInCorner();
         viewModel.CloseRequested += (_, _) => Close();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        Loaded += (_, _) =>
+        Opened += (_, _) =>
         {
-            BeginAnimation(OpacityProperty, Motion.Animate(0, 1, Motion.Normal, hold: true));
+            PlaceInCorner();
+            _ = Motion.Animate(this, OpacityProperty, 0, 1, Motion.Normal, hold: true);
             Motion.Enter(Card);
         };
-        Details.IsVisibleChanged += (_, e) =>
+        Details.PropertyChanged += (_, e) =>
         {
-            if (e.NewValue is true)
+            if (e.Property == IsVisibleProperty && e.NewValue is true)
             {
                 Motion.Enter(Details, Motion.FlyoutOffset);
             }
         };
-        Card.MouseEnter += (_, _) => viewModel.IsPointerOver = true;
-        Card.MouseLeave += (_, _) => viewModel.IsPointerOver = false;
+        Card.PointerEntered += (_, _) => viewModel.IsPointerOver = true;
+        Card.PointerExited += (_, _) => viewModel.IsPointerOver = false;
     }
 
     private void PlaceInCorner()
     {
-        Rect area = SystemParameters.WorkArea;
-        Left = area.Right - Width - ScreenMargin;
-        Top = area.Bottom - Height - ScreenMargin;
+        Screen? screen = Screens.Primary ?? Screens.ScreenFromWindow(this);
+        if (screen is null)
+        {
+            return;
+        }
+
+        PixelRect area = screen.WorkingArea;
+        double scaling = screen.Scaling;
+        Position = new PixelPoint(
+            area.Right - (int)Math.Round((Width + ScreenMargin) * scaling),
+            area.Bottom - (int)Math.Round((Height + ScreenMargin) * scaling));
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -60,13 +69,13 @@ internal sealed partial class BlockWindow : Window
     {
         bool leaving = revealed == 0;
         TimeSpan duration = leaving ? Motion.Exit : Motion.Emphasis;
-        var shift = (TranslateTransform)Tab.RenderTransform;
-        shift.BeginAnimation(TranslateTransform.XProperty, Motion.Animate(shift.X, TabWidth - revealed, duration, leaving, hold: true));
+        var shift = (TranslateTransform)Tab.RenderTransform!;
+        _ = Motion.Animate(shift, TranslateTransform.XProperty, shift.X, TabWidth - revealed, duration, leaving, hold: true);
     }
 
-    private void OnHeaderClicked(object sender, MouseButtonEventArgs e)
+    private void OnHeaderClicked(object? sender, PointerReleasedEventArgs e)
     {
-        if (_viewModel.IsExpanded)
+        if (e.InitialPressMouseButton != MouseButton.Left || _viewModel.IsExpanded)
         {
             return;
         }

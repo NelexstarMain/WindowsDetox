@@ -1,7 +1,9 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Views;
@@ -10,7 +12,7 @@ namespace Blocker.UI.Views;
 /// Session setup page. Its data context is the <see cref="SetupViewModel"/>; the picker shows the <see cref="AllowlistViewModel"/> and the
 /// saved-set row the <see cref="AppSetsViewModel"/>. Code-behind only wires those and handles the tile toggle gestures.
 /// </summary>
-internal sealed partial class SetupPage : Page, IPageShortcuts
+internal sealed partial class SetupPage : UserControl, IPageShortcuts
 {
     /// <summary>Creates the page.</summary>
     /// <param name="viewModel">Session length, passes and summary.</param>
@@ -22,7 +24,19 @@ internal sealed partial class SetupPage : Page, IPageShortcuts
         InitializeComponent();
         PickerHost.DataContext = allowlist;
         SetsHost.DataContext = sets;
+        AppTiles.AddHandler(PointerPressedEvent, OnTilePointerPressed, RoutingStrategies.Tunnel);
+        AppTiles.AddHandler(KeyDownEvent, OnTileKeyDown, RoutingStrategies.Tunnel);
+        SetNameRow.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && e.NewValue is true)
+            {
+                Dispatcher.UIThread.Post(() => SetNameBox.Focus(), DispatcherPriority.Input);
+            }
+        };
     }
+
+    /// <summary>Gets the title the navigation shows for the page.</summary>
+    public string Title => "Session setup";
 
     /// <inheritdoc />
     public bool Run(AppShortcutKind kind) => kind switch
@@ -36,34 +50,34 @@ internal sealed partial class SetupPage : Page, IPageShortcuts
     private bool FocusAppSearch()
     {
         PickerTabs.SelectedIndex = 0;
-        _ = Dispatcher.BeginInvoke(() => AppSearchBox.Focus(), DispatcherPriority.Input);
+        Dispatcher.UIThread.Post(() => AppSearchBox.Focus(), DispatcherPriority.Input);
         return true;
     }
 
-    private static void Toggle(object sender)
+    private static bool Toggle(object? source)
     {
-        if (sender is ListBoxItem { DataContext: AppEntryViewModel app })
+        if (source is Visual visual && visual.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { IsEnabled: true, DataContext: AppEntryViewModel app })
         {
             app.IsSelected = !app.IsSelected;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void OnTilePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(AppTiles).Properties.IsLeftButtonPressed)
+        {
+            Toggle(e.Source);
         }
     }
 
-    private void OnTileMouseDown(object sender, MouseButtonEventArgs e) => Toggle(sender);
-
-    private void OnTileKeyDown(object sender, KeyEventArgs e)
+    private void OnTileKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Space or Key.Enter)
+        if (e.Key is Key.Space or Key.Enter && Toggle(e.Source))
         {
-            Toggle(sender);
             e.Handled = true;
-        }
-    }
-
-    private void OnSetNameVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (e.NewValue is true && sender is UIElement box)
-        {
-            _ = Dispatcher.BeginInvoke(() => box.Focus(), DispatcherPriority.Input);
         }
     }
 }

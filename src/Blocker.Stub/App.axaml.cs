@@ -1,5 +1,7 @@
 using System.Globalization;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
 using Blocker.Contracts;
 using Blocker.Core.Ipc;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,17 +20,32 @@ internal sealed partial class App : Application
 
     private IHost? _host;
     private Mutex? _instanceLock;
+    private IClassicDesktopStyleApplicationLifetime? _lifetime;
 
     /// <inheritdoc />
-    protected override void OnStartup(StartupEventArgs e)
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    /// <inheritdoc />
+    public override void OnFrameworkInitializationCompleted()
     {
-        base.OnStartup(e);
-        StubArguments arguments = StubArguments.Parse(e.Args);
+        base.OnFrameworkInitializationCompleted();
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime lifetime)
+        {
+            return;
+        }
+
+        _lifetime = lifetime;
+        lifetime.Exit += (_, _) =>
+        {
+            _host?.Dispose();
+            _instanceLock?.Dispose();
+        };
+        StubArguments arguments = StubArguments.Parse(lifetime.Args ?? []);
 
         _instanceLock = new Mutex(initiallyOwned: true, arguments.MutexName, out bool createdNew);
         if (!createdNew || !TryPassIfeoCooldown(arguments))
         {
-            Shutdown();
+            lifetime.Shutdown();
             return;
         }
 
@@ -46,7 +63,7 @@ internal sealed partial class App : Application
         _host = builder.Build();
 
         BlockWindow window = _host.Services.GetRequiredService<BlockWindow>();
-        MainWindow = window;
+        lifetime.MainWindow = window;
         _ = ShowUnlessTurnedOffAsync(window, _host.Services.GetRequiredService<BlockScreenViewModel>());
     }
 
@@ -60,16 +77,8 @@ internal sealed partial class App : Application
         }
         else
         {
-            Shutdown();
+            _lifetime?.Shutdown();
         }
-    }
-
-    /// <inheritdoc />
-    protected override void OnExit(ExitEventArgs e)
-    {
-        _host?.Dispose();
-        _instanceLock?.Dispose();
-        base.OnExit(e);
     }
 
     private static bool TryPassIfeoCooldown(StubArguments arguments)

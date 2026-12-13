@@ -1015,6 +1015,11 @@
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Grid x:Name="Root" Background="Transparent" ColumnDefinitions="Auto,*">
+                            <Grid.Transitions>
+                                <Transitions>
+                                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                </Transitions>
+                            </Grid.Transitions>
                             <Grid x:Name="BoxHost" Width="20" Height="20" VerticalAlignment="Center" RenderTransform="none" RenderTransformOrigin="50%,50%">
                                 <Grid.Transitions>
                                     <Transitions>

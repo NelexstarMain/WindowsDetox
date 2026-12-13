@@ -11,23 +11,23 @@ public sealed class RenderingMathTests
     [MemberData(nameof(AllIcons))]
     public void Every_icon_maps_to_a_defined_symbol(UiIcon icon)
     {
-        var symbol = UiIconMap.ToSymbol(icon);
+        string path = UiIconMap.ToPathData(icon);
 
-        Assert.True(Enum.IsDefined(symbol));
-        Assert.NotEqual(Wpf.Ui.Controls.SymbolRegular.Empty, symbol);
+        Assert.False(string.IsNullOrWhiteSpace(path));
+        Assert.True(Enum.IsDefined(icon));
     }
 
     [Fact]
     public void Icon_map_gives_distinct_symbols()
     {
-        var symbols = Enum.GetValues<UiIcon>().Select(UiIconMap.ToSymbol).ToList();
+        List<string> paths = Enum.GetValues<UiIcon>().Select(UiIconMap.ToPathData).ToList();
 
-        Assert.Equal(symbols.Count, symbols.Distinct().Count());
+        Assert.Equal(paths.Count, paths.Distinct().Count());
     }
 
     [Fact]
     public void Icon_map_rejects_undefined_values() =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToSymbol((UiIcon)999));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToPathData((UiIcon)999));
 
     [Fact]
     public void Every_tone_has_theme_keys()

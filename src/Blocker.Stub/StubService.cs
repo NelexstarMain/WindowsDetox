@@ -1,6 +1,5 @@
 using System.Text.Json;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using Blocker.Contracts;
 using Blocker.Core.Ipc;
 using Blocker.Sdk.Session;
@@ -120,7 +119,7 @@ internal sealed partial class IpcStubService : IStubService, IAsyncDisposable
         try
         {
             SessionSnapshot snapshot = IpcJson.FromElement<SessionStatusDto>(e.Parameters).ToSnapshot();
-            Application.Current?.Dispatcher.BeginInvoke(() => SessionChanged?.Invoke(this, snapshot));
+            Dispatcher.UIThread.Post(() => SessionChanged?.Invoke(this, snapshot));
         }
         catch (JsonException ex)
         {

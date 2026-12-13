@@ -114,8 +114,10 @@ public sealed class UiNodeView : ContentControl
         _shownPage = (node as UiPage)?.Title;
         if (node is UiPage page && page.Title == previousPage && Content is ScrollViewer kept)
         {
-            // A redraw of the same page keeps its scroll viewer, so the reader stays where they scrolled to.
+            Vector offset = kept.Offset;
             kept.Content = visual;
+            kept.UpdateLayout();
+            kept.Offset = offset;
             return;
         }
 
