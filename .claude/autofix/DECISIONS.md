@@ -5,6 +5,8 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- On macOS the window buttons (minimize, maximize, close) sit at the top right, drawn by the app as small icon buttons; the
+  system traffic lights are hidden because they covered the logo. (owner, 2026-12-17)
 - Widgets are not redesigned into visual-only (no data text); hero numbers keep the Ouroboros display face decided on 2026-12-13.
   (agent for owner, 2026-12-17; #67)
 - Display face is Ouroboros (Velvetyne, SIL OFL), a free face close to Tan Rosebud, which the owner asked for (owner, 2026-12-13):
