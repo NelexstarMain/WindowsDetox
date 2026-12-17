@@ -269,10 +269,10 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
     private sealed record ExampleCache(int Day, TimeZoneInfo Zone, InsightsView View);
 }
 
-/// <summary>Small dashboard widget: a bar chart of the last 7 days of focus. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
+/// <summary>Small dashboard widget: a heatmap strip of the last 7 days of focus. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
 public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(store), IDashboardWidgetPlugin
 {
-    /// <summary>Days drawn by the widget chart.</summary>
+    /// <summary>Days drawn by the widget strip.</summary>
     public const int ChartDays = 7;
 
     /// <inheritdoc/>
@@ -284,13 +284,9 @@ public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(s
         Remember(context);
         InsightsView view = Store.GetView();
         int[] seconds = [.. view.DailySeconds14.TakeLast(ChartDays)];
-        UiDataPoint[] points =
-        [
-            .. Enumerable.Range(0, ChartDays).Select(i => Ui.Point(
-                InsightsFormat.DayLabel(view.Today - ChartDays + 1 + i),
-                i < seconds.Length ? Math.Round(seconds[i] / 60.0) : 0)),
-        ];
-        return ValueTask.FromResult(Ui.Card(new UiBarChart(points, null, "min")));
+        double[] minutes = [.. Enumerable.Range(0, ChartDays).Select(i => i < seconds.Length ? Math.Round(seconds[i] / 60.0) : 0)];
+        string[] quiet = [.. Enumerable.Repeat(string.Empty, ChartDays)];
+        return ValueTask.FromResult(Ui.Card(new UiHeatmap([string.Empty], quiet, [minutes], null, "min")));
     }
 }
 

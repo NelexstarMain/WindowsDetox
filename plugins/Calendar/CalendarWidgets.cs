@@ -57,6 +57,9 @@ public sealed class CalendarWidget(CalendarStore store, CalendarUiState state, C
 /// <summary>The compact dashboard widget "Next session": one flat tile that fits a single cell. Requires "ui.dashboard".</summary>
 public sealed class CalendarCompactWidget(CalendarStore store, CalendarUiState state, CalendarController controller) : CalendarContribution(store, state, controller), IDashboardWidgetPlugin
 {
+    /// <summary>Days drawn by the strip of the small widget.</summary>
+    public const int StripDays = 7;
+
     /// <inheritdoc/>
     public UiWidgetSize Size => UiWidgetSize.Small;
 
@@ -74,10 +77,17 @@ public sealed class CalendarCompactWidget(CalendarStore store, CalendarUiState s
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Builds the widget from a snapshot: the progress bar only, so nothing is clipped in a 1 x 1 cell.</summary>
-    public static UiCard Build(CalendarView view) => Ui.Card(NextProgress(view));
+    /// <summary>Builds the widget from a snapshot: a strip of planned minutes for the next days above the progress bar, so nothing is clipped in a 1 x 1 cell.</summary>
+    public static UiCard Build(CalendarView view) => Ui.Card(WeekStrip(view), NextProgress(view));
 
-    /// <summary>The single visual of both widgets: how far the running session has come, otherwise how much of today's plan is done.</summary>
+    /// <summary>A one-row heatmap of the planned minutes of today and the next six days; empty labels keep the axis quiet.</summary>
+    public static UiHeatmap WeekStrip(CalendarView view)
+    {
+        double[] minutes = [.. Enumerable.Range(0, StripDays).Select(i => (double)view.Between(view.Today + i, view.Today + i).Where(o => o.Entry.Kind == EntryKind.Session).Sum(o => o.Duration))];
+        return new UiHeatmap([string.Empty], [.. Enumerable.Repeat(string.Empty, StripDays)], [minutes], null, "min");
+    }
+
+    /// <summary>The progress visual of both widgets: how far the running session has come, otherwise how much of today's plan is done.</summary>
     public static UiProgress NextProgress(CalendarView view)
     {
         NextSession? next = view.NextSession();

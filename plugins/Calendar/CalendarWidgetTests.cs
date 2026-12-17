@@ -30,7 +30,8 @@ public class CalendarWidgetTests
             Assert.Empty(Kit.Descendants(card).OfType<UiForm>());
             Assert.Empty(Kit.Descendants(card).OfType<UiStatTile>());
             Assert.Empty(Kit.Descendants(card).OfType<UiText>());
-            Assert.IsType<UiProgress>(card.Children[0]);
+            Assert.Single(Kit.Descendants(card).OfType<UiProgress>());
+            Assert.Empty(Kit.Descendants(card).OfType<UiBarChart>());
         }
     }
 
@@ -43,14 +44,19 @@ public class CalendarWidgetTests
     }
 
     [Fact]
-    public async Task The_small_widget_is_a_single_progress_bar_so_nothing_is_clipped_in_one_cell()
+    public async Task The_small_widget_is_a_heatmap_strip_above_one_progress_bar_so_nothing_is_clipped_in_one_cell()
     {
         var rig = await Rig.CreateAsync();
         _ = await rig.AddSessionTodayAsync("Deep work", 10 * 60);
 
         UiCard card = await rig.CompactAsync();
 
-        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), Assert.IsType<UiProgress>(Assert.Single(card.Children)));
+        Assert.Equal([typeof(UiHeatmap), typeof(UiProgress)], card.Children.Select(c => c.GetType()));
+        UiHeatmap strip = Assert.IsType<UiHeatmap>(card.Children[0]);
+        Assert.Equal([60, 0, 0, 0, 0, 0, 0], Assert.Single(strip.Values));
+        Assert.All(strip.RowLabels.Concat(strip.ColumnLabels), label => Assert.Equal(string.Empty, label));
+        Assert.Equal(CalendarCompactWidget.StripDays, strip.ColumnLabels.Count);
+        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), card.Children[1]);
     }
 
     [Fact]
@@ -60,7 +66,9 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.CompactAsync();
 
-        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), Assert.IsType<UiProgress>(Assert.Single(card.Children)));
+        Assert.Equal([typeof(UiHeatmap), typeof(UiProgress)], card.Children.Select(c => c.GetType()));
+        Assert.All(Assert.Single(Assert.IsType<UiHeatmap>(card.Children[0]).Values), value => Assert.Equal(0, value));
+        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), card.Children[1]);
     }
 
     [Fact]

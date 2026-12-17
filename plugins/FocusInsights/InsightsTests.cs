@@ -1022,10 +1022,11 @@ public sealed class InsightsTests
         Assert.Empty(Descendants(card).OfType<UiStatTile>());
         Assert.Empty(Descendants(card).OfType<UiText>());
         Assert.Empty(Descendants(card).OfType<UiProgress>());
+        Assert.Empty(Descendants(card).OfType<UiBarChart>());
     }
 
     [Fact]
-    public async Task The_widget_draws_the_last_seven_days_as_a_bar_chart_ending_with_todays_focus()
+    public async Task The_widget_draws_the_last_seven_days_as_a_heatmap_strip_ending_with_todays_focus()
     {
         FakePluginContext ctx = await StartAsync();
         await RunSessionAsync(ctx, Thirty, Thirty);
@@ -1033,22 +1034,23 @@ public sealed class InsightsTests
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        UiBarChart chart = Assert.IsType<UiBarChart>(Assert.Single(card.Children));
-        Assert.Equal(InsightsWidget.ChartDays, chart.Points.Count);
-        Assert.Equal([0, 0, 0, 0, 0, 0, 30], chart.Points.Select(p => p.Value));
+        UiHeatmap strip = Assert.IsType<UiHeatmap>(Assert.Single(card.Children));
+        Assert.Equal(InsightsWidget.ChartDays, strip.ColumnLabels.Count);
+        Assert.All(strip.RowLabels.Concat(strip.ColumnLabels), label => Assert.Equal(string.Empty, label));
+        Assert.Equal([0, 0, 0, 0, 0, 0, 30], Assert.Single(strip.Values));
     }
 
     [Fact]
-    public async Task The_widget_without_data_draws_an_empty_week_instead_of_a_hint()
+    public async Task The_widget_without_data_draws_an_empty_strip_instead_of_a_hint()
     {
         FakePluginContext ctx = await StartAsync();
 
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        UiBarChart chart = Assert.IsType<UiBarChart>(Assert.Single(card.Children));
-        Assert.Equal(InsightsWidget.ChartDays, chart.Points.Count);
-        Assert.All(chart.Points, p => Assert.Equal(0, p.Value));
+        UiHeatmap strip = Assert.IsType<UiHeatmap>(Assert.Single(card.Children));
+        Assert.Equal(InsightsWidget.ChartDays, strip.ColumnLabels.Count);
+        Assert.All(Assert.Single(strip.Values), value => Assert.Equal(0, value));
     }
 
     [Theory]
