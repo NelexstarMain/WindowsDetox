@@ -5,6 +5,8 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Widgets stay as they are: one tabular number in the UI sans-serif plus one muted label; no redesign into visual-only widgets.
+  Only the wrong-looking number font is a bug. (agent for owner, 2026-12-17; #67)
 - Forest keeps its asset graphics: every shop item shows a picture of what you buy (its model), never a name-only list. The world
   turns freely with a right-button drag, plus the quarter-turn buttons. (owner, 2026-12-02; conflicts with the name-only shop in #29)
 - No orange anywhere. Warning tone is muted steel blue `#9DB1C4`; warning buttons are neutral outlines. (#15)
@@ -19,5 +21,9 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching pills on one row. (#15)
 
 ## Product
+- A version released from a session branch (1.6.x and 1.7.0 came from PR #60/#61) is merged into main before the next autofix run;
+  the loop fixes only code on main, and reports against unmerged UI go to needs-human until then. (agent for owner, 2026-12-17; #62-#65, #67)
+- Restricting settings to "only stricter" changes (#69) and the network loss under full blocking (#70) change enforcement (Policy, WFP):
+  they get their own owner session with a Windows VM, never an autofix. (agent for owner, 2026-12-17)
 - After a requested change is green, merge it and release a new version with everything asked for; do not wait for another go-ahead. (owner, 2026-12-02)
 - Releases go out only from a green ci run; the version in every release file must equal the tag. (#19)

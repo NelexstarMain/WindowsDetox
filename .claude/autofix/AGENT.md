@@ -14,3 +14,4 @@ Process rules learned from verifier verdicts. Appended by `eng/autofix/autofix.p
 - Hand a branch to the verifier only after every check on the head commit has completed, and re-run any red job first. (#36)
 - One FakeTimeProvider.Advance fires only the timers already due; a delay a continuation schedules starts from the advanced clock. Step through chained delays (1 s steps), or the reproduction passes on unfixed code. (#36)
 - Seen flipping once on unchanged Core code (not fixed by weakening): PluginHostSupervisorTests.A_load_the_host_could_not_answer_is_retried_so_plugins_still_appear (30 s spin timeout, windows) and IpcServerClientTests.Run_reconnects_after_the_server_restarts (Expected 2, Actual 3, ubuntu). (#36)
+- Compare the reported app version with the version on main before triage; a release built from an unmerged branch cannot be reproduced or fixed on main. (#62)
