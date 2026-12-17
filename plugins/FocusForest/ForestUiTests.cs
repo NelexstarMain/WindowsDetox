@@ -605,7 +605,7 @@ public sealed class ForestUiTests
         Assert.Contains(mini.Items, i => !i.Id.StartsWith(ForestIds.CreaturePrefix, StringComparison.Ordinal));
         Assert.False(mini.AllowRotate);
         Assert.False(mini.AllowPick);
-        Assert.InRange(mini.Height, 64, 240);
+        Assert.InRange(mini.Height, 64, 160);
         Assert.Empty(Descendants(card).OfType<UiButton>());
         Assert.Empty(Descendants(card).OfType<UiCard>().Where(c => c != card));
         Assert.Empty(Descendants(card).OfType<UiGlyph>());

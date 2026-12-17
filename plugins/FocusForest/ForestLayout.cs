@@ -101,7 +101,7 @@ public static class ForestLayout
     private const double ThumbnailHeight = 72;
     private const double SceneHeight = 600;
     private const double PreviewHeight = 340;
-    private const double MiniSceneHeight = 200;
+    private const double MiniSceneHeight = 120;
     private const int MiniSceneObjects = 40;
 
     /// <summary>Selection panel, forest scene, planting choice, inventory and shop. With <paramref name="interactive"/> off (the example) nothing can be clicked.</summary>
