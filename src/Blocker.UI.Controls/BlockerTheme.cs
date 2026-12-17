@@ -1,22 +1,23 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Markup.Xaml.Styling;
 
 namespace Blocker.UI.Controls;
 
-/// <summary>Loads the Blocker resource dictionary (WPF-UI dark theme plus the industrial overrides).</summary>
+/// <summary>Loads the Blocker styles (Fluent dark theme plus the industrial overrides).</summary>
 public static class BlockerTheme
 {
-    /// <summary>Gets the pack URI of <c>Themes/Blocker.xaml</c>, for use in <c>App.xaml</c>.</summary>
-    public static Uri ThemeUri { get; } = new("pack://application:,,,/Blocker.UI.Controls;component/Themes/Blocker.xaml", UriKind.Absolute);
+    /// <summary>Gets the <c>avares</c> URI of <c>Themes/Blocker.axaml</c>, for a <c>StyleInclude</c> in <c>App.axaml</c>.</summary>
+    public static Uri ThemeUri { get; } = new("avares://Blocker.UI.Controls/Themes/Blocker.axaml", UriKind.Absolute);
 
-    /// <summary>Merges the theme into the application resources when no <c>Blocker.Accent</c> resource is visible yet.</summary>
+    /// <summary>Adds the theme to the application styles when no <c>Blocker.Accent</c> resource is visible yet.</summary>
     public static void EnsureApplied()
     {
         Application? app = Application.Current;
-        if (app is null || app.TryFindResource("Blocker.Accent") is not null)
+        if (app is null || app.TryGetResource("Blocker.Accent", app.ActualThemeVariant, out _))
         {
             return;
         }
 
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = ThemeUri });
+        app.Styles.Add(new StyleInclude(ThemeUri) { Source = ThemeUri });
     }
 }

@@ -1,0 +1,489 @@
+<UserControl x:Class="Blocker.UI.Views.DashboardPage"
+             x:ClassModifier="internal"
+             x:DataType="vm:DashboardViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
+             xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
+             xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
+             xmlns:v="clr-namespace:Blocker.UI.Views"
+             xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
+    <UserControl.Resources>
+        <ControlTheme x:Key="ClockDigits" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Clock}">
+            <Setter Property="FontSize" Value="88" />
+            <Setter Property="LineHeight" Value="96" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </ControlTheme>
+        <ControlTheme x:Key="ClockHours" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Clock.Hours}" />
+        </ControlTheme>
+        <ControlTheme x:Key="ClockMinutes" TargetType="TextBlock" BasedOn="{StaticResource ClockDigits}">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Clock.Minutes}" />
+        </ControlTheme>
+        <ControlTheme x:Key="ClockSeconds" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
+            <Setter Property="FontFeatures" Value="+tnum" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </ControlTheme>
+
+        <!-- What a widget shows: the plugin's icon in a tone badge and its name (the only identity), then its content drawn flat on the host's surface. -->
+        <DataTemplate x:Key="App.WidgetFace" x:DataType="vm:ContributionViewModel">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Height="32" ColumnDefinitions="Auto,*">
+                    <bc:ShapeBadge Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center" bc:WidgetTones.BadgeTone="{Binding Tone}">
+                        <Grid Width="18" Height="18">
+                            <Path Stretch="Uniform" Fill="{Binding $parent[bc:ShapeBadge].Foreground}" Data="{Binding Icon}"
+                                  IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <v:LineIcon Art="{x:Static v:AppIconArt.PluginFallback}"
+                                        IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </Grid>
+                    </bc:ShapeBadge>
+                    <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.CardTitle}" VerticalAlignment="Center"
+                               Text="{Binding Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                               AutomationProperties.Name="{Binding Title, StringFormat='Open {0}'}" />
+                </Grid>
+                <Grid Grid.Row="1" Margin="0,16,0,0" ClipToBounds="True">
+                    <rd:UiNodeView Node="{Binding Node}" Tone="{Binding Tone}" IsFlat="True" VerticalAlignment="Top"
+                                   bh:UiNodeActions.Contribution="{Binding}"
+                                   bh:UiNodeActions.Command="{Binding $parent[v:DashboardPage].ViewModel.SendWidgetActionCommand}" />
+                </Grid>
+            </Grid>
+        </DataTemplate>
+
+        <StreamGeometry x:Key="App.Icon.Puzzle">M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z</StreamGeometry>
+        <StreamGeometry x:Key="App.Icon.Add">M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z</StreamGeometry>
+        <StreamGeometry x:Key="App.Icon.Dismiss">M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z</StreamGeometry>
+
+        <!-- Round remove button at a widget's top-right corner in edit mode. -->
+        <ControlTheme x:Key="App.WidgetRemoveButton" TargetType="Button">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="Disc" CornerRadius="12" BorderThickness="1"
+                            Background="{DynamicResource Blocker.Bg.Base}" BorderBrush="{DynamicResource Blocker.Border.Strong}">
+                        <PathIcon x:Name="Glyph" Width="11" Height="11" Data="{StaticResource App.Icon.Dismiss}" Foreground="{TemplateBinding Foreground}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#Disc">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Danger.Soft}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Danger}" />
+            </Style>
+            <Style Selector="^:pointerover /template/ PathIcon#Glyph">
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Danger}" />
+            </Style>
+        </ControlTheme>
+
+        <ControlTheme x:Key="App.WidgetCell" TargetType="ContentPresenter" x:DataType="vm:WidgetItemViewModel">
+            <Setter Property="v:WidgetGridPanel.ColumnSpan" Value="{Binding Cols}" />
+            <Setter Property="v:WidgetGridPanel.RowSpan" Value="{Binding Rows}" />
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.EditToggle">
+            <Setter Property="Text" Value="Edit" />
+        </Style>
+        <Style Selector="TextBlock.EditToggle.editing">
+            <Setter Property="Text" Value="Done" />
+        </Style>
+
+        <Style Selector="Grid.WidgetCell">
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Grid.WidgetCell.editing">
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+        <Style Selector="Grid.WidgetCell > Border.Outline">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.WidgetCell.editing > Border.Outline">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid.WidgetCell > Border.Hover">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.WidgetCell:pointerover:not(.editing) > Border.Hover">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.WidgetCell.editing > ContentControl.Face">
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <Style Selector="Grid.EditLayer">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.EditLayer > Button">
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="Grid.WidgetCell.editing > Grid.EditLayer">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.WidgetCell.editing > Grid.EditLayer > Button.Remove">
+            <Setter Property="Focusable" Value="True" />
+        </Style>
+
+        <Style Selector="Grid#PickerOverlay:not(.shown)">
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#PickerOverlay > Border#PickerScrim">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid#PickerOverlay.shown > Border#PickerScrim">
+            <Setter Property="Opacity" Value="0.2" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid#PickerOverlay > Border#PickerRail">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="translateX(20px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid#PickerOverlay.shown > Border#PickerRail">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="Panel#PickerFlyout:not(.shown)">
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="Panel#PickerFlyout > Border#FlyoutSurface">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="translateX(8px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseIn}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel#PickerFlyout.shown > Border#FlyoutSurface">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="Button.RailItem.active">
+            <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-6,0" Padding="6,0">
+            <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
+                <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Session" />
+
+                <Grid Margin="0,24,0,32" HorizontalAlignment="Center" RowDefinitions="Auto,Auto">
+                    <Grid Width="362" Height="362">
+                        <v:SessionRing Fraction="{Binding RingFraction}" Thickness="8" Shape="Cookie12"
+                                       FaceBrush="{DynamicResource Blocker.Clock.Face}"
+                                       TrackBrush="{DynamicResource Blocker.Border.Strong}" ArcBrush="{DynamicResource Blocker.Accent.Bar}"
+                                       HeadBrush="{DynamicResource Blocker.Accent}" />
+                        <ContentControl HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="No session running"
+                                        IsVisible="{Binding IsIdle}">
+                            <StackPanel>
+                                <TextBlock Theme="{StaticResource ClockDigits}" Text="00" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                <TextBlock Theme="{StaticResource ClockDigits}" Text="00" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                            </StackPanel>
+                        </ContentControl>
+                        <ContentControl HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="Time remaining in session"
+                                        IsVisible="{Binding IsSessionRunning}">
+                            <StackPanel>
+                                <bc:RollingText TextStyle="{StaticResource ClockHours}" Text="{Binding HoursText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockMinutes}" Text="{Binding MinutesText}" HorizontalAlignment="Center" />
+                                <bc:RollingText TextStyle="{StaticResource ClockSeconds}" Text="{Binding SecondsText}" Margin="0,4,0,0" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ContentControl>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsIdle}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Theme="{StaticResource Blocker.Button.Filled}" Command="{Binding StartSessionCommand}" Content="Start session" ToolTip.Tip="Ctrl+Enter" />
+                            <Button Margin="12,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}"
+                                    Command="{Binding OpenAllowlistCommand}" Content="Allowlist" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsSessionRunning}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Theme="{StaticResource Blocker.Button.Tonal}" Command="{Binding UseEmergencyPassCommand}" Content="Emergency exit" />
+                            <Button Margin="12,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}" Command="{Binding EnterBreakGlassCodeCommand}" Content="Break-glass code" />
+                        </StackPanel>
+
+                        <Border Margin="0,16,0,0" Padding="12,4" HorizontalAlignment="Center" CornerRadius="{StaticResource Blocker.Radius.Pill}"
+                                Background="{DynamicResource Blocker.Glass.FillStrong}" IsVisible="{Binding IsPassActive}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding PassClockText}" Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Text.Primary}"
+                                           VerticalAlignment="Center" AutomationProperties.Name="Emergency pass time remaining" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Caption}"
+                                           Text="Blocking is paused." IsVisible="{Binding !IsPassWarning}" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Caption}"
+                                           Foreground="{DynamicResource Blocker.Text.Primary}"
+                                           Text="Blocking resumes in under a minute." IsVisible="{Binding IsPassWarning}" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
+                            <TextBlock Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center">
+                                <Run Text="{Binding PassesLeftText, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding PassLengthText, Mode=OneWay}" />
+                            </TextBlock>
+                            <ContentControl Theme="{StaticResource Blocker.InfoBadge}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <ToolTip.Tip>
+                                    <ToolTip Theme="{StaticResource Blocker.InfoTip.ToolTip}"
+                                             Content="An emergency pass pauses blocking for a short time. Blocking resumes automatically when it expires." />
+                                </ToolTip.Tip>
+                            </ContentControl>
+                        </StackPanel>
+                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,4,0,0" HorizontalAlignment="Center"
+                                   TextAlignment="Center" Text="{Binding EmergencyHint}"
+                                   IsVisible="{Binding EmergencyHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Plugin widgets the user chose. -->
+                <Grid Margin="0,0,0,8" ColumnDefinitions="*,Auto" IsVisible="{Binding Board.HasAvailable}">
+                    <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Widgets" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Theme="{StaticResource Blocker.Button.IconSmall}"
+                                Command="{Binding Board.Picker.OpenCommand}" ToolTip.Tip="Add widgets"
+                                AutomationProperties.Name="Add widgets">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource App.Icon.Add}" />
+                        </Button>
+                        <Button Theme="{StaticResource Blocker.Button.Text}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" Margin="4,0,0,0"
+                                Command="{Binding Board.ToggleEditCommand}" ToolTip.Tip="Rearrange or remove widgets"
+                                AutomationProperties.Name="Edit widgets">
+                            <TextBlock Classes="EditToggle" Classes.editing="{Binding Board.IsEditing}" VerticalAlignment="Center" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,8" Text="{Binding WidgetsError}"
+                           IsVisible="{Binding WidgetsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,16" Foreground="{DynamicResource Blocker.Warning}"
+                           Text="{Binding Board.LayoutError}"
+                           IsVisible="{Binding Board.LayoutError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,8"
+                           Text="Drag a widget to move it. Drag its corner to resize. Press Esc to cancel."
+                           IsVisible="{Binding Board.IsEditing}" />
+
+                <!-- Empty board: one dashed tile, the size of a single cell. -->
+                <v:WidgetGridPanel IsVisible="{Binding Board.ShowEmptyState}">
+                    <Button Theme="{StaticResource Blocker.Button.Subtle}" Padding="0" Background="Transparent"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            Command="{Binding Board.Picker.OpenCommand}" AutomationProperties.Name="Add first widget">
+                        <Grid>
+                            <Rectangle Stroke="{DynamicResource Blocker.Border.Strong}" StrokeThickness="1" StrokeDashArray="4,4" RadiusX="20" RadiusY="20" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <PathIcon Width="22" Height="22" Data="{StaticResource App.Icon.Add}" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Add widgets" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </v:WidgetGridPanel>
+
+                <ItemsControl x:Name="BoardItems" ItemsSource="{Binding Board.Items}" Focusable="False"
+                              bh:WidgetBoardInteraction.Board="{Binding Board}"
+                              IsVisible="{Binding Board.HasItems}"
+                              ItemContainerTheme="{StaticResource App.WidgetCell}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <v:WidgetGridPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WidgetItemViewModel">
+                            <!-- One rounded surface per widget. Tapping it opens the plugin; edit mode swaps that for drag, resize and remove. -->
+                            <Grid x:Name="Cell" Classes="WidgetCell" Classes.editing="{Binding IsEditing}" Background="Transparent">
+                                <Border Theme="{StaticResource Blocker.Widget}" />
+                                <ContentControl Classes="Face" ClipToBounds="True" Focusable="False" Margin="21"
+                                                Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}" />
+
+                                <Border Classes="Outline" CornerRadius="{StaticResource Blocker.Radius.Widget}" BorderThickness="1" BorderBrush="{DynamicResource Blocker.Border.Strong}"
+                                        Background="Transparent" IsHitTestVisible="False" />
+
+                                <!-- Hover outline: fades in and out instead of switching. -->
+                                <Border Classes="Hover" CornerRadius="{StaticResource Blocker.Radius.Widget}" Background="{DynamicResource Blocker.Bg.Hover}" IsHitTestVisible="False" />
+
+                                <!-- Edit mode: dashed outline, remove button and resize handle fade in; they leave through a shorter fade and cannot be
+                                     clicked while they do. -->
+                                <Grid Classes="EditLayer">
+                                    <Rectangle Stroke="#40FFFFFF" StrokeThickness="1" StrokeDashArray="4,3"
+                                               RadiusX="28" RadiusY="28" Margin="0.5" IsHitTestVisible="False" />
+                                    <Button Classes="Remove" Theme="{StaticResource App.WidgetRemoveButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
+                                            Command="{Binding $parent[v:DashboardPage].ViewModel.Board.RemoveCommand}"
+                                            CommandParameter="{Binding}" ToolTip.Tip="Remove widget" bc:KeyShortcuts.IsDeleteButton="True"
+                                            AutomationProperties.Name="{Binding Contribution.Title, StringFormat='Remove {0}'}" />
+                                    <!-- A button only so that it is exposed to UI Automation under its name; the board's pointer handling takes the press. -->
+                                    <Button bh:WidgetBoardInteraction.IsResizeHandle="True" Width="30" Height="30" Padding="0" Focusable="False"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner"
+                                            ToolTip.Tip="Drag to resize" AutomationProperties.Name="Resize widget">
+                                        <Button.Template>
+                                            <ControlTemplate>
+                                                <Border Background="Transparent">
+                                                    <ContentPresenter Content="{TemplateBinding Content}" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <Path Data="M 0,10 L 10,0 M 4,10 L 10,4 M 8,10 L 10,8" Stroke="#40FFFFFF" StrokeThickness="1.5"
+                                              StrokeLineCap="Round" Width="10" Height="10"
+                                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" IsHitTestVisible="False" />
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Widget picker: a slim rail on the right edge lists the plugins; pointing at one opens a flyout beside it with its widgets. The board
+             stays visible under a light scrim so what gets added can be seen. -->
+        <Grid x:Name="PickerOverlay" x:DataType="vm:WidgetPickerViewModel" DataContext="{Binding Board.Picker}" IsVisible="False"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Grid.KeyBindings>
+                <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+            </Grid.KeyBindings>
+
+            <!-- Scrim: black fading between 0 and 0.2 (Motion.ScrimOpacity); a click anywhere on the page closes the rail. -->
+            <Border x:Name="PickerScrim" Background="Black" Cursor="Arrow" PointerPressed="OnScrimPressed" />
+
+            <!-- The rail: close button on top, then one item per plugin (icon above its name). In: a short slide from the edge while fading in. -->
+            <Border x:Name="PickerRail" Width="84" HorizontalAlignment="Right"
+                    Background="{DynamicResource Blocker.Bg.Base}" BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="1,0,0,0">
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="PickerClose" DockPanel.Dock="Top" Theme="{StaticResource Blocker.Button.Subtle}" Width="32" Height="32" MinHeight="0" Padding="0"
+                            HorizontalAlignment="Center" Margin="0,12,0,8" Command="{Binding CloseCommand}" ToolTip.Tip="Close (Esc)"
+                            AutomationProperties.Name="Close widget picker">
+                        <PathIcon Width="16" Height="16" Data="{StaticResource App.Icon.Dismiss}" />
+                    </Button>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WidgetPickerGroup">
+                                    <Button Classes="RailItem" Classes.active="{Binding IsActive}" Theme="{StaticResource Blocker.Button.Subtle}"
+                                            Margin="6,0,6,4" Padding="2,8" MinHeight="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top"
+                                            Command="{Binding $parent[v:DashboardPage].ViewModel.Board.Picker.SelectGroupCommand}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title, StringFormat='Widgets from {0}'}"
+                                            PointerEntered="OnRailItemEnter" PointerExited="OnRailItemLeave" GotFocus="OnRailItemFocus">
+                                        <StackPanel>
+                                            <Grid Width="24" Height="24" HorizontalAlignment="Center">
+                                                <Path Stretch="Uniform" Fill="{DynamicResource Blocker.Text.Secondary}" Data="{Binding Icon}" Opacity="0.85"
+                                                      IsVisible="{Binding HasIcon}" />
+                                                <PathIcon Width="22" Height="22" Data="{StaticResource App.Icon.Puzzle}" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                                          IsVisible="{Binding !HasIcon}" />
+                                            </Grid>
+                                            <TextBlock Theme="{StaticResource Blocker.Text.Caption}" FontSize="11" Margin="0,6,0,0" MaxHeight="30"
+                                                       TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Flyout left of the rail, level with the item it belongs to: the plugin's widgets as live previews. Fades in with a short slide. -->
+            <Panel x:Name="PickerFlyout" Width="288" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,92,0" IsVisible="False"
+                   PointerEntered="OnFlyoutEnter" PointerExited="OnFlyoutLeave" SizeChanged="OnFlyoutSizeChanged">
+                <Panel.RenderTransform>
+                    <TranslateTransform />
+                </Panel.RenderTransform>
+                <Border x:Name="FlyoutSurface" Padding="16,14,16,4" CornerRadius="12" BorderThickness="1"
+                        Background="#F01C1C1F" BorderBrush="{DynamicResource Blocker.Glass.Border}" BoxShadow="0 6 24 0 #66000000">
+                    <DockPanel DataContext="{Binding FlyoutGroup}" x:DataType="vm:WidgetPickerGroup" LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top" Theme="{StaticResource Blocker.Text.Subtitle}" Margin="0,0,0,12" Text="{Binding Title}"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Entries}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WidgetPickerEntry">
+                                        <!-- A banner: the widget as it will look on the board, its name and span. Click to add it; the rail stays open. -->
+                                        <Button Margin="0,0,0,12" Padding="8" MinHeight="0" HorizontalContentAlignment="Left" VerticalContentAlignment="Top"
+                                                Theme="{StaticResource Blocker.Button.Subtle}"
+                                                Command="{Binding $parent[v:DashboardPage].ViewModel.Board.Picker.AddCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat='Add {0}'}">
+                                            <StackPanel Width="{Binding PreviewWidth}">
+                                                <Border Width="{Binding PreviewWidth}" Height="{Binding PreviewHeight}" CornerRadius="8" BorderThickness="1"
+                                                        Background="{DynamicResource Blocker.Bg.Base}" BorderBrush="{DynamicResource Blocker.Border.Subtle}"
+                                                        ClipToBounds="True">
+                                                    <Viewbox Stretch="Uniform">
+                                                        <Grid Width="{Binding SlotWidth}" Height="{Binding SlotHeight}" IsHitTestVisible="False">
+                                                            <ContentControl Margin="20" ClipToBounds="True" Focusable="False"
+                                                                            Content="{Binding Contribution}" ContentTemplate="{StaticResource App.WidgetFace}" />
+                                                        </Grid>
+                                                    </Viewbox>
+                                                </Border>
+                                                <Grid Margin="2,8,2,0" ColumnDefinitions="*,Auto">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Theme="{StaticResource Blocker.Text.Body}" FontWeight="SemiBold" Text="{Binding Title}"
+                                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="{Binding SpanLabel}" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Theme="{StaticResource App.Chip}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                            IsVisible="{Binding IsAdded}">
+                                                        <TextBlock Theme="{StaticResource App.ChipText}" Text="Added" />
+                                                    </Border>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Panel>
+        </Grid>
+    </Grid>
+</UserControl>

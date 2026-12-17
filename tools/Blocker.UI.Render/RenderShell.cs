@@ -6,8 +6,6 @@ using Blocker.UI.ViewModels;
 using Blocker.UI.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Wpf.Ui;
-using Wpf.Ui.Abstractions;
 
 namespace Blocker.UI.Render;
 
@@ -23,6 +21,8 @@ internal sealed class RenderShell
         Window = window;
     }
 
+    public static FakeTimeProvider SnackbarClock { get; } = new(ScenarioRunner.Now);
+
     public ServiceProvider Services { get; }
 
     public MainWindow Window { get; }
@@ -33,18 +33,16 @@ internal sealed class RenderShell
     {
         ServiceCollection services = new();
         services.AddSingleton<TimeProvider>(time);
-        services.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
+        services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<IServiceConnection>(connection);
         services.AddSingleton<IUiTicker, StillTicker>();
         services.AddSingleton<INavigator, Navigator>();
         services.AddSingleton<IFileDialogs, NoFileDialogs>();
 
-        services.AddSingleton<IContentDialogService, ContentDialogService>();
-        services.AddSingleton<Wpf.Ui.ISnackbarService, SnackbarService>();
-        services.AddSingleton<IDialogService>(sp => new BlockerDialogService(sp.GetRequiredService<IContentDialogService>()));
-        services.AddSingleton<Blocker.UI.Controls.Services.ISnackbarService>(sp => new BlockerSnackbarService(sp.GetRequiredService<Wpf.Ui.ISnackbarService>()));
+        services.AddSingleton<IDialogService>(_ => new BlockerDialogService());
+        services.AddSingleton<ISnackbarService>(_ => new BlockerSnackbarService(SnackbarClock));
         services.AddSingleton<IAppDialogs, AppDialogs>();
-        services.AddSingleton<INavigationViewPageProvider, DiPageProvider>();
+        services.AddSingleton<DiPageProvider>();
         services.AddSingleton<IIssueRelay>(_ => new IssueRelayClient(new HttpClient(), ReportProblemShot.RelayUrl, TimeSpan.FromSeconds(1)));
         services.AddSingleton<IDiagnosticLogSource, NoDiagnosticLogs>();
         services.AddSingleton<IWindowCapture, NoWindowCapture>();
@@ -77,7 +75,6 @@ internal sealed class RenderShell
         // Created up front so the session pushes of a scenario reach the dashboard before it is first shown.
         _ = provider.GetRequiredService<DashboardViewModel>();
         MainWindow window = provider.GetRequiredService<MainWindow>();
-        window.RootNavigation.Transition = Wpf.Ui.Animations.Transition.None;
         return new RenderShell(provider, window);
     }
 

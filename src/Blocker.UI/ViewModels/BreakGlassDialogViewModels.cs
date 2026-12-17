@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -15,14 +16,21 @@ internal sealed partial class BreakGlassCodeDialogViewModel(string code) : Obser
     public string Code { get; } = code;
 
     [RelayCommand]
-    private void Copy()
+    private async Task CopyAsync()
     {
+        IClipboard? clipboard = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow?.Clipboard;
+        if (clipboard is null)
+        {
+            CopyLabel = "Clipboard busy, try again";
+            return;
+        }
+
         try
         {
-            Clipboard.SetDataObject(Code, copy: true);
+            await clipboard.SetTextAsync(Code);
             CopyLabel = "Copied";
         }
-        catch (COMException)
+        catch (System.Runtime.InteropServices.COMException)
         {
             CopyLabel = "Clipboard busy, try again";
         }

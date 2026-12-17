@@ -1,6 +1,6 @@
 # WindowsDetox — project instructions
 
-Distraction blocker for Windows 10/11 (.NET 10, WPF, Windows service, plugin SDK). Architecture: `docs/ARCHITECTURE.md`.
+Distraction blocker for Windows 10/11 (.NET 10, Avalonia UI, Windows service, plugin SDK). Architecture: `docs/ARCHITECTURE.md`.
 
 ## Language contract
 - Reply to the user in **Polish**. Code, identifiers, comments, this file, `.claude/handoff.md` and commits in **English**.
@@ -35,9 +35,9 @@ dotnet test --solution WindowsDetox.slnx --filter-not-trait "Category=WindowsOnl
 dotnet slopwatch analyze -d . --fail-on warning
 eng/build-installer.sh Release   # out/WindowsDetox-Setup.exe
 ```
-- `eng/render.sh [--only a,b]` renders the real UI with fake data to `artifacts/renders/*.png` under Wine (see `/ui-render`).
+- `eng/render.sh [--only a,b]` renders the real UI with fake data to `artifacts/renders/*.png` with Avalonia.Headless + Skia, natively on Linux (see `/ui-render`).
   Scenarios with `"animate": true` also write `anim/<name>-strip.png` (numbered filmstrip, review this) and `<name>.gif`.
-  Review images downscaled (`convert x.png -resize 50% ...`) to save context. Wine always runs under `env -i` (the script does it).
+  Review images downscaled (`convert x.png -resize 50% ...`) to save context.
 - `tests/Blocker.UI.Tests` targets `net10.0-windows`: it builds here but runs only in CI, so it is not in the Linux test count.
 - UI review loop: a critic agent renders and reviews (static + animated shots), a fixer agent in a worktree applies the
   findings; the main thread merges, verifies, renders and pushes. Remove merged, clean worktrees afterwards (disk is limited).
@@ -53,7 +53,8 @@ eng/build-installer.sh Release   # out/WindowsDetox-Setup.exe
   `v<version>` once. `latest-build` is refreshed on every push.
 - `Blocker.Service` takes its version from `Blocker.Setup.csproj` (MSBuild property function): the update check compares it with the release tag, so never give it a version of its own.
 - The remote branch gets "Update UI screenshots from CI" commits: `git fetch origin <branch> && git merge --no-edit FETCH_HEAD` before pushing.
-- Linux builds WPF via `EnableWindowsTargeting`; Windows-only behavior (ETW/WFP/IFEO/DACL/UI) runs in CI `windows-latest` and in a VM (`docs/VM_TESTING.md`).
+- UI is Avalonia 12 (ADR 0006): `Blocker.UI.Controls` is portable `net10.0`, UI tests run headless on Linux (`HeadlessUnitTestSession`, not
+  Avalonia.Headless.XUnit). Export `AVALONIA_TELEMETRY_OPTOUT=1` before building. Linux builds the `net10.0-windows` apps via `EnableWindowsTargeting`; Windows-only behavior (ETW/WFP/IFEO/DACL/UI) runs in CI `windows-latest` and in a VM (`docs/VM_TESTING.md`).
 
 <!-- HYGIENE:AUTO -->
 <!-- /HYGIENE:AUTO -->

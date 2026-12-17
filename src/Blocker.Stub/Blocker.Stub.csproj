@@ -2,11 +2,12 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Blocker.Stub</RootNamespace>
     <AssemblyName>Blocker.Stub</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Block screen shown instead of a blocked application: reason, remaining session time, emergency exit and plugin content.</Description>
   </PropertyGroup>
@@ -16,17 +17,21 @@
     <ProjectReference Include="..\Blocker.Core\Blocker.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\app.ico" />
+    <AvaloniaResource Include="Assets\app.ico" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System.IO" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Blocker.UI.Render" />
+    <InternalsVisibleTo Include="Blocker.UI.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- Small pure helpers shared with Blocker.UI by linking, so both executables format time identically. -->

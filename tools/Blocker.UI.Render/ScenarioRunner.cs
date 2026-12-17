@@ -1,8 +1,10 @@
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Blocker.Core.Feedback;
 using Blocker.UI.Controls;
 using Blocker.UI.Controls.Services;
@@ -22,6 +24,7 @@ internal sealed class ScenarioRunner
 
     private readonly RunOptions _options;
     private PluginWorld? _world;
+    private LayoutAudit? _audit;
 
     public ScenarioRunner(RunOptions options) => _options = options;
 
@@ -39,6 +42,7 @@ internal sealed class ScenarioRunner
         }
 
         _ = Directory.CreateDirectory(_options.OutputDirectory);
+        _audit = new LayoutAudit(_options.OutputDirectory);
         string pluginsDirectory = Path.Combine(AppContext.BaseDirectory, "plugins");
         var time = new FakeTimeProvider(Now);
         _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
@@ -46,8 +50,7 @@ internal sealed class ScenarioRunner
         RenderShell shell = RenderShell.Create(connection, time);
         Window window = shell.Window;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Left = 0;
-        window.Top = 0;
+        window.Position = new PixelPoint(0, 0);
         window.ShowInTaskbar = false;
         window.Show();
         await Interaction.SettleAsync(window);
@@ -99,9 +102,23 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (shot.Target == ComponentSheet.Target)
+                {
+                    await RenderComponentSheetAsync(shot);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ForestGallery.TryParse(shot.Target, out int galleryTurns, out double galleryHeight, out int galleryColumns, out string[] galleryIds))
                 {
                     await RenderForestGalleryAsync(shot, galleryTurns, galleryHeight, galleryColumns, galleryIds);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (shot.Target == IconSheet.Target)
+                {
+                    await RenderIconSheetAsync(shot);
                     log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
                     continue;
                 }
@@ -146,10 +163,9 @@ internal sealed class ScenarioRunner
             Width = shot.Size is { Length: 2 } ? shot.Size[0] : 600,
             Height = shot.Size is { Length: 2 } ? shot.Size[1] : 300,
             WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = 0,
-            Top = 0,
+            Position = new PixelPoint(0, 0),
             ShowInTaskbar = false,
-            WindowStyle = WindowStyle.None,
+            WindowDecorations = WindowDecorations.None,
             Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x10)),
             Content = new SkeletonPlaceholder { Shape = Enum.Parse<SkeletonShape>(shape, ignoreCase: true), Margin = new Thickness(24) },
         };
@@ -174,8 +190,7 @@ internal sealed class ScenarioRunner
             Width = shot.Size is { Length: 2 } ? shot.Size[0] : 1900,
             Height = shot.Size is { Length: 2 } ? shot.Size[1] : 1800,
             WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = 0,
-            Top = 0,
+            Position = new PixelPoint(0, 0),
             ShowInTaskbar = false,
             Background = Brushes.White,
             Content = new Blocker.UI.Controls.Rendering.UiNodeView { Node = ForestGallery.Build(turns, height, columns, ids) },
@@ -184,6 +199,35 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(gallery);
         await SaveSettledAsync(gallery, shot.Name);
         gallery.Close();
+    }
+
+    private async Task RenderComponentSheetAsync(Scenario shot)
+    {
+        var sheet = new ComponentSheet(shot.Size is { Length: 2 } ? shot.Size[0] : 1600, shot.Size is { Length: 2 } ? shot.Size[1] : 2500);
+        sheet.Window.Show();
+        await Interaction.SettleAsync(sheet.Window);
+        sheet.Finish();
+        await Interaction.SettleAsync(sheet.Window);
+        await SaveSettledAsync(sheet.Window, shot.Name);
+        sheet.Window.Close();
+    }
+
+    private async Task RenderIconSheetAsync(Scenario shot)
+    {
+        var sheet = new Window
+        {
+            Width = shot.Size is { Length: 2 } ? shot.Size[0] : 1400,
+            Height = shot.Size is { Length: 2 } ? shot.Size[1] : 1000,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Position = new PixelPoint(0, 0),
+            ShowInTaskbar = false,
+            Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x0C)),
+            Content = IconSheet.Build(),
+        };
+        sheet.Show();
+        await Interaction.SettleAsync(sheet);
+        await SaveSettledAsync(sheet, shot.Name);
+        sheet.Close();
     }
 
     private async Task RenderDialogAsync(RenderShell shell, Scenario shot, string variant)
@@ -239,6 +283,8 @@ internal sealed class ScenarioRunner
         await Task.Delay(600);
         await Interaction.SettleAsync(shell.Window);
         await SaveSettledAsync(shell.Window, shot.Name);
+        RenderShell.SnackbarClock.Advance(lifetime + TimeSpan.FromSeconds(1));
+        await Interaction.SettleAsync(shell.Window);
     }
 
     private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)
@@ -255,7 +301,7 @@ internal sealed class ScenarioRunner
         Window notice = BlockNoticeShot.Create();
         notice.Show();
         await Interaction.SettleAsync(notice);
-        notice.BeginAnimation(UIElement.OpacityProperty, null);
+        Motion.Stop(notice, Visual.OpacityProperty);
         notice.Opacity = 1;
         Func<Task>? frame = shot.Animate ? StartFrames(notice, shot.Name) : null;
         await (frame?.Invoke() ?? Task.CompletedTask);
@@ -301,7 +347,7 @@ internal sealed class ScenarioRunner
         int index = 0;
         return async () =>
         {
-            await window.Dispatcher.InvokeAsync(static () => { }, DispatcherPriority.Render);
+            await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Render);
             Save(window, Path.Combine(directory, $"{index++:D3}.png"));
         };
     }
@@ -356,26 +402,15 @@ internal sealed class ScenarioRunner
     {
         await Task.Delay(Motion.Turn + TimeSpan.FromMilliseconds(80));
         await Interaction.SettleAsync(window);
+        _audit?.Run(window, name);
         Save(window, Path.Combine(_options.OutputDirectory, name + ".png"));
     }
 
-    // Rendering through a VisualBrush keeps the picture independent of where the window sits on the screen.
     private static void Save(Window window, string path)
     {
         window.UpdateLayout();
-        int width = (int)Math.Ceiling(window.ActualWidth);
-        int height = (int)Math.Ceiling(window.ActualHeight);
-        var visual = new DrawingVisual();
-        using (DrawingContext context = visual.RenderOpen())
-        {
-            context.DrawRectangle(new VisualBrush(window) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, width, height));
-        }
-
-        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using FileStream stream = File.Create(path);
-        encoder.Save(stream);
+        Dispatcher.UIThread.RunJobs();
+        using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window produced no frame.");
+        frame.Save(path, PngBitmapEncoderOptions.Default);
     }
 }

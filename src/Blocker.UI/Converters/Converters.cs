@@ -1,46 +1,16 @@
 using System.Globalization;
-using System.IO;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Data.Converters;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 
 namespace Blocker.UI.Converters;
 
-/// <summary>Maps <see langword="true"/> to <see cref="Visibility.Visible"/> (or the reverse when <see cref="Invert"/> is set).</summary>
-internal sealed class BoolToVisibilityConverter : IValueConverter
-{
-    /// <summary>Gets or sets whether the mapping is reversed.</summary>
-    public bool Invert { get; set; }
-
-    /// <inheritdoc />
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        (value is true) != Invert ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <inheritdoc />
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-/// <summary>Collapses <see langword="null"/> and empty text; shows everything else (or the reverse when <see cref="Invert"/> is set).</summary>
-internal sealed class NullOrEmptyToVisibilityConverter : IValueConverter
-{
-    /// <summary>Gets or sets whether the mapping is reversed.</summary>
-    public bool Invert { get; set; }
-
-    /// <inheritdoc />
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        bool hasValue = value is string text ? text.Length > 0 : value is not null;
-        return hasValue != Invert ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <inheritdoc />
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-/// <summary>Decodes PNG bytes (the 32 px app icons from the service) into a frozen bitmap; <see langword="null"/> when absent or invalid.</summary>
+/// <summary>Decodes PNG bytes (the 32 px app icons from the service) into a bitmap; <see langword="null"/> when absent or invalid.</summary>
 internal sealed class PngBytesToImageConverter : IValueConverter
 {
+    private const int IconWidth = 32;
+
     /// <inheritdoc />
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -52,16 +22,9 @@ internal sealed class PngBytesToImageConverter : IValueConverter
         try
         {
             using MemoryStream stream = new(bytes);
-            BitmapImage image = new();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 32;
-            image.StreamSource = stream;
-            image.EndInit();
-            image.Freeze();
-            return image;
+            return Bitmap.DecodeToWidth(stream, IconWidth);
         }
-        catch (Exception ex) when (ex is NotSupportedException or FileFormatException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException or IOException)
         {
             // A corrupt icon only costs the icon: the row still shows the app name.
             return null;
@@ -86,32 +49,35 @@ internal sealed class PngBytesToThemedIconConverter : IValueConverter
     /// <inheritdoc />
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (Decoder.Convert(value, typeof(BitmapSource), null, culture) is not BitmapSource decoded)
+        if (Decoder.Convert(value, typeof(Bitmap), null, culture) is not Bitmap decoded)
         {
             return null;
         }
 
-        var straight = new FormatConvertedBitmap(decoded, PixelFormats.Bgra32, null, 0);
-        int width = straight.PixelWidth;
-        int height = straight.PixelHeight;
-        int stride = width * 4;
-        byte[] pixels = new byte[stride * height];
-        straight.CopyPixels(pixels, stride, 0);
-        double brightness = Active ? 1.0 : 0.7;
-        for (int i = 0; i < pixels.Length; i += 4)
-        {
-            double luma = (0.114 * pixels[i]) + (0.587 * pixels[i + 1]) + (0.299 * pixels[i + 2]);
-            byte gray = (byte)Math.Clamp(luma * brightness, 0, 255);
-            pixels[i] = gray;
-            pixels[i + 1] = gray;
-            pixels[i + 2] = gray;
-        }
-
-        BitmapSource themed = BitmapSource.Create(width, height, decoded.DpiX, decoded.DpiY, PixelFormats.Bgra32, null, pixels, stride);
-        themed.Freeze();
+        WriteableBitmap themed = new(decoded.PixelSize, decoded.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using ILockedFramebuffer buffer = themed.Lock();
+        decoded.CopyPixels(buffer);
+        Desaturate(buffer, Active ? 1.0 : 0.7);
         return themed;
     }
 
     /// <inheritdoc />
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+
+    private static unsafe void Desaturate(ILockedFramebuffer buffer, double brightness)
+    {
+        for (int y = 0; y < buffer.Size.Height; y++)
+        {
+            byte* row = (byte*)buffer.Address + (y * buffer.RowBytes);
+            for (int x = 0; x < buffer.Size.Width; x++)
+            {
+                byte* pixel = row + (x * 4);
+                double luma = (0.114 * pixel[0]) + (0.587 * pixel[1]) + (0.299 * pixel[2]);
+                byte gray = (byte)Math.Clamp(luma * brightness, 0, 255);
+                pixel[0] = gray;
+                pixel[1] = gray;
+                pixel[2] = gray;
+            }
+        }
+    }
 }

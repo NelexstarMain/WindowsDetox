@@ -1,6 +1,6 @@
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using Blocker.Core.Feedback;
 
 namespace Blocker.UI.Services;
@@ -13,42 +13,29 @@ internal interface IWindowCapture
     byte[]? CapturePng();
 }
 
-/// <summary>Renders the main window through WPF; nothing outside the application is captured.</summary>
+/// <summary>Renders the main window's own visual tree; nothing outside the application is captured.</summary>
 internal sealed class WindowCapture : IWindowCapture
 {
     /// <inheritdoc />
     public byte[]? CapturePng()
     {
-        Window? window = Application.Current?.MainWindow;
-        if (window is not { IsVisible: true, WindowState: not WindowState.Minimized } || window.ActualWidth < 1 || window.ActualHeight < 1)
+        if (MainWindowAccess.Current is not { IsVisible: true, WindowState: not WindowState.Minimized } window || window.Bounds.Width < 1 || window.Bounds.Height < 1)
         {
             return null;
         }
 
-        double scale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+        double scale = window.RenderScaling;
         byte[] png = Render(window, scale);
         return png.Length <= ReportLimits.MaxScreenshotBytes || scale <= 1 ? png : Render(window, 1);
     }
 
     private static byte[] Render(Window window, double scale)
     {
-        int width = (int)Math.Ceiling(window.ActualWidth * scale);
-        int height = (int)Math.Ceiling(window.ActualHeight * scale);
-        DrawingVisual visual = new();
-        using (DrawingContext context = visual.RenderOpen())
-        {
-            context.DrawRectangle(
-                new VisualBrush(window) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top },
-                null,
-                new Rect(0, 0, window.ActualWidth, window.ActualHeight));
-        }
-
-        RenderTargetBitmap bitmap = new(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        PngBitmapEncoder encoder = new();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        PixelSize size = new((int)Math.Ceiling(window.Bounds.Width * scale), (int)Math.Ceiling(window.Bounds.Height * scale));
+        using RenderTargetBitmap bitmap = new(size, new Vector(96 * scale, 96 * scale));
+        bitmap.Render(window);
         using MemoryStream stream = new();
-        encoder.Save(stream);
+        bitmap.Save(stream, new PngBitmapEncoderOptions());
         return stream.ToArray();
     }
 }

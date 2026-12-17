@@ -54,6 +54,30 @@ public sealed class ScenarioRunnerTests
     }
 
     [Fact]
+    public async Task Expect_keeps_waiting_when_reading_the_screen_fails_for_a_moment()
+    {
+        _desktop.VisibleTexts.Add("Mossy rock");
+        _desktop.ReadFailuresLeft = 2;
+
+        ScenarioResult result = await CreateRunner().RunAsync(Scenario("""[ { "launch": true }, { "expect": "Mossy rock" } ]"""));
+
+        Assert.True(result.Passed);
+    }
+
+    [Fact]
+    public async Task Expect_reports_the_read_failure_when_the_screen_never_becomes_readable()
+    {
+        _desktop.VisibleTexts.Add("Mossy rock");
+        _desktop.ReadFailuresLeft = int.MaxValue;
+
+        ScenarioResult result = await CreateRunner().RunAsync(Scenario("""[ { "launch": true }, { "expect": "Mossy rock", "timeoutSeconds": 2 } ]"""));
+
+        Assert.False(result.Passed);
+        Assert.Contains("element not available", result.Steps[1].Detail, StringComparison.Ordinal);
+        Assert.True(_clock.GetUtcNow() - _clock.Start >= TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
     public async Task Click_retries_until_the_control_exists()
     {
         _desktop.ShowLater("OK", _clock.GetUtcNow() + TimeSpan.FromSeconds(1));
@@ -187,7 +211,18 @@ public sealed class ScenarioRunnerTests
         }
 
         public void PressKey(string key) => Actions.Add($"key {key}");
-        public bool HasText(string text) => VisibleTexts.Contains(text);
+        public int ReadFailuresLeft { get; set; }
+
+        public bool HasText(string text)
+        {
+            if (ReadFailuresLeft > 0)
+            {
+                ReadFailuresLeft--;
+                throw new InvalidOperationException("element not available");
+            }
+
+            return VisibleTexts.Contains(text);
+        }
 
         public string Describe() => $"on screen: {string.Join(", ", VisibleTexts)}";
         public void Screenshot(string name)

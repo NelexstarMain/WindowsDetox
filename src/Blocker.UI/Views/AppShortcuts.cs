@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Avalonia.Input;
 
 namespace Blocker.UI.Views;
 
@@ -32,15 +33,15 @@ internal static class AppShortcuts
     /// <param name="key">The key.</param>
     /// <param name="modifiers">The modifier keys held.</param>
     /// <returns>The shortcut.</returns>
-    public static AppShortcut? Resolve(Key key, ModifierKeys modifiers) => (key, modifiers) switch
+    public static AppShortcut? Resolve(Key key, KeyModifiers modifiers) => (key, modifiers) switch
     {
-        (>= Key.D1 and <= Key.D9, ModifierKeys.Control) => new AppShortcut(AppShortcutKind.OpenMenuItem, key - Key.D1),
-        (>= Key.NumPad1 and <= Key.NumPad9, ModifierKeys.Control) => new AppShortcut(AppShortcutKind.OpenMenuItem, key - Key.NumPad1),
-        (Key.OemComma, ModifierKeys.Control) => new AppShortcut(AppShortcutKind.OpenSettings),
-        (Key.S, ModifierKeys.Control) => new AppShortcut(AppShortcutKind.Save),
-        (Key.Enter, ModifierKeys.Control) => new AppShortcut(AppShortcutKind.StartSession),
-        (Key.F5, ModifierKeys.None) => new AppShortcut(AppShortcutKind.Refresh),
-        (Key.F, ModifierKeys.Control) => new AppShortcut(AppShortcutKind.Find),
+        (>= Key.D1 and <= Key.D9, KeyModifiers.Control) => new AppShortcut(AppShortcutKind.OpenMenuItem, key - Key.D1),
+        (>= Key.NumPad1 and <= Key.NumPad9, KeyModifiers.Control) => new AppShortcut(AppShortcutKind.OpenMenuItem, key - Key.NumPad1),
+        (Key.OemComma, KeyModifiers.Control) => new AppShortcut(AppShortcutKind.OpenSettings),
+        (Key.S, KeyModifiers.Control) => new AppShortcut(AppShortcutKind.Save),
+        (Key.Enter, KeyModifiers.Control) => new AppShortcut(AppShortcutKind.StartSession),
+        (Key.F5, KeyModifiers.None) => new AppShortcut(AppShortcutKind.Refresh),
+        (Key.F, KeyModifiers.Control) => new AppShortcut(AppShortcutKind.Find),
         _ => null,
     };
 

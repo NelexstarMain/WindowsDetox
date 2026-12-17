@@ -6,7 +6,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Blocker.UI.Tests;
 
-[Trait("Category", "WindowsOnly")]
 public sealed class AppLimitsWebsitesViewModelTests
 {
     private static readonly AllowlistEntryDto Discord = new("Discord", @"C:\d.exe", "dd", null);

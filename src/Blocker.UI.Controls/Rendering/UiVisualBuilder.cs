@@ -1,6 +1,8 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
@@ -8,7 +10,7 @@ using static Blocker.UI.Controls.Rendering.UiVisuals;
 namespace Blocker.UI.Controls.Rendering;
 
 /// <summary>
-/// Turns a validated <see cref="UiNode"/> tree into WPF visuals. Every colour, font and style comes from the
+/// Turns a validated <see cref="UiNode"/> tree into Avalonia visuals. Every colour, font and style comes from the
 /// <c>Blocker.*</c> theme resources (referenced dynamically); plugins cannot influence them.
 /// </summary>
 internal sealed class UiVisualBuilder
@@ -21,6 +23,9 @@ internal sealed class UiVisualBuilder
     private readonly TimeGridViewState _timeGridState;
     private readonly Dictionary<string, KeptToggle> _previousToggles;
     private readonly Dictionary<string, KeptToggle> _toggles = [];
+    private readonly Dictionary<string, RollingText> _previousValues;
+    private readonly Dictionary<string, RollingText> _values = [];
+    private bool _heroTaken;
 
     /// <summary>Initializes a new instance of the <see cref="UiVisualBuilder"/> class.</summary>
     /// <param name="raise">Called when the user interacts with a button, toggle or form.</param>
@@ -31,17 +36,37 @@ internal sealed class UiVisualBuilder
     /// </param>
     /// <param name="timeGridState">View state that survives re-renders (time grid scroll position); a fresh one when omitted.</param>
     /// <param name="animateArrival">Whether charts and progress bars play their arrival (grow from zero, fade in); only the first render of a view does.</param>
-    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false)
+    /// <param name="tone">The tone of the widget that hosts the tree; none outside widgets.</param>
+    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false, WidgetTone tone = WidgetTone.None)
     {
         _raise = raise;
+        Tone = tone;
         _animateArrival = animateArrival;
         Flat = flat;
         _timeGridState = timeGridState ?? new TimeGridViewState();
         _previousToggles = _timeGridState.Toggles;
         _timeGridState.Toggles = _toggles;
+        _previousValues = _timeGridState.Values;
+        _timeGridState.Values = _values;
     }
 
     internal bool Flat { get; }
+
+    internal WidgetTone Tone { get; }
+
+    internal WidgetTone HeroTone => Tone == WidgetTone.None ? WidgetTone.Neutral : Tone;
+
+    internal bool TakeHeroSlot()
+    {
+        bool available = !_heroTaken;
+        _heroTaken = true;
+        return available;
+    }
+
+    /// <summary>Builds <paramref name="node"/> as an iOS grouped list: the root's children become the rows of one panel.</summary>
+    /// <param name="node">The root node.</param>
+    /// <returns>The element.</returns>
+    public Control BuildGrouped(UiNode node) => GroupedVisuals.BuildList(this, GroupedVisuals.RootChildren(node));
 
     internal bool InPopover { get; private set; }
 
@@ -59,8 +84,7 @@ internal sealed class UiVisualBuilder
         {
             kept = new KeptToggle(create());
             KeptToggle wired = kept;
-            kept.Control.Checked += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, true));
-            kept.Control.Unchecked += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, false));
+            kept.Control.IsCheckedChanged += (_, _) => RaiseUnlessSettling(wired, UiAction.Toggle(id, wired.Control.IsChecked == true));
         }
         else
         {
@@ -74,6 +98,24 @@ internal sealed class UiVisualBuilder
         return (T)kept.Control;
     }
 
+    /// <summary>Returns the text block that showed the value labelled <paramref name="key"/> in the previous render, or a new one, so a changed number rolls.</summary>
+    internal RollingText KeepValue(string key, Func<RollingText> create)
+    {
+        RollingText block;
+        if (_values.ContainsKey(key) || !_previousValues.TryGetValue(key, out RollingText? kept))
+        {
+            block = create();
+        }
+        else
+        {
+            Detach(kept);
+            block = kept;
+        }
+
+        _values[key] = block;
+        return block;
+    }
+
     private void RaiseUnlessSettling(KeptToggle toggle, UiAction action)
     {
         if (!toggle.Settling)
@@ -82,7 +124,7 @@ internal sealed class UiVisualBuilder
         }
     }
 
-    private static void Detach(FrameworkElement element)
+    private static void Detach(Control element)
     {
         switch (element.Parent)
         {
@@ -95,6 +137,12 @@ internal sealed class UiVisualBuilder
             case ContentControl host:
                 host.Content = null;
                 break;
+            case ContentPresenter { TemplatedParent: ContentControl templatedHost }:
+                templatedHost.Content = null;
+                break;
+            case ContentPresenter presenter:
+                presenter.Content = null;
+                break;
         }
     }
 
@@ -102,14 +150,15 @@ internal sealed class UiVisualBuilder
     /// <param name="node">The node.</param>
     /// <param name="insideCard">Whether the node is nested in a card (nested tiles use the inset style).</param>
     /// <returns>The element.</returns>
-    public FrameworkElement Build(UiNode node, bool insideCard = false) => node switch
+    public Control Build(UiNode node, bool insideCard = false) => node switch
     {
         UiPage page => LayoutVisuals.BuildPage(this, page),
+        UiStack stack when ChoiceVisuals.IsTile(stack) => ChoiceVisuals.BuildTile(this, stack),
         UiStack stack => LayoutVisuals.BuildStack(this, stack, insideCard),
         UiGrid grid => LayoutVisuals.BuildGrid(this, grid, insideCard),
-        UiCard card => LayoutVisuals.BuildCard(this, card),
+        UiCard card => LayoutVisuals.BuildCard(this, card, insideCard),
         UiText text => TextVisuals.BuildText(this, text),
-        UiStatTile tile => TextVisuals.BuildStatTile(tile, insideCard, Flat),
+        UiStatTile tile => TextVisuals.BuildStatTile(this, tile, insideCard),
         UiProgress progress => TextVisuals.BuildProgress(progress, _animateArrival),
         UiBarChart chart => ChartVisuals.BuildBarChart(chart, _animateArrival),
         UiLineChart chart => ChartVisuals.BuildLineChart(chart, _animateArrival),
@@ -129,7 +178,7 @@ internal sealed class UiVisualBuilder
     /// <summary>Builds the card shown instead of plugin content that failed validation.</summary>
     /// <param name="errors">Validation messages.</param>
     /// <returns>The error card.</returns>
-    public static FrameworkElement BuildErrorCard(IReadOnlyList<string> errors)
+    public static Control BuildErrorCard(IReadOnlyList<string> errors)
     {
         var stack = new StackPanel();
         stack.Children.Add(Styled(new TextBlock { Text = "This content can't be shown" }, "Blocker.Text.CardTitle"));
@@ -138,22 +187,21 @@ internal sealed class UiVisualBuilder
         stack.Children.Add(reason);
         foreach (string error in errors.Take(3))
         {
-            TextBlock line = Styled(new TextBlock { Text = error, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.Mono");
-            line.FontSize = 11;
+            TextBlock line = Styled(new TextBlock { Text = error, Margin = new Thickness(0, 4, 0, 0) }, "Blocker.Text.MonoSmall");
             line.TextWrapping = TextWrapping.Wrap;
-            line.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Danger");
+            BindResource(line, TextBlock.ForegroundProperty, "Blocker.Danger");
             stack.Children.Add(line);
         }
 
         var border = new Border { Child = stack };
-        border.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.CardBorder");
-        border.SetResourceReference(Border.BorderBrushProperty, "Blocker.Danger");
+        Styled(border, "Blocker.CardBorder");
+        BindResource(border, Border.BorderBrushProperty, "Blocker.Danger");
         return border;
     }
 
     // A popover is already a floating card, so a card root contributes its header and children without a second border.
     // Its forms fill the card width instead of shrinking to their content.
-    private FrameworkElement BuildPopoverContent(UiNode node)
+    private Control BuildPopoverContent(UiNode node)
     {
         bool before = InPopover;
         InPopover = true;

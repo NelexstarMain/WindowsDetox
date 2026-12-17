@@ -1,0 +1,21 @@
+<UserControl x:Class="Blocker.UI.Views.Dialogs.BreakGlassPromptContent"
+             x:ClassModifier="internal"
+             x:DataType="vm:BreakGlassPromptDialogViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bc="using:Blocker.UI.Controls"
+             xmlns:vm="using:Blocker.UI.ViewModels">
+    <StackPanel MinWidth="380">
+        <StackPanel Orientation="Horizontal">
+            <bc:ShapeBadge Width="44" Height="44" Shape="SoftBurst" Fill="{DynamicResource Blocker.Tertiary.Container}"
+                           Foreground="{DynamicResource Blocker.On.Tertiary.Container}">
+                <PathIcon Width="24" Height="24" Data="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+            </bc:ShapeBadge>
+            <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Body}"
+                       Text="Enter the break-glass code to end the session." />
+        </StackPanel>
+        <TextBox Margin="0,16,0,0" Text="{Binding Code, Mode=TwoWay}"
+                 FontFamily="{DynamicResource Blocker.Font.Mono}" FontSize="20"
+                 AutomationProperties.Name="Break-glass code" />
+    </StackPanel>
+</UserControl>

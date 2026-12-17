@@ -22,7 +22,7 @@ WindowsDetox uses **.NET 10 SDK** (`global.json`), **xUnit v3** (`xunit.v3` 4.0.
 - **Test behavior, not mocks:** Prefer real domain objects, `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`), and `MockFileSystem` (`System.IO.Abstractions.TestingHelpers`) over heavy mocking.
 - **Determinism:** Never use `Thread.Sleep`, `Task.Delay`, `DateTime.Now`, or test-order dependencies.
 - **No slop:** Never use `Skip`, `Explicit`, empty `catch`, `#pragma warning disable`, or inflated delays to hide flakiness.
-- **Platform trait:** Tag Windows-only tests (`ETW`/`WFP`/`IFEO`/`DACL`/`WPF`) with `[Trait("Category", "WindowsOnly")]`.
+- **Platform trait:** Tag Windows-only tests (`ETW`/`WFP`/`IFEO`/`DACL`/Win32 UI interop) with `[Trait("Category", "WindowsOnly")]`.
 
 ## 3. Verification Commands (from repo root)
 ```bash

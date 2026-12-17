@@ -1,13 +1,14 @@
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Blocker.UI.Controls;
-using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Views;
 
 /// <summary>
-/// The single highlight behind the active rail item. It sits above the rail, ignores the pointer and slides to the newly active item
+/// The single highlight behind the active rail item. It sits behind the rail items, ignores the pointer and slides to the newly active item
 /// over <see cref="Motion.Normal"/>, starting from where it shows now when a slide is interrupted. It snaps (no slide) when it first
 /// appears, when the rail is resized and when Windows has animations switched off. Each move gets a fresh transform, as
 /// <see cref="Motion.Enter"/> does, so the renderer always sees a new value.
@@ -16,14 +17,16 @@ internal sealed class NavigationIndicator
 {
     private const double MovementTolerance = 0.5;
 
-    private readonly NavigationView _navigation;
-    private readonly FrameworkElement _pill;
-    private NavigationViewItem? _shown;
+    private readonly NavigationRail _navigation;
+    private readonly Control _pill;
+    private RailItem? _shown;
+    private Point _target;
+    private Size _size;
 
     /// <summary>Connects the pill to the rail.</summary>
     /// <param name="navigation">The navigation rail.</param>
-    /// <param name="pill">The highlight, in the same grid as the rail and drawn above it.</param>
-    public NavigationIndicator(NavigationView navigation, FrameworkElement pill)
+    /// <param name="pill">The highlight, in the same grid as the rail and drawn below it.</param>
+    public NavigationIndicator(NavigationRail navigation, Control pill)
     {
         _navigation = navigation;
         _pill = pill;
@@ -31,6 +34,7 @@ internal sealed class NavigationIndicator
         navigation.Navigated += (_, _) => Schedule(animate: true);
         navigation.Loaded += (_, _) => Schedule(animate: false);
         navigation.SizeChanged += (_, _) => Schedule(animate: false);
+        navigation.LayoutUpdated += (_, _) => Update(animate: false);
     }
 
     /// <summary>Gets whether the pill slides from <paramref name="shown"/> to <paramref name="target"/> instead of snapping.</summary>
@@ -44,28 +48,32 @@ internal sealed class NavigationIndicator
         animate && itemChanged && motionEnabled
         && (Math.Abs(shown.X - target.X) > MovementTolerance || Math.Abs(shown.Y - target.Y) > MovementTolerance);
 
-    private void Schedule(bool animate) => _pill.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Update(animate));
-
-    private NavigationViewItem? ActiveItem() =>
-        _navigation.MenuItems.Cast<object>().Concat(_navigation.FooterMenuItems.Cast<object>())
-            .OfType<NavigationViewItem>()
-            .FirstOrDefault(static i => i.IsActive);
+    private void Schedule(bool animate) => Dispatcher.UIThread.Post(() => Update(animate), DispatcherPriority.Loaded);
 
     private void Update(bool animate)
     {
-        if (ActiveItem() is not { IsLoaded: true, ActualWidth: > 0, ActualHeight: > 0 } item || _pill.Parent is not Visual parent)
+        if (_navigation.SelectedItem is not { IsEffectivelyVisible: true, Bounds: { Width: > 0, Height: > 0 } } item
+            || _pill.GetVisualParent() is not Visual parent
+            || item.TranslatePoint(default, parent) is not { } target)
         {
             _pill.Opacity = 0;
             _shown = null;
             return;
         }
 
-        Point target = item.TransformToVisual(parent).Transform(default);
+        bool itemChanged = _shown is not null && !ReferenceEquals(_shown, item);
+        if (ReferenceEquals(_shown, item) && _size == item.Bounds.Size && Math.Abs(_target.X - target.X) <= MovementTolerance && Math.Abs(_target.Y - target.Y) <= MovementTolerance)
+        {
+            return;
+        }
+
         Point shown = _pill.RenderTransform is TranslateTransform current ? new Point(current.X, current.Y) : target;
-        bool slide = Slides(shown, target, animate, _shown is not null && !ReferenceEquals(_shown, item), Motion.Enabled);
+        bool slide = Slides(shown, target, animate, itemChanged, Motion.Enabled);
         _shown = item;
-        _pill.Width = item.ActualWidth;
-        _pill.Height = item.ActualHeight;
+        _target = target;
+        _size = item.Bounds.Size;
+        _pill.Width = item.Bounds.Width;
+        _pill.Height = item.Bounds.Height;
         _pill.Opacity = 1;
         if (!slide)
         {
@@ -73,9 +81,9 @@ internal sealed class NavigationIndicator
             return;
         }
 
-        var glide = new TranslateTransform(target.X, target.Y);
+        TranslateTransform glide = new(target.X, target.Y);
         _pill.RenderTransform = glide;
-        glide.BeginAnimation(TranslateTransform.XProperty, Motion.Animate(shown.X, target.X, Motion.Normal, hold: true));
-        glide.BeginAnimation(TranslateTransform.YProperty, Motion.Animate(shown.Y, target.Y, Motion.Normal, hold: true));
+        _ = Motion.Sprung(glide, TranslateTransform.XProperty, shown.X, target.X, Motion.Entrance, hold: true);
+        _ = Motion.Sprung(glide, TranslateTransform.YProperty, shown.Y, target.Y, Motion.Entrance, hold: true);
     }
 }

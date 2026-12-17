@@ -9,6 +9,13 @@ internal static unsafe partial class TrayNative
     /// <summary>Parent handle of message-only windows (<c>HWND_MESSAGE</c>).</summary>
     public static readonly nint MessageOnlyParent = -3;
 
+    /// <summary>Handles a window message; returns the result, or <see langword="null"/> when default processing should run.</summary>
+    /// <param name="window">Receiving window.</param>
+    /// <param name="message">Message id.</param>
+    /// <param name="wParam">First parameter.</param>
+    /// <param name="lParam">Second parameter.</param>
+    public delegate nint? MessageHandler(nint window, uint message, nint wParam, nint lParam);
+
     /// <summary>Selecting the icon with the mouse (<c>NIN_SELECT</c>, version 4 notification).</summary>
     public const int NinSelect = 0x400;
 
@@ -17,6 +24,8 @@ internal static unsafe partial class TrayNative
 
     /// <summary>Context menu request (<c>WM_CONTEXTMENU</c>).</summary>
     public const int WmContextMenu = 0x007B;
+
+    private static MessageHandler? s_handler;
 
     private const uint NimAdd = 0, NimModify = 1, NimDelete = 2, NimSetVersion = 4;
     private const uint NifMessage = 1, NifIcon = 2, NifTip = 4;
@@ -97,39 +106,53 @@ internal static unsafe partial class TrayNative
         }
     }
 
-    /// <summary>Creates an icon from premultiplied BGRA pixels.</summary>
-    /// <param name="width">Width in pixels.</param>
-    /// <param name="height">Height in pixels.</param>
-    /// <param name="bgra">Pixels, row after row, four bytes each.</param>
-    /// <returns>Icon handle for <see cref="DestroyIconHandle"/>, or zero on failure.</returns>
-    public static nint CreateIconFromPixels(int width, int height, ReadOnlySpan<byte> bgra)
+    /// <summary>Loads the small icon embedded in an executable.</summary>
+    /// <param name="path">Executable path.</param>
+    /// <returns>Icon handle for <see cref="DestroyIconHandle"/>, or zero when the file has no icon.</returns>
+    public static nint ExtractSmallIcon(string path)
     {
-        byte[] mask = new byte[(width + 15) / 16 * 2 * height];
-        nint color;
-        fixed (byte* pixels = bgra)
-        {
-            color = CreateBitmap(width, height, 1, 32, pixels);
-        }
-
-        nint monochrome;
-        fixed (byte* bits = mask)
-        {
-            monochrome = CreateBitmap(width, height, 1, 1, bits);
-        }
-
-        try
-        {
-            IconInfo info = new() { IsIcon = 1, Mask = monochrome, Color = color };
-            return color != 0 && monochrome != 0 ? CreateIconIndirect(ref info) : 0;
-        }
-        finally
-        {
-            _ = DeleteObject(color);
-            _ = DeleteObject(monochrome);
-        }
+        nint small = 0;
+        uint count = ExtractIconExW(path, 0, null, &small, 1);
+        return count == 0 ? 0 : small;
     }
 
-    /// <summary>Destroys an icon made by <see cref="CreateIconFromPixels"/>.</summary>
+    /// <summary>Creates a hidden message-only window whose messages go to <paramref name="handler"/>; one window per process.</summary>
+    /// <param name="className">Window class name to register.</param>
+    /// <param name="handler">Receives every message; returns the result, or <see langword="null"/> for default processing.</param>
+    /// <returns>Window handle for <see cref="DestroyMessageWindow"/>, or zero on failure.</returns>
+    public static nint CreateMessageWindow(string className, MessageHandler handler)
+    {
+        s_handler = handler;
+        nint instance = GetModuleHandleW(null);
+        fixed (char* name = className)
+        {
+            WindowClass windowClass = new()
+            {
+                Size = (uint)sizeof(WindowClass),
+                WindowProcedure = &WindowProcedure,
+                Instance = instance,
+                ClassName = name,
+            };
+            if (RegisterClassExW(ref windowClass) == 0)
+            {
+                return 0;
+            }
+        }
+
+        return CreateWindowExW(0, className, string.Empty, 0, 0, 0, 0, 0, MessageOnlyParent, 0, instance, 0);
+    }
+
+    /// <summary>Destroys the window made by <see cref="CreateMessageWindow"/> and unregisters its class.</summary>
+    /// <param name="window">Window handle.</param>
+    /// <param name="className">The class name passed to <see cref="CreateMessageWindow"/>.</param>
+    public static void DestroyMessageWindow(nint window, string className)
+    {
+        _ = DestroyWindow(window);
+        _ = UnregisterClassW(className, GetModuleHandleW(null));
+        s_handler = null;
+    }
+
+    /// <summary>Destroys an icon made by <see cref="ExtractSmallIcon"/>.</summary>
     /// <param name="icon">Icon handle.</param>
     public static void DestroyIconHandle(nint icon)
     {
@@ -154,6 +177,10 @@ internal static unsafe partial class TrayNative
 
         _ = SetForegroundWindow(window);
     }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint WindowProcedure(nint window, uint message, nint wParam, nint lParam) =>
+        s_handler?.Invoke(window, message, wParam, lParam) ?? DefWindowProcW(window, message, wParam, lParam);
 
     private static NotifyIconData Create(nint window, uint id, uint flags, string tooltip)
     {
@@ -212,21 +239,55 @@ internal static unsafe partial class TrayNative
 
     [LibraryImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial nint CreateIconIndirect(ref IconInfo info);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DestroyIcon(nint icon);
+
+    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial ushort RegisterClassExW(ref WindowClass windowClass);
+
+    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool UnregisterClassW(string className, nint instance);
+
+    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial nint CreateWindowExW(uint exStyle, string className, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
 
     [LibraryImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DestroyIcon(nint icon);
+    private static partial bool DestroyWindow(nint window);
 
-    [LibraryImport("gdi32.dll")]
+    [LibraryImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial nint CreateBitmap(int width, int height, uint planes, uint bitsPerPixel, byte* bits);
+    private static partial nint DefWindowProcW(nint window, uint message, nint wParam, nint lParam);
 
-    [LibraryImport("gdi32.dll")]
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DeleteObject(nint handle);
+    private static partial nint GetModuleHandleW(string? name);
+
+    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial uint ExtractIconExW(string path, int index, nint* large, nint* small, uint count);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowClass
+    {
+        public uint Size;
+        public uint Style;
+        public delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint> WindowProcedure;
+        public int ClassExtra;
+        public int WindowExtra;
+        public nint Instance;
+        public nint Icon;
+        public nint Cursor;
+        public nint Background;
+        public char* MenuName;
+        public char* ClassName;
+        public nint SmallIcon;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NotifyIconData
@@ -246,15 +307,5 @@ internal static unsafe partial class TrayNative
         public uint InfoFlags;
         public Guid Item;
         public nint BalloonIcon;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct IconInfo
-    {
-        public int IsIcon;
-        public uint HotspotX;
-        public uint HotspotY;
-        public nint Mask;
-        public nint Color;
     }
 }

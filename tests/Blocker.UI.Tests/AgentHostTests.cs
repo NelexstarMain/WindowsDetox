@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Blocker.UI.Tests;
 
+[Trait("Category", "WindowsOnly")]
 public sealed class AgentHostTests
 {
     private static readonly TimeSpan ResolveDeadline = TimeSpan.FromSeconds(30);

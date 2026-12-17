@@ -282,6 +282,7 @@ public sealed class PluginHostSupervisorTests
     public async Task Plugins_that_failed_to_load_are_retried_while_the_host_keeps_running()
     {
         var time = new FakeTimeProvider();
+        DateTimeOffset start = time.GetUtcNow();
         int loads = 0;
         var body = HostBodies.Scripted(
             client => HostBodies.Answer<LoadPluginsRequest, LoadPluginsResponse>(client, IpcMethods.HostLoadPlugins, (_, _) =>
@@ -293,7 +294,11 @@ public sealed class PluginHostSupervisorTests
         await Soon(h.Supervisor.WaitForStateAsync(PluginHostState.Running, Ct));
         await Spin.UntilAsync(() =>
         {
-            time.Advance(TimeSpan.FromSeconds(1));
+            if (time.GetUtcNow() - start < TimeSpan.FromHours(1))
+            {
+                time.Advance(TimeSpan.FromSeconds(1));
+            }
+
             return h.Supervisor.Plugins is [{ State: HostPluginState.Running }];
         });
 

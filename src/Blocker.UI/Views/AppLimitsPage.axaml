@@ -1,0 +1,355 @@
+<UserControl x:Class="Blocker.UI.Views.AppLimitsPage"
+             x:ClassModifier="internal"
+             x:DataType="vm:AppLimitsViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:rd="using:Blocker.UI.Controls.Rendering"
+             xmlns:bc="using:Blocker.UI.Controls"
+             xmlns:bh="using:Blocker.UI.Behaviors"
+             xmlns:c="using:Blocker.Contracts"
+             xmlns:vm="using:Blocker.UI.ViewModels"
+             Background="Transparent">
+    <UserControl.Resources>
+        <StreamGeometry x:Key="Icon.Search">M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z</StreamGeometry>
+        <StreamGeometry x:Key="Icon.Lock">M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z</StreamGeometry>
+        <StreamGeometry x:Key="Icon.Shield">M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z</StreamGeometry>
+        <StreamGeometry x:Key="Icon.Hourglass">M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5-4-4V4h8v3.5l-4 4z</StreamGeometry>
+        <StreamGeometry x:Key="Icon.ChevronRight">M8.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4L13.6 12 8.3 6.7a1 1 0 0 1 0-1.4Z</StreamGeometry>
+
+        <!-- One step of the precedence strip in the header: a circle, lit when it is the one deciding about the app right now; drag it to reorder. -->
+        <ControlTheme x:Key="App.Step" TargetType="ContentControl">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Cursor" Value="SizeWestEast" />
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
+            <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="16">
+                        <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.lit">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Soft}" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+            </Style>
+        </ControlTheme>
+
+        <!-- One row of the app and website lists; Tag carries the group header shown above the row, if any. -->
+        <ControlTheme x:Key="App.LimitRow" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,10,2" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel>
+                        <TextBlock Margin="10,8,0,6" FontSize="11" FontWeight="SemiBold" Theme="{StaticResource Blocker.Text.Caption}"
+                                   Foreground="{DynamicResource Blocker.Text.Muted}" Text="{TemplateBinding Tag}"
+                                   IsVisible="{TemplateBinding Tag, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Border x:Name="Row" Padding="10,8" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                                BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+                            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Border>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:focus /template/ Border#Row">
+                <Setter Property="BorderBrush" Value="#40FFFFFF" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#Row">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Hover}" />
+            </Style>
+            <Style Selector="^:selected /template/ Border#Row">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
+            </Style>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <!-- The navigation host measures pages without a height limit, so the page takes the visible height itself: the list and the editor
+         scroll on their own and Save stays in view. -->
+    <Border Padding="{StaticResource Blocker.Thickness.Page}"
+            Height="{Binding $parent[ScrollViewer].Viewport.Height}">
+        <Grid RowDefinitions="Auto,*">
+            <TextBlock Grid.Row="0" Margin="0,0,0,24" Theme="{StaticResource Blocker.Text.Display}" Text="App limits" />
+
+            <Grid Grid.Row="1" ColumnDefinitions="300,24,*" RowDefinitions="Auto,*" bc:Stagger.IsEnabled="True">
+                <Border Grid.Column="0" Grid.RowSpan="2" Theme="{StaticResource Blocker.Panel}" />
+                <ListBox Grid.Column="0" Grid.Row="0" Margin="12,12,12,12" Theme="{StaticResource App.SegmentedList}"
+                         SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" AutomationProperties.Name="List type">
+                    <ListBoxItem AutomationProperties.Name="Apps" Content="Apps" />
+                    <ListBoxItem AutomationProperties.Name="Websites" Content="Websites" />
+                </ListBox>
+
+                <!-- Apps: the ones with limits first; an icon on the right shows what decides about each right now. -->
+                <Grid Grid.Column="0" Grid.Row="1" Margin="12,0,12,12" IsVisible="{Binding !IsWebsitesMode}" RowDefinitions="Auto,*">
+                    <TextBox Grid.Row="0" PlaceholderText="Search apps" Text="{Binding SearchText}"
+                             AutomationProperties.Name="Search apps">
+                        <TextBox.InnerLeftContent>
+                            <PathIcon Margin="12,0,0,0" Width="16" Height="16" Data="{StaticResource Icon.Search}" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                    <Grid Grid.Row="1" Margin="0,12,0,0">
+                        <ListBox x:Name="AppList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}" bc:Motion.Busy="{Binding IsScanning}"
+                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ItemContainerTheme="{StaticResource App.LimitRow}"
+                                 AutomationProperties.Name="Apps">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem" x:DataType="vm:AppLimitItemViewModel">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding App.DisplayName}" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AppLimitItemViewModel">
+                                    <Grid Background="Transparent" ToolTip.Tip="{Binding StatusText}" ColumnDefinitions="Auto,*,22">
+                                        <Border Width="24" Height="24" CornerRadius="8" VerticalAlignment="Center" Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                            <Image Width="16" Height="16" RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                   Source="{Binding App.IconPng, Converter={StaticResource PngToMutedIcon}}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding App.DisplayName}" Theme="{StaticResource Blocker.Text.Body}" FontSize="13"
+                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                            <ProgressBar Theme="{StaticResource App.Bar}" Minimum="0" Maximum="1" Height="8" Margin="0,5,0,0"
+                                                         Value="{Binding UsageFraction, Mode=OneWay}"
+                                                         IsVisible="{Binding HasPool}" />
+                                        </StackPanel>
+                                        <Panel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <PathIcon Data="{StaticResource Icon.Lock}" Width="15" Height="15" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                                      IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:LimitState.ScheduledBlock}}" />
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource Blocker.Accent.Text}"
+                                                     IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:LimitState.PoolExhausted}}" />
+                                            <PathIcon Data="{StaticResource Icon.Shield}" Width="15" Height="15" Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                                      IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:LimitState.SessionControlled}}" />
+                                        </Panel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <!-- While the first scan runs, faint row shapes with a sweeping light stand in for the apps. -->
+                        <Grid IsVisible="{Binding HasNoApps}">
+                            <bc:SkeletonPlaceholder Shape="Rows" AutomationProperties.Name="Scanning apps"
+                                                    IsVisible="{Binding IsScanning}" />
+                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Blocker.Text.Muted}" Text="No apps"
+                                       IsVisible="{Binding !IsScanning}" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- Websites: one row per domain; a new one is blocked all week once it is saved. -->
+                <Grid Grid.Column="0" Grid.Row="1" Margin="12,0,12,12" IsVisible="{Binding IsWebsitesMode}" RowDefinitions="Auto,Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <TextBox PlaceholderText="Add website" Text="{Binding SiteText}"
+                                 AutomationProperties.Name="Add website">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding AddSiteCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}" Content="Add"
+                                Command="{Binding AddSiteCommand}" AutomationProperties.Name="Add" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Margin="2,8,0,0" Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
+                               TextWrapping="Wrap" Text="{Binding SiteMessage}"
+                               IsVisible="{Binding SiteMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                        <ListBox x:Name="SiteList" ItemsSource="{Binding SiteItems}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
+                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ItemContainerTheme="{StaticResource App.LimitRow}"
+                                 AutomationProperties.Name="Websites list">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem" x:DataType="vm:SiteLimitItemViewModel">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Domain}" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SiteLimitItemViewModel">
+                                    <TextBlock Text="{Binding Domain}" Theme="{StaticResource Blocker.Text.Body}" FontSize="13"
+                                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.Body}"
+                                   Foreground="{DynamicResource Blocker.Text.Muted}" Text="No websites"
+                                   IsVisible="{Binding HasNoSites}" />
+                    </Grid>
+                </Grid>
+
+                                <!-- Editor of the selected app or website. -->
+                <Border Grid.Column="2" Grid.RowSpan="2" Theme="{StaticResource Blocker.Panel}" />
+                <PathIcon Grid.Column="2" Grid.RowSpan="2" Data="{StaticResource Icon.Hourglass}" Width="44" Height="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
+                          VerticalAlignment="Center" HorizontalAlignment="Center"
+                          IsVisible="{Binding HasNoEditing}" />
+                <Grid Grid.Column="2" Grid.RowSpan="2" Margin="20" IsVisible="{Binding HasEditing}" RowDefinitions="*,Auto">
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Margin="-6,0,0,0" Padding="6,0,12,0">
+                        <StackPanel>
+                            <Border Height="36" IsVisible="{Binding IsWebsitesMode}">
+                                <TextBlock VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"
+                                           TextTrimming="CharacterEllipsis" Text="{Binding EditingSite.Domain}" />
+                            </Border>
+                            <Grid IsVisible="{Binding !IsWebsitesMode}" ColumnDefinitions="Auto,*,Auto">
+                                <Border Width="32" Height="32" CornerRadius="10" VerticalAlignment="Center" Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                    <Image Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
+                                           Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"
+                                           Text="{Binding Editing.App.DisplayName}" ToolTip.Tip="{Binding Editing.StatusText}" />
+                                <!-- What decides, in order; the one deciding right now is lit. Drag a step to change the order for this app. -->
+                                <ItemsControl Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Precedence}"
+                                              bh:PrecedenceStripReorder.ViewModel="{Binding}" AutomationProperties.Name="Rule precedence"
+                                              ToolTip.Tip="{Binding Editing.StatusText}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PrecedenceStepViewModel">
+                                            <StackPanel Orientation="Horizontal" Background="Transparent">
+                                                <ContentControl Theme="{StaticResource App.Step}" Classes.lit="{Binding IsLit}" ToolTip.Tip="{Binding Hint}">
+                                                    <Panel>
+                                                        <PathIcon Data="{StaticResource Icon.Shield}" Width="15" Height="15"
+                                                                  IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:AppRuleKind.Session}}" />
+                                                        <PathIcon Data="{StaticResource Icon.Lock}" Width="15" Height="15"
+                                                                  IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:AppRuleKind.ScheduledBlock}}" />
+                                                        <PathIcon Data="{StaticResource Icon.Hourglass}" Width="15" Height="15"
+                                                                  IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static c:AppRuleKind.TimePool}}" />
+                                                    </Panel>
+                                                </ContentControl>
+                                                <PathIcon Data="{StaticResource Icon.ChevronRight}" Margin="4,0" Width="10" Height="10" VerticalAlignment="Center"
+                                                          Foreground="{DynamicResource Blocker.Text.Muted}" IsVisible="{Binding ShowsArrow}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+
+                            <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*">
+                                <ListBox x:Name="EditorTabs" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0" AutomationProperties.Name="Limit type"
+                                         IsVisible="{Binding !IsWebsitesMode}">
+                                    <ListBoxItem x:Name="BlockTab" AutomationProperties.Name="Scheduled block"
+                                                 ToolTip.Tip="The app cannot run in the marked times, every week. Drag on the grid to add a block; drag a block to move it or its bottom edge to resize it.">
+                                        <StackPanel Orientation="Horizontal">
+                                            <PathIcon Data="{StaticResource Icon.Lock}" Width="15" Height="15" Margin="0,0,8,0" />
+                                            <TextBlock Text="Block" />
+                                        </StackPanel>
+                                    </ListBoxItem>
+                                    <ListBoxItem x:Name="PoolTab" AutomationProperties.Name="Time pool"
+                                                 ToolTip.Tip="How long the app may be used when it is not blocked. The count restarts at midnight, or on Monday for a weekly pool.">
+                                        <StackPanel Orientation="Horizontal">
+                                            <PathIcon Data="{StaticResource Icon.Hourglass}" Width="15" Height="15" Margin="0,0,8,0" />
+                                            <TextBlock Text="Time pool" />
+                                        </StackPanel>
+                                    </ListBoxItem>
+                                </ListBox>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            IsVisible="{Binding !#PoolTab.IsSelected}">
+                                    <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Theme="{StaticResource Blocker.Text.MonoSmall}"
+                                               Text="{Binding SelectedBlockText}"
+                                               IsVisible="{Binding SelectedBlockText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <Button Theme="{StaticResource Blocker.Button.Tonal}" Content="Remove block"
+                                            Command="{Binding RemoveSelectedBlockCommand}" ToolTip.Tip="Delete" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Margin="0,16,0,0" Theme="{StaticResource Blocker.Text.Body}" Text="{Binding ErrorMessage}"
+                                       Foreground="{DynamicResource Blocker.Warning}" TextWrapping="Wrap"
+                                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                            <!-- Scheduled block -->
+                            <StackPanel Margin="0,16,0,0" IsVisible="{Binding !#PoolTab.IsSelected}">
+                                <WrapPanel Margin="0,0,0,12">
+                                    <Button Margin="0,0,8,0" Theme="{StaticResource App.ChipButton}" Content="Work hours (Mon–Fri 9–17)"
+                                            Command="{Binding ApplyPresetCommand}" CommandParameter="work" />
+                                    <Button Margin="0,0,8,0" Theme="{StaticResource App.ChipButton}" Content="Evenings (18–23)"
+                                            Command="{Binding ApplyPresetCommand}" CommandParameter="evenings" />
+                                    <Button Theme="{StaticResource Blocker.Button.Text}" Content="Clear"
+                                            Command="{Binding ApplyPresetCommand}" CommandParameter="clear" />
+                                </WrapPanel>
+                                <rd:UiNodeView x:Name="GridView" Node="{Binding ScheduleNode}" ActionInvoked="OnGridAction">
+                                    <rd:UiNodeView.KeyBindings>
+                                        <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedBlockCommand}" />
+                                    </rd:UiNodeView.KeyBindings>
+                                </rd:UiNodeView>
+                            </StackPanel>
+
+                            <!-- Time pool -->
+                            <StackPanel Margin="0,16,0,0" IsVisible="{Binding #PoolTab.IsSelected}">
+                                <ListBox Theme="{StaticResource App.SegmentedList}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
+                                         AutomationProperties.Name="Time pool mode">
+                                    <ListBoxItem Content="Off" />
+                                    <ListBoxItem Content="Every day" />
+                                    <ListBoxItem Content="Each day" />
+                                    <ListBoxItem Content="Per week" />
+                                </ListBox>
+
+                                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" IsVisible="{Binding IsDailyMode}">
+                                    <StackPanel>
+                                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
+                                        <NumericUpDown Width="144" Minimum="0" Maximum="24" Increment="1" FormatString="0"
+                                                       Value="{Binding DailyHours, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="12,0,0,0">
+                                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
+                                        <NumericUpDown Width="144" Minimum="0" Maximum="59" Increment="5" FormatString="0"
+                                                       Value="{Binding DailyMinutes, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" IsVisible="{Binding IsWeeklyMode}">
+                                    <StackPanel>
+                                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
+                                        <NumericUpDown Width="144" Minimum="0" Maximum="168" Increment="1" FormatString="0"
+                                                       Value="{Binding WeeklyHours, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="12,0,0,0">
+                                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
+                                        <NumericUpDown Width="144" Minimum="0" Maximum="59" Increment="5" FormatString="0"
+                                                       Value="{Binding WeeklyMinutes, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Margin="0,16,0,0" IsVisible="{Binding IsPerWeekdayMode}">
+                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
+                                    <ItemsControl ItemsSource="{Binding WeekdayBudgets}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:WeekdayBudgetViewModel">
+                                                <StackPanel Margin="0,0,8,8">
+                                                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="{Binding Label}" Margin="2,0,0,4"
+                                                               Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                                    <NumericUpDown Width="80" Minimum="0" Maximum="1440" Increment="15" FormatString="0"
+                                                                   ShowButtonSpinner="False" AutomationProperties.Name="{Binding Label}"
+                                                                   Value="{Binding Minutes, Mode=TwoWay}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Grid Margin="0,20,0,0" Width="360" HorizontalAlignment="Left" IsVisible="{Binding HasUsage}" ColumnDefinitions="*,Auto">
+                                    <ProgressBar Theme="{StaticResource App.Bar}" Minimum="0" Maximum="1" Height="8" VerticalAlignment="Center"
+                                                 Value="{Binding UsageFraction, Mode=OneWay}" />
+                                    <TextBlock Grid.Column="1" Margin="12,0,0,0" Theme="{StaticResource Blocker.Text.MonoSmall}" Text="{Binding UsageText}" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="1" Margin="0,12,12,0" Padding="0,16,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Blocker.Separator}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Theme="{StaticResource Blocker.Button.Filled}" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" ToolTip.Tip="Ctrl+S" />
+                            <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Text}" Content="Remove rule" Command="{Binding RemoveRuleCommand}" />
+                            <Ellipse Margin="16,0,0,0" Width="8" Height="8" Fill="{DynamicResource Blocker.Accent.Text}" ToolTip.Tip="Unsaved changes"
+                                     IsVisible="{Binding IsDirty}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

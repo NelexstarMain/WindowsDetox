@@ -1,4 +1,4 @@
-using System.Windows;
+using Avalonia;
 using Blocker.UI.Views;
 
 namespace Blocker.UI.Tests;

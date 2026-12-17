@@ -1,9 +1,8 @@
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
 using Blocker.UI.Controls;
 using Blocker.UI.ViewModels;
 
@@ -20,25 +19,27 @@ namespace Blocker.UI.Views;
 internal sealed class WidgetGridPanel : Panel
 {
     /// <summary>Identifies the <c>ColumnSpan</c> attached property.</summary>
-    public static readonly DependencyProperty ColumnSpanProperty = DependencyProperty.RegisterAttached(
-        "ColumnSpan", typeof(int), typeof(WidgetGridPanel), new FrameworkPropertyMetadata(1, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+    public static readonly AttachedProperty<int> ColumnSpanProperty =
+        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("ColumnSpan", 1);
 
     /// <summary>Identifies the <c>RowSpan</c> attached property.</summary>
-    public static readonly DependencyProperty RowSpanProperty = DependencyProperty.RegisterAttached(
-        "RowSpan", typeof(int), typeof(WidgetGridPanel), new FrameworkPropertyMetadata(1, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+    public static readonly AttachedProperty<int> RowSpanProperty =
+        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("RowSpan", 1);
 
     private const int LiftedZ = 100;
     private const int SettlingZ = 50;
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
-    private readonly Dictionary<UIElement, Rect> _rects = [];
-    private readonly ReflowAnimator<UIElement> _reflow = new(Motion.Normal, Motion.EaseOut);
-    private readonly HashSet<UIElement> _raised = [];
-    private List<UIElement> _arranged = [];
+    static WidgetGridPanel() => AffectsParentMeasure<WidgetGridPanel>(ColumnSpanProperty, RowSpanProperty);
+
+    private readonly Dictionary<Control, Rect> _rects = [];
+    private readonly ReflowAnimator<Control> _reflow = new(Motion.Normal, Motion.EaseOut);
+    private readonly HashSet<Control> _raised = [];
+    private List<Control> _arranged = [];
     private GridSlot[] _slots = [];
-    private List<UIElement>? _order;
-    private UIElement? _dragged;
-    private Vector _grab;
+    private List<Control>? _order;
+    private Control? _dragged;
+    private Point _grab;
     private Point _dragTopLeft;
     private double _width;
     private bool _widthChanged;
@@ -52,7 +53,7 @@ internal sealed class WidgetGridPanel : Panel
     public double CellWidth { get; private set; }
 
     /// <summary>Gets the child that is being dragged, if any.</summary>
-    public UIElement? DraggedChild => _dragged;
+    public Control? DraggedChild => _dragged;
 
     /// <summary>Gets the position the dragged child would take if dropped now, or -1 when nothing is dragged.</summary>
     public int DragIndex => _order is null || _dragged is null ? -1 : _order.IndexOf(_dragged);
@@ -60,32 +61,32 @@ internal sealed class WidgetGridPanel : Panel
     /// <summary>Gets the columns a child spans.</summary>
     /// <param name="element">The child.</param>
     /// <returns>The column span.</returns>
-    public static int GetColumnSpan(UIElement element) => (int)element.GetValue(ColumnSpanProperty);
+    public static int GetColumnSpan(Control element) => element.GetValue(ColumnSpanProperty);
 
     /// <summary>Sets the columns a child spans.</summary>
     /// <param name="element">The child.</param>
     /// <param name="value">The column span.</param>
-    public static void SetColumnSpan(UIElement element, int value) => element.SetValue(ColumnSpanProperty, value);
+    public static void SetColumnSpan(Control element, int value) => element.SetValue(ColumnSpanProperty, value);
 
     /// <summary>Gets the rows a child spans.</summary>
     /// <param name="element">The child.</param>
     /// <returns>The row span.</returns>
-    public static int GetRowSpan(UIElement element) => (int)element.GetValue(RowSpanProperty);
+    public static int GetRowSpan(Control element) => element.GetValue(RowSpanProperty);
 
     /// <summary>Sets the rows a child spans.</summary>
     /// <param name="element">The child.</param>
     /// <param name="value">The row span.</param>
-    public static void SetRowSpan(UIElement element, int value) => element.SetValue(RowSpanProperty, value);
+    public static void SetRowSpan(Control element, int value) => element.SetValue(RowSpanProperty, value);
 
     /// <summary>Gets the layout slot of a child, without any slide or drag offset.</summary>
     /// <param name="child">The child.</param>
     /// <returns>The slot in the panel's coordinates, or <see langword="null"/> when the child has not been laid out.</returns>
-    public Rect? SlotOf(UIElement child) => _rects.TryGetValue(child, out Rect rect) ? rect : null;
+    public Rect? SlotOf(Control child) => _rects.TryGetValue(child, out Rect rect) ? rect : null;
 
     /// <summary>Gets the child whose slot contains a point (in the current, possibly virtual, order).</summary>
     /// <param name="point">Point in the panel's coordinates.</param>
     /// <returns>The child, or <see langword="null"/> for the gaps and empty space.</returns>
-    public UIElement? ChildAt(Point point)
+    public Control? ChildAt(Point point)
     {
         for (int i = 0; i < _arranged.Count; i++)
         {
@@ -101,13 +102,13 @@ internal sealed class WidgetGridPanel : Panel
     /// <summary>Gets the position of a child in the current, possibly virtual, order.</summary>
     /// <param name="child">The child.</param>
     /// <returns>The index, or -1.</returns>
-    public int IndexOfChild(UIElement child) => _arranged.IndexOf(child);
+    public int IndexOfChild(Control child) => _arranged.IndexOf(child);
 
     /// <summary>Lifts a child (slightly larger, with a shadow) so it can follow the pointer.</summary>
     /// <param name="child">The child.</param>
     /// <param name="pointer">Pointer position in the panel's coordinates.</param>
     /// <returns><see langword="true"/> when the drag started.</returns>
-    public bool BeginDrag(UIElement child, Point pointer)
+    public bool BeginDrag(Control child, Point pointer)
     {
         if (_dragged is not null || !_rects.TryGetValue(child, out Rect slot))
         {
@@ -118,18 +119,18 @@ internal sealed class WidgetGridPanel : Panel
         Rect shown = ToRect(_reflow.Current(child, Clock.Elapsed));
         _dragged = child;
         _order = [.. _arranged];
-        _grab = pointer - shown.TopLeft;
+        _grab = new Point(pointer.X - shown.X, pointer.Y - shown.Y);
         _dragTopLeft = shown.TopLeft;
         ApplyDragOffset(TranslateOf(child), slot);
 
         _raised.Remove(child);
-        SetZIndex(child, LiftedZ);
-        DropShadowEffect shadow = new() { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.45, Color = Colors.Black };
+        child.ZIndex = LiftedZ;
+        DropShadowEffect shadow = new() { BlurRadius = 24, OffsetX = 0, OffsetY = 6, Opacity = 0.45, Color = Colors.Black };
         child.Effect = shadow;
-        shadow.BeginAnimation(DropShadowEffect.OpacityProperty, Motion.Animate(0, shadow.Opacity, Motion.Fast));
+        _ = Motion.Animate(shadow, DropShadowEffect.OpacityProperty, 0, shadow.Opacity, Motion.Fast);
         ScaleTransform scale = ScaleOf(child);
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.Animate(scale.ScaleX, Motion.LiftScale, Motion.Fast, hold: true));
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.Animate(scale.ScaleY, Motion.LiftScale, Motion.Fast, hold: true));
+        _ = Motion.Animate(scale, ScaleTransform.ScaleXProperty, scale.ScaleX, Motion.LiftScale, Motion.Fast, hold: true);
+        _ = Motion.Animate(scale, ScaleTransform.ScaleYProperty, scale.ScaleY, Motion.LiftScale, Motion.Fast, hold: true);
         return true;
     }
 
@@ -142,7 +143,7 @@ internal sealed class WidgetGridPanel : Panel
             return;
         }
 
-        _dragTopLeft = pointer - _grab;
+        _dragTopLeft = new Point(pointer.X - _grab.X, pointer.Y - _grab.Y);
         if (_rects.TryGetValue(_dragged, out Rect slot))
         {
             ApplyDragOffset(TranslateOf(_dragged), slot);
@@ -193,7 +194,7 @@ internal sealed class WidgetGridPanel : Panel
         Columns = WidgetGridLayout.ColumnCount(width);
         CellWidth = WidgetGridLayout.CellWidth(width, Columns);
 
-        List<UIElement> natural = [.. InternalChildren.Cast<UIElement>()];
+        List<Control> natural = [.. Children];
         if (_dragged is not null && !natural.Contains(_dragged))
         {
             _dragged = null;
@@ -208,7 +209,7 @@ internal sealed class WidgetGridPanel : Panel
             _arranged[i].Measure(slot.Size);
         }
 
-        foreach (UIElement gone in _rects.Keys.Where(k => !natural.Contains(k)).ToList())
+        foreach (Control gone in _rects.Keys.Where(k => !natural.Contains(k)).ToList())
         {
             _rects.Remove(gone);
             _raised.Remove(gone);
@@ -226,7 +227,7 @@ internal sealed class WidgetGridPanel : Panel
         bool animate = Motion.Enabled && !_widthChanged;
         for (int i = 0; i < _arranged.Count; i++)
         {
-            UIElement child = _arranged[i];
+            Control child = _arranged[i];
             Rect slot = SlotRect(_slots[i]);
             bool isNew = !_reflow.Contains(child);
             if (child == _dragged)
@@ -242,13 +243,14 @@ internal sealed class WidgetGridPanel : Panel
             }
 
             _rects[child] = slot;
-            if (isNew && _hasArranged && animate)
+            if (isNew && !_hasArranged && animate)
             {
-                child.BeginAnimation(OpacityProperty, Motion.Animate(0, 1, Motion.Normal));
-                if (child is FrameworkElement added)
-                {
-                    _ = Dispatcher.BeginInvoke(() => added.BringIntoView(new Rect(added.RenderSize)), System.Windows.Threading.DispatcherPriority.Loaded);
-                }
+                Motion.Rise(child, TranslateOf(child), Motion.FlyoutOffset, Motion.PageFloor, Motion.EntranceDelay(i));
+            }
+            else if (isNew && _hasArranged && animate)
+            {
+                _ = Motion.Animate(child, OpacityProperty, 0, 1, Motion.Normal);
+                Dispatcher.UIThread.Post(child.BringIntoView, DispatcherPriority.Loaded);
             }
         }
 
@@ -261,7 +263,7 @@ internal sealed class WidgetGridPanel : Panel
         else if (!_ticking)
         {
             _ticking = true;
-            CompositionTarget.Rendering += OnRendering;
+            RequestFrame();
         }
 
         return finalSize;
@@ -271,7 +273,7 @@ internal sealed class WidgetGridPanel : Panel
 
     private static Rect ToRect(Box box) => new(box.X, box.Y, box.Width, box.Height);
 
-    private static TransformGroup GroupOf(UIElement child)
+    private static TransformGroup GroupOf(Control child)
     {
         if (child.RenderTransform is TransformGroup { Children.Count: 2 } group && group.Children[0] is ScaleTransform && group.Children[1] is TranslateTransform)
         {
@@ -280,13 +282,13 @@ internal sealed class WidgetGridPanel : Panel
 
         TransformGroup created = new() { Children = { new ScaleTransform(1, 1), new TranslateTransform() } };
         child.RenderTransform = created;
-        child.RenderTransformOrigin = new Point(0.5, 0.5);
+        child.RenderTransformOrigin = RelativePoint.Center;
         return created;
     }
 
-    private static ScaleTransform ScaleOf(UIElement child) => (ScaleTransform)GroupOf(child).Children[0];
+    private static ScaleTransform ScaleOf(Control child) => (ScaleTransform)GroupOf(child).Children[0];
 
-    private static TranslateTransform TranslateOf(UIElement child) => (TranslateTransform)GroupOf(child).Children[1];
+    private static TranslateTransform TranslateOf(Control child) => (TranslateTransform)GroupOf(child).Children[1];
 
     private Rect SlotRect(GridSlot slot) => new(
         slot.Column * (CellWidth + WidgetSpans.Gap),
@@ -300,14 +302,29 @@ internal sealed class WidgetGridPanel : Panel
         translate.Y = _dragTopLeft.Y - slot.Y;
     }
 
+    private void RequestFrame()
+    {
+        if (TopLevel.GetTopLevel(this) is { } top)
+        {
+            top.RequestAnimationFrame(OnFrame);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => OnFrame(Clock.Elapsed), DispatcherPriority.Render);
+        }
+    }
+
     /// <summary>Re-arranges every frame while something slides; when it has settled, draws the exact end state once more and lowers the dropped child.</summary>
-    private void OnRendering(object? sender, EventArgs e)
+    private void OnFrame(TimeSpan frameTime)
     {
         if (!_reflow.IsAnimating(Clock.Elapsed))
         {
-            CompositionTarget.Rendering -= OnRendering;
             _ticking = false;
             LowerSettled();
+        }
+        else
+        {
+            RequestFrame();
         }
 
         InvalidateArrange();
@@ -315,12 +332,21 @@ internal sealed class WidgetGridPanel : Panel
 
     private void LowerSettled()
     {
-        foreach (UIElement child in _raised.Where(c => c != _dragged))
+        foreach (Control child in _raised.Where(c => c != _dragged))
         {
-            SetZIndex(child, 0);
+            child.ZIndex = 0;
         }
 
         _raised.RemoveWhere(c => c != _dragged);
+    }
+
+    private async Task FadeOutShadow(Control child, DropShadowEffect shadow)
+    {
+        await Motion.Animate(shadow, DropShadowEffect.OpacityProperty, shadow.Opacity, 0, Motion.Fast, leaving: true, hold: true);
+        if (child.Effect == shadow && _dragged != child)
+        {
+            child.Effect = null;
+        }
     }
 
     private void ReleaseDrag()
@@ -335,27 +361,19 @@ internal sealed class WidgetGridPanel : Panel
 
         // Stay above the others until the child has settled into its slot (the next arrange slides it from where the pointer left it).
         _raised.Add(child);
-        SetZIndex(child, SettlingZ);
+        child.ZIndex = SettlingZ;
         TranslateTransform translate = TranslateOf(child);
         (translate.X, translate.Y) = (0, 0);
 
         ScaleTransform scale = ScaleOf(child);
         (double x, double y) = (scale.ScaleX, scale.ScaleY);
         (scale.ScaleX, scale.ScaleY) = (1, 1);
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.Animate(x, 1, Motion.Fast));
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.Animate(y, 1, Motion.Fast));
+        _ = Motion.Animate(scale, ScaleTransform.ScaleXProperty, x, 1, Motion.Fast);
+        _ = Motion.Animate(scale, ScaleTransform.ScaleYProperty, y, 1, Motion.Fast);
 
         if (child.Effect is DropShadowEffect shadow)
         {
-            DoubleAnimation fade = Motion.Animate(shadow.Opacity, 0, Motion.Fast, leaving: true, hold: true);
-            fade.Completed += (_, _) =>
-            {
-                if (child.Effect == shadow && _dragged != child)
-                {
-                    child.Effect = null;
-                }
-            };
-            shadow.BeginAnimation(DropShadowEffect.OpacityProperty, fade);
+            _ = FadeOutShadow(child, shadow);
         }
 
         InvalidateMeasure();

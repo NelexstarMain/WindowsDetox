@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using Blocker.Contracts;
 using Blocker.Core.Ipc;
 using Blocker.Sdk.Session;

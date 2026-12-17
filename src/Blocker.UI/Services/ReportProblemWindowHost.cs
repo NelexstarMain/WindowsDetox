@@ -1,4 +1,4 @@
-using System.Windows;
+using Avalonia.Controls;
 using Blocker.Core.Feedback;
 using Blocker.UI.ViewModels;
 using Blocker.UI.Views;
@@ -31,7 +31,7 @@ internal sealed class ReportProblemWindowHost(IIssueRelay relay, ReportProblemVi
         if (_window is not null)
         {
             _window.WindowState = WindowState.Normal;
-            _ = _window.Activate();
+            _window.Activate();
             return;
         }
 
@@ -40,10 +40,16 @@ internal sealed class ReportProblemWindowHost(IIssueRelay relay, ReportProblemVi
             viewModel.NewReportCommand.Execute(null);
         }
 
-        Window? main = Application.Current?.MainWindow;
-        ReportProblemWindow window = new(viewModel) { Owner = main is { IsLoaded: true } ? main : null };
+        ReportProblemWindow window = new(viewModel);
         window.Closed += (_, _) => _window = null;
         _window = window;
-        window.Show();
+        if (MainWindowAccess.Current is { IsLoaded: true } main)
+        {
+            window.Show(main);
+        }
+        else
+        {
+            window.Show();
+        }
     }
 }

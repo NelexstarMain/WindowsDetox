@@ -1,4 +1,4 @@
-using System.Windows.Threading;
+using Avalonia.Threading;
 using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Agent;
