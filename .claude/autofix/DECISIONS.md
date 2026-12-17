@@ -37,6 +37,10 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching tonal buttons on one row. (#15)
 
 ## Product
+- All user-report issues come from the owner: fix every bug and also implement requested features and changes (no NOT_A_BUG for a
+  feature request), unless the request contradicts a decision in this file. (owner, 2026-12-17)
+- Agents may add the tools and test infrastructure they need (new tools under `tools/`, test helpers, render and exploration
+  scenarios), stating why in the commit; `eng/autofix` policy and CI stay protected. (owner, 2026-12-17)
 - A version released from a session branch (1.6.x and 1.7.0 came from PR #60/#61) is merged into main before the next autofix run;
   the loop fixes only code on main, and reports against unmerged UI go to needs-human until then. (agent for owner, 2026-12-17; #62-#65, #67)
 - Restricting settings to "only stricter" changes (#69) and the network loss under full blocking (#70) change enforcement (Policy, WFP):
