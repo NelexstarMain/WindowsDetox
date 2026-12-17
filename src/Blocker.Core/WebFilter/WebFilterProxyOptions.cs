@@ -25,6 +25,9 @@ public sealed record WebFilterProxyOptions
 
     /// <summary>Upstream connect budget.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long an upstream connect attempt runs alone before the next resolved address is tried in parallel.</summary>
+    public TimeSpan ConnectAttemptDelay { get; init; } = TimeSpan.FromMilliseconds(250);
 }
 
 /// <summary>Data of <see cref="WebFilterProxy.RequestBlocked"/>.</summary>

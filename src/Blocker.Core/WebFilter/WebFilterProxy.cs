@@ -364,25 +364,7 @@ public sealed class WebFilterProxy : IAsyncDisposable
         try
         {
             IReadOnlyList<IPEndPoint> endpoints = await _resolver(host, port, timeout.Token).ConfigureAwait(false);
-            foreach (IPEndPoint endpoint in endpoints)
-            {
-                var socket = new Socket(endpoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                try
-                {
-                    await socket.ConnectAsync(endpoint, timeout.Token).ConfigureAwait(false);
-                    return socket;
-                }
-                catch (SocketException ex)
-                {
-                    _logger.LogDebug(ex, "Connect to {Endpoint} failed.", endpoint);
-                    socket.Dispose();
-                }
-                catch
-                {
-                    socket.Dispose();
-                    throw;
-                }
-            }
+            return await RaceConnectAsync(InterleaveFamilies(endpoints), timeout.Token).ConfigureAwait(false);
         }
         catch (SocketException ex)
         {
@@ -394,6 +376,116 @@ public sealed class WebFilterProxy : IAsyncDisposable
         }
 
         return null;
+    }
+
+    private static IPEndPoint[] InterleaveFamilies(IReadOnlyList<IPEndPoint> endpoints)
+    {
+        IPEndPoint[][] families = [.. endpoints.GroupBy(static endpoint => endpoint.AddressFamily).Select(static group => group.ToArray())];
+        var ordered = new List<IPEndPoint>(endpoints.Count);
+        for (int index = 0; ordered.Count < endpoints.Count; index++)
+        {
+            ordered.AddRange(families.Where(family => index < family.Length).Select(family => family[index]));
+        }
+
+        return [.. ordered];
+    }
+
+    private async Task<Socket?> RaceConnectAsync(IPEndPoint[] endpoints, CancellationToken token)
+    {
+        using var attempts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var pending = new List<Task<Socket?>>();
+        try
+        {
+            int next = 0;
+            while (next < endpoints.Length || pending.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                if (next < endpoints.Length)
+                {
+                    pending.Add(TryConnectAsync(endpoints[next++], attempts.Token));
+                }
+
+                Socket? winner = await WaitForWinnerAsync(pending, next < endpoints.Length, token).ConfigureAwait(false);
+                if (winner is not null)
+                {
+                    return winner;
+                }
+            }
+
+            return null;
+        }
+        finally
+        {
+            await attempts.CancelAsync().ConfigureAwait(false);
+            foreach (Task<Socket?> loser in pending)
+            {
+                try
+                {
+                    (await loser.ConfigureAwait(false))?.Dispose();
+                }
+                catch (OperationCanceledException)
+                {
+                    _logger.LogDebug("Losing connect attempt cancelled.");
+                }
+            }
+        }
+    }
+
+    private async Task<Socket?> WaitForWinnerAsync(List<Task<Socket?>> pending, bool startNextOnDelay, CancellationToken token)
+    {
+        using var stagger = CancellationTokenSource.CreateLinkedTokenSource(token);
+        Task wake = Task.Delay(startNextOnDelay ? _options.ConnectAttemptDelay : Timeout.InfiniteTimeSpan, stagger.Token);
+        try
+        {
+            while (pending.Count > 0)
+            {
+                Task finished = await Task.WhenAny([.. pending, wake]).ConfigureAwait(false);
+                if (finished == wake)
+                {
+                    return null;
+                }
+
+                var attempt = (Task<Socket?>)finished;
+                pending.Remove(attempt);
+                Socket? socket = await attempt.ConfigureAwait(false);
+                if (socket is not null)
+                {
+                    return socket;
+                }
+
+                if (startNextOnDelay)
+                {
+                    return null;
+                }
+            }
+
+            return null;
+        }
+        finally
+        {
+            await stagger.CancelAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task<Socket?> TryConnectAsync(IPEndPoint endpoint, CancellationToken token)
+    {
+        var socket = new Socket(endpoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(endpoint, token).ConfigureAwait(false);
+            return socket;
+        }
+        catch (SocketException ex)
+        {
+            _logger.LogDebug(ex, "Connect to {Endpoint} failed.", endpoint);
+            socket.Dispose();
+            return null;
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
     }
 
     private async Task RelayAsync(Socket client, Socket upstream, CancellationTokenSource idle)
