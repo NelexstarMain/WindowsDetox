@@ -5,6 +5,8 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- Widgets are not redesigned into visual-only (no data text); hero numbers keep the Ouroboros display face decided on 2026-12-13.
+  (agent for owner, 2026-12-17; #67)
 - Display face is Ouroboros (Velvetyne, SIL OFL), a free face close to Tan Rosebud, which the owner asked for (owner, 2026-12-13):
   hero values and the session clock use it; body text stays Segoe UI Variable. The canvas is a calm, almost flat dark neutral with
   much less colour (no visible grain or colour blobs). Light text never sits on a light fill: selected segments, nav items, chips and
@@ -35,5 +37,9 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching tonal buttons on one row. (#15)
 
 ## Product
+- A version released from a session branch (1.6.x and 1.7.0 came from PR #60/#61) is merged into main before the next autofix run;
+  the loop fixes only code on main, and reports against unmerged UI go to needs-human until then. (agent for owner, 2026-12-17; #62-#65, #67)
+- Restricting settings to "only stricter" changes (#69) and the network loss under full blocking (#70) change enforcement (Policy, WFP):
+  they get their own owner session with a Windows VM, never an autofix. (agent for owner, 2026-12-17)
 - After a requested change is green, merge it and release a new version with everything asked for; do not wait for another go-ahead. (owner, 2026-12-02)
 - Releases go out only from a green ci run; the version in every release file must equal the tag. (#19)

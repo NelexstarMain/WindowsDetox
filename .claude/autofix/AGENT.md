@@ -14,3 +14,7 @@ Process rules learned from verifier verdicts. Appended by `eng/autofix/autofix.p
 - Hand a branch to the verifier only after every check on the head commit has completed, and re-run any red job first. (#36)
 - One FakeTimeProvider.Advance fires only the timers already due; a delay a continuation schedules starts from the advanced clock. Step through chained delays (1 s steps), or the reproduction passes on unfixed code. (#36)
 - Seen flipping once on unchanged Core code (not fixed by weakening): PluginHostSupervisorTests.A_load_the_host_could_not_answer_is_retried_so_plugins_still_appear (30 s spin timeout, windows) and IpcServerClientTests.Run_reconnects_after_the_server_restarts (Expected 2, Actual 3, ubuntu). (#36)
+- Before handing over a layout fix, cover the window's minimum width and the default width with assertions in the first reproduce commit, so a second reproduce-and-fix round is not needed. (#62)
+- Headless Avalonia tests in Blocker.UI.Tests run on Linux too; run the reproduce test there at commit 1 and record the red output in the PR, because CI never runs the reproduce commit on its own. (#63)
+- Seen flipping again on unchanged Core code: IpcServerClientTests.Run_reconnects_after_the_server_restarts (ubuntu, PR 74); one re-run passed. (#64)
+- Compare the reported app version with the version on main before triage; a release built from an unmerged branch cannot be reproduced or fixed on main. (#62)

@@ -12,3 +12,5 @@ The base rules stay in `.claude/rules/` and `/dotnet` (`csharp-clean-code`).
 - Derive displayed limits from the configured rule, not from runtime counters such as used+remaining, which drift when a state override applies. (#27)
 - When a limit is removed, remove or rename its constant instead of keeping a 'Max' name whose doc says it is no limit. (#28)
 - Do not add doc comments on private members or // comments in tests. Put the explanation in a descriptive name such as BundledPluginUpgradePollInterval. (#36)
+- When a toolbar row becomes a WrapPanel, set a line spacing that is a step of the 4 px grid, so wrapped controls do not sit edge to edge with the row above. (#62)
+- A Path with Stretch=Uniform inside a fixed-size box needs Center alignment, or a non-square glyph renders against the top-left corner. (#64)
