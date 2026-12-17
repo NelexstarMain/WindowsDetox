@@ -1,0 +1,17 @@
+{
+  "name": "remove a website from its row",
+  "issue": 66,
+  "steps": [
+    { "launch": true },
+    { "expect": "Session", "timeoutSeconds": 30 },
+    { "click": "App limits", "timeoutSeconds": 60 },
+    { "click": "Websites", "timeoutSeconds": 60 },
+    { "type": "Add website", "text": "remove-me-66.example.com" },
+    { "click": "Add" },
+    { "expect": "remove-me-66.example.com", "timeoutSeconds": 30 },
+    { "screenshot": "website-added" },
+    { "click": "Remove remove-me-66.example.com", "timeoutSeconds": 15 },
+    { "expectGone": "remove-me-66.example.com", "timeoutSeconds": 30 },
+    { "screenshot": "website-removed" }
+  ]
+}
