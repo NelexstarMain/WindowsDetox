@@ -1,14 +1,11 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Shapes;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
 using Blocker.UI.Sdk;
-using NumberBox = Wpf.Ui.Controls.NumberBox;
-using NumberBoxSpinButtonPlacementMode = Wpf.Ui.Controls.NumberBoxSpinButtonPlacementMode;
-using NumberBoxValidationMode = Wpf.Ui.Controls.NumberBoxValidationMode;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
-using WpfUiTextBox = Wpf.Ui.Controls.TextBox;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
 
@@ -17,13 +14,13 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Forms: field layout, submit and footer actions, notes and the individual field controls.</summary>
 internal static class FormVisuals
 {
-    private const double FormFieldGap = 10;
+    private const double FormFieldGap = 12;
 
-    internal static FrameworkElement BuildForm(UiVisualBuilder owner, UiForm form)
+    internal static Control BuildForm(UiVisualBuilder owner, UiForm form)
     {
         var stack = new StackPanel { MaxWidth = 480, HorizontalAlignment = owner.InPopover ? HorizontalAlignment.Stretch : HorizontalAlignment.Left };
         var readers = new List<(string Id, Func<string> Read)>();
-        FrameworkElement? inlineControl = null;
+        Control? inlineControl = null;
 
         WrapPanel? checkboxRow = null;
         Grid? compactRow = null;
@@ -34,13 +31,13 @@ internal static class FormVisuals
             {
                 checkboxRow = null;
                 compactRow = null;
-                FrameworkElement noteView = BuildNote(note);
+                Control noteView = BuildNote(note);
                 noteView.Margin = new Thickness(0, top, 0, 0);
                 stack.Children.Add(noteView);
                 continue;
             }
 
-            (FrameworkElement control, Func<string> read, bool labelled) = BuildField(field);
+            (Control control, Func<string> read, bool labelled) = BuildField(field);
             AutomationProperties.SetName(control, field.Label);
             AutomationProperties.SetAutomationId(control, field.Id);
             readers.Add((field.Id, read));
@@ -83,7 +80,7 @@ internal static class FormVisuals
             if (!labelled && !inlineComposer)
             {
                 TextBlock label = Caption(field.Label);
-                label.Margin = new Thickness(0, 0, 0, 6);
+                label.Margin = new Thickness(0, 0, 0, 8);
                 group.Children.Add(label);
             }
 
@@ -100,7 +97,7 @@ internal static class FormVisuals
         }
 
         var submit = new Button { Content = form.SubmitLabel, HorizontalAlignment = owner.InPopover ? HorizontalAlignment.Right : HorizontalAlignment.Left, Margin = new Thickness(0, stack.Children.Count == 0 || inlineControl is not null ? 0 : 20, 0, 0) };
-        submit.SetResourceReference(FrameworkElement.StyleProperty, owner.InPopover ? "Blocker.Button.PrimaryPill" : "Blocker.Button.Primary");
+        Styled(submit, owner.InPopover ? "Blocker.Button.PrimaryPill" : "Blocker.Button.Primary");
         AutomationProperties.SetAutomationId(submit, form.Id);
         submit.Tag = UiVisualBuilder.FormSubmitTag;
         string formId = form.Id;
@@ -142,10 +139,10 @@ internal static class FormVisuals
 
     // The footer is one element, tagged like a lone submit button, so a host can pin it below a scrolling form.
     // In a floating card the link sits at the left and the submit button at the right; elsewhere both stay at the left.
-    internal static FrameworkElement BuildFooter(UiVisualBuilder owner, UiButton action, Button submit)
+    internal static Control BuildFooter(UiVisualBuilder owner, UiButton action, Button submit)
     {
-        FrameworkElement link = ControlVisuals.BuildButton(owner, action);
-        link.SetResourceReference(Control.ForegroundProperty, "Blocker.Accent.Text");
+        Control link = ControlVisuals.BuildButton(owner, action);
+        BindResource(link, TemplatedControl.ForegroundProperty, "Blocker.Accent.Text");
         link.VerticalAlignment = VerticalAlignment.Center;
         submit.VerticalAlignment = VerticalAlignment.Center;
         var footer = new Grid { Tag = UiVisualBuilder.FormSubmitTag };
@@ -171,14 +168,14 @@ internal static class FormVisuals
         return footer;
     }
 
-    internal static FrameworkElement BuildNote(UiNoteField note)
+    internal static Control BuildNote(UiNoteField note)
     {
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (note.Icon is { } icon)
         {
-            SymbolIcon symbol = Icon(icon, 18, "Blocker.Text.Secondary");
+            GlyphIcon symbol = Icon(icon, 18, "Blocker.Text.Secondary");
             symbol.Margin = new Thickness(0, 2, 12, 0);
             symbol.VerticalAlignment = VerticalAlignment.Top;
             row.Children.Add(symbol);
@@ -191,7 +188,7 @@ internal static class FormVisuals
         {
             TextBlock detail = Caption(note.Detail);
             detail.Margin = new Thickness(0, 2, 0, 0);
-            detail.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Muted");
+            BindResource(detail, TextBlock.ForegroundProperty, "Blocker.Text.Muted");
             texts.Children.Add(detail);
         }
 
@@ -202,13 +199,13 @@ internal static class FormVisuals
     }
 
     // Compact fields share one line: [label over input] - [label over input]; the dash sits level with the inputs.
-    internal static void AddCompact(Grid row, string label, FrameworkElement control)
+    internal static void AddCompact(Grid row, string label, Control control)
     {
         if (row.ColumnDefinitions.Count > 0)
         {
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var dash = new TextBlock { Text = "–", Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            dash.SetResourceReference(TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
+            var dash = new TextBlock { Text = "–", Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            BindResource(dash, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             Grid.SetRow(dash, 1);
             Grid.SetColumn(dash, row.ColumnDefinitions.Count - 1);
             row.Children.Add(dash);
@@ -225,32 +222,29 @@ internal static class FormVisuals
         row.Children.Add(control);
     }
 
-    internal static (FrameworkElement Control, Func<string> Read, bool Labelled) BuildField(UiFormField field)
+    internal static (Control Control, Func<string> Read, bool Labelled) BuildField(UiFormField field)
     {
         switch (field)
         {
             case UiTextField { Style: UiFieldStyle.Title } title:
                 var titleBox = new TextBox { Text = title.Value, MaxLength = title.MaxLength, Tag = title.Placeholder ?? string.Empty };
-                titleBox.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.TextBox.Title");
+                Styled(titleBox, "Blocker.TextBox.Title");
                 return (titleBox, () => titleBox.Text, true);
 
             case UiTextField text:
-                var box = new WpfUiTextBox { Text = text.Value, MaxLength = text.MaxLength, PlaceholderText = text.Placeholder ?? string.Empty };
+                var box = new TextBox { Text = text.Value, MaxLength = text.MaxLength, PlaceholderText = text.Placeholder ?? string.Empty };
                 return (box, () => box.Text, false);
 
             case UiNumberField number:
-                var numberBox = new NumberBox
+                var numberBox = new NumericUpDown
                 {
-                    Minimum = number.Minimum,
-                    Maximum = number.Maximum,
-                    SmallChange = number.Step,
-                    LargeChange = number.Step * 10,
-                    MaxDecimalPlaces = DecimalPlaces(number.Step),
-                    Value = Math.Clamp(number.Value, number.Minimum, number.Maximum),
-                    SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
-                    ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten,
+                    Minimum = (decimal)number.Minimum,
+                    Maximum = (decimal)number.Maximum,
+                    Increment = (decimal)number.Step,
+                    FormatString = "F" + DecimalPlaces(number.Step).ToString(CultureInfo.InvariantCulture),
+                    Value = (decimal)Math.Clamp(number.Value, number.Minimum, number.Maximum),
                 };
-                return (numberBox, () => Math.Clamp(numberBox.Value ?? number.Value, number.Minimum, number.Maximum).ToString("R", CultureInfo.InvariantCulture), false);
+                return (numberBox, () => Math.Clamp(numberBox.Value is { } value ? (double)value : number.Value, number.Minimum, number.Maximum).ToString("R", CultureInfo.InvariantCulture), false);
 
             case UiSelectField { Style: UiFieldStyle.Chips } chips:
                 return BuildChips(chips);
@@ -259,12 +253,11 @@ internal static class FormVisuals
                 var combo = new ComboBox
                 {
                     ItemsSource = select.Options,
-                    DisplayMemberPath = nameof(UiOption.Label),
-                    SelectedValuePath = nameof(UiOption.Value),
-                    SelectedValue = select.SelectedValue,
+                    ItemTemplate = new FuncDataTemplate<UiOption>((option, _) => new TextBlock { Text = option?.Label }),
+                    SelectedItem = select.Options.FirstOrDefault(option => option.Value == select.SelectedValue),
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                 };
-                return (combo, () => combo.SelectedValue as string ?? string.Empty, false);
+                return (combo, () => (combo.SelectedItem as UiOption)?.Value ?? string.Empty, false);
 
             case UiCheckboxField check:
                 var checkBox = new CheckBox { Content = check.Label, IsChecked = check.IsChecked };
@@ -275,7 +268,7 @@ internal static class FormVisuals
         }
     }
 
-    internal static (FrameworkElement Control, Func<string> Read, bool Labelled) BuildChips(UiSelectField select)
+    internal static (Control Control, Func<string> Read, bool Labelled) BuildChips(UiSelectField select)
     {
         string group = "chips-" + select.Id;
         var panel = new WrapPanel();
@@ -283,8 +276,14 @@ internal static class FormVisuals
         foreach (UiOption option in select.Options)
         {
             var chip = new RadioButton { Content = option.Label, GroupName = group, Tag = option.Value, IsChecked = option.Value == selected, Margin = new Thickness(0, 0, 8, 0) };
-            chip.SetResourceReference(FrameworkElement.StyleProperty, "Blocker.Chip");
-            chip.Checked += (_, _) => selected = option.Value;
+            Styled(chip, "Blocker.Chip");
+            chip.IsCheckedChanged += (_, _) =>
+            {
+                if (chip.IsChecked == true)
+                {
+                    selected = option.Value;
+                }
+            };
             panel.Children.Add(chip);
         }
 

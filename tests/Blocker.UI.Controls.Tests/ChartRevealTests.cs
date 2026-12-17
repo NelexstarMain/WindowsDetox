@@ -1,5 +1,4 @@
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.LogicalTree;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 
@@ -25,15 +24,12 @@ public sealed class ChartRevealTests
     }
 }
 
-[Trait("Category", "WindowsOnly")]
 public sealed class ChartRevealArrivalTests
 {
-    private static readonly Lazy<Dispatcher> UiThread = new(StartUiThread);
-
     [Fact]
-    public void Charts_start_flat_when_a_view_first_shows_them()
+    public async Task Charts_start_flat_when_a_view_first_shows_them()
     {
-        double reveal = UiThread.Value.Invoke(() =>
+        double reveal = await HeadlessUi.RunAsync(() =>
         {
             UiNodeView view = new() { Node = Tree(3) };
             return Charts(view).Single().Reveal;
@@ -43,9 +39,9 @@ public sealed class ChartRevealArrivalTests
     }
 
     [Fact]
-    public void A_refresh_of_the_same_view_does_not_replay_the_reveal()
+    public async Task A_refresh_of_the_same_view_does_not_replay_the_reveal()
     {
-        double reveal = UiThread.Value.Invoke(() =>
+        double reveal = await HeadlessUi.RunAsync(() =>
         {
             UiNodeView view = new() { Node = Tree(3) };
             view.Node = Tree(5);
@@ -58,41 +54,6 @@ public sealed class ChartRevealArrivalTests
     private static UiNode Tree(double value) =>
         new UiStack([new UiBarChart([new UiDataPoint("Mon", value), new UiDataPoint("Tue", 2)], null, null)]);
 
-    private static IEnumerable<ChartElementBase> Charts(DependencyObject root)
-    {
-        if (root is ChartElementBase chart)
-        {
-            yield return chart;
-        }
-
-        foreach (object child in LogicalTreeHelper.GetChildren(root))
-        {
-            if (child is DependencyObject element)
-            {
-                foreach (ChartElementBase found in Charts(element))
-                {
-                    yield return found;
-                }
-            }
-        }
-    }
-
-    private static Dispatcher StartUiThread()
-    {
-        Dispatcher? dispatcher = null;
-        using ManualResetEventSlim ready = new();
-        Thread thread = new(() =>
-        {
-            dispatcher = Dispatcher.CurrentDispatcher;
-            ready.Set();
-            Dispatcher.Run();
-        })
-        {
-            IsBackground = true,
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        ready.Wait();
-        return dispatcher!;
-    }
+    private static IEnumerable<ChartElementBase> Charts(ILogical root) =>
+        root.GetLogicalDescendants().OfType<ChartElementBase>();
 }

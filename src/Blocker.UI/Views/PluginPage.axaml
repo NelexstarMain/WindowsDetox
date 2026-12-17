@@ -1,0 +1,15 @@
+<UserControl x:Class="Blocker.UI.Views.PluginPage"
+             x:ClassModifier="internal"
+             x:DataType="vm:ShellViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
+             xmlns:bh="clr-namespace:Blocker.UI.Behaviors"
+             xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-6,0" Padding="6,0">
+        <rd:UiNodeView Margin="{StaticResource Blocker.Thickness.Page}"
+                       Node="{Binding CurrentPluginPage.Node}"
+                       bh:UiNodeActions.Contribution="{Binding CurrentPluginPage}"
+                       bh:UiNodeActions.Command="{Binding SendPageActionCommand}" />
+    </ScrollViewer>
+</UserControl>

@@ -15,7 +15,7 @@ The manifest `icon` is one string of SVG path data. The host draws it as a fille
 
 ## How it is drawn (read before designing)
 
-- The host draws the icon with WPF `Geometry.Parse(pathData)`, `Stretch.Uniform` into a 16 x 16 px square at 0.85 opacity in the navigation rail, `Fill` = the item's foreground brush (follows selected/hover/disabled states and theme). The widget header uses 14 px and the widget picker rail 24 px, also at 0.85 opacity (same data, same fill); the lighter rendering keeps a filled shape from outweighing the thin built-in line icons.
+- The host draws the icon with Avalonia `Geometry.Parse(pathData)`, `Stretch.Uniform` into a 16 x 16 px square at 0.85 opacity in the navigation rail, `Fill` = the item's foreground brush (follows selected/hover/disabled states and theme). The widget header uses 14 px and the widget picker rail 24 px, also at 0.85 opacity (same data, same fill); the lighter rendering keeps a filled shape from outweighing the thin built-in line icons.
 - Consequences:
   1. Fill only. Strokes do not exist; a "line" must be a closed outline polygon (a ring is two arcs, a bar is `H`/`V` rectangle).
   2. Default fill rule is even-odd (`Geometry.Parse` without `F1`). Overlapping subpaths punch holes; a subpath inside another is a hole. Never overlap shapes you want solid: keep them disjoint, or draw holes deliberately.

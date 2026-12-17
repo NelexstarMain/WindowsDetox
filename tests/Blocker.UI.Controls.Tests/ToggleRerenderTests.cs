@@ -1,22 +1,18 @@
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Threading;
+using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 
 namespace Blocker.UI.Controls.Tests;
 
-[Trait("Category", "WindowsOnly")]
 public sealed class ToggleRerenderTests
 {
-    private static readonly Lazy<Dispatcher> UiThread = new(StartUiThread);
-
     [Theory]
     [InlineData(UiToggleStyle.Switch)]
     [InlineData(UiToggleStyle.Checkbox)]
-    public void A_re_rendered_toggle_keeps_its_control_so_its_state_change_can_animate(UiToggleStyle style)
+    public async Task A_re_rendered_toggle_keeps_its_control_so_its_state_change_can_animate(UiToggleStyle style)
     {
-        (bool same, bool? isChecked, int actions) = UiThread.Value.Invoke(() =>
+        (bool same, bool? isChecked, int actions) = await HeadlessUi.RunAsync(() =>
         {
             List<UiAction> raised = [];
             UiNodeView view = new();
@@ -36,9 +32,9 @@ public sealed class ToggleRerenderTests
     }
 
     [Fact]
-    public void A_kept_toggle_still_reports_the_users_flip_once()
+    public async Task A_kept_toggle_still_reports_the_users_flip_once()
     {
-        List<UiAction> raised = UiThread.Value.Invoke(() =>
+        List<UiAction> raised = await HeadlessUi.RunAsync(() =>
         {
             List<UiAction> actions = [];
             UiNodeView view = new();
@@ -57,40 +53,6 @@ public sealed class ToggleRerenderTests
     private static UiNode Tree(UiToggleStyle style, bool isOn) =>
         new UiStack([new UiText("Today"), new UiToggle("task", "Plan the sprint", isOn) { Style = style }]);
 
-    private static ToggleButton Toggle(DependencyObject root) =>
-        LogicalDescendants(root).OfType<ToggleButton>().Single();
-
-    private static IEnumerable<DependencyObject> LogicalDescendants(DependencyObject root)
-    {
-        foreach (object child in LogicalTreeHelper.GetChildren(root))
-        {
-            if (child is DependencyObject element)
-            {
-                yield return element;
-                foreach (DependencyObject descendant in LogicalDescendants(element))
-                {
-                    yield return descendant;
-                }
-            }
-        }
-    }
-
-    private static Dispatcher StartUiThread()
-    {
-        Dispatcher? dispatcher = null;
-        using ManualResetEventSlim ready = new();
-        Thread thread = new(() =>
-        {
-            dispatcher = Dispatcher.CurrentDispatcher;
-            ready.Set();
-            Dispatcher.Run();
-        })
-        {
-            IsBackground = true,
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        ready.Wait();
-        return dispatcher!;
-    }
+    private static ToggleButton Toggle(ILogical root) =>
+        root.GetLogicalDescendants().OfType<ToggleButton>().Single();
 }

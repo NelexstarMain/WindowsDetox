@@ -1,44 +1,50 @@
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Blocker.UI.Sdk;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
 
 namespace Blocker.UI.Controls.Rendering;
 
 /// <summary>Small element helpers used by several node modules.</summary>
 internal static class UiVisuals
 {
-    internal static T Styled<T>(T element, string styleKey)
-        where T : FrameworkElement
+    internal static T Styled<T>(T element, string themeKey)
+        where T : Control
     {
-        element.SetResourceReference(FrameworkElement.StyleProperty, styleKey);
+        BindResource(element, StyledElement.ThemeProperty, themeKey);
         return element;
     }
+
+    /// <summary>Keeps <paramref name="property"/> of <paramref name="element"/> in step with the theme resource <paramref name="key"/>.</summary>
+    internal static void BindResource(Control element, AvaloniaProperty property, string key) =>
+        _ = element.Bind(property, element.GetResourceObservable(key));
 
     internal static TextBlock Caption(string text, UiTone tone = UiTone.Neutral)
     {
         TextBlock block = Styled(new TextBlock { Text = text }, "Blocker.Text.Caption");
         if (tone != UiTone.Neutral)
         {
-            block.SetResourceReference(TextBlock.ForegroundProperty, ToneMap.ForegroundKey(tone));
+            BindResource(block, TextBlock.ForegroundProperty, ToneMap.ForegroundKey(tone));
         }
 
         return block;
     }
 
-    internal static SymbolIcon Icon(UiIcon icon, double size, string? brushKey = null)
+    internal static GlyphIcon Icon(UiIcon icon, double size, string? brushKey = null)
     {
-        var symbol = new SymbolIcon { Symbol = UiIconMap.ToSymbol(icon), FontSize = size };
+        var glyph = new GlyphIcon { Icon = icon, Size = size };
         if (brushKey is not null)
         {
-            symbol.SetResourceReference(Wpf.Ui.Controls.IconElement.ForegroundProperty, brushKey);
+            BindResource(glyph, GlyphIcon.ForegroundProperty, brushKey);
         }
 
-        return symbol;
+        return glyph;
     }
 
-    // Stops growing at maxWidth but stays at the left edge: a stretched element with a MaxWidth would be centred.
-    internal static Grid LeftFrame(FrameworkElement content, double maxWidth)
+    internal static Grid LeftFrame(Control content, double maxWidth)
     {
         var frame = new Grid();
         frame.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = maxWidth });

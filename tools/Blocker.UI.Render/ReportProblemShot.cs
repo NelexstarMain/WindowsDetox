@@ -1,4 +1,5 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using Blocker.Core.Feedback;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
@@ -45,7 +46,7 @@ internal static class ReportProblemShot
             viewModel.IssueUrl = new Uri("https://github.com/NelexstarMain/WindowsDetox/issues/123");
         }
 
-        return new ReportProblemWindow(viewModel) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, ShowInTaskbar = false };
+        return new ReportProblemWindow(viewModel) { WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(0, 0), ShowInTaskbar = false };
     }
 
     private static byte[] Screenshot(int length)

@@ -1,5 +1,4 @@
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace Blocker.UI.Services;
 
@@ -11,21 +10,20 @@ internal interface IUiDispatcher
     void Post(Action action);
 }
 
-/// <summary>Dispatcher of the running WPF application.</summary>
-internal sealed class WpfUiDispatcher : IUiDispatcher
+/// <summary>Dispatcher of the running Avalonia application.</summary>
+internal sealed class AvaloniaUiDispatcher : IUiDispatcher
 {
     /// <inheritdoc />
     public void Post(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        Dispatcher dispatcher = Application.Current.Dispatcher;
-        if (dispatcher.CheckAccess())
+        if (Dispatcher.UIThread.CheckAccess())
         {
             action();
         }
         else
         {
-            dispatcher.BeginInvoke(action);
+            Dispatcher.UIThread.Post(action);
         }
     }
 }

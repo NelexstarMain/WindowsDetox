@@ -1,6 +1,6 @@
 # WindowsDetox
 
-A distraction blocker for Windows: a SYSTEM service enforces focus **Sessions** and all-day **App rules**, a WPF app configures them,
+A distraction blocker for Windows: a SYSTEM service enforces focus **Sessions** and all-day **App rules**, an Avalonia app configures them,
 and **Plugins** extend both. System design and threat model: `docs/ARCHITECTURE.md`; later decisions: `docs/adr/`.
 
 ## Focus sessions

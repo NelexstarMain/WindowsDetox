@@ -3,7 +3,7 @@ name: dotnet-csharp-clean-code
 description: >-
   How to write clean, idiomatic C# 14 / .NET 10 code: self-documenting without
   comments, test-first, strict YAGNI, records, pattern matching, error handling,
-  async/Span performance, WPF-UI/MVVM, and PublicAPI tracking.
+  async/Span performance, Avalonia/MVVM, and PublicAPI tracking.
 ---
 
 # Writing Good C# Code (.NET 10)
@@ -32,12 +32,12 @@ description: >-
 - **Formatting & `CultureInfo`:** Always pass `CultureInfo.InvariantCulture` for persisted/protocol/numeric parsing and formatting; use `StringComparison.Ordinal` / `OrdinalIgnoreCase` explicitly.
 
 ## 4. Async, Cancellation & Performance
-- Never use `async void` (except WPF `App` overrides / UI framework event handlers).
+- Never use `async void` (except UI framework event handlers).
 - Propagate `CancellationToken` on every async method; never block synchronously (`Task.Result`, `.Wait()`, `.GetAwaiter().GetResult()`).
 - Use `ConfigureAwait(false)` in library code (`Blocker.Core`, `Blocker.Platform.Windows`, `Blocker.SDK`).
 - On hot paths (ETW, proxy, UI tree rendering): use `ReadOnlySpan<char>`, `ArrayPool<byte>.Shared`, `[GeneratedRegex]`, and `[LoggerMessage]` source generators; never perform storage/file I/O inside render callbacks.
 
-## 5. WPF-UI (`4.3.0`) & Public API Contracts
-- **MVVM (`CommunityToolkit.Mvvm` 8.4+):** Use `[ObservableProperty]`, `[RelayCommand]`, `IUiDispatcher` (`WpfUiDispatcher`), and `Host.CreateApplicationBuilder` in `AppHost.cs`. `Blocker.UI` never decides enforcement; keep IPC calls off the UI thread and preserve `AutomationProperties.Name` for `eng/screenshots.ps1`.
-- **WPF perf:** Use `VirtualizingStackPanel` (`Recycling`), `Freeze()` brushes/pens/geometries created in code, and verify layout changes with `/ui-render`.
+## 5. Avalonia (`12.2.1`, ADR 0006) & Public API Contracts
+- **MVVM (`CommunityToolkit.Mvvm` 8.4+):** Use `[ObservableProperty]`, `[RelayCommand]`, `IUiDispatcher` (`AvaloniaUiDispatcher`), and `Host.CreateApplicationBuilder` in `AppHost.cs`. `Blocker.UI` never decides enforcement; keep IPC calls off the UI thread and preserve `AutomationProperties.Name` for `eng/screenshots.ps1`.
+- **Avalonia perf:** `VirtualizingStackPanel` for long lists, immutable brushes (`ImmutableSolidColorBrush`) and cached `StreamGeometry` for code-drawn visuals, compiled bindings (`x:DataType`) everywhere, and verify layout changes with `/ui-render`.
 - **SDK Public API:** Keep changes in `PublicAPI.Unshipped.txt` additive, then run `eng/update-public-api.sh <project-dir>`.

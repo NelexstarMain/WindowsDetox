@@ -1,8 +1,9 @@
-using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Blocker.UI.Behaviors;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
@@ -12,14 +13,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace Blocker.UI.Render;
 
 /// <summary>Executes scenario steps against the shown window.</summary>
-internal static partial class Interaction
+internal static class Interaction
 {
-    private const uint LeftDown = 0x0002;
-    private const uint LeftUp = 0x0004;
-    private const uint RightDown = 0x0008;
-    private const uint RightUp = 0x0010;
-    private const uint Wheel = 0x0800;
-
     /// <summary>Waits until pending dispatcher work (bindings, layout, async commands that already completed) has run.</summary>
     /// <param name="window">The shown window.</param>
     /// <returns>A task that completes when the UI is idle.</returns>
@@ -27,7 +22,8 @@ internal static partial class Interaction
     {
         for (int i = 0; i < 3; i++)
         {
-            await window.Dispatcher.InvokeAsync(static () => { }, DispatcherPriority.ApplicationIdle);
+            await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Background);
+            Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
         }
     }
@@ -36,9 +32,9 @@ internal static partial class Interaction
     /// <param name="window">The shown window.</param>
     public static void ResetScroll(Window window)
     {
-        foreach (ScrollViewer scroller in Descendants<ScrollViewer>(window))
+        foreach (ScrollViewer scroller in window.GetVisualDescendants().OfType<ScrollViewer>())
         {
-            scroller.ScrollToTop();
+            scroller.Offset = default;
         }
     }
 
@@ -51,7 +47,7 @@ internal static partial class Interaction
         string id = step.Action!;
         UiAction action = CreateAction(id, step);
         string marker = $"\"{id}\"";
-        foreach (UiNodeView view in Descendants<UiNodeView>(window))
+        foreach (UiNodeView view in window.GetVisualDescendants().OfType<UiNodeView>())
         {
             if (view.Node is null || !UiJson.Serialize(view.Node).Contains(marker, StringComparison.Ordinal))
             {
@@ -85,10 +81,10 @@ internal static partial class Interaction
     public static async Task ClickAsync(Window window, double x, double y, Func<Task>? frame = null)
     {
         await MoveAsync(window, x, y);
-        mouse_event(LeftDown, 0, 0, 0, 0);
+        window.MouseDown(new Point(x, y), MouseButton.Left);
         await PauseAsync(window);
         await (frame?.Invoke() ?? Task.CompletedTask);
-        mouse_event(LeftUp, 0, 0, 0, 0);
+        window.MouseUp(new Point(x, y), MouseButton.Left);
         await PauseAsync(window);
         await SettleAsync(window);
     }
@@ -102,18 +98,22 @@ internal static partial class Interaction
     /// <returns>A task that completes when the drag was processed.</returns>
     public static async Task DragAsync(Window window, double[] from, double[] to, Func<Task>? frame = null, bool rightButton = false)
     {
+        MouseButton button = rightButton ? MouseButton.Right : MouseButton.Left;
         await MoveAsync(window, from[0], from[1]);
-        mouse_event(rightButton ? RightDown : LeftDown, 0, 0, 0, 0);
+        window.MouseDown(new Point(from[0], from[1]), button);
         await PauseAsync(window);
         await (frame?.Invoke() ?? Task.CompletedTask);
         const int Steps = 8;
+        RawInputModifiers held = rightButton ? RawInputModifiers.RightMouseButton : RawInputModifiers.LeftMouseButton;
         for (int i = 1; i <= Steps; i++)
         {
-            await MoveAsync(window, from[0] + ((to[0] - from[0]) * i / Steps), from[1] + ((to[1] - from[1]) * i / Steps));
+            Point point = new(from[0] + ((to[0] - from[0]) * i / Steps), from[1] + ((to[1] - from[1]) * i / Steps));
+            window.MouseMove(point, held);
+            await PauseAsync(window);
             await (frame?.Invoke() ?? Task.CompletedTask);
         }
 
-        mouse_event(rightButton ? RightUp : LeftUp, 0, 0, 0, 0);
+        window.MouseUp(new Point(to[0], to[1]), button);
         await PauseAsync(window);
         await SettleAsync(window);
     }
@@ -138,23 +138,23 @@ internal static partial class Interaction
     public static async Task WheelAsync(Window window, double x, double y, int delta)
     {
         await MoveAsync(window, x, y);
-        mouse_event(Wheel, 0, 0, unchecked((uint)delta), 0);
+        window.MouseWheel(new Point(x, y), new Vector(0, delta / 120.0));
         await PauseAsync(window);
         await SettleAsync(window);
     }
 
     private static async Task MoveAsync(Window window, double x, double y)
     {
-        Point screen = window.PointToScreen(new Point(x, y));
-        _ = SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
+        window.MouseMove(new Point(x, y));
         await PauseAsync(window);
     }
 
-    // The input thread of Windows and Wine delivers the injected event as a message; one short idle round trip lets WPF handle it.
     private static async Task PauseAsync(Window window)
     {
         await Task.Delay(25);
-        await window.Dispatcher.InvokeAsync(static () => { }, DispatcherPriority.Input);
+        await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Input);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
     }
 
     private static UiAction CreateAction(string id, ScenarioStep step)
@@ -169,29 +169,4 @@ internal static partial class Interaction
                 : new UiAction(id, UiActionKind.Click, null, step.Args.ToDictionary(p => p.Key, p => p.Value.GetString() ?? p.Value.GetRawText())),
         };
     }
-
-    private static IEnumerable<T> Descendants<T>(DependencyObject root)
-        where T : DependencyObject
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match)
-            {
-                yield return match;
-            }
-
-            foreach (T nested in Descendants<T>(child))
-            {
-                yield return nested;
-            }
-        }
-    }
-
-    [LibraryImport("user32.dll", EntryPoint = "SetCursorPos")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool SetCursorPos(int x, int y);
-
-    [LibraryImport("user32.dll", EntryPoint = "mouse_event")]
-    private static partial void mouse_event(uint flags, uint dx, uint dy, uint data, nuint extraInfo);
 }

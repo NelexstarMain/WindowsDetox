@@ -11,23 +11,41 @@ public sealed class RenderingMathTests
     [MemberData(nameof(AllIcons))]
     public void Every_icon_maps_to_a_defined_symbol(UiIcon icon)
     {
-        var symbol = UiIconMap.ToSymbol(icon);
+        string path = UiIconMap.ToPathData(icon);
 
-        Assert.True(Enum.IsDefined(symbol));
-        Assert.NotEqual(Wpf.Ui.Controls.SymbolRegular.Empty, symbol);
+        Assert.False(string.IsNullOrWhiteSpace(path));
+        Assert.True(Enum.IsDefined(icon));
     }
 
     [Fact]
     public void Icon_map_gives_distinct_symbols()
     {
-        var symbols = Enum.GetValues<UiIcon>().Select(UiIconMap.ToSymbol).ToList();
+        List<string> paths = Enum.GetValues<UiIcon>().Select(UiIconMap.ToPathData).ToList();
 
-        Assert.Equal(symbols.Count, symbols.Distinct().Count());
+        Assert.Equal(paths.Count, paths.Distinct().Count());
     }
+
+    [Theory]
+    [MemberData(nameof(AllIcons))]
+    public Task Every_icon_has_outline_and_filled_geometry_inside_the_grid(UiIcon icon) =>
+        HeadlessUi.RunAsync(() =>
+        {
+            foreach (bool filled in new[] { false, true })
+            {
+                Avalonia.Rect bounds = UiIconMap.ToGeometry(icon, filled).Bounds;
+
+                Assert.True(bounds.Width > 4 && bounds.Height > 4, $"{icon} filled={filled} is too small: {bounds}");
+                Assert.True(bounds.X >= 0 && bounds.Y >= 0 && bounds.Right <= 24 && bounds.Bottom <= 24, $"{icon} filled={filled} leaves the grid: {bounds}");
+            }
+        });
 
     [Fact]
     public void Icon_map_rejects_undefined_values() =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToSymbol((UiIcon)999));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToPathData((UiIcon)999));
+
+    [Fact]
+    public void Icon_art_rejects_undefined_values() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => UiIconMap.ToArt((UiIcon)999));
 
     [Fact]
     public void Every_tone_has_theme_keys()

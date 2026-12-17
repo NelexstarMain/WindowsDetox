@@ -47,7 +47,7 @@ internal sealed partial class SettingsViewModel : ServiceViewModel
     public bool CanChangeBlockNotice => Connection.IsConnected && !Connection.Session.IsSessionRunning;
 
     /// <summary>Gets the application name and version.</summary>
-    public string VersionText { get; } = $"WindowsDetox {ApplicationVersion.Current}";
+    public string VersionText { get; } = ApplicationVersion.Current;
 
     /// <summary>Gets what the report entry offers, or why it is unavailable.</summary>
     public string ReportProblemHint => _reportWindow.IsAvailable

@@ -1,0 +1,107 @@
+<Window x:Class="Blocker.UI.Views.ReportProblemWindow"
+        x:ClassModifier="internal"
+        x:DataType="vm:ReportProblemViewModel"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
+        xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
+        Title="Report a problem" Width="640" Height="800" MinWidth="560" MinHeight="560"
+        Icon="avares://Blocker.UI/Assets/app.ico"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="36"
+        Background="{DynamicResource Blocker.Bg.Base}"
+        Foreground="{DynamicResource Blocker.Text.Primary}">
+    <Grid Background="{DynamicResource Blocker.Canvas.Blobs}" RowDefinitions="36,*">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
+                <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Report a problem" Margin="0,0,0,24" />
+                <Border Theme="{StaticResource Blocker.Panel}">
+                <StackPanel>
+                <TextBlock Theme="{StaticResource Blocker.Text.Body}" TextWrapping="Wrap"
+                           Text="{Binding NotConfiguredText}"
+                           IsVisible="{Binding !IsConfigured}" />
+
+                <StackPanel IsVisible="{Binding ShowForm}">
+                    <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Title" Margin="0,0,0,8" />
+                    <TextBox PlaceholderText="Short summary" MaxLength="{Binding TitleMaxLength}"
+                             Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding CanEdit}"
+                             AutomationProperties.Name="Title" />
+
+                    <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Description" Margin="0,24,0,8" />
+                    <TextBox PlaceholderText="What happened, and what did you expect?" MaxLength="{Binding DescriptionMaxLength}"
+                             Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="220"
+                             VerticalContentAlignment="Top"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             IsEnabled="{Binding CanEdit}"
+                             AutomationProperties.Name="Description" />
+
+                    <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Screenshots" Margin="0,24,0,8" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Theme="{StaticResource Blocker.Button.SecondaryCompact}" Content="Add screenshot"
+                                Command="{Binding AddScreenshotCommand}" />
+                        <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.SecondaryCompact}" Content="Capture this window"
+                                Command="{Binding CaptureWindowCommand}" />
+                    </StackPanel>
+                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding AttachmentHint}" />
+
+                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Attachments}"
+                                  IsVisible="{Binding HasAttachments}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:AttachmentViewModel">
+                                <Grid Margin="0,4" ColumnDefinitions="*,Auto,Auto">
+                                    <TextBlock Theme="{StaticResource Blocker.Text.Body}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center"
+                                               Margin="16,0,8,0" Text="{Binding SizeText}" />
+                                    <Button Grid.Column="2" Theme="{StaticResource Blocker.Button.SubtleCompact}" Content="Remove"
+                                            Command="{Binding $parent[ItemsControl].((vm:ReportProblemViewModel)DataContext).RemoveAttachmentCommand}" bc:KeyShortcuts.IsDeleteButton="True"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <CheckBox Margin="0,24,0,0" Content="{Binding AttachLogsLabel}"
+                              IsChecked="{Binding AttachLogs, Mode=TwoWay}" IsEnabled="{Binding CanEdit}"
+                              AutomationProperties.Name="Attach diagnostic logs (setup and service logs)" />
+                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="28,4,0,0" TextWrapping="Wrap"
+                               Text="{Binding AttachLogsHint}" />
+
+                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,16,0,0" TextWrapping="Wrap"
+                               Text="{Binding DisclosureText}" />
+
+                    <TextBlock Theme="{StaticResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Blocker.Danger}" Text="{Binding ErrorMessage}"
+                               IsVisible="{Binding HasError}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                        <Button Theme="{StaticResource Blocker.Button.Filled}" Content="Send report" MinWidth="120"
+                                Command="{Binding SendCommand}" />
+                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" VerticalAlignment="Center" Margin="16,0,0,0" Text="Sending..."
+                                   IsVisible="{Binding IsSending}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel IsVisible="{Binding IsSent}">
+                    <TextBlock Theme="{StaticResource Blocker.Text.Body}" TextWrapping="Wrap"
+                               Text="Thank you. Your report was sent as a GitHub issue." />
+                    <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="{Binding IssueUrl}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                        <Button Theme="{StaticResource Blocker.Button.Text}" Content="Report another"
+                                Command="{Binding NewReportCommand}" />
+                        <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Filled}" Content="Open issue" Command="{Binding OpenIssueCommand}" />
+                    </StackPanel>
+                    <TextBlock Theme="{StaticResource Blocker.Text.Body}" Margin="0,16,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Blocker.Danger}" Text="{Binding ErrorMessage}"
+                               IsVisible="{Binding HasError}" />
+                </StackPanel>
+                </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

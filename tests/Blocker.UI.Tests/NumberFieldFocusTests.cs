@@ -1,29 +1,23 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Media;
+using Avalonia.Automation;
+using Avalonia.VisualTree;
 using Blocker.Contracts;
-using Blocker.UI.Controls;
-using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
 using Blocker.UI.Views;
 using Microsoft.Extensions.Time.Testing;
-using Wpf.Ui.Controls;
 
 namespace Blocker.UI.Tests;
 
-[Trait("Category", "WindowsOnly")]
 public sealed class NumberFieldFocusTests
 {
-    private static readonly Lock ApplicationGate = new();
-
     [Fact]
-    public void Focused_number_fields_on_the_session_page_leave_room_for_their_digits()
+    public async Task Focused_number_fields_on_the_session_page_leave_room_for_their_digits()
     {
-        List<string> cramped = RunOnStaThread(() =>
+        List<string> cramped = await HeadlessUi.RunAsync(() =>
         {
             FakeServiceConnection connection = new();
             FakeSnackbarService snackbar = new();
@@ -45,9 +39,9 @@ public sealed class NumberFieldFocusTests
     [InlineData(AppBudgetMode.Daily, 2)]
     [InlineData(AppBudgetMode.Weekly, 2)]
     [InlineData(AppBudgetMode.PerWeekday, 7)]
-    public void Focused_number_fields_on_the_app_limits_page_leave_room_for_their_digits(AppBudgetMode mode, int expectedFields)
+    public async Task Focused_number_fields_on_the_app_limits_page_leave_room_for_their_digits(AppBudgetMode mode, int expectedFields)
     {
-        List<string> cramped = RunOnStaThread(() =>
+        List<string> cramped = await HeadlessUi.RunAsync(() =>
         {
             FakeServiceConnection connection = new();
             InstalledAppDto notepad = new("Notepad", @"C:\n.exe", "nn", null, null, AppSourceDto.StartMenu);
@@ -59,7 +53,7 @@ public sealed class NumberFieldFocusTests
             limits.SelectedItem = limits.Items.Single();
             limits.BudgetModeIndex = (int)mode;
             AppLimitsPage page = new(limits);
-            (page.FindName("EditorTabs") as ListBox)!.SelectedIndex = 1;
+            page.FindControl<ListBox>("EditorTabs")!.SelectedIndex = 1;
 
             return CrampedFieldsWhenFocused(page, expectedFields);
         });
@@ -67,42 +61,33 @@ public sealed class NumberFieldFocusTests
         Assert.Empty(cramped);
     }
 
-    private static List<string> CrampedFieldsWhenFocused(Page page, int expectedFields)
+    private static List<string> CrampedFieldsWhenFocused(Control page, int expectedFields)
     {
-        Window window = new() { Width = 1400, Height = 1000, Content = page, ShowInTaskbar = false };
-        window.Show();
-        try
-        {
-            page.UpdateLayout();
-            List<NumberBox> fields = Descendants<NumberBox>(page).Where(f => f.IsVisible).ToList();
-            Assert.Equal(expectedFields, fields.Count);
+        HeadlessUi.Layout(page);
+        List<NumericUpDown> fields = page.GetVisualDescendants().OfType<NumericUpDown>().Where(f => f.IsVisible && f.IsEffectivelyVisible).ToList();
+        Assert.Equal(expectedFields, fields.Count);
 
-            List<string> cramped = [];
-            foreach (NumberBox field in fields)
+        List<string> cramped = [];
+        foreach (NumericUpDown field in fields)
+        {
+            field.Focus();
+            HeadlessUi.Layout(page);
+            TextBox textBox = field.GetVisualDescendants().OfType<TextBox>().First(t => t.Name == "PART_TextBox");
+            TextPresenter presenter = textBox.GetVisualDescendants().OfType<TextPresenter>().First();
+            double needed = DigitsWidth(field);
+            if (presenter.Bounds.Width < needed)
             {
-                field.Focus();
-                Keyboard.Focus(field);
-                page.UpdateLayout();
-                FrameworkElement textHost = Descendants<FrameworkElement>(field).First(e => e.Name == "PART_ContentHost");
-                double needed = DigitsWidth(field);
-                if (textHost.ActualWidth < needed)
-                {
-                    cramped.Add(string.Create(CultureInfo.InvariantCulture, $"{AutomationName(field)}: text area {textHost.ActualWidth:F1}px of {field.ActualWidth:F1}px, needs {needed:F1}px"));
-                }
+                cramped.Add(string.Create(CultureInfo.InvariantCulture, $"{AutomationName(field)}: text area {presenter.Bounds.Width:F1}px of {field.Bounds.Width:F1}px, needs {needed:F1}px"));
             }
+        }
 
-            return cramped;
-        }
-        finally
-        {
-            window.Close();
-        }
+        return cramped;
     }
 
-    private static string AutomationName(NumberBox field) =>
-        System.Windows.Automation.AutomationProperties.GetName(field) is { Length: > 0 } name ? name : $"field of width {field.Width}";
+    private static string AutomationName(NumericUpDown field) =>
+        AutomationProperties.GetName(field) is { Length: > 0 } name ? name : $"field of width {field.Width}";
 
-    private static double DigitsWidth(NumberBox field)
+    private static double DigitsWidth(NumericUpDown field)
     {
         string widest = new('8', field.Maximum.ToString("0", CultureInfo.InvariantCulture).Length);
         FormattedText text = new(
@@ -111,69 +96,7 @@ public sealed class NumberFieldFocusTests
             FlowDirection.LeftToRight,
             new Typeface(field.FontFamily, field.FontStyle, field.FontWeight, field.FontStretch),
             field.FontSize,
-            Brushes.Black,
-            VisualTreeHelper.GetDpi(field).PixelsPerDip);
+            Brushes.Black);
         return text.WidthIncludingTrailingWhitespace;
-    }
-
-    private static IEnumerable<T> Descendants<T>(DependencyObject root)
-        where T : DependencyObject
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match)
-            {
-                yield return match;
-            }
-
-            foreach (T nested in Descendants<T>(child))
-            {
-                yield return nested;
-            }
-        }
-    }
-
-    private static void EnsureApplication()
-    {
-        lock (ApplicationGate)
-        {
-            if (Application.Current is not null)
-            {
-                return;
-            }
-
-            Application app = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Blocker.UI.Controls;component/Themes/Blocker.xaml") });
-            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Blocker.UI;component/Resources/Shared.xaml") });
-            Motion.Apply(app.Resources);
-        }
-    }
-
-    private static T RunOnStaThread<T>(Func<T> work) => UiThread.Value.Invoke(() =>
-    {
-        EnsureApplication();
-        return work();
-    });
-
-    private static readonly Lazy<Dispatcher> UiThread = new(StartUiThread);
-
-    private static Dispatcher StartUiThread()
-    {
-        Dispatcher? dispatcher = null;
-        using ManualResetEventSlim ready = new();
-        Thread thread = new(() =>
-        {
-            dispatcher = Dispatcher.CurrentDispatcher;
-            ready.Set();
-            Dispatcher.Run();
-        })
-        {
-            IsBackground = true,
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        ready.Wait();
-        return dispatcher!;
     }
 }

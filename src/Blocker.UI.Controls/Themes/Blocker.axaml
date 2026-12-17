@@ -1,0 +1,1545 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="using:System"
+        xmlns:ctrl="using:Blocker.UI.Controls">
+
+    <FluentTheme />
+
+    <Style Selector="Button, ToggleButton, RepeatButton, ListBoxItem, CheckBox, RadioButton, ToggleSwitch, Grid, StackPanel, DockPanel, WrapPanel, UserControl, ItemsControl, ContentPresenter">
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+
+                <!-- Fluent palette overrides: every default control (TextBox, ComboBox, CheckBox, ToggleSwitch, NumericUpDown, Slider,
+                     ScrollViewer, ToolTip, menus) picks up the Blocker sage palette. -->
+                <Color x:Key="SystemAccentColor">#C1DD91</Color>
+                <Color x:Key="SystemAccentColorDark1">#A8CC7A</Color>
+                <Color x:Key="SystemAccentColorDark2">#93B666</Color>
+                <Color x:Key="SystemAccentColorDark3">#7E9E56</Color>
+                <Color x:Key="SystemAccentColorLight1">#D0E9A7</Color>
+                <Color x:Key="SystemAccentColorLight2">#DCEFB2</Color>
+                <Color x:Key="SystemAccentColorLight3">#C7DF9E</Color>
+                <Color x:Key="SystemAltHighColor">#080C0A</Color>
+                <Color x:Key="SystemAltLowColor">#33080C0A</Color>
+                <Color x:Key="SystemAltMediumColor">#99080C0A</Color>
+                <Color x:Key="SystemAltMediumHighColor">#CC080C0A</Color>
+                <Color x:Key="SystemAltMediumLowColor">#66080C0A</Color>
+                <Color x:Key="SystemBaseHighColor">#E8ECEA</Color>
+                <Color x:Key="SystemBaseLowColor">#33E8ECEA</Color>
+                <Color x:Key="SystemBaseMediumColor">#AEB2B0</Color>
+                <Color x:Key="SystemBaseMediumHighColor">#C9CDCB</Color>
+                <Color x:Key="SystemBaseMediumLowColor">#818884</Color>
+                <Color x:Key="SystemChromeAltLowColor">#AEB2B0</Color>
+                <Color x:Key="SystemChromeDisabledHighColor">#2A2F2C</Color>
+                <Color x:Key="SystemChromeDisabledLowColor">#565B58</Color>
+                <Color x:Key="SystemChromeHighColor">#393F3B</Color>
+                <Color x:Key="SystemChromeLowColor">#151A17</Color>
+                <Color x:Key="SystemChromeMediumColor">#1C211E</Color>
+                <Color x:Key="SystemChromeMediumLowColor">#1C211E</Color>
+                <Color x:Key="SystemListLowColor">#14FFFFFF</Color>
+                <Color x:Key="SystemListMediumColor">#1FFFFFFF</Color>
+                <Color x:Key="SystemRegionColor">#0C110E</Color>
+                <SolidColorBrush x:Key="SystemRegionBrush" Color="#0C110E" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseMediumBrush" Color="#AEB2B0" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseMediumHighBrush" Color="#C9CDCB" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseMediumLowBrush" Color="#818884" />
+                <SolidColorBrush x:Key="SystemControlDisabledBaseMediumLowBrush" Color="#565B58" />
+                <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="#C1DD91" />
+                <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#080C0A" />
+                <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush" Color="#1C211E" />
+                <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumBrush" Color="#1C211E" />
+                <SolidColorBrush x:Key="SystemControlBackgroundListLowBrush" Color="#14FFFFFF" />
+                <SolidColorBrush x:Key="SystemControlBackgroundListMediumBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="#14FFFFFF" />
+                <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SystemControlHighlightBaseMediumLowBrush" Color="#818884" />
+                <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="#393F3B" />
+                <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#C7DF9E" />
+                <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#99C1DD91" />
+                <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#080C0A" />
+
+                <SolidColorBrush x:Key="ButtonBackground" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#26FFFFFF" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonForeground" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E8ECEA" />
+
+                <SolidColorBrush x:Key="TextControlForeground" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="TextControlBackground" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="TextControlBorderBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#29FFFFFF" />
+                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#99C1DD91" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#818884" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#818884" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#818884" />
+                <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#6B8A4A" />
+
+                <SolidColorBrush x:Key="ComboBoxBackground" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="#99C1DD91" />
+                <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1C211E" />
+                <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#0FFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#1CFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#24FFFFFF" />
+                <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1C211E" />
+                <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#1C211E" />
+                <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToolTipBackground" Color="#F01C211E" />
+                <SolidColorBrush x:Key="ToolTipForeground" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#1FFFFFFF" />
+
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#C1DD91" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#A8CC7A" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#C1DD91" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#A8CC7A" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#393F3B" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#C1DD91" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="Transparent" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#1E280F" />
+                <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#1E280F" />
+                <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#1E280F" />
+
+                <SolidColorBrush x:Key="ToggleSwitchContainerBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#2A2F2C" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="#393F3B" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="#393F3B" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#26FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#26FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#33FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#3DFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#3DFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#AEB2B0" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#C9CDCB" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#C9CDCB" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#C7DF9E" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#D0E9A7" />
+
+                <SolidColorBrush x:Key="SliderTrackFill" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#29FFFFFF" />
+                <SolidColorBrush x:Key="SliderTrackValueFill" Color="#C1DD91" />
+                <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="SliderThumbBackground" Color="#C1DD91" />
+                <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#A8CC7A" />
+
+                <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="Transparent" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Default">
+
+                <!-- Fluent palette overrides: every default control (TextBox, ComboBox, CheckBox, ToggleSwitch, NumericUpDown, Slider,
+                     ScrollViewer, ToolTip, menus) picks up the Blocker sage palette. -->
+                <Color x:Key="SystemAccentColor">#C1DD91</Color>
+                <Color x:Key="SystemAccentColorDark1">#A8CC7A</Color>
+                <Color x:Key="SystemAccentColorDark2">#93B666</Color>
+                <Color x:Key="SystemAccentColorDark3">#7E9E56</Color>
+                <Color x:Key="SystemAccentColorLight1">#D0E9A7</Color>
+                <Color x:Key="SystemAccentColorLight2">#DCEFB2</Color>
+                <Color x:Key="SystemAccentColorLight3">#C7DF9E</Color>
+                <Color x:Key="SystemAltHighColor">#080C0A</Color>
+                <Color x:Key="SystemAltLowColor">#33080C0A</Color>
+                <Color x:Key="SystemAltMediumColor">#99080C0A</Color>
+                <Color x:Key="SystemAltMediumHighColor">#CC080C0A</Color>
+                <Color x:Key="SystemAltMediumLowColor">#66080C0A</Color>
+                <Color x:Key="SystemBaseHighColor">#E8ECEA</Color>
+                <Color x:Key="SystemBaseLowColor">#33E8ECEA</Color>
+                <Color x:Key="SystemBaseMediumColor">#AEB2B0</Color>
+                <Color x:Key="SystemBaseMediumHighColor">#C9CDCB</Color>
+                <Color x:Key="SystemBaseMediumLowColor">#818884</Color>
+                <Color x:Key="SystemChromeAltLowColor">#AEB2B0</Color>
+                <Color x:Key="SystemChromeDisabledHighColor">#2A2F2C</Color>
+                <Color x:Key="SystemChromeDisabledLowColor">#565B58</Color>
+                <Color x:Key="SystemChromeHighColor">#393F3B</Color>
+                <Color x:Key="SystemChromeLowColor">#151A17</Color>
+                <Color x:Key="SystemChromeMediumColor">#1C211E</Color>
+                <Color x:Key="SystemChromeMediumLowColor">#1C211E</Color>
+                <Color x:Key="SystemListLowColor">#14FFFFFF</Color>
+                <Color x:Key="SystemListMediumColor">#1FFFFFFF</Color>
+                <Color x:Key="SystemRegionColor">#0C110E</Color>
+                <SolidColorBrush x:Key="SystemRegionBrush" Color="#0C110E" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseMediumBrush" Color="#AEB2B0" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseMediumHighBrush" Color="#C9CDCB" />
+                <SolidColorBrush x:Key="SystemControlForegroundBaseMediumLowBrush" Color="#818884" />
+                <SolidColorBrush x:Key="SystemControlDisabledBaseMediumLowBrush" Color="#565B58" />
+                <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="#C1DD91" />
+                <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#080C0A" />
+                <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush" Color="#1C211E" />
+                <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumBrush" Color="#1C211E" />
+                <SolidColorBrush x:Key="SystemControlBackgroundListLowBrush" Color="#14FFFFFF" />
+                <SolidColorBrush x:Key="SystemControlBackgroundListMediumBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="#14FFFFFF" />
+                <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SystemControlHighlightBaseMediumLowBrush" Color="#818884" />
+                <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="#393F3B" />
+                <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#C7DF9E" />
+                <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#99C1DD91" />
+                <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#080C0A" />
+
+                <SolidColorBrush x:Key="ButtonBackground" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#26FFFFFF" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonForeground" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E8ECEA" />
+
+                <SolidColorBrush x:Key="TextControlForeground" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="TextControlBackground" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="TextControlBorderBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#29FFFFFF" />
+                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#99C1DD91" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#818884" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#818884" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#818884" />
+                <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#6B8A4A" />
+
+                <SolidColorBrush x:Key="ComboBoxBackground" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="#99C1DD91" />
+                <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1C211E" />
+                <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#0FFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#1CFFFFFF" />
+                <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#24FFFFFF" />
+                <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1C211E" />
+                <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#1C211E" />
+                <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToolTipBackground" Color="#F01C211E" />
+                <SolidColorBrush x:Key="ToolTipForeground" Color="#E8ECEA" />
+                <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#1FFFFFFF" />
+
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#C1DD91" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#A8CC7A" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#C1DD91" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#A8CC7A" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#393F3B" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#C1DD91" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="Transparent" />
+                <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#1E280F" />
+                <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#1E280F" />
+                <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#1E280F" />
+
+                <SolidColorBrush x:Key="ToggleSwitchContainerBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#17FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#2A2F2C" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="#393F3B" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="#393F3B" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#26FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#26FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#33FFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#3DFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#3DFFFFFF" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#AEB2B0" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#C9CDCB" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#C9CDCB" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#C7DF9E" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#D0E9A7" />
+
+                <SolidColorBrush x:Key="SliderTrackFill" Color="#1FFFFFFF" />
+                <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#29FFFFFF" />
+                <SolidColorBrush x:Key="SliderTrackValueFill" Color="#C1DD91" />
+                <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="SliderThumbBackground" Color="#C1DD91" />
+                <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#D0E9A7" />
+                <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#A8CC7A" />
+
+                <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+                <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="Transparent" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- ============================== Palette ============================== -->
+            <Color x:Key="Blocker.Bg.Base.Color">#080C0A</Color>
+            <Color x:Key="Blocker.Bg.Canvas.Color">#0C110E</Color>
+            <Color x:Key="Blocker.Bg.Card.Color">#151A17</Color>
+            <Color x:Key="Blocker.Bg.Raised.Color">#1C211E</Color>
+            <Color x:Key="Blocker.Border.Subtle.Color">#2A2F2C</Color>
+            <Color x:Key="Blocker.Border.Strong.Color">#393F3B</Color>
+            <Color x:Key="Blocker.Text.Primary.Color">#E8ECEA</Color>
+            <Color x:Key="Blocker.Text.Secondary.Color">#AEB2B0</Color>
+            <!-- Muted is still text (captions, axis labels): 4.9:1 on the raised surface, 5.5:1 on cards. -->
+            <Color x:Key="Blocker.Text.Muted.Color">#818884</Color>
+            <Color x:Key="Blocker.Text.OnAccent.Color">#1E280F</Color>
+            <Color x:Key="Blocker.Accent.Color">#C1DD91</Color>
+            <Color x:Key="Blocker.Accent.Hover.Color">#D0E9A7</Color>
+            <Color x:Key="Blocker.Accent.Bar.Color">#A8CC7A</Color>
+            <Color x:Key="Blocker.Accent.Text.Color">#C7DF9E</Color>
+            <Color x:Key="Blocker.Accent.Soft.Color">#14FFFFFF</Color>
+            <Color x:Key="Blocker.Warning.Color">#9DB1C4</Color>
+            <Color x:Key="Blocker.Warning.Soft.Color">#009DB1C4</Color>
+            <Color x:Key="Blocker.Danger.Color">#F28B82</Color>
+            <Color x:Key="Blocker.Danger.Soft.Color">#00F28B82</Color>
+            <Color x:Key="Blocker.Success.Color">#BFD0B4</Color>
+            <Color x:Key="Blocker.Success.Soft.Color">#00BFD0B4</Color>
+
+            <!-- Tone containers (Material You roles): a filled shape and the colour of what sits on it. -->
+            <Color x:Key="Blocker.Primary.Container.Color">#2E342F</Color>
+            <Color x:Key="Blocker.On.Primary.Container.Color">#F0F5F2</Color>
+            <Color x:Key="Blocker.Secondary.Container.Color">#ACB3AE</Color>
+            <Color x:Key="Blocker.On.Secondary.Container.Color">#101512</Color>
+            <Color x:Key="Blocker.Tertiary.Container.Color">#424945</Color>
+            <Color x:Key="Blocker.On.Tertiary.Container.Color">#F0F5F2</Color>
+            <Color x:Key="Blocker.Neutral.Container.Color">#3A423E</Color>
+            <Color x:Key="Blocker.On.Neutral.Container.Color">#F0F5F2</Color>
+
+            <Color x:Key="Blocker.Glass.Fill.Color">#0FFFFFFF</Color>
+            <Color x:Key="Blocker.Glass.FillStrong.Color">#17FFFFFF</Color>
+            <Color x:Key="Blocker.Bg.Hover.Color">#0FFFFFFF</Color>
+            <Color x:Key="Blocker.Bg.Selected.Color">#1CFFFFFF</Color>
+            <Color x:Key="Blocker.Bg.Tonal.Color">#17FFFFFF</Color>
+            <Color x:Key="Blocker.Separator.Color">#12FFFFFF</Color>
+            <Color x:Key="Blocker.Focus.Ring.Color">#99C1DD91</Color>
+            <Color x:Key="Blocker.Scrim.Color">#8C000000</Color>
+
+            <SolidColorBrush x:Key="Blocker.Bg.Base" Color="{StaticResource Blocker.Bg.Base.Color}" />
+            <SolidColorBrush x:Key="Blocker.Bg.Canvas" Color="{StaticResource Blocker.Bg.Canvas.Color}" />
+            <SolidColorBrush x:Key="Blocker.Bg.Card" Color="{StaticResource Blocker.Bg.Card.Color}" />
+            <SolidColorBrush x:Key="Blocker.Bg.Raised" Color="{StaticResource Blocker.Bg.Raised.Color}" />
+            <SolidColorBrush x:Key="Blocker.Border.Subtle" Color="{StaticResource Blocker.Border.Subtle.Color}" />
+            <SolidColorBrush x:Key="Blocker.Border.Strong" Color="{StaticResource Blocker.Border.Strong.Color}" />
+            <SolidColorBrush x:Key="Blocker.Text.Primary" Color="{StaticResource Blocker.Text.Primary.Color}" />
+            <SolidColorBrush x:Key="Blocker.Text.Secondary" Color="{StaticResource Blocker.Text.Secondary.Color}" />
+            <SolidColorBrush x:Key="Blocker.Text.Muted" Color="{StaticResource Blocker.Text.Muted.Color}" />
+            <SolidColorBrush x:Key="Blocker.Text.OnAccent" Color="{StaticResource Blocker.Text.OnAccent.Color}" />
+            <SolidColorBrush x:Key="Blocker.Accent" Color="{StaticResource Blocker.Accent.Color}" />
+            <SolidColorBrush x:Key="Blocker.Accent.Hover" Color="{StaticResource Blocker.Accent.Hover.Color}" />
+            <LinearGradientBrush x:Key="Blocker.Accent.Bar" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#D3E99E" Offset="0" /><GradientStop Color="#89BC6D" Offset="1" /></LinearGradientBrush>
+            <LinearGradientBrush x:Key="Blocker.Clock.Hours" StartPoint="0%,0%" EndPoint="30%,100%"><GradientStop Color="#DCEFB2" Offset="0" /><GradientStop Color="#93C274" Offset="1" /></LinearGradientBrush>
+            <LinearGradientBrush x:Key="Blocker.Clock.Minutes" StartPoint="0%,0%" EndPoint="30%,100%"><GradientStop Color="#F2F5F3" Offset="0" /><GradientStop Color="#9EA7A2" Offset="1" /></LinearGradientBrush>
+            <LinearGradientBrush x:Key="Blocker.Accent.Fill" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#D3E99E" Offset="0" /><GradientStop Color="#A9D07F" Offset="1" /></LinearGradientBrush>
+            <RadialGradientBrush x:Key="Blocker.Clock.Face" GradientOrigin="35%,25%" Center="40%,30%" RadiusX="85%" RadiusY="85%"><GradientStop Color="#373F3B" Offset="0" /><GradientStop Color="#171C19" Offset="1" /></RadialGradientBrush>
+            <SolidColorBrush x:Key="Blocker.Accent.Text" Color="{StaticResource Blocker.Accent.Text.Color}" />
+            <SolidColorBrush x:Key="Blocker.Accent.Soft" Color="{StaticResource Blocker.Accent.Soft.Color}" />
+            <SolidColorBrush x:Key="Blocker.Warning" Color="{StaticResource Blocker.Warning.Color}" />
+            <SolidColorBrush x:Key="Blocker.Warning.Soft" Color="{StaticResource Blocker.Warning.Soft.Color}" />
+            <SolidColorBrush x:Key="Blocker.Danger" Color="{StaticResource Blocker.Danger.Color}" />
+            <SolidColorBrush x:Key="Blocker.Danger.Soft" Color="{StaticResource Blocker.Danger.Soft.Color}" />
+            <SolidColorBrush x:Key="Blocker.Success" Color="{StaticResource Blocker.Success.Color}" />
+            <SolidColorBrush x:Key="Blocker.Success.Soft" Color="{StaticResource Blocker.Success.Soft.Color}" />
+            <LinearGradientBrush x:Key="Blocker.Primary.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#353B37" Offset="0" /><GradientStop Color="#272D2A" Offset="1" /></LinearGradientBrush>
+            <SolidColorBrush x:Key="Blocker.On.Primary.Container" Color="{StaticResource Blocker.On.Primary.Container.Color}" />
+            <LinearGradientBrush x:Key="Blocker.Secondary.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#B8C0BB" Offset="0" /><GradientStop Color="#A0A7A2" Offset="1" /></LinearGradientBrush>
+            <SolidColorBrush x:Key="Blocker.On.Secondary.Container" Color="{StaticResource Blocker.On.Secondary.Container.Color}" />
+            <LinearGradientBrush x:Key="Blocker.Tertiary.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#4B524E" Offset="0" /><GradientStop Color="#3A403D" Offset="1" /></LinearGradientBrush>
+            <SolidColorBrush x:Key="Blocker.On.Tertiary.Container" Color="{StaticResource Blocker.On.Tertiary.Container.Color}" />
+            <LinearGradientBrush x:Key="Blocker.Neutral.Container" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#454E49" Offset="0" /><GradientStop Color="#343C38" Offset="1" /></LinearGradientBrush>
+            <SolidColorBrush x:Key="Blocker.On.Neutral.Container" Color="{StaticResource Blocker.On.Neutral.Container.Color}" />
+
+            <LinearGradientBrush x:Key="Blocker.Glass.Fill" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#14FFFFFF" Offset="0" /><GradientStop Color="#08FFFFFF" Offset="1" /></LinearGradientBrush>
+            <SolidColorBrush x:Key="Blocker.Glass.FillStrong" Color="{StaticResource Blocker.Glass.FillStrong.Color}" />
+            <SolidColorBrush x:Key="Blocker.Bg.Hover" Color="{StaticResource Blocker.Bg.Hover.Color}" />
+            <SolidColorBrush x:Key="Blocker.Bg.Selected" Color="{StaticResource Blocker.Bg.Selected.Color}" />
+            <SolidColorBrush x:Key="Blocker.Bg.Tonal" Color="{StaticResource Blocker.Bg.Tonal.Color}" />
+            <SolidColorBrush x:Key="Blocker.Separator" Color="{StaticResource Blocker.Separator.Color}" />
+            <SolidColorBrush x:Key="Blocker.Focus.Ring" Color="{StaticResource Blocker.Focus.Ring.Color}" />
+            <SolidColorBrush x:Key="Blocker.Scrim" Color="{StaticResource Blocker.Scrim.Color}" />
+
+            <!-- Calendar blocks: solid fills with their own text colour. Accent is the lifted brand olive, Neutral a slate for everything else. -->
+            <Color x:Key="Blocker.Event.Accent.Color">#2E2E33</Color>
+            <Color x:Key="Blocker.Event.OnLight.Color">#0E0E10</Color>
+            <Color x:Key="Blocker.Event.Neutral.Color">#232327</Color>
+            <SolidColorBrush x:Key="Blocker.Event.Accent" Color="{StaticResource Blocker.Event.Accent.Color}" />
+            <SolidColorBrush x:Key="Blocker.Event.OnLight" Color="{StaticResource Blocker.Event.OnLight.Color}" />
+            <SolidColorBrush x:Key="Blocker.Event.Neutral" Color="{StaticResource Blocker.Event.Neutral.Color}" />
+
+            <!-- Calendar colour tags 1-5: desaturated slate fills for the dark theme, all carry Text.Primary (7:1 or better). No orange. -->
+            <Color x:Key="Blocker.Event.Tag1.Color">#2F4156</Color>
+            <Color x:Key="Blocker.Event.Tag2.Color">#354A38</Color>
+            <Color x:Key="Blocker.Event.Tag3.Color">#473A5C</Color>
+            <Color x:Key="Blocker.Event.Tag4.Color">#5A3338</Color>
+            <Color x:Key="Blocker.Event.Tag5.Color">#44444B</Color>
+            <SolidColorBrush x:Key="Blocker.Event.Tag1" Color="{StaticResource Blocker.Event.Tag1.Color}" />
+            <SolidColorBrush x:Key="Blocker.Event.Tag2" Color="{StaticResource Blocker.Event.Tag2.Color}" />
+            <SolidColorBrush x:Key="Blocker.Event.Tag3" Color="{StaticResource Blocker.Event.Tag3.Color}" />
+            <SolidColorBrush x:Key="Blocker.Event.Tag4" Color="{StaticResource Blocker.Event.Tag4.Color}" />
+            <SolidColorBrush x:Key="Blocker.Event.Tag5" Color="{StaticResource Blocker.Event.Tag5.Color}" />
+
+            <!-- Glass: translucent white over the canvas, a hairline edge lit from above, a soft shadow when it floats. No colour, ever. -->
+            <SolidColorBrush x:Key="Blocker.Glass.Surface" Color="{StaticResource Blocker.Glass.Fill.Color}" />
+            <SolidColorBrush x:Key="Blocker.Glass.SurfaceStrong" Color="{StaticResource Blocker.Glass.FillStrong.Color}" />
+            <SolidColorBrush x:Key="Blocker.Glass.Border" Color="#1AFFFFFF" />
+            <LinearGradientBrush x:Key="Blocker.Glass.Stroke" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#29FFFFFF" Offset="0" />
+                <GradientStop Color="#0AFFFFFF" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="Blocker.Glass.Edge" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#29FFFFFF" Offset="0" />
+                <GradientStop Color="#0AFFFFFF" Offset="1" />
+            </LinearGradientBrush>
+            <BoxShadows x:Key="Blocker.Glass.Shadow">0 12 32 0 #59000000</BoxShadows>
+
+            <SolidColorBrush x:Key="Blocker.Canvas.Blobs" Color="#0D100F" />
+            <SolidColorBrush x:Key="Blocker.Canvas.Gradient" Color="#0D100F" />
+
+            <!-- Brand logo: four wedges. -->
+            <Color x:Key="Blocker.Logo.Color">#D4D4D8</Color>
+            <SolidColorBrush x:Key="Blocker.Logo.Brush" Color="{StaticResource Blocker.Logo.Color}" />
+
+            <GeometryGroup x:Key="Blocker.Logo.Geometry" FillRule="NonZero">
+                <PathGeometry Figures="M 552.13 60.03 C 547.74 60.32, 543.72 61.96, 540.98 65.50 C 538.61 68.57, 537.68 72.47, 536.50 76.09 C 534.49 82.19, 532.50 88.30, 530.52 94.41 C 523.79 115.18, 517.17 135.99, 510.68 156.83 C 499.35 193.22, 488.39 229.71, 477.81 266.32 C 474.36 278.24, 470.95 290.18, 467.58 302.13 C 465.84 308.31, 464.03 314.48, 462.39 320.69 C 460.43 328.04, 459.52 336.30, 463.61 343.14 C 467.20 349.15, 473.79 352.39, 480.33 354.18 C 485.68 355.65, 491.20 356.63, 496.62 357.83 C 507.07 360.13, 517.52 362.47, 527.96 364.84 C 545.08 368.72, 562.14 372.83, 579.26 376.72 C 595.96 380.51, 612.71 384.09, 629.41 387.88 C 685.77 400.70, 741.93 414.40, 797.86 428.97 C 828.52 436.96, 859.11 445.21, 889.63 453.72 C 899.11 456.36, 908.59 459.03, 918.06 461.73 C 920.95 462.55, 923.83 463.37, 926.71 464.19 C 928.74 464.77, 930.83 465.52, 932.97 465.52 C 935.22 465.53, 937.21 464.88, 938.53 462.96 C 940.25 460.48, 940.00 457.08, 940.00 454.23 C 940.04 395.57, 940.00 336.92, 940.00 278.26 C 940.00 254.72, 940.00 231.17, 940.00 207.62 C 940.00 185.41, 940.18 162.94, 935.48 141.12 C 931.33 121.83, 923.02 103.32, 908.70 89.44 C 894.39 75.57, 875.63 67.80, 856.30 63.98 C 834.83 59.75, 812.81 60.00, 791.03 60.00 C 767.05 60.00, 743.08 60.00, 719.10 60.00 C 681.85 60.00, 644.60 60.00, 607.36 60.00 C 595.37 60.00, 583.38 60.00, 571.39 60.00 C 567.11 60.00, 562.83 60.00, 558.55 60.00 C 556.42 60.00, 554.25 59.89, 552.13 60.03 Z" />
+                <PathGeometry Figures="M 939.97 552.13 C 939.68 547.74, 938.04 543.72, 934.50 540.98 C 931.43 538.61, 927.53 537.68, 923.91 536.50 C 917.81 534.49, 911.70 532.50, 905.59 530.52 C 884.82 523.79, 864.01 517.17, 843.17 510.68 C 806.78 499.35, 770.29 488.39, 733.68 477.81 C 721.76 474.36, 709.82 470.95, 697.87 467.58 C 691.69 465.84, 685.52 464.03, 679.31 462.39 C 671.96 460.43, 663.70 459.52, 656.86 463.61 C 650.85 467.20, 647.61 473.79, 645.82 480.33 C 644.35 485.68, 643.37 491.20, 642.17 496.62 C 639.87 507.07, 637.53 517.52, 635.16 527.96 C 631.28 545.08, 627.17 562.14, 623.28 579.26 C 619.49 595.96, 615.91 612.71, 612.12 629.41 C 599.30 685.77, 585.60 741.93, 571.03 797.86 C 563.04 828.52, 554.79 859.11, 546.28 889.63 C 543.64 899.11, 540.97 908.59, 538.27 918.06 C 537.45 920.95, 536.63 923.83, 535.81 926.71 C 535.23 928.74, 534.48 930.83, 534.48 932.97 C 534.47 935.22, 535.12 937.21, 537.04 938.53 C 539.52 940.25, 542.92 940.00, 545.77 940.00 C 604.43 940.04, 663.08 940.00, 721.74 940.00 C 745.28 940.00, 768.83 940.00, 792.38 940.00 C 814.59 940.00, 837.06 940.18, 858.88 935.48 C 878.17 931.33, 896.68 923.02, 910.56 908.70 C 924.43 894.39, 932.20 875.63, 936.02 856.30 C 940.25 834.83, 940.00 812.81, 940.00 791.03 C 940.00 767.05, 940.00 743.08, 940.00 719.10 C 940.00 681.85, 940.00 644.60, 940.00 607.36 C 940.00 595.37, 940.00 583.38, 940.00 571.39 C 940.00 567.11, 940.00 562.83, 940.00 558.55 C 940.00 556.42, 940.11 554.25, 939.97 552.13 Z" />
+                <PathGeometry Figures="M 447.87 939.97 C 452.26 939.68, 456.28 938.04, 459.02 934.50 C 461.39 931.43, 462.32 927.53, 463.50 923.91 C 465.51 917.81, 467.50 911.70, 469.48 905.59 C 476.21 884.82, 482.83 864.01, 489.32 843.17 C 500.65 806.78, 511.61 770.29, 522.19 733.68 C 525.64 721.76, 529.05 709.82, 532.42 697.87 C 534.16 691.69, 535.97 685.52, 537.61 679.31 C 539.57 671.96, 540.48 663.70, 536.39 656.86 C 532.80 650.85, 526.21 647.61, 519.67 645.82 C 514.32 644.35, 508.80 643.37, 503.38 642.17 C 492.93 639.87, 482.48 637.53, 472.04 635.16 C 454.92 631.28, 437.86 627.17, 420.74 623.28 C 404.04 619.49, 387.29 615.91, 370.59 612.12 C 314.23 599.30, 258.07 585.60, 202.14 571.03 C 171.48 563.04, 140.89 554.79, 110.37 546.28 C 100.89 543.64, 91.41 540.97, 81.94 538.27 C 79.05 537.45, 76.17 536.63, 73.29 535.81 C 71.26 535.23, 69.17 534.48, 67.03 534.48 C 64.78 534.47, 62.79 535.12, 61.47 537.04 C 59.75 539.52, 60.00 542.92, 60.00 545.77 C 59.96 604.43, 60.00 663.08, 60.00 721.74 C 60.00 745.28, 60.00 768.83, 60.00 792.38 C 60.00 814.59, 59.82 837.06, 64.52 858.88 C 68.67 878.17, 76.98 896.68, 91.30 910.56 C 105.61 924.43, 124.37 932.20, 143.70 936.02 C 165.17 940.25, 187.19 940.00, 208.97 940.00 C 232.95 940.00, 256.92 940.00, 280.90 940.00 C 318.15 940.00, 355.40 940.00, 392.64 940.00 C 404.63 940.00, 416.62 940.00, 428.61 940.00 C 432.89 940.00, 437.17 940.00, 441.45 940.00 C 443.58 940.00, 445.75 940.11, 447.87 939.97 Z" />
+                <PathGeometry Figures="M 60.03 447.87 C 60.32 452.26, 61.96 456.28, 65.50 459.02 C 68.57 461.39, 72.47 462.32, 76.09 463.50 C 82.19 465.51, 88.30 467.50, 94.41 469.48 C 115.18 476.21, 135.99 482.83, 156.83 489.32 C 193.22 500.65, 229.71 511.61, 266.32 522.19 C 278.24 525.64, 290.18 529.05, 302.13 532.42 C 308.31 534.16, 314.48 535.97, 320.69 537.61 C 328.04 539.57, 336.30 540.48, 343.14 536.39 C 349.15 532.80, 352.39 526.21, 354.18 519.67 C 355.65 514.32, 356.63 508.80, 357.83 503.38 C 360.13 492.93, 362.47 482.48, 364.84 472.04 C 368.72 454.92, 372.83 437.86, 376.72 420.74 C 380.51 404.04, 384.09 387.29, 387.88 370.59 C 400.70 314.23, 414.40 258.07, 428.97 202.14 C 436.96 171.48, 445.21 140.89, 453.72 110.37 C 456.36 100.89, 459.03 91.41, 461.73 81.94 C 462.55 79.05, 463.37 76.17, 464.19 73.29 C 464.77 71.26, 465.52 69.17, 465.52 67.03 C 465.53 64.78, 464.88 62.79, 462.96 61.47 C 460.48 59.75, 457.08 60.00, 454.23 60.00 C 395.57 59.96, 336.92 60.00, 278.26 60.00 C 254.72 60.00, 231.17 60.00, 207.62 60.00 C 185.41 60.00, 162.94 59.82, 141.12 64.52 C 121.83 68.67, 103.32 76.98, 89.44 91.30 C 75.57 105.61, 67.80 124.37, 63.98 143.70 C 59.75 165.17, 60.00 187.19, 60.00 208.97 C 60.00 232.95, 60.00 256.92, 60.00 280.90 C 60.00 318.15, 60.00 355.40, 60.00 392.64 C 60.00 404.63, 60.00 416.62, 60.00 428.61 C 60.00 432.89, 60.00 437.17, 60.00 441.45 C 60.00 443.58, 59.89 445.75, 60.03 447.87 Z" />
+            </GeometryGroup>
+
+            <!-- Chart series palette: accent first, then warm and cool tones that stay distinct on the dark surface. -->
+            <SolidColorBrush x:Key="Blocker.Chart.Series1" Color="#9A9AA2" />
+            <SolidColorBrush x:Key="Blocker.Chart.Series2" Color="#8E8E95" />
+            <SolidColorBrush x:Key="Blocker.Chart.Series3" Color="#5C5C63" />
+            <SolidColorBrush x:Key="Blocker.Chart.Series4" Color="#B0B0B6" />
+            <SolidColorBrush x:Key="Blocker.Chart.Series5" Color="#6F6F76" />
+            <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#3F3F46" />
+
+            <!-- ============================== Typography ============================== -->
+            <FontFamily x:Key="Blocker.Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
+            <FontFamily x:Key="Blocker.Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
+            <FontFamily x:Key="Blocker.Font.Mono">Segoe UI Variable Text, Segoe UI</FontFamily>
+            <FontFamily x:Key="Blocker.Font.Clock">avares://Blocker.UI.Controls/Fonts#Ouroboros, Segoe UI Variable Display, Segoe UI</FontFamily>
+
+            <!-- ============================== Metrics ============================== -->
+            <sys:Double x:Key="Blocker.Space.4">4</sys:Double>
+            <sys:Double x:Key="Blocker.Space.8">8</sys:Double>
+            <sys:Double x:Key="Blocker.Space.12">12</sys:Double>
+            <sys:Double x:Key="Blocker.Space.16">16</sys:Double>
+            <sys:Double x:Key="Blocker.Space.20">20</sys:Double>
+            <sys:Double x:Key="Blocker.Space.24">24</sys:Double>
+            <sys:Double x:Key="Blocker.Space.32">32</sys:Double>
+            <sys:Double x:Key="Blocker.Space.48">48</sys:Double>
+            <sys:Double x:Key="Blocker.Space.Tight">4</sys:Double>
+            <sys:Double x:Key="Blocker.Space.Gap">8</sys:Double>
+            <sys:Double x:Key="Blocker.Space.GapLarge">16</sys:Double>
+            <sys:Double x:Key="Blocker.Space.Pad">24</sys:Double>
+            <Thickness x:Key="Blocker.Thickness.Gap">8</Thickness>
+            <Thickness x:Key="Blocker.Thickness.GapLarge">16</Thickness>
+            <Thickness x:Key="Blocker.Thickness.Pad">24</Thickness>
+            <Thickness x:Key="Blocker.Thickness.Page">40,32,40,32</Thickness>
+            <sys:Double x:Key="Blocker.Control.Height.Small">32</sys:Double>
+            <sys:Double x:Key="Blocker.Control.Height.Default">40</sys:Double>
+            <sys:Double x:Key="Blocker.Control.Height.Large">48</sys:Double>
+            <CornerRadius x:Key="Blocker.Radius.Small">10</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Input">14</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Panel">24</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Widget">28</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Dialog">28</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Menu">16</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Card">24</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Control">10</CornerRadius>
+            <CornerRadius x:Key="Blocker.Radius.Pill">18</CornerRadius>
+
+
+            <!-- ============================== Motion ============================== -->
+            <!-- The values mirror the Motion class (which can rewrite them at startup: zero, or no scale, when Windows has animations off).
+                 Enter and move: long-tailed ease-out; leave: ease-in; no overshoot anywhere. Control states animate through Transitions,
+                 so a re-rendered control lands in its state without replaying the animation. -->
+            <sys:TimeSpan x:Key="Blocker.Motion.Fast">0:0:0.12</sys:TimeSpan>
+            <sys:TimeSpan x:Key="Blocker.Motion.Normal">0:0:0.18</sys:TimeSpan>
+            <sys:TimeSpan x:Key="Blocker.Motion.Emphasis">0:0:0.24</sys:TimeSpan>
+            <sys:TimeSpan x:Key="Blocker.Motion.Exit">0:0:0.16</sys:TimeSpan>
+            <sys:TimeSpan x:Key="Blocker.Motion.Press">0:0:0.06</sys:TimeSpan>
+            <sys:TimeSpan x:Key="Blocker.Motion.TickDelay">0:0:0.06</sys:TimeSpan>
+            <sys:Double x:Key="Blocker.Motion.PanelOffset">20</sys:Double>
+            <sys:Double x:Key="Blocker.Motion.FlyoutOffset">8</sys:Double>
+            <sys:Double x:Key="Blocker.Motion.ContentOffset">16</sys:Double>
+            <sys:Double x:Key="Blocker.Motion.PressScale">0.96</sys:Double>
+            <sys:Double x:Key="Blocker.Motion.DialogScale">0.96</sys:Double>
+            <sys:Double x:Key="Blocker.Motion.MenuUnfoldScale">0.9</sys:Double>
+            <QuinticEaseOut x:Key="Blocker.Motion.EaseOut" />
+            <CubicEaseIn x:Key="Blocker.Motion.EaseIn" />
+            <ctrl:SpringEase x:Key="Blocker.Motion.Spring" />
+            <ctrl:CapsuleRadiusConverter x:Key="Blocker.CapsuleRadius" />
+
+            <!-- Nav rail: secondary text at rest, primary under the pointer, the primary container with its on-colour when active. -->
+            <SolidColorBrush x:Key="Blocker.Nav.Indicator" Color="{StaticResource Blocker.Primary.Container.Color}" />
+            <SolidColorBrush x:Key="Blocker.Nav.Muted" Color="{StaticResource Blocker.Text.Secondary.Color}" />
+            <SolidColorBrush x:Key="Blocker.Nav.Hover" Color="{StaticResource Blocker.Text.Primary.Color}" />
+            <SolidColorBrush x:Key="Blocker.Nav.Active" Color="{StaticResource Blocker.On.Primary.Container.Color}" />
+            <Color x:Key="Blocker.Warning.Tint.Color">#009DB1C4</Color>
+            <SolidColorBrush x:Key="Blocker.Warning.Tint" Color="{StaticResource Blocker.Warning.Tint.Color}" />
+
+            <!-- ============================== Surfaces ============================== -->
+            <ControlTheme x:Key="Blocker.CardBorder" TargetType="Border">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Panel}" />
+                <Setter Property="Padding" Value="20" />
+            </ControlTheme>
+
+            <!-- A tile nested inside a card: raised instead of a second card. -->
+            <ControlTheme x:Key="Blocker.InsetBorder" TargetType="Border">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Small}" />
+                <Setter Property="Padding" Value="16" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Panel" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Glass.Fill}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Panel}" />
+                <Setter Property="Padding" Value="20" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Glass" TargetType="Border" BasedOn="{StaticResource Blocker.Panel}" />
+
+            <ControlTheme x:Key="Blocker.Widget" TargetType="Border" BasedOn="{StaticResource Blocker.Panel}">
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Widget}" />
+                <Setter Property="BoxShadow" Value="{StaticResource Blocker.Glass.Shadow}" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.GroupedList" TargetType="Border" BasedOn="{StaticResource Blocker.Panel}">
+                <Setter Property="Padding" Value="0" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.GroupedRow" TargetType="Border">
+                <Setter Property="MinHeight" Value="56" />
+                <Setter Property="Padding" Value="20,0" />
+                <Setter Property="Background" Value="Transparent" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.GroupedSeparator" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="20,0,0,0" />
+                <Setter Property="Background" Value="{DynamicResource Blocker.Separator}" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.SectionDivider" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Separator}" />
+                <Setter Property="BorderThickness" Value="0,0,0,1" />
+            </ControlTheme>
+
+            <!-- ============================== Text ============================== -->
+            <ControlTheme x:Key="Blocker.Text.Title" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="LineHeight" Value="28" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Display" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
+                <Setter Property="FontSize" Value="32" />
+                <Setter Property="LineHeight" Value="40" />
+                <Setter Property="FontWeight" Value="Bold" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Hero" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Title}">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Clock}" />
+                <Setter Property="FontSize" Value="40" />
+                <Setter Property="LineHeight" Value="48" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+                <Setter Property="FontFeatures" Value="tnum" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.CardTitle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Display}" />
+                <Setter Property="FontSize" Value="15" />
+                <Setter Property="LineHeight" Value="20" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Section" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="LineHeight" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Body" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="LineHeight" Value="20" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Subtitle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="LineHeight" Value="18" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Caption" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="LineHeight" Value="16" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Mono" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="LineHeight" Value="20" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="FontFeatures" Value="tnum" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.MonoSmall" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Mono}">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="LineHeight" Value="16" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Code" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Mono}">
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="LineHeight" Value="28" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.MonoLarge" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Mono}">
+                <Setter Property="FontSize" Value="30" />
+                <Setter Property="LineHeight" Value="38" />
+                <Setter Property="FontWeight" Value="Light" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.Clock" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Clock}" />
+                <Setter Property="FontSize" Value="72" />
+                <Setter Property="FontWeight" Value="Black" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="FontFeatures" Value="tnum" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Text.TaskLabel" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Body}">
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+                <Setter Property="TextDecorations" Value="{Binding $parent[CheckBox].IsChecked, Converter={x:Static ctrl:TaskLabelConverters.Strikethrough}}" />
+                <Setter Property="Foreground" Value="{Binding $parent[CheckBox].IsChecked, Converter={x:Static ctrl:TaskLabelConverters.MutedForeground}}" />
+            </ControlTheme>
+
+            <!-- ============================== Buttons ============================== -->
+            <!-- One scale: 40 high (32 small, 48 large), always a capsule, 24 side padding, semibold 14. Every variant shares one template: the
+                 state overlay is drawn in the primary text colour, so hover and pressed work on filled and tonal buttons alike; the keyboard
+                 ring is the 3 px sage outline. Pressing squeezes the capsule; releasing springs it back. -->
+            <ControlTheme x:Key="Blocker.Button.Base" TargetType="Button">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Tonal}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="24,0" />
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid>
+                            <Border x:Name="FocusRing"
+                                    Margin="0"
+                                    BorderBrush="{DynamicResource Blocker.Focus.Ring}"
+                                    BorderThickness="3"
+                                    CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                            <Border x:Name="Root"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}"
+                                    RenderTransform="none"
+                                    RenderTransformOrigin="50%,50%">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                                <Grid>
+                                    <Border x:Name="Overlay"
+                                            Background="{DynamicResource Blocker.Text.Primary}"
+                                            CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}"
+                                            IsHitTestVisible="False"
+                                            Opacity="0">
+                                        <Border.Transitions>
+                                            <Transitions>
+                                                <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                            </Transitions>
+                                        </Border.Transitions>
+                                    </Border>
+                                    <ContentPresenter x:Name="PART_ContentPresenter"
+                                                      Padding="{TemplateBinding Padding}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                      Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      FontFamily="{TemplateBinding FontFamily}"
+                                                      FontSize="{TemplateBinding FontSize}"
+                                                      FontWeight="{TemplateBinding FontWeight}"
+                                                      Foreground="{TemplateBinding Foreground}"
+                                                      RecognizesAccessKey="True" />
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#Overlay">
+                    <Setter Property="Opacity" Value="0.06" />
+                </Style>
+                <Style Selector="^:pressed /template/ Border#Overlay">
+                    <Setter Property="Opacity" Value="0.1" />
+                </Style>
+                <Style Selector="^:pressed /template/ Border#Root">
+                    <Setter Property="RenderTransform" Value="scale(0.96)" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+                <Style Selector="^:disabled /template/ Border#Root">
+                    <Setter Property="Opacity" Value="0.38" />
+                </Style>
+                <Style Selector="^:disabled">
+                    <Setter Property="Cursor" Value="Arrow" />
+                </Style>
+                <Style Selector="^:focus-visible /template/ Border#FocusRing">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </ControlTheme>
+
+            <!-- Filled: the sage accent with dark text. -->
+            <ControlTheme x:Key="Blocker.Button.Filled" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Accent.Fill}" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.OnAccent}" />
+            </ControlTheme>
+
+            <!-- Tonal: a glass surface with the lit hairline. -->
+            <ControlTheme x:Key="Blocker.Button.Tonal" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
+                <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </ControlTheme>
+
+            <!-- Text: no surface, accent label. -->
+            <ControlTheme x:Key="Blocker.Button.Text" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Text}" />
+            </ControlTheme>
+
+            <!-- Outlined: a quiet neutral outline, no colour: the label carries the caution. -->
+            <ControlTheme x:Key="Blocker.Button.Outlined" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Base}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Button.Large" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Filled}">
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Large}" />
+                <Setter Property="Padding" Value="28,0" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Button.Icon" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Text}">
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+                <Setter Property="Width" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="Padding" Value="0" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Button.IconSmall" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Icon}">
+                <Setter Property="Width" Value="{StaticResource Blocker.Control.Height.Small}" />
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Button.Primary" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Filled}" />
+            <ControlTheme x:Key="Blocker.Button.PrimaryPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Filled}" />
+            <ControlTheme x:Key="Blocker.Button.Secondary" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Tonal}" />
+            <ControlTheme x:Key="Blocker.Button.SecondaryPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Tonal}" />
+            <ControlTheme x:Key="Blocker.Button.Warning" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Outlined}" />
+            <ControlTheme x:Key="Blocker.Button.WarningPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Outlined}" />
+            <ControlTheme x:Key="Blocker.Button.Subtle" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Text}" />
+            <ControlTheme x:Key="Blocker.Button.GhostPill" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Text}" />
+
+            <!-- Compact scale (32 high, 16 side padding) for actions repeated in list rows. -->
+            <ControlTheme x:Key="Blocker.Button.SecondaryCompact" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Tonal}">
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
+                <Setter Property="Padding" Value="16,0" />
+                <Setter Property="FontSize" Value="13" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Button.SubtleCompact" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Text}">
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
+                <Setter Property="Padding" Value="16,0" />
+                <Setter Property="FontSize" Value="13" />
+            </ControlTheme>
+
+            <!-- ============================== Dialogs and notifications ============================== -->
+            <ControlTheme x:Key="Blocker.Dialog.Button" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Tonal}">
+                <Setter Property="Margin" Value="8,0,0,0" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Dialog.CancelButton" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Text}">
+                <Setter Property="Margin" Value="8,0,0,0" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Dialog.PrimaryButton" TargetType="Button" BasedOn="{StaticResource Blocker.Button.Filled}">
+                <Setter Property="Margin" Value="8,0,0,0" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Snackbar.CloseButton" TargetType="Button">
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid Background="Transparent">
+                            <Border x:Name="Chrome" Background="{DynamicResource Blocker.Bg.Selected}" CornerRadius="12" Opacity="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                            <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Blocker.Text.Muted}" StrokeThickness="1.5"
+                                  StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Path x:Name="HotGlyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Blocker.Text.Primary}" StrokeThickness="1.5" Opacity="0"
+                                  StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Path.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Path.Transitions>
+                            </Path>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#Chrome, ^:pressed /template/ Border#Chrome, ^:pointerover /template/ Path#HotGlyph, ^:pressed /template/ Path#HotGlyph">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </ControlTheme>
+
+<!-- ============================== Text input ============================== -->
+            <!-- Large borderless title input with an underline that turns accent on focus; the placeholder sits in Tag. -->
+            <ControlTheme x:Key="Blocker.TextBox.Title" TargetType="TextBox">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="CaretBrush" Value="{DynamicResource Blocker.Accent.Text}" />
+                <Setter Property="SelectionBrush" Value="#66C1DD91" />
+                <Setter Property="Padding" Value="0,4,0,6" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid>
+                            <Border x:Name="Underline" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="0,0,0,2">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <BrushTransition Property="BorderBrush" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                                <Panel Margin="{TemplateBinding Padding}">
+                                    <TextBlock x:Name="Hint"
+                                               Text="{TemplateBinding Tag}"
+                                               Foreground="{DynamicResource Blocker.Text.Muted}"
+                                               IsHitTestVisible="False"
+                                               IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <TextPresenter x:Name="PART_TextPresenter"
+                                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                                   CaretBrush="{TemplateBinding CaretBrush}"
+                                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                                   SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}" />
+                                </Panel>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:focus-within /template/ Border#Underline">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Accent.Bar}" />
+                </Style>
+            </ControlTheme>
+
+            <!-- Default inputs: glass fill, lit hairline, 14 radius, 40 high; focus draws the sage outline (TextControlBorderBrushFocused). -->
+            <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="CaretBrush" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="Padding" Value="16,0" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Input}" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type NumericUpDown}" TargetType="NumericUpDown" BasedOn="{StaticResource {x:Type NumericUpDown}}">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Input}" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="Padding" Value="16,0,0,0" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Input}" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Cursor" Value="Hand" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ComboBoxItem}" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Control}" />
+                <Setter Property="Cursor" Value="Hand" />
+            </ControlTheme>
+
+            <!-- ============================== Choice chip ============================== -->
+            <!-- A choice chip (radio behaviour): glass when off; when on it takes the secondary container and a tick unfolds in front of the label. -->
+            <ControlTheme x:Key="Blocker.Chip" TargetType="RadioButton">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Secondary}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Small}" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid x:Name="Frame" RenderTransform="none" RenderTransformOrigin="50%,50%">
+                            <Grid.Transitions>
+                                <Transitions>
+                                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                </Transitions>
+                            </Grid.Transitions>
+                            <Border x:Name="Face" Background="{DynamicResource Blocker.Glass.FillStrong}" CornerRadius="{StaticResource Blocker.Radius.Control}">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                            <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                            <Border x:Name="Selected"
+                                    Background="{DynamicResource Blocker.Secondary.Container}"
+                                    CornerRadius="{StaticResource Blocker.Radius.Control}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                            <Border x:Name="Outline"
+                                    BorderBrush="{DynamicResource Blocker.Glass.Stroke}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource Blocker.Radius.Control}"
+                                    IsHitTestVisible="False" />
+                            <StackPanel x:Name="Content" Orientation="Horizontal" Margin="12,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Border x:Name="CheckHost" Width="0" Height="16" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <DoubleTransition Property="Width" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        </Transitions>
+                                    </Border.Transitions>
+                                    <Path Data="M 3,8.5 L 6.5,12 L 13,4.5" Width="16" Height="16" HorizontalAlignment="Left"
+                                          Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
+                                          StrokeLineCap="Round" StrokeJoin="Round" />
+                                </Border>
+                                <ContentPresenter x:Name="PART_ContentPresenter"
+                                                  VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  FontFamily="{TemplateBinding FontFamily}"
+                                                  FontSize="{TemplateBinding FontSize}"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  RecognizesAccessKey="True" />
+                            </StackPanel>
+                            <Border x:Name="FocusRing"
+                                    Margin="0"
+                                    BorderBrush="{DynamicResource Blocker.Focus.Ring}"
+                                    BorderThickness="3"
+                                    CornerRadius="13"
+                                    IsHitTestVisible="False"
+                                    Opacity="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#Hover, ^:pressed /template/ Border#Hover">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:pressed /template/ Grid#Frame">
+                    <Setter Property="RenderTransform" Value="scale(0.96)" />
+                </Style>
+                <Style Selector="^:disabled /template/ Border#Outline, ^:disabled /template/ StackPanel#Content">
+                    <Setter Property="Opacity" Value="0.38" />
+                </Style>
+                <Style Selector="^:checked">
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#Selected">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#Face">
+                    <Setter Property="Opacity" Value="0" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#CheckHost">
+                    <Setter Property="Width" Value="24" />
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:focus-visible /template/ Border#FocusRing">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </ControlTheme>
+
+            <!-- ============================== Info badge and tooltip ============================== -->
+            <!-- Small round "?" that carries an explanation as a tooltip (set ToolTip.Tip with a Blocker.InfoTip.ToolTip). -->
+            <ControlTheme x:Key="Blocker.InfoBadge" TargetType="ContentControl">
+                <Setter Property="Width" Value="16" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Cursor" Value="Help" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border x:Name="Box" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="8">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                </Transitions>
+                            </Border.Transitions>
+                            <TextBlock Text="?"
+                                       FontFamily="{DynamicResource Blocker.Font.Ui}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Blocker.Text.Secondary}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#Box">
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.InfoTip.ToolTip" TargetType="ToolTip">
+                <Setter Property="MaxWidth" Value="280" />
+                <Setter Property="Padding" Value="12,8" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Background="{DynamicResource Blocker.Bg.Raised}"
+                                BorderBrush="{DynamicResource Blocker.Glass.Stroke}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource Blocker.Radius.Menu}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^ /template/ ContentPresenter TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+            </ControlTheme>
+
+            <!-- ============================== Switch ============================== -->
+            <!-- Expressive switch: a 52x32 track; the thumb is a small dot when off, grows to a round accent knob with a tick when on. -->
+            <ControlTheme x:Key="{x:Type ToggleSwitch}" TargetType="ToggleSwitch">
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <StackPanel x:Name="Root" Orientation="Horizontal" Background="Transparent">
+                            <Panel VerticalAlignment="Center">
+                                <Border x:Name="FocusRing"
+                                        Margin="0"
+                                        BorderBrush="{DynamicResource Blocker.Focus.Ring}"
+                                        BorderThickness="3"
+                                        CornerRadius="21"
+                                        IsHitTestVisible="False"
+                                        Opacity="0">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        </Transitions>
+                                    </Border.Transitions>
+                                </Border>
+                                <Border x:Name="Track"
+                                        Width="52"
+                                        Height="32"
+                                        Background="{DynamicResource Blocker.Glass.FillStrong}"
+                                        BorderBrush="{DynamicResource Blocker.Text.Muted}"
+                                        BorderThickness="2"
+                                        CornerRadius="16">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                            <BrushTransition Property="BorderBrush" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        </Transitions>
+                                    </Border.Transitions>
+                                    <Panel x:Name="PART_MovingKnobs" HorizontalAlignment="Left">
+                                    <Border x:Name="Thumb"
+                                            Width="24"
+                                            Height="24"
+                                            Background="{DynamicResource Blocker.Text.Muted}"
+                                            CornerRadius="12"
+                                            HorizontalAlignment="Left"
+                                            RenderTransform="translate(2px, 0px) scale(0.6667)"
+                                            RenderTransformOrigin="50%,50%">
+                                        <Border.Transitions>
+                                            <Transitions>
+                                                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                                <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                            </Transitions>
+                                        </Border.Transitions>
+                                        <Path x:Name="Tick"
+                                              Data="M 1,7 L 5,11 L 13,2"
+                                              Width="14"
+                                              Height="14"
+                                              Stretch="Uniform"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Opacity="0"
+                                              Stroke="{DynamicResource Blocker.Text.OnAccent}"
+                                              StrokeThickness="2"
+                                              StrokeLineCap="Round"
+                                              StrokeJoin="Round">
+                                            <Path.Transitions>
+                                                <Transitions>
+                                                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                                </Transitions>
+                                            </Path.Transitions>
+                                        </Path>
+                                    </Border>
+                                    </Panel>
+                                </Border>
+                            </Panel>
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Margin="12,0,0,0"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pressed /template/ Border#Thumb">
+                    <Setter Property="RenderTransform" Value="translate(2px, 0px) scale(1.1667)" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#Track">
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Primary.Container}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Nav.Indicator}" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#Thumb">
+                    <Setter Property="RenderTransform" Value="translate(22px, 0px) scale(1)" />
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent}" />
+                </Style>
+                <Style Selector="^:checked /template/ Path#Tick">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:disabled /template/ StackPanel#Root">
+                    <Setter Property="Opacity" Value="0.38" />
+                </Style>
+                <Style Selector="^:focus-visible /template/ Border#FocusRing">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </ControlTheme>
+
+            <!-- ============================== Navigation item ============================== -->
+            <!-- Item of the navigation rail (a ListBox): secondary text at rest, primary under the pointer; the active item carries the
+                 primary container (the rail draws it, Blocker.Nav.Indicator) with its on-colour label in medium weight. -->
+            <ControlTheme x:Key="Blocker.NavItem" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Nav.Muted}" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="Margin" Value="0,0,10,4" />
+                <Setter Property="Padding" Value="12,0" />
+                <Setter Property="Height" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid>
+                            <Border x:Name="FocusRing" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
+                                    CornerRadius="25" IsHitTestVisible="False" Opacity="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                            <Border x:Name="Root" Background="Transparent" CornerRadius="20" Padding="{TemplateBinding Padding}">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                                <ContentPresenter x:Name="PART_ContentPresenter"
+                                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  FontFamily="{TemplateBinding FontFamily}"
+                                                  FontSize="{TemplateBinding FontSize}"
+                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                  Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover">
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Nav.Hover}" />
+                </Style>
+                <Style Selector="^:pointerover /template/ Border#Root">
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Hover}" />
+                </Style>
+                <Style Selector="^:pressed">
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Nav.Hover}" />
+                </Style>
+                <Style Selector="^:pressed /template/ Border#Root">
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Selected}" />
+                </Style>
+                <Style Selector="^:selected">
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.Nav.Active}" />
+                    <Setter Property="FontWeight" Value="Medium" />
+                </Style>
+                <Style Selector="^:selected /template/ Border#Root">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+                <Style Selector="^:focus-visible /template/ Border#FocusRing">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </ControlTheme>
+
+            <!-- ============================== Task tick box ============================== -->
+            <!-- A round box in front of the label. Ticked is the sage accent with a dark tick drawn on; a ticked row's label is struck
+                 through and muted. Blocker.Check is the same control as a small rounded square. -->
+            <ControlTheme x:Key="Blocker.Check.Task" TargetType="CheckBox">
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Default}" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid x:Name="Root" Background="Transparent" ColumnDefinitions="Auto,*">
+                            <Grid.Transitions>
+                                <Transitions>
+                                    <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                </Transitions>
+                            </Grid.Transitions>
+                            <Grid x:Name="BoxHost" Width="22" Height="22" VerticalAlignment="Center" RenderTransform="none" RenderTransformOrigin="50%,50%">
+                                <Grid.Transitions>
+                                    <Transitions>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                    </Transitions>
+                                </Grid.Transitions>
+                                <Border x:Name="Box" Background="Transparent" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="2" CornerRadius="11">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                            <BrushTransition Property="BorderBrush" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        </Transitions>
+                                    </Border.Transitions>
+                                    <!-- The dash is as long as the tick (about 6.8 stroke widths): offset by one dash it is hidden, at zero it is drawn. -->
+                                    <Path x:Name="Tick"
+                                          Data="M 3.5,8 L 6.5,11 L 12,4.5"
+                                          Stroke="{DynamicResource Blocker.Text.OnAccent}"
+                                          StrokeThickness="2"
+                                          StrokeLineCap="Round"
+                                          StrokeJoin="Round"
+                                          StrokeDashArray="6.8,6.8"
+                                          StrokeDashOffset="6.8"
+                                          Opacity="0">
+                                        <Path.Transitions>
+                                            <Transitions>
+                                                <DoubleTransition Property="StrokeDashOffset" Delay="{StaticResource Blocker.Motion.TickDelay}" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                                <DoubleTransition Property="Opacity" Delay="{StaticResource Blocker.Motion.TickDelay}" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                            </Transitions>
+                                        </Path.Transitions>
+                                    </Path>
+                                </Border>
+                                <Border x:Name="HoverEdge" BorderBrush="{DynamicResource Blocker.Text.Muted}" BorderThickness="2" CornerRadius="11" IsHitTestVisible="False" Opacity="0">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        </Transitions>
+                                    </Border.Transitions>
+                                </Border>
+                                <Border x:Name="FocusRing" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3" CornerRadius="15" IsHitTestVisible="False" Opacity="0" />
+                            </Grid>
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Grid.Column="1"
+                                              Margin="12,0,0,0"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#HoverEdge, ^:pressed /template/ Border#HoverEdge">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:pressed /template/ Grid#BoxHost">
+                    <Setter Property="RenderTransform" Value="scale(0.9)" />
+                </Style>
+                <Style Selector="^:disabled /template/ Grid#Root">
+                    <Setter Property="Opacity" Value="0.38" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#Box">
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                </Style>
+                <Style Selector="^:checked /template/ Path#Tick">
+                    <Setter Property="StrokeDashOffset" Value="0" />
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:focus-visible /template/ Border#FocusRing">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.Check" TargetType="CheckBox" BasedOn="{StaticResource Blocker.Check.Task}">
+                <Style Selector="^ /template/ Grid#BoxHost">
+                    <Setter Property="Width" Value="20" />
+                    <Setter Property="Height" Value="20" />
+                </Style>
+                <Style Selector="^ /template/ Border#Box, ^ /template/ Border#HoverEdge">
+                    <Setter Property="CornerRadius" Value="6" />
+                </Style>
+                <Style Selector="^ /template/ Border#FocusRing">
+                    <Setter Property="CornerRadius" Value="10" />
+                </Style>
+            </ControlTheme>
+
+            <!-- ============================== Progress and menus ============================== -->
+            <ControlTheme x:Key="Blocker.ProgressBar.Wavy" TargetType="ProgressBar">
+                <Setter Property="Height" Value="12" />
+                <Setter Property="Minimum" Value="0" />
+                <Setter Property="Maximum" Value="100" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Panel>
+                            <Border x:Name="PART_Indicator" IsVisible="False" />
+                            <ctrl:WavyProgress Value="{TemplateBinding Value}" Maximum="{TemplateBinding Maximum}" IsIndeterminate="{TemplateBinding IsIndeterminate}" />
+                        </Panel>
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.ContextMenu" TargetType="ContextMenu" BasedOn="{StaticResource {x:Type ContextMenu}}">
+                <Setter Property="FontFamily" Value="{DynamicResource Blocker.Font.Ui}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Raised}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Stroke}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Menu}" />
+                <Setter Property="Padding" Value="6" />
+                <Setter Property="MinWidth" Value="180" />
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.MenuItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Primary}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Control}" />
+                <Setter Property="Padding" Value="12,0" />
+            </ControlTheme>
+
+<!-- ============================== Scrollbars ============================== -->
+            <!-- Minimal scrollbars: a thin rounded thumb that brightens on hover and while dragged; no arrows, no track. -->
+            <ControlTheme x:Key="Blocker.ScrollBar.Thumb" TargetType="Thumb">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid Background="Transparent">
+                            <Border x:Name="Bar"
+                                    Width="3"
+                                    Margin="0,3,3,3"
+                                    HorizontalAlignment="Right"
+                                    Background="{DynamicResource Blocker.Text.Secondary}"
+                                    CornerRadius="3"
+                                    Opacity="0.28">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        <DoubleTransition Property="Width" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#Bar">
+                    <Setter Property="Opacity" Value="0.55" />
+                    <Setter Property="Width" Value="6" />
+                </Style>
+                <Style Selector="^:pressed /template/ Border#Bar">
+                    <Setter Property="Background" Value="{DynamicResource Blocker.Text.Primary}" />
+                    <Setter Property="Opacity" Value="0.8" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.ScrollBar.Thumb.Horizontal" TargetType="Thumb" BasedOn="{StaticResource Blocker.ScrollBar.Thumb}">
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid Background="Transparent">
+                            <Border x:Name="Bar"
+                                    Height="3"
+                                    Margin="3,0,3,3"
+                                    VerticalAlignment="Bottom"
+                                    Background="{DynamicResource Blocker.Text.Secondary}"
+                                    CornerRadius="3"
+                                    Opacity="0.28">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        <DoubleTransition Property="Height" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover /template/ Border#Bar">
+                    <Setter Property="Width" Value="NaN" />
+                    <Setter Property="Height" Value="6" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="Blocker.ScrollBar" TargetType="ScrollBar">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track"
+                                   Orientation="{TemplateBinding Orientation}"
+                                   Minimum="{TemplateBinding Minimum}"
+                                   Maximum="{TemplateBinding Maximum}"
+                                   Value="{TemplateBinding Value, Mode=TwoWay}"
+                                   ViewportSize="{TemplateBinding ViewportSize}">
+                                <Track.Thumb>
+                                    <Thumb x:Name="Thumb" Theme="{StaticResource Blocker.ScrollBar.Thumb}" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:vertical">
+                    <Setter Property="Width" Value="12" />
+                    <Setter Property="MinWidth" Value="12" />
+                </Style>
+                <Style Selector="^:vertical /template/ Track#PART_Track">
+                    <Setter Property="IsDirectionReversed" Value="True" />
+                </Style>
+                <Style Selector="^:horizontal">
+                    <Setter Property="Height" Value="12" />
+                    <Setter Property="MinHeight" Value="12" />
+                </Style>
+                <Style Selector="^:horizontal /template/ Thumb#Thumb">
+                    <Setter Property="Theme" Value="{StaticResource Blocker.ScrollBar.Thumb.Horizontal}" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar" BasedOn="{StaticResource Blocker.ScrollBar}" />
+
+        </ResourceDictionary>
+    </Styles.Resources>
+</Styles>

@@ -9,11 +9,12 @@ public sealed class WidgetGridLayoutTests
     [Theory]
     [InlineData(100, 1)]
     [InlineData(260, 1)]
-    [InlineData(531, 1)]
-    [InlineData(532, 2)]
-    [InlineData(803, 2)]
-    [InlineData(804, 3)]
-    [InlineData(1076, 4)]
+    [InlineData(615, 1)]
+    [InlineData(616, 2)]
+    [InlineData(931, 2)]
+    [InlineData(932, 3)]
+    [InlineData(1247, 3)]
+    [InlineData(1248, 4)]
     [InlineData(5000, 4)]
     public void Column_count_follows_the_width(double width, int expected) =>
         Assert.Equal(expected, WidgetGridLayout.ColumnCount(width));
@@ -97,8 +98,8 @@ public sealed class WidgetGridLayoutTests
     [InlineData(100, 60, 1, 1)]
     [InlineData(260, 140, 1, 1)]
     [InlineData(400, 140, 2, 1)]
-    [InlineData(532, 292, 2, 2)]
-    [InlineData(260, 440, 1, 3)]
+    [InlineData(532, 416, 2, 2)]
+    [InlineData(260, 620, 1, 3)]
     [InlineData(900, 900, 2, 3)]
     [InlineData(-20, -20, 1, 1)]
     public void A_dragged_size_snaps_to_the_nearest_whole_spans(double width, double height, int cols, int rows) =>

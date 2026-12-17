@@ -1,0 +1,31 @@
+<Window x:Class="Blocker.UI.Agent.ToastWindow"
+        x:ClassModifier="internal"
+        x:DataType="vm:ToastViewModel"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
+        Title="WindowsDetox" Width="360" SizeToContent="Height" CanResize="False"
+        WindowDecorations="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        Background="{DynamicResource Blocker.Bg.Canvas}">
+    <Border Margin="8" Padding="16,16" CornerRadius="4" BorderThickness="1" Background="#181A15" Classes.warning="{Binding IsWarning}">
+        <Border.Styles>
+            <Style Selector="Border">
+                <Setter Property="BorderBrush" Value="#3C4132" />
+            </Style>
+            <Style Selector="Border.warning">
+                <Setter Property="BorderBrush" Value="#5A6048" />
+            </Style>
+        </Border.Styles>
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+                <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Theme="{StaticResource Blocker.Text.Body}" Margin="0,4,0,0" Text="{Binding Message}" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center"
+                       Theme="{StaticResource Blocker.Text.Code}"
+                       Foreground="{DynamicResource Blocker.Text.Secondary}" Text="{Binding CountdownText}"
+                       IsVisible="{Binding HasCountdown}"
+                       AutomationProperties.Name="Time until blocking resumes" />
+        </Grid>
+    </Border>
+</Window>

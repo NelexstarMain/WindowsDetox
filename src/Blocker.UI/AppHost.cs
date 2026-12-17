@@ -12,8 +12,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Wpf.Ui;
-using Wpf.Ui.Abstractions;
 
 namespace Blocker.UI;
 
@@ -29,7 +27,7 @@ internal static class AppHost
         IServiceCollection services = builder.Services;
 
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
+        services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton(sp => new IpcClient(IpcPipeNames.Service, sp.GetRequiredService<ILogger<IpcClient>>()));
         services.AddSingleton<ServiceConnection>();
         services.AddSingleton<IServiceConnection>(sp => sp.GetRequiredService<ServiceConnection>());
@@ -69,12 +67,10 @@ internal static class AppHost
         services.AddSingleton<INavigator, Navigator>();
         services.AddSingleton<IFileDialogs, FileDialogs>();
 
-        services.AddSingleton<IContentDialogService, ContentDialogService>();
-        services.AddSingleton<Wpf.Ui.ISnackbarService, SnackbarService>();
-        services.AddSingleton<IDialogService>(sp => new BlockerDialogService(sp.GetRequiredService<IContentDialogService>()));
-        services.AddSingleton<Blocker.UI.Controls.Services.ISnackbarService>(sp => new BlockerSnackbarService(sp.GetRequiredService<Wpf.Ui.ISnackbarService>()));
+        services.AddSingleton<IDialogService>(_ => new BlockerDialogService());
+        services.AddSingleton<ISnackbarService>(sp => new BlockerSnackbarService(sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IAppDialogs, AppDialogs>();
-        services.AddSingleton<INavigationViewPageProvider, DiPageProvider>();
+        services.AddSingleton<DiPageProvider>();
 
         services.AddSingleton<IIssueRelay>(sp => new IssueRelayClient(new HttpClient(), ConfiguredRelayUrl(sp), IssueRelayDefaults.Timeout));
         services.AddSingleton<IWindowCapture, WindowCapture>();

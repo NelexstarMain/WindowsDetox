@@ -1,9 +1,9 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Blocker.UI.Sdk;
-using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
-using ToggleSwitch = Wpf.Ui.Controls.ToggleSwitch;
 
 using static Blocker.UI.Controls.Rendering.UiVisuals;
 
@@ -15,25 +15,26 @@ internal static class ControlVisuals
     private static bool RemovesItsRow(UiButton node) =>
         node.Icon == UiIcon.Delete || node.Label.Equals("Remove", StringComparison.OrdinalIgnoreCase) || node.Label.Equals("Delete", StringComparison.OrdinalIgnoreCase);
 
-    internal static FrameworkElement BuildButton(UiVisualBuilder owner, UiButton node)
+    internal static Control BuildButton(UiVisualBuilder owner, UiButton node)
     {
         var button = new Button { IsEnabled = node.IsEnabled, HorizontalAlignment = HorizontalAlignment.Left };
-        button.SetResourceReference(FrameworkElement.StyleProperty, ToneMap.ButtonStyleKey(node.Variant));
+        Styled(button, ToneMap.ButtonStyleKey(node.Variant));
         if (node is { IconOnly: true, Icon: { } onlyIcon })
         {
             button.Content = Icon(onlyIcon, 18);
-            button.MinWidth = 32;
-            button.MinHeight = 32;
+            Styled(button, node.Variant == UiButtonVariant.Subtle ? "Blocker.Button.IconSmall" : ToneMap.ButtonStyleKey(node.Variant));
+            BindResource(button, Layoutable.HeightProperty, "Blocker.Control.Height.Small");
+            BindResource(button, Layoutable.MinWidthProperty, "Blocker.Control.Height.Small");
             button.Padding = new Thickness(8, 0, 8, 0);
-            button.ToolTip = node.Label;
+            ToolTip.SetTip(button, node.Label);
         }
         else if (node.ShortLabel is { } shortLabel)
         {
             button.Content = shortLabel;
-            button.MinWidth = 32;
-            button.MinHeight = 32;
-            button.Padding = new Thickness(10, 0, 10, 0);
-            button.ToolTip = node.Label;
+            BindResource(button, Layoutable.HeightProperty, "Blocker.Control.Height.Small");
+            BindResource(button, Layoutable.MinWidthProperty, "Blocker.Control.Height.Small");
+            button.Padding = new Thickness(12, 0, 12, 0);
+            ToolTip.SetTip(button, node.Label);
         }
         else
         {
@@ -56,7 +57,7 @@ internal static class ControlVisuals
         }
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        SymbolIcon symbol = Icon(value, 16);
+        GlyphIcon symbol = Icon(value, 16);
         symbol.Margin = new Thickness(0, 0, 8, 0);
         symbol.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(symbol);
@@ -64,7 +65,7 @@ internal static class ControlVisuals
         return row;
     }
 
-    internal static FrameworkElement BuildToggle(UiVisualBuilder owner, UiToggle node)
+    internal static Control BuildToggle(UiVisualBuilder owner, UiToggle node)
     {
         if (node.Style == UiToggleStyle.Checkbox)
         {
@@ -86,7 +87,7 @@ internal static class ControlVisuals
 
         row.Children.Add(texts);
 
-        ToggleSwitch toggle = owner.KeepToggle(node, () => new ToggleSwitch { VerticalAlignment = VerticalAlignment.Center });
+        ToggleSwitch toggle = owner.KeepToggle(node, () => new ToggleSwitch { VerticalAlignment = VerticalAlignment.Center, OnContent = null, OffContent = null });
         Grid.SetColumn(toggle, 1);
         AutomationProperties.SetName(toggle, node.Label);
         AutomationProperties.SetAutomationId(toggle, node.Id);
@@ -94,7 +95,7 @@ internal static class ControlVisuals
         return row;
     }
 
-    internal static FrameworkElement BuildTickBox(UiVisualBuilder owner, UiToggle node)
+    internal static Control BuildTickBox(UiVisualBuilder owner, UiToggle node)
     {
         var label = Styled(new TextBlock { Text = node.Label }, "Blocker.Text.TaskLabel");
         object content = label;
