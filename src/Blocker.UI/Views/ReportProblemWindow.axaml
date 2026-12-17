@@ -33,7 +33,7 @@
                     <TextBox PlaceholderText="What happened, and what did you expect?" MaxLength="{Binding DescriptionMaxLength}"
                              Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="220"
-                             VerticalContentAlignment="Top"
+                             VerticalContentAlignment="Top" Padding="16"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                              IsEnabled="{Binding CanEdit}"
                              AutomationProperties.Name="Description" />
