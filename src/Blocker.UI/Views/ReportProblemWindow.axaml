@@ -3,6 +3,7 @@
         x:DataType="vm:ReportProblemViewModel"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
         xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
         Title="Report a problem" Width="640" Height="800" MinWidth="560" MinHeight="560"
@@ -10,6 +11,7 @@
         WindowStartupLocation="CenterOwner"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="36"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
         Background="{DynamicResource Blocker.Bg.Base}"
         Foreground="{DynamicResource Blocker.Text.Primary}">
     <Grid Background="{DynamicResource Blocker.Canvas.Blobs}" RowDefinitions="36,*">
