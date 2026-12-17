@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Blocker.UI.Views;
@@ -42,6 +45,38 @@ public sealed class PreviewShellTests
 
         Assert.Contains("Session setup", texts);
     }
+
+    [Fact]
+    public async Task Ctrl_1_returns_to_the_session_page_after_searching_apps_and_opening_settings()
+    {
+        bool onDashboard = await HeadlessShell.RunAsync(async () =>
+        {
+            using ServiceProvider services = new ServiceCollection().AddLogging().AddPreviewShell().BuildServiceProvider();
+            MainWindow window = services.GetRequiredService<MainWindow>();
+            window.Show();
+            await ShownTextsAsync(window);
+            Press(window, PhysicalKey.Digit2);
+            Press(window, PhysicalKey.F);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Press(window, PhysicalKey.Comma);
+            bool settingsShown = Shows<SettingsPage>(window);
+            Press(window, PhysicalKey.Digit1);
+            bool dashboardShown = Shows<DashboardPage>(window) && !Shows<SettingsPage>(window);
+            window.Close();
+            return settingsShown && dashboardShown;
+        });
+
+        Assert.True(onDashboard);
+    }
+
+    private static void Press(Window window, PhysicalKey key)
+    {
+        window.KeyPressQwerty(key, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static bool Shows<TPage>(Window window)
+        where TPage : Control => window.GetVisualDescendants().OfType<TPage>().Any(page => page.IsEffectivelyVisible);
 
     private static async Task<IReadOnlyList<string>> ShownTextsAsync(Control root)
     {

@@ -13,7 +13,7 @@ namespace Blocker.UI;
 /// <summary>Registers the shell shared by every platform head (ADR 0007).</summary>
 internal static class ShellServices
 {
-    /// <summary>Registers the shell for a platform head without an engine: system clock, Avalonia dispatcher and the
+    /// <summary>Registers the shell for a platform head without an engine: system clock, Avalonia dispatcher, empty configuration and the
     /// <see cref="PreviewServiceConnection"/> (ADR 0009).</summary>
     /// <param name="services">The head's service collection.</param>
     /// <returns>The same collection.</returns>
@@ -22,6 +22,7 @@ internal static class ShellServices
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<IServiceConnection, PreviewServiceConnection>();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         return services.AddShell();
     }
 

@@ -16,6 +16,7 @@ internal sealed partial class ShellView : UserControl
 {
     private readonly NavigationBinder _binder;
     private object? _currentPage;
+    private TopLevel? _keyboardRoot;
 
     /// <summary>Creates the shell view.</summary>
     /// <param name="viewModel">Shell view model.</param>
@@ -45,7 +46,6 @@ internal sealed partial class ShellView : UserControl
                 Blocker.UI.Controls.Motion.EnterPage(control);
             }
         };
-        AddHandler(KeyDownEvent, OnKeyDown);
 
         dialogs.SetHost(RootContentDialog);
         snackbars.SetPresenter(RootSnackbar);
@@ -59,6 +59,22 @@ internal sealed partial class ShellView : UserControl
 
     /// <summary>Gets the strip above the pages that moves the desktop window.</summary>
     internal Border WindowDragArea => DragArea;
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _keyboardRoot = TopLevel.GetTopLevel(this);
+        _keyboardRoot?.AddHandler(KeyDownEvent, OnKeyDown);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _keyboardRoot?.RemoveHandler(KeyDownEvent, OnKeyDown);
+        _keyboardRoot = null;
+        base.OnDetachedFromVisualTree(e);
+    }
 
     private static bool InsideDialog(object? element)
     {
