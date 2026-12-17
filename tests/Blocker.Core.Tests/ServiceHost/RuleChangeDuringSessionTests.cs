@@ -13,6 +13,10 @@ namespace Blocker.Core.Tests.ServiceHost;
 public sealed class RuleChangeDuringSessionTests
 {
     private static readonly AllowlistEntryDto Chat = new("Chat", ChatPath, null, null);
+    private const string GameHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private static readonly AllowlistEntryDto GameByHashAndPath = new("Game", GamePath, GameHash, null);
+    private static readonly AllowlistEntryDto GameByHashOnly = new("Game", null, GameHash, null);
+    private static readonly AllowlistEntryDto GameByHashAtOtherPath = new("Game", ChatPath, GameHash, null);
 
     private static readonly Dictionary<string, (AppRulesDto Before, AppRulesDto After, bool Stricter)> Order = new()
     {
@@ -27,6 +31,9 @@ public sealed class RuleChangeDuringSessionTests
         ["blocked_range_moves_to_another_day"] = (Apps(Rule(null, Range(0, 0, 60))), Apps(Rule(null, Range(2, 0, 60))), false),
         ["app_rule_removed"] = (Apps(Rule(null, Range(0, 0, 60))), Apps(), false),
         ["app_rule_added_for_another_app"] = (Apps(Rule(Daily(60))), Apps(Rule(Daily(60)), RuleFor(Chat, Daily(30))), true),
+        ["hash_kept_path_changed"] = (Apps(RuleFor(GameByHashAndPath, Daily(60))), Apps(RuleFor(GameByHashAtOtherPath, Daily(60))), false),
+        ["path_removed_from_hash_rule"] = (Apps(RuleFor(GameByHashAndPath, Daily(60))), Apps(RuleFor(GameByHashOnly, Daily(60))), false),
+        ["path_added_to_hash_only_rule"] = (Apps(RuleFor(GameByHashOnly, Daily(60))), Apps(RuleFor(GameByHashAndPath, Daily(60))), true),
         ["site_range_widens"] = (Sites(Site("example.com", Range(0, 0, 60))), Sites(Site("example.com", Range(0, 0, 120))), true),
         ["site_range_shrinks"] = (Sites(Site("example.com", Range(0, 0, 60))), Sites(Site("example.com", Range(0, 0, 30))), false),
         ["site_removed"] = (Sites(Site("example.com", Range(0, 0, 60))), Sites(), false),
