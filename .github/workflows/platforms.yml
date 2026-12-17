@@ -112,10 +112,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Select Xcode 26.0 (the head pins net10.0-ios26.0, the older SDK the workload still ships; each pack needs its Xcode)
+      - name: Select an Xcode 26.0.x with complete SDKs (the head pins net10.0-ios26.0; each iOS SDK pack needs its Xcode)
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.0.app
-          xcodebuild -version
+          for xcode in /Applications/Xcode_26.0.1.app /Applications/Xcode_26.0.app; do
+            [ -d "$xcode" ] || continue
+            sudo xcode-select -s "$xcode"
+            if xcrun --sdk macosx --show-sdk-path && xcrun --sdk iphonesimulator --show-sdk-path; then xcodebuild -version; exit 0; fi
+          done
+          echo "no Xcode 26.0.x with macOS and iOS simulator SDKs on this runner"; exit 1
       - run: dotnet workload install ios
       - name: Build for the simulator (unsigned, Debug = not trimmed until #88 makes the head trim-safe)
         run: dotnet build src/Blocker.App.iOS -c Debug -r iossimulator-arm64 -p:MtouchLink=None
