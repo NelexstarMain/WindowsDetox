@@ -5,7 +5,7 @@ namespace Blocker.Core.Tests.Plugins;
 
 /// <summary>
 /// Pins that every bundled dashboard widget draws its data visually (progress, charts, scenes) and never as text:
-/// no stat tile (the heavy number font), no text containing a digit. Each widget is rendered with non-zero sample data
+/// no stat tile (the heavy number font), no text containing a digit, no bar or line chart (they draw axis numbers), no donut centre value. Each widget is rendered with non-zero sample data
 /// by a test that is compiled and run inside the plugin package, like the plugin's own tests.
 /// </summary>
 public sealed class BundledWidgetVisualTests
@@ -50,9 +50,12 @@ public sealed class BundledWidgetVisualTests
                     [
                         .. nodes.OfType<UiText>().Select(t => t.Text).Where(text => text.Any(char.IsDigit)),
                         .. nodes.OfType<UiStatTile>().Select(t => "stat tile " + t.Label + ": " + t.Value),
+                        .. nodes.OfType<UiBarChart>().Select(_ => "bar chart (draws axis numbers)"),
+                        .. nodes.OfType<UiLineChart>().Select(_ => "line chart (draws axis numbers)"),
+                        .. nodes.OfType<UiDonutChart>().Where(d => !string.IsNullOrEmpty(d.CenterValue)).Select(d => "donut centre value " + d.CenterValue),
                     ];
                     Assert.True(shown.Length == 0, "Widget shows data as text: " + string.Join(" | ", shown));
-                    Assert.Contains(nodes, n => n is UiProgress or UiBarChart or UiDonutChart or UiHeatmap or UiLineChart or UiScene or UiMonthGrid);
+                    Assert.Contains(nodes, n => n is UiProgress or UiDonutChart or UiHeatmap or UiScene or UiMonthGrid);
                 }
             }
         }
