@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Blocker.App.macOS/Blocker.App.macOS.csproj" />
     <Project Path="src/Blocker.Contracts/Blocker.Contracts.csproj" />
     <Project Path="src/Blocker.Core/Blocker.Core.csproj" />
     <Project Path="src/Blocker.Platform.Windows/Blocker.Platform.Windows.csproj" />
@@ -12,6 +13,7 @@
     <Project Path="src/Blocker.Stub/Blocker.Stub.csproj" />
     <Project Path="src/Blocker.UI/Blocker.UI.csproj" />
     <Project Path="src/Blocker.UI.Controls/Blocker.UI.Controls.csproj" />
+    <Project Path="src/Blocker.UI.Shell/Blocker.UI.Shell.csproj" />
     <Project Path="src/Blocker.UI.SDK/Blocker.UI.SDK.csproj" />
     <Project Path="src/Blocker.Watchdog/Blocker.Watchdog.csproj" />
   </Folder>
@@ -30,6 +32,7 @@
     <Project Path="tests/Blocker.SDK.Tests/Blocker.SDK.Tests.csproj" />
     <Project Path="tests/Blocker.Service.Tests/Blocker.Service.Tests.csproj" />
     <Project Path="tests/Blocker.UI.Controls.Tests/Blocker.UI.Controls.Tests.csproj" />
+    <Project Path="tests/Blocker.UI.Shell.Tests/Blocker.UI.Shell.Tests.csproj" />
     <Project Path="tests/Blocker.UI.Tests/Blocker.UI.Tests.csproj" />
   </Folder>
 </Solution>

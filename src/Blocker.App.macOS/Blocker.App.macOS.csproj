@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Blocker.App.MacOS</RootNamespace>
+    <AssemblyName>Blocker.App.macOS</AssemblyName>
+    <Version>1.7.1</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>macOS platform head: the shared UI shell on Avalonia.Desktop (ADR 0007). Bundled into an .app by .github/workflows/platforms.yml.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Blocker.UI.Shell\Blocker.UI.Shell.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Info.plist" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

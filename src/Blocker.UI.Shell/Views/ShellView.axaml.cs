@@ -8,20 +8,23 @@ using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Views;
 
-/// <summary>Main window: hosts the navigation rail, dialogs and snackbars. All behaviour lives in view models and services.</summary>
-internal sealed partial class MainWindow : Window
+/// <summary>
+/// The whole shell (navigation rail, pages, dialogs and snackbars) as one view: the content of <see cref="MainWindow"/> on desktops and
+/// the single view on phones (ADR 0007). All behaviour lives in view models and services.
+/// </summary>
+internal sealed partial class ShellView : UserControl
 {
     private readonly NavigationBinder _binder;
     private object? _currentPage;
 
-    /// <summary>Creates the window.</summary>
+    /// <summary>Creates the shell view.</summary>
     /// <param name="viewModel">Shell view model.</param>
     /// <param name="updates">Update state, shown as a banner above the pages.</param>
-    /// <param name="dialogs">Dialog service; its host becomes this window.</param>
-    /// <param name="snackbars">Snackbar service; its presenter becomes this window.</param>
+    /// <param name="dialogs">Dialog service; its host becomes this view.</param>
+    /// <param name="snackbars">Snackbar service; its presenter becomes this view.</param>
     /// <param name="navigator">Navigation requests from view models.</param>
     /// <param name="pageProvider">Creates pages through DI.</param>
-    public MainWindow(
+    public ShellView(
         ShellViewModel viewModel,
         UpdatesViewModel updates,
         IDialogService dialogs,
@@ -43,18 +46,19 @@ internal sealed partial class MainWindow : Window
             }
         };
         AddHandler(KeyDownEvent, OnKeyDown);
-        DragArea.PointerPressed += OnDragAreaPressed;
-        DragArea.DoubleTapped += OnDragAreaDoubleTapped;
 
         dialogs.SetHost(RootContentDialog);
         snackbars.SetPresenter(RootSnackbar);
     }
 
-    /// <summary>Gets the binder that wires the rail; kept alive for the window's lifetime.</summary>
+    /// <summary>Gets the binder that wires the rail; kept alive for the view's lifetime.</summary>
     internal NavigationBinder Binder => _binder;
 
     /// <summary>Gets the navigation rail, for tools that drive the shell.</summary>
     internal NavigationRail Navigation => RootNavigation;
+
+    /// <summary>Gets the strip above the pages that moves the desktop window.</summary>
+    internal Border WindowDragArea => DragArea;
 
     private static bool InsideDialog(object? element)
     {
@@ -83,15 +87,4 @@ internal sealed partial class MainWindow : Window
             _ => _currentPage is IPageShortcuts page && page.Run(shortcut.Kind),
         };
     }
-
-    private void OnDragAreaPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            BeginMoveDrag(e);
-        }
-    }
-
-    private void OnDragAreaDoubleTapped(object? sender, TappedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 }

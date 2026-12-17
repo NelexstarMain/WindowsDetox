@@ -5,6 +5,6 @@
              RequestedThemeVariant="Dark">
     <Application.Styles>
         <StyleInclude Source="avares://Blocker.UI.Controls/Themes/Blocker.axaml" />
-        <StyleInclude Source="avares://Blocker.UI/Resources/Shared.axaml" />
+        <StyleInclude Source="avares://Blocker.UI.Shell/Resources/Shared.axaml" />
     </Application.Styles>
 </Application>

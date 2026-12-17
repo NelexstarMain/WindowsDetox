@@ -1,0 +1,139 @@
+name: platforms
+# Platform heads off Windows (ADR 0007, ADR 0010). Separate from ci.yml so a platform failure never blocks a Windows build or release.
+# Nothing here is signed with a real identity or published; artifacts are for review only.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: platforms-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet build WindowsDetox.slnx -c Release
+      - name: Test (portable projects; net10.0-windows test projects run on Windows only)
+        run: |
+          for project in $(grep -L 'net10.0-windows' tests/*/*.Tests.csproj); do
+            dotnet test --project "$project" -c Release --no-build --filter-not-trait "Category=WindowsOnly" --report-xunit-trx --results-directory test-results
+          done
+      - name: Bundle WindowsDetox.app (ad-hoc signed)
+        run: |
+          dotnet publish src/Blocker.App.macOS -c Release -r osx-arm64 --self-contained -o out/publish -p:DebugType=none
+          app=out/WindowsDetox.app
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          cp -R out/publish/. "$app/Contents/MacOS/"
+          mv "$app/Contents/MacOS/Info.plist" "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --verbose "$app"
+          ditto -c -k --keepParent "$app" out/WindowsDetox-macOS.zip
+      - name: Launch and screenshot
+        run: |
+          out/WindowsDetox.app/Contents/MacOS/Blocker.App.macOS > out/app.log 2>&1 &
+          pid=$!
+          sleep 25
+          if ! kill -0 "$pid"; then cat out/app.log; echo "the app exited during start"; exit 1; fi
+          screencapture -x out/macos-dashboard.png || echo "screencapture unavailable on this runner"
+          kill "$pid"
+          cat out/app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos
+          path: |
+            out/WindowsDetox-macOS.zip
+            out/macos-dashboard.png
+            out/app.log
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: dotnet workload install android
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the APK (signed with the build's debug key)
+        run: dotnet publish src/Blocker.App.Android -c Release -o out/android -p:AndroidSdkDirectory="$ANDROID_HOME"
+      - name: Launch on an emulator and screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r out/android/io.github.nelexstarmain.windowsdetox-Signed.apk
+            adb shell monkey -p io.github.nelexstarmain.windowsdetox -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb exec-out screencap -p > out/android-dashboard.png
+            adb logcat -d -s AndroidRuntime:E DOTNET:* monodroid:* Avalonia:* > out/android-logcat.txt
+            adb shell pidof io.github.nelexstarmain.windowsdetox
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android
+          path: |
+            out/android/*-Signed.apk
+            out/android-dashboard.png
+            out/android-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Select Xcode 26.0 (the head pins net10.0-ios26.0, the older SDK the workload still ships; each pack needs its Xcode)
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.0.app
+          xcodebuild -version
+      - run: dotnet workload install ios
+      - name: Build for the simulator (unsigned, Debug = not trimmed until #88 makes the head trim-safe)
+        run: dotnet build src/Blocker.App.iOS -c Debug -r iossimulator-arm64
+      - name: Launch in the simulator and screenshot
+        run: |
+          app=$(find artifacts/bin/Blocker.App.iOS -name 'Blocker.App.iOS.app' -type d | head -1)
+          device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$device"
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" io.github.nelexstarmain.windowsdetox
+          sleep 30
+          mkdir -p out
+          xcrun simctl io "$device" screenshot out/ios-dashboard.png
+          xcrun simctl spawn "$device" launchctl list | grep windowsdetox
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios
+          path: out/ios-dashboard.png
+          if-no-files-found: ignore
+          retention-days: 30

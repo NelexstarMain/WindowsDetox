@@ -69,6 +69,7 @@ internal sealed class RenderShell
         services.AddSingleton<PluginsPage>();
         services.AddSingleton<SettingsPage>();
         services.AddSingleton<PluginPage>();
+        services.AddSingleton<ShellView>();
         services.AddSingleton<MainWindow>();
 
         ServiceProvider provider = services.BuildServiceProvider();

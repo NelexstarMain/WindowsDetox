@@ -12,7 +12,7 @@ internal sealed class RenderApp : Application
     {
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new StyleInclude(BlockerTheme.ThemeUri) { Source = BlockerTheme.ThemeUri });
-        Uri shared = new("avares://Blocker.UI/Resources/Shared.axaml", UriKind.Absolute);
+        Uri shared = new("avares://Blocker.UI.Shell/Resources/Shared.axaml", UriKind.Absolute);
         Styles.Add(new StyleInclude(shared) { Source = shared });
         Motion.Apply(Resources);
         KeyShortcuts.Register();

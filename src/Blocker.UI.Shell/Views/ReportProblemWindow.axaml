@@ -6,7 +6,7 @@
         xmlns:bc="clr-namespace:Blocker.UI.Controls;assembly=Blocker.UI.Controls"
         xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
         Title="Report a problem" Width="640" Height="800" MinWidth="560" MinHeight="560"
-        Icon="avares://Blocker.UI/Assets/app.ico"
+        Icon="avares://Blocker.UI.Shell/Assets/app.ico"
         WindowStartupLocation="CenterOwner"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="36"

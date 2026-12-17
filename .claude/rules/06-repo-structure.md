@@ -7,6 +7,8 @@ Where things live and how the repository may grow. `eng/layout/layout.py` enforc
 | Path | Holds | Notes |
 |------|-------|-------|
 | `src/Blocker.*` | Shipped product projects (service, UI, SDKs, platform, setup) | Names are assembly + namespace names; never rename (plugins and `PublicAPI.Shipped.txt` depend on them). |
+| `src/Blocker.UI.Shell` | Portable views, view models and window-mode services shared by every Platform head (ADR 0007) | Namespaces stay `Blocker.UI.*`. |
+| `src/Blocker.App.<OS>` | Platform heads off Windows (`macOS` in `WindowsDetox.slnx`; `Android`, `iOS` need workloads, built by `platforms.yml`) | `Blocker.UI` stays the Windows head. |
 | `plugins/<Folder>` | Bundled plugins: `.cs`, `plugin.json`, `README.md`, `*Tests.cs` | No csproj; compiled by the plugin host. Folder = root namespace of `entryType` (`Calendar` -> `CalendarPlanner` is the one grandfathered exception). Plugin id is independent. |
 | `templates/PluginStarter` | Starter shipped to plugin authors | Its `.claude/skills` intentionally duplicate parts of `windowsdetox-plugins`: it is product content. |
 | `tests/Blocker.*.Tests` | xUnit v3 projects, one per project under test | Fixtures (`Blocker.Plugin.Testing.Fixtures`) and probes (`Blocker.UsageProbe`) used only by tests also live here. |
@@ -23,7 +25,7 @@ Where things live and how the repository may grow. `eng/layout/layout.py` enforc
 ## Growing the repository
 1. **New top-level entry:** add it to this map and to `ALLOWED_TOP_LEVEL` in `eng/layout/layout.py` in the same commit, or do not add it.
 2. **New project:** `src/Blocker.<Area>` for shipped code, `tests/Blocker.<Area>.Tests` for its tests, `tools/Blocker.<Name>` for .NET
-   tools; add it to `WindowsDetox.slnx`. A test project is named after the project it tests.
+   tools; add it to `WindowsDetox.slnx` (except heads that need an SDK workload, ADR 0007). A test project is named after the project it tests.
 3. **New bundled plugin:** `plugins/<Folder>` whose name equals the `entryType` namespace; follow `/windowsdetox-plugins`.
 4. **Never commit generated output:** `bin/`, `obj/`, `__pycache__/`, `artifacts/`, `out/`, `*.log`, `.claude/cost-ledger/`. Add new
    generated paths to `.gitignore` and to `GENERATED` in `eng/layout/layout.py`.

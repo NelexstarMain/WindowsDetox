@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RootNamespace>Blocker.UI</RootNamespace>
+    <AssemblyName>Blocker.UI.Shell</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Portable UI shell shared by every platform head: pages, view models, behaviors and window-mode services (ADR 0007).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Blocker.UI.Controls\Blocker.UI.Controls.csproj" />
+    <ProjectReference Include="..\Blocker.Contracts\Blocker.Contracts.csproj" />
+    <ProjectReference Include="..\Blocker.Core\Blocker.Core.csproj" />
+    <ProjectReference Include="..\Blocker.Plugin.Templates\Blocker.Plugin.Templates.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Blocker.UI" />
+    <InternalsVisibleTo Include="Blocker.UI.Tests" />
+    <InternalsVisibleTo Include="Blocker.UI.Render" />
+    <InternalsVisibleTo Include="Blocker.UI.Shell.Tests" />
+    <InternalsVisibleTo Include="Blocker.App.macOS" />
+    <InternalsVisibleTo Include="Blocker.App.Android" />
+    <InternalsVisibleTo Include="Blocker.App.iOS" />
+  </ItemGroup>
+</Project>

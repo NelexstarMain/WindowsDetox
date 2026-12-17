@@ -1,0 +1,12 @@
+<Window x:Class="Blocker.UI.Views.MainWindow"
+        x:ClassModifier="internal"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WindowsDetox" Width="1100" Height="700" MinWidth="900" MinHeight="600"
+        Icon="avares://Blocker.UI.Shell/Assets/app.ico"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="36"
+        Background="{DynamicResource Blocker.Bg.Base}"
+        Foreground="{DynamicResource Blocker.Text.Primary}"
+        FontFamily="{DynamicResource Blocker.Font.Ui}" />

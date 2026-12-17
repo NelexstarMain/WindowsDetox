@@ -1,20 +1,15 @@
-<Window x:Class="Blocker.UI.Views.MainWindow"
-        x:ClassModifier="internal"
-        x:DataType="vm:ShellViewModel"
-        xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:Blocker.UI.ViewModels"
-        xmlns:views="using:Blocker.UI.Views"
-        xmlns:bc="using:Blocker.UI.Controls"
-        xmlns:svc="using:Blocker.UI.Controls.Services"
-        Title="WindowsDetox" Width="1100" Height="700" MinWidth="900" MinHeight="600"
-        Icon="avares://Blocker.UI/Assets/app.ico"
-        WindowStartupLocation="CenterScreen"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="36"
-        Background="{DynamicResource Blocker.Bg.Base}"
-        Foreground="{DynamicResource Blocker.Text.Primary}"
-        FontFamily="{DynamicResource Blocker.Font.Ui}">
+<UserControl x:Class="Blocker.UI.Views.ShellView"
+             x:ClassModifier="internal"
+             x:DataType="vm:ShellViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Blocker.UI.ViewModels"
+             xmlns:views="using:Blocker.UI.Views"
+             xmlns:bc="using:Blocker.UI.Controls"
+             xmlns:svc="using:Blocker.UI.Controls.Services"
+             Background="{DynamicResource Blocker.Bg.Base}"
+             Foreground="{DynamicResource Blocker.Text.Primary}"
+             FontFamily="{DynamicResource Blocker.Font.Ui}">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="240" />
@@ -114,8 +109,8 @@
         <!-- Drag area over the workspace column only, so nothing cuts across the sidebar. -->
         <Border x:Name="DragArea" Grid.Column="1" Grid.Row="0" Height="36" VerticalAlignment="Top" Background="Transparent" />
 
-        <!-- Hosts for dialogs and snackbars; wired to their services by the window. -->
+        <!-- Hosts for dialogs and snackbars; wired to their services by the view. -->
         <svc:DialogHost x:Name="RootContentDialog" Grid.ColumnSpan="2" Grid.RowSpan="3" />
         <svc:SnackbarHost x:Name="RootSnackbar" Grid.ColumnSpan="2" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" />
     </Grid>
-</Window>
+</UserControl>
