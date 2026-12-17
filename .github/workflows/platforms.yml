@@ -122,7 +122,7 @@ jobs:
           echo "no Xcode 26.0.x with macOS and iOS simulator SDKs on this runner"; exit 1
       - run: dotnet workload install ios
       - name: Build for the simulator (unsigned, Debug = not trimmed until #88 makes the head trim-safe)
-        run: dotnet build src/Blocker.App.iOS -c Debug -r iossimulator-arm64 -p:MtouchLink=None
+        run: dotnet build src/Blocker.App.iOS -c Debug -r iossimulator-arm64 -p:MtouchLink=None "-p:CodesignExtraArgs=--timestamp=none"
       - name: Launch in the simulator and screenshot
         run: |
           app=$(find artifacts/bin/Blocker.App.iOS -name 'Blocker.App.iOS.app' -type d | head -1)
