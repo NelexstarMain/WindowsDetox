@@ -110,11 +110,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Select the newest Xcode (the ios workload needs the Xcode it was built for)
+      - name: Select Xcode 26.2 (the head pins net10.0-ios26.2; each iOS SDK pack needs its own Xcode)
         run: |
-          ls -d /Applications/Xcode*.app
-          newest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
-          sudo xcode-select -s "$newest"
+          sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
       - run: dotnet workload install ios
       - name: Build for the simulator (unsigned)
