@@ -40,7 +40,9 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - WindowsDetox also runs on macOS, Android and iOS (owner asked for the port, 2026-12-17). The agent decided, recording each choice:
   views move into the portable `Blocker.UI.Shell` and every platform is a thin head (ADR 0007); blocking uses only each OS's
   sanctioned mechanism and shows "protection degraded" instead of pretending (ADR 0008); off Windows the engine runs in the app
-  process and only the Bundled plugins run, compiled in (ADR 0009); platform builds live in their own workflow, unsigned, never
+  process on phones while macOS keeps a root daemon like Windows, and phones run only the Bundled plugins, compiled in (ADR 0009);
+  the owner-requested platform research (`docs/audits/2026-12-platform-research.md`) was followed except for its up-front enforcer
+  port (ADR 0008); platform builds live in their own workflow, unsigned, never
   released until the owner adds Apple/Play credentials (ADR 0010). Windows behaviour and the installer stay unchanged.
   (agent for owner, 2026-12-17)
 - The product keeps the name WindowsDetox on every platform; a rename is the owner's call (ADR 0003). (agent for owner, 2026-12-17)
