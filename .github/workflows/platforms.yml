@@ -107,6 +107,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: Select the newest Xcode (the ios workload needs the Xcode it was built for)
+        run: |
+          ls -d /Applications/Xcode*.app
+          newest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
       - run: dotnet workload install ios
       - name: Build for the simulator (unsigned)
         run: dotnet build src/Blocker.App.iOS -c Release -r iossimulator-arm64
