@@ -35,6 +35,10 @@ _Avoid_: system time, clock (for decisions)
 A per-app rule outside **Sessions**: a **Scheduled block** and/or a **Time pool**, ordered by its **Precedence**.
 _Avoid_: app limit (in code), restriction
 
+**Stricter-only change**:
+The only edit of **App rules** and **Website rules** accepted while a **Session** runs: every rule keeps its identity and **Precedence**, blocks at least as much and has a pool no larger (a new rule is stricter, a removed one looser); one looser part refuses the whole change.
+_Avoid_: lock, freeze
+
 **Scheduled block**:
 Weekly time ranges during which an **App rule**'s app (or a **Website rule**'s domain) is blocked.
 _Avoid_: schedule (alone), blackout

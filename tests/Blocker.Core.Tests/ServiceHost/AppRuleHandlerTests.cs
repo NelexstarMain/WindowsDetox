@@ -69,10 +69,12 @@ public sealed class AppRuleHandlerTests
     {
         await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
         IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        Assert.True((await SetRulesAsync(client, Rule(Daily(60)))).Success);
         Assert.True((await client.InvokeAsync<StartSessionRequest, StartSessionResponse>(IpcMethods.SessionStart, ServiceHostHarness.Request(), Ct)).Success);
 
         Assert.Equal(IpcErrorCode.NotAllowedDuringSession, await CodeOfAsync(async () => await SetSetsAsync(client)));
         Assert.Equal(IpcErrorCode.NotAllowedDuringSession, await CodeOfAsync(async () => await SetRulesAsync(client)));
+        Assert.Single((await client.InvokeAsync<AppRulesDto>(IpcMethods.AppRulesGet, Ct)).Rules);
         _ = await client.InvokeAsync<AppSetsDto>(IpcMethods.AppSetsGet, Ct);
         _ = await client.InvokeAsync<AppRulesDto>(IpcMethods.AppRulesGet, Ct);
     }

@@ -29,8 +29,7 @@ internal sealed partial class ServiceIpcHandlers
     private async ValueTask<OperationResponse> SetAppRulesAsync(IpcRequestContext context, AppRulesDto request, CancellationToken cancellationToken)
     {
         Require(request.Rules);
-        RequireNoSession();
-        IReadOnlyList<string> errors = await deps.AppRules.SetAsync(request, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<string> errors = await deps.AppRules.SetAsync(request, cancellationToken, deps.Coordinator.IsSessionActive).ConfigureAwait(false);
         return new OperationResponse(errors.Count == 0, errors);
     }
 
