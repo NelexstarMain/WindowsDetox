@@ -773,23 +773,22 @@ public sealed class GoalsTests
         Assert.Equal((null, null, null), (card.Title, card.Subtitle, card.Icon));
         Assert.Empty(Descendants(card).OfType<UiGlyph>());
         Assert.Single(Descendants(card).OfType<UiCard>());
-        Assert.Single(Descendants(card).OfType<UiStatTile>());
+        Assert.Empty(Descendants(card).OfType<UiStatTile>());
+        Assert.Empty(Descendants(card).OfType<UiText>());
         Assert.Single(Descendants(card).OfType<UiProgress>());
         Assert.True(Descendants(card).OfType<UiToggle>().Count() <= GoalsWidget.VisibleTasks);
     }
 
     [Fact]
-    public async Task The_widget_without_tasks_shows_progress_and_a_hint()
+    public async Task The_widget_without_tasks_shows_only_the_empty_progress_bar()
     {
         FakePluginContext ctx = await StartAsync();
 
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        Assert.Equal("0 / 3 tasks", Single<UiStatTile>(card).Value);
-        Assert.Equal(new UiProgress(0, 3, null, UiTone.Neutral), Single<UiProgress>(card));
+        Assert.Equal(new UiProgress(0, 3, null, UiTone.Accent), Single<UiProgress>(card));
         Assert.Empty(Descendants(card).OfType<UiToggle>());
-        Assert.True(HasText(card, "Add tasks on the Goals page"));
     }
 
     [Fact]
@@ -805,15 +804,14 @@ public sealed class GoalsTests
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        Assert.Equal("1 / 3 tasks", Single<UiStatTile>(card).Value);
+        Assert.Equal(new UiProgress(1, 3, null, UiTone.Accent), Single<UiProgress>(card));
         Assert.Equal(["b", "c", "d"], Descendants(card).OfType<UiToggle>().Select(t => t.Label));
         Assert.All(Descendants(card).OfType<UiToggle>(), t => Assert.False(t.IsOn));
-        Assert.True(HasText(card, "+1 more on the Goals page"));
         Assert.Equal(["goals-done-2", "goals-done-3", "goals-done-4"], Descendants(card).OfType<UiToggle>().Select(t => t.Id));
     }
 
     [Fact]
-    public async Task The_widget_says_so_when_every_task_is_done()
+    public async Task The_widget_shows_no_tasks_when_every_task_is_done()
     {
         FakePluginContext ctx = await StartAsync();
         await AddViaPageAsync(ctx, "a");
@@ -823,8 +821,7 @@ public sealed class GoalsTests
 
         AssertFlatWidget(card);
         Assert.Empty(Descendants(card).OfType<UiToggle>());
-        Assert.True(HasText(card, "All tasks done. Nice work!"));
-        Assert.Equal("1 / 3 tasks", Single<UiStatTile>(card).Value);
+        Assert.Equal(new UiProgress(1, 3, null, UiTone.Accent), Single<UiProgress>(card));
     }
 
     [Fact]

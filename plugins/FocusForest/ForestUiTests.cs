@@ -589,7 +589,7 @@ public sealed class ForestUiTests
     // ---- widget --------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_widget_leads_with_one_stat_then_a_mini_forest_without_camera_or_clicks()
+    public async Task The_widget_is_one_mini_forest_without_stat_camera_or_clicks()
     {
         (FakePluginContext ctx, _) = await PlantedAsync(30);
         IDashboardWidgetPlugin widget = ctx.GetExtension<IDashboardWidgetPlugin>();
@@ -599,27 +599,28 @@ public sealed class ForestUiTests
         Assert.Null(card.Title);
         Assert.Null(card.Subtitle);
         Assert.Null(card.Icon);
-        Assert.IsType<UiStatTile>(card.Children[0]);
-        UiStatTile tile = Assert.Single(Descendants(card).OfType<UiStatTile>());
-        Assert.Equal(("1 plant", "30 coins"), (tile.Value, tile.Caption));
-        UiScene mini = Assert.Single(Descendants(card).OfType<UiScene>());
+        Assert.Empty(Descendants(card).OfType<UiStatTile>());
+        Assert.Empty(Descendants(card).OfType<UiText>());
+        UiScene mini = Assert.IsType<UiScene>(Assert.Single(card.Children));
+        Assert.Contains(mini.Items, i => !i.Id.StartsWith(ForestIds.CreaturePrefix, StringComparison.Ordinal));
         Assert.False(mini.AllowRotate);
         Assert.False(mini.AllowPick);
-        Assert.InRange(mini.Height, 64, 160);
+        Assert.InRange(mini.Height, 64, 240);
         Assert.Empty(Descendants(card).OfType<UiButton>());
         Assert.Empty(Descendants(card).OfType<UiCard>().Where(c => c != card));
         Assert.Empty(Descendants(card).OfType<UiGlyph>());
     }
 
     [Fact]
-    public async Task The_empty_widget_shows_one_calm_line_and_no_scene()
+    public async Task The_empty_widget_shows_the_keeper_alone_in_the_mini_forest_without_text()
     {
         FakePluginContext ctx = await StartAsync();
 
         UiCard card = Assert.IsType<UiCard>(await ctx.RenderAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), CancellationToken.None));
 
-        Assert.Contains(Descendants(card).OfType<UiText>(), t => t.Text == "Finish a session to plant your first tree.");
-        Assert.Empty(Descendants(card).OfType<UiScene>());
+        Assert.Empty(Descendants(card).OfType<UiText>());
+        UiScene mini = Assert.Single(Descendants(card).OfType<UiScene>());
+        Assert.Contains(mini.Items, i => i.Id == ForestIds.CreaturePrefix + "keeper");
     }
 
     // ---- living forest -------------------------------------------------------------------------------------------

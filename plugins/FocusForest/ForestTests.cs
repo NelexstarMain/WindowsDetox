@@ -1014,19 +1014,21 @@ public sealed class ForestTests
     // ---- widget and settings -------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_widget_shows_plants_and_coins_and_an_empty_hint()
+    public async Task The_widget_shows_only_the_mini_forest_with_and_without_plants()
     {
         FakePluginContext ctx = await StartAsync();
         IDashboardWidgetPlugin widget = ctx.GetExtension<IDashboardWidgetPlugin>();
 
         UiNode empty = await ctx.RenderAsync(widget, CancellationToken.None);
-        Assert.Contains(Descendants(empty).OfType<UiText>(), t => t.Text == "Finish a session to plant your first tree.");
+        Assert.Empty(Descendants(empty).OfType<UiText>());
+        Assert.Empty(Descendants(empty).OfType<UiStatTile>());
+        string[] itemsBefore = [.. Descendants(empty).OfType<UiScene>().Single().Items.Select(i => i.Id)];
 
         await RunSessionAsync(ctx, 30);
         UiNode filled = await ctx.RenderAsync(widget, CancellationToken.None);
-        UiStatTile tile = Descendants(filled).OfType<UiStatTile>().Single();
-        Assert.Equal(("1 plant", "30 coins"), (tile.Value, tile.Caption));
-        Assert.DoesNotContain(Descendants(filled).OfType<UiText>(), t => t.Text == "Finish a session to plant your first tree.");
+        Assert.Empty(Descendants(filled).OfType<UiText>());
+        Assert.Empty(Descendants(filled).OfType<UiStatTile>());
+        Assert.NotEqual(itemsBefore, Descendants(filled).OfType<UiScene>().Single().Items.Select(i => i.Id));
     }
 
     [Fact]
