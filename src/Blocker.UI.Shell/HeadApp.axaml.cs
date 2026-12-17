@@ -33,7 +33,7 @@ internal sealed class HeadApp : Application
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
-            singleView.MainView = _services.GetRequiredService<MainWindow>().DetachContent();
+            singleView.MainView = _services.GetRequiredService<ShellView>();
         }
 
         base.OnFrameworkInitializationCompleted();

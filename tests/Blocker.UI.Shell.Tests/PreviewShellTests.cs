@@ -27,12 +27,12 @@ public sealed class PreviewShellTests
     }
 
     [Fact]
-    public async Task Shell_content_runs_as_a_single_view_without_its_window()
+    public async Task Shell_view_runs_without_the_main_window()
     {
         IReadOnlyList<string> texts = await HeadlessShell.RunAsync(async () =>
         {
             using ServiceProvider services = new ServiceCollection().AddLogging().AddPreviewShell().BuildServiceProvider();
-            Control view = services.GetRequiredService<MainWindow>().DetachContent();
+            ShellView view = services.GetRequiredService<ShellView>();
             Window phone = new() { Width = 412, Height = 915, Content = view };
             phone.Show();
             IReadOnlyList<string> shown = await ShownTextsAsync(view);

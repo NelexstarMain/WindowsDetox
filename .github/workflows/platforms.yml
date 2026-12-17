@@ -90,8 +90,9 @@ jobs:
             adb install -r out/android/io.github.nelexstarmain.windowsdetox-Signed.apk
             adb shell monkey -p io.github.nelexstarmain.windowsdetox -c android.intent.category.LAUNCHER 1
             sleep 30
-            adb shell pidof io.github.nelexstarmain.windowsdetox
             adb exec-out screencap -p > out/android-dashboard.png
+            adb logcat -d -s AndroidRuntime:E DOTNET:* monodroid:* Avalonia:* > out/android-logcat.txt
+            adb shell pidof io.github.nelexstarmain.windowsdetox
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,6 +100,7 @@ jobs:
           path: |
             out/android/*-Signed.apk
             out/android-dashboard.png
+            out/android-logcat.txt
           if-no-files-found: ignore
           retention-days: 30
 

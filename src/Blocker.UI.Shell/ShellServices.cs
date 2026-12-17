@@ -75,6 +75,7 @@ internal static class ShellServices
         services.AddSingleton<PluginsPage>();
         services.AddSingleton<SettingsPage>();
         services.AddSingleton<PluginPage>();
+        services.AddSingleton<ShellView>();
         services.AddSingleton<MainWindow>();
         return services;
     }
