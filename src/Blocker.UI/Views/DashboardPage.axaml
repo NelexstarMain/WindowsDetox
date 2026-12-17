@@ -31,7 +31,7 @@
                 <Grid Height="32" ColumnDefinitions="Auto,*">
                     <bc:ShapeBadge Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center" bc:WidgetTones.BadgeTone="{Binding Tone}">
                         <Grid Width="18" Height="18">
-                            <Path Stretch="Uniform" Fill="{Binding $parent[bc:ShapeBadge].Foreground}" Data="{Binding Icon}"
+                            <Path Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{Binding $parent[bc:ShapeBadge].Foreground}" Data="{Binding Icon}"
                                   IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             <v:LineIcon Art="{x:Static v:AppIconArt.PluginFallback}"
                                         IsVisible="{Binding Icon, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
