@@ -10,7 +10,7 @@ description: >-
 
 The manifest `icon` is a single-colour filled SVG path data string (`UiTreeValidator.IsValidPathData`). Every plugin with `ui.page` requires a unique icon.
 
-## 1. Host Rules & Rendering (`src/Blocker.UI/Views/PluginPathIcon.cs`)
+## 1. Host Rules & Rendering (`src/Blocker.UI.Shell/Views/PluginPathIcon.cs`)
 - **Characters:** `1–4096` chars, non-whitespace, only digits, space, `, . - + e E`, and commands `M m L l H h V v C c S s Q q T t A a Z z`. No `<svg>`/`<path>`, no `F0`/`F1` fill-rule prefix, no `;`.
 - **Drawing:** `Geometry.Parse(pathData)` + `Stretch.Uniform` at `0.85` opacity (`Fill` = item foreground brush for light/dark themes):
   1. **Fill only** (no strokes — draw closed outline polygons).

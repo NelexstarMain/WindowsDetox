@@ -8,7 +8,7 @@
         xmlns:bc="using:Blocker.UI.Controls"
         xmlns:svc="using:Blocker.UI.Controls.Services"
         Title="WindowsDetox" Width="1100" Height="700" MinWidth="900" MinHeight="600"
-        Icon="avares://Blocker.UI/Assets/app.ico"
+        Icon="avares://Blocker.UI.Shell/Assets/app.ico"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="36"

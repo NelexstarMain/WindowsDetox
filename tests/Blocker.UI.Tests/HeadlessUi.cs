@@ -21,7 +21,7 @@ public sealed class TestApp : Application
         });
         Styles.Add(new StyleInclude(new Uri("avares://Blocker.UI"))
         {
-            Source = new Uri("avares://Blocker.UI/Resources/Shared.axaml"),
+            Source = new Uri("avares://Blocker.UI.Shell/Resources/Shared.axaml"),
         });
     }
 }

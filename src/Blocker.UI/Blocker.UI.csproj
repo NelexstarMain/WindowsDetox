@@ -5,19 +5,16 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Blocker.UI</RootNamespace>
     <AssemblyName>Blocker.UI</AssemblyName>
-    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationIcon>..\Blocker.UI.Shell\Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Keep in step with Blocker.Setup: CI publishes a release v<Version> the first time it builds a new version. -->
     <Version>1.7.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>Avalonia shell: session dashboard, allowlist, setup, plugins and settings; --agent mode reports foreground window and idle state.</Description>
+    <Description>Windows head of the UI shell (Blocker.UI.Shell); --agent mode reports foreground window and idle state.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Blocker.UI.Controls\Blocker.UI.Controls.csproj" />
-    <ProjectReference Include="..\Blocker.Contracts\Blocker.Contracts.csproj" />
-    <ProjectReference Include="..\Blocker.Core\Blocker.Core.csproj" />
-    <ProjectReference Include="..\Blocker.Plugin.Templates\Blocker.Plugin.Templates.csproj" />
+    <ProjectReference Include="..\Blocker.UI.Shell\Blocker.UI.Shell.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
@@ -25,9 +22,6 @@
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
-  </ItemGroup>
-  <ItemGroup>
-    <AvaloniaResource Include="Assets\app.ico" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System.IO" />

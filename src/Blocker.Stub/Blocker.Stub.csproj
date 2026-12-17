@@ -35,7 +35,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Small pure helpers shared with Blocker.UI by linking, so both executables format time identically. -->
-    <Compile Include="..\Blocker.UI\ViewModels\DurationFormat.cs" Link="Shared\DurationFormat.cs" />
-    <Compile Include="..\Blocker.UI\ViewModels\SessionTimeline.cs" Link="Shared\SessionTimeline.cs" />
+    <Compile Include="..\Blocker.UI.Shell\ViewModels\DurationFormat.cs" Link="Shared\DurationFormat.cs" />
+    <Compile Include="..\Blocker.UI.Shell\ViewModels\SessionTimeline.cs" Link="Shared\SessionTimeline.cs" />
   </ItemGroup>
 </Project>

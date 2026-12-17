@@ -12,6 +12,7 @@
     <Project Path="src/Blocker.Stub/Blocker.Stub.csproj" />
     <Project Path="src/Blocker.UI/Blocker.UI.csproj" />
     <Project Path="src/Blocker.UI.Controls/Blocker.UI.Controls.csproj" />
+    <Project Path="src/Blocker.UI.Shell/Blocker.UI.Shell.csproj" />
     <Project Path="src/Blocker.UI.SDK/Blocker.UI.SDK.csproj" />
     <Project Path="src/Blocker.Watchdog/Blocker.Watchdog.csproj" />
   </Folder>

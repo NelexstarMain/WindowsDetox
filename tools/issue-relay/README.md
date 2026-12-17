@@ -57,7 +57,7 @@ You need a Cloudflare account (free) and Node.js 20 or newer. Run everything in 
 8. Check it (expect `400` and an error message, which proves the Worker is up and the secret is not needed for validation):
    `curl -i -X POST https://windowsdetox-issue-relay.<your-subdomain>.workers.dev/report -H "content-type: application/json" -d "{}"`
 9. Put the address with `/report` appended into the app: `IssueRelayDefaults.Url` in
-   `src/Blocker.UI/Services/IssueRelayDefaults.cs` (for example
+   `src/Blocker.UI.Shell/Services/IssueRelayDefaults.cs` (for example
    `https://windowsdetox-issue-relay.<your-subdomain>.workers.dev/report`). It can be overridden for testing with the
    environment variable `IssueRelay__Url`.
 
