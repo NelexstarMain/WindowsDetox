@@ -99,9 +99,8 @@
                 <TextBlock Grid.Row="0" Margin="0,0,0,12" Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
                            Text="{Binding LockMessage}" TextWrapping="Wrap" IsVisible="{Binding IsLocked}" />
 
-                <Grid Grid.Row="1" Margin="0,0,0,12" ColumnDefinitions="*,Auto">
-                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ListBox x:Name="PickerTabs" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0"
+                <WrapPanel Grid.Row="1" Margin="0,0,0,12" Orientation="Horizontal">
+                    <ListBox x:Name="PickerTabs" Margin="0,0,16,0" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0"
                              AutomationProperties.Name="Allowlist section">
                         <ListBoxItem x:Name="AppsTab" AutomationProperties.Name="Apps">
                             <StackPanel Orientation="Horizontal">
@@ -116,13 +115,12 @@
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>
-                    <StackPanel Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    <StackPanel Margin="0,0,16,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                                 IsVisible="{Binding #WebsitesTab.IsSelected}">
                         <ToggleSwitch Content="All websites" OnContent="{x:Null}" OffContent="{x:Null}" IsChecked="{Binding AllowAllWebsites, Mode=TwoWay}"
                                       IsEnabled="{Binding CanEditSelection}" AutomationProperties.Name="All websites" />
                     </StackPanel>
-                    </WrapPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                         <Button Theme="{StaticResource Blocker.Button.Icon}" Command="{Binding ScanCommand}" ToolTip.Tip="Look for installed apps again"
                                 AutomationProperties.Name="Rescan" IsVisible="{Binding #AppsTab.IsSelected}">
                             <!-- The arrows turn while a scan runs. -->
@@ -134,7 +132,7 @@
                                 Content="Save as default"
                                 ToolTip.Tip="Store this selection as your default allowlist" />
                     </StackPanel>
-                </Grid>
+                </WrapPanel>
 
                 <!-- Apps -->
                 <Grid Grid.Row="2" x:Name="AppsView" IsVisible="{Binding #AppsTab.IsSelected}" RowDefinitions="Auto,Auto,*">
