@@ -117,8 +117,8 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.0.app
           xcodebuild -version
       - run: dotnet workload install ios
-      - name: Build for the simulator (unsigned)
-        run: dotnet build src/Blocker.App.iOS -c Release -r iossimulator-arm64
+      - name: Build for the simulator (unsigned, Debug = not trimmed until #88 makes the head trim-safe)
+        run: dotnet build src/Blocker.App.iOS -c Debug -r iossimulator-arm64
       - name: Launch in the simulator and screenshot
         run: |
           app=$(find artifacts/bin/Blocker.App.iOS -name 'Blocker.App.iOS.app' -type d | head -1)
