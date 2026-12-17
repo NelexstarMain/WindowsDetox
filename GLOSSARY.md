@@ -93,6 +93,14 @@ _Avoid_: client, tray app
 **Plugin host**:
 `Blocker.PluginHost`, the restricted (low integrity) process that compiles, tests and runs **Plugins**.
 
+**Platform head**:
+The project that runs the shared UI shell (`Blocker.UI.Shell`) on one OS: `Blocker.UI` on Windows, `Blocker.App.macOS`, `Blocker.App.Android`, `Blocker.App.iOS`; it picks the lifetime and the engine connection, nothing else.
+_Avoid_: port (for a project), client app, flavour
+
+**Protection degraded**:
+The state in which a platform cannot enforce part of a rule (permission revoked, extension unsigned); the engine still decides and the shell says what is missing.
+_Avoid_: partial mode, fallback
+
 ## Plugins
 
 **Plugin**:

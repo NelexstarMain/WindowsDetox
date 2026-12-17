@@ -37,6 +37,15 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
 - Session page is calm: small neutral pass pill, "Emergency exit" and "Break-glass code" as matching tonal buttons on one row. (#15)
 
 ## Product
+- WindowsDetox also runs on macOS, Android and iOS (owner asked for the port, 2026-12-17). The agent decided, recording each choice:
+  views move into the portable `Blocker.UI.Shell` and every platform is a thin head (ADR 0007); blocking uses only each OS's
+  sanctioned mechanism and shows "protection degraded" instead of pretending (ADR 0008); off Windows the engine runs in the app
+  process and only the Bundled plugins run, compiled in (ADR 0009); platform builds live in their own workflow, unsigned, never
+  released until the owner adds Apple/Play credentials (ADR 0010). Windows behaviour and the installer stay unchanged.
+  (agent for owner, 2026-12-17)
+- The product keeps the name WindowsDetox on every platform; a rename is the owner's call (ADR 0003). (agent for owner, 2026-12-17)
+- Off-Windows heads show the render tool's fake data, labelled "Preview", until their engine exists; a preview build is never
+  published as a release. (agent for owner, 2026-12-17)
 - A version released from a session branch (1.6.x and 1.7.0 came from PR #60/#61) is merged into main before the next autofix run;
   the loop fixes only code on main, and reports against unmerged UI go to needs-human until then. (agent for owner, 2026-12-17; #62-#65, #67)
 - Restricting settings to "only stricter" changes (#69) and the network loss under full blocking (#70) change enforcement (Policy, WFP):
