@@ -1,0 +1,116 @@
+name: autofix-test-window-caption
+# Issue #65: the window caption text ("WindowsDetox") must not be drawn in the top-left corner of the main window, over the sidebar header
+# (logo + "Windows Detox"). Avalonia 12 draws its own title bar when the client area is extended; the title text only exists on a real
+# Windows desktop, so headless renders never show it. This installs the real build, opens the main window like a person would, captures the
+# window and fails when light caption-text pixels sit in the title-bar strip beside the logo, where only the flat sidebar background belongs.
+# A positive control (the header text "Windows Detox" must be visible in the same capture) keeps a blank or locked screen from passing.
+on:
+  push:
+    branches: ['autofix/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  window-caption:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build installer
+        shell: bash
+        run: eng/build-installer.sh Release
+      - name: Install (quiet)
+        shell: pwsh
+        run: |
+          $p = Start-Process out\WindowsDetox-Setup.exe -ArgumentList '--quiet' -Wait -PassThru -RedirectStandardOutput install.log -RedirectStandardError install.err
+          Get-Content install.log, install.err
+          if ($p.ExitCode -ne 0) { throw "install exit code $($p.ExitCode)" }
+          if (-not (Test-Path "$env:ProgramFiles\WindowsDetox\Blocker.UI.exe")) { throw 'application files missing' }
+      - name: Main window shows no caption text beside the sidebar header
+        timeout-minutes: 10
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public static class Native {
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
+            public static RECT Frame(IntPtr h) { RECT r; DwmGetWindowAttribute(h, 9, out r, 16); return r; }
+          }
+          "@
+          [Native]::SetProcessDPIAware() | Out-Null
+          $out = Join-Path $PWD 'artifacts\caption'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+
+          $ui = Start-Process "$env:ProgramFiles\WindowsDetox\Blocker.UI.exe" -PassThru
+          $byProcess = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $ui.Id)
+          $session = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Session')
+          $window = $null
+          for ($i = 0; $i -lt 180 -and -not $window; $i++) {
+            Start-Sleep -Milliseconds 500
+            $candidate = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $byProcess)
+            if ($candidate -and $candidate.Current.BoundingRectangle.Width -gt 100 -and $candidate.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $session)) { $window = $candidate }
+          }
+          if (-not $window) { throw 'the main window with its Session page did not appear within 90 s' }
+          $handle = [IntPtr]$window.Current.NativeWindowHandle
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          [Native]::MoveWindow($handle, 0, 0, [Math]::Min(1000, $screen.Width), [Math]::Min(660, $screen.Height), $true) | Out-Null
+          [Native]::SetForegroundWindow($handle) | Out-Null
+          Start-Sleep -Seconds 3
+
+          $frame = [Native]::Frame($handle)
+          $bitmap = New-Object System.Drawing.Bitmap ($frame.Right - $frame.Left), ($frame.Bottom - $frame.Top)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($frame.Left, $frame.Top, 0, 0, $bitmap.Size)
+          $graphics.Dispose()
+          $bitmap.Save("$out\main-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
+
+          $strip = New-Object System.Drawing.Rectangle 0, 0, 240, 48
+          $crop = $bitmap.Clone($strip, $bitmap.PixelFormat)
+          $big = New-Object System.Drawing.Bitmap ($strip.Width * 4), ($strip.Height * 4)
+          $g = [System.Drawing.Graphics]::FromImage($big)
+          $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+          $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+          $g.DrawImage($crop, 0, 0, $big.Width, $big.Height)
+          $g.Dispose()
+          $crop.Save("$out\top-left-crop.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $big.Save("$out\top-left-crop-x4.png", [System.Drawing.Imaging.ImageFormat]::Png)
+
+          function Count-Light($bmp, [int]$x0, [int]$x1, [int]$y0, [int]$y1, [int[]]$skipX = @()) {
+            $n = 0
+            for ($x = $x0; $x -lt $x1; $x++) {
+              if ($skipX.Count -eq 2 -and $x -ge $skipX[0] -and $x -lt $skipX[1]) { continue }
+              for ($y = $y0; $y -lt $y1; $y++) {
+                $c = $bmp.GetPixel($x, $y)
+                if ((0.299 * $c.R + 0.587 * $c.G + 0.114 * $c.B) -gt 100) { $n++ }
+              }
+            }
+            return $n
+          }
+          # The sidebar header (logo badge x 24-52, "Windows Detox" x 64-175) starts at y 16 and its text at y 24, so the rows above
+          # them, left and right of the badge, hold only the flat sidebar background unless a caption is drawn there (title text:
+          # about 12 px high, x 12-91, y 14-22 in the report's screenshot).
+          $captionPixels = Count-Light $bitmap 4 235 10 22 @(20, 56)
+          $headerPixels = Count-Light $bitmap 60 190 22 44
+          $summary = "window frame $($bitmap.Width) x $($bitmap.Height); light pixels in the caption strip: $captionPixels (limit 19); in the header text (positive control): $headerPixels (needs 50)"
+          $summary
+          $summary | Out-File "$out\result.txt"
+          $bitmap.Dispose()
+          if ($headerPixels -lt 50) { throw "the capture does not show the sidebar header, so the check proves nothing: $summary" }
+          if ($captionPixels -ge 20) { throw "the window caption text is drawn over the sidebar header: $summary" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-caption-evidence
+          path: artifacts/caption
+          if-no-files-found: ignore
+          retention-days: 30
