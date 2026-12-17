@@ -44,8 +44,9 @@ decision in an issue comment (`<owner-comment>`), always with the issue number. 
   released until the owner adds Apple/Play credentials (ADR 0010). Windows behaviour and the installer stay unchanged.
   (agent for owner, 2026-12-17)
 - The product keeps the name WindowsDetox on every platform; a rename is the owner's call (ADR 0003). (agent for owner, 2026-12-17)
-- Off-Windows heads show the render tool's fake data, labelled "Preview", until their engine exists; a preview build is never
-  published as a release. (agent for owner, 2026-12-17)
+- Off-Windows heads run as a preview until their engine exists: empty, in-memory data, a "(preview)" title, and a Session start
+  that is refused with "Blocking is not available on this platform yet"; a preview build is never published as a release.
+  (agent for owner, 2026-12-17)
 - A version released from a session branch (1.6.x and 1.7.0 came from PR #60/#61) is merged into main before the next autofix run;
   the loop fixes only code on main, and reports against unmerged UI go to needs-human until then. (agent for owner, 2026-12-17; #62-#65, #67)
 - Restricting settings to "only stricter" changes (#69) and the network loss under full blocking (#70) change enforcement (Policy, WFP):

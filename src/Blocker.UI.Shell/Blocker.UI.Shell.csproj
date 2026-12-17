@@ -30,5 +30,9 @@
     <InternalsVisibleTo Include="Blocker.UI" />
     <InternalsVisibleTo Include="Blocker.UI.Tests" />
     <InternalsVisibleTo Include="Blocker.UI.Render" />
+    <InternalsVisibleTo Include="Blocker.UI.Shell.Tests" />
+    <InternalsVisibleTo Include="Blocker.App.macOS" />
+    <InternalsVisibleTo Include="Blocker.App.Android" />
+    <InternalsVisibleTo Include="Blocker.App.iOS" />
   </ItemGroup>
 </Project>

@@ -13,6 +13,18 @@ namespace Blocker.UI;
 /// <summary>Registers the shell shared by every platform head (ADR 0007).</summary>
 internal static class ShellServices
 {
+    /// <summary>Registers the shell for a platform head without an engine: system clock, Avalonia dispatcher and the
+    /// <see cref="PreviewServiceConnection"/> (ADR 0009).</summary>
+    /// <param name="services">The head's service collection.</param>
+    /// <returns>The same collection.</returns>
+    public static IServiceCollection AddPreviewShell(this IServiceCollection services)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
+        services.AddSingleton<IServiceConnection, PreviewServiceConnection>();
+        return services.AddShell();
+    }
+
     private static string ConfiguredRelayUrl(IServiceProvider services) =>
         services.GetRequiredService<IConfiguration>()[IssueRelayDefaults.ConfigurationKey] is { Length: > 0 } configured
             ? configured
