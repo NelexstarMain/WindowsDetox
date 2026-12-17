@@ -31,6 +31,10 @@ internal sealed class HeadApp : Application
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => _services.Dispose();
         }
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
+        {
+            singleView.MainView = _services.GetRequiredService<MainWindow>().DetachContent();
+        }
 
         base.OnFrameworkInitializationCompleted();
     }

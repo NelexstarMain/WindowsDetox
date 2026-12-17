@@ -53,6 +53,20 @@ internal sealed partial class MainWindow : Window
     /// <summary>Gets the binder that wires the rail; kept alive for the window's lifetime.</summary>
     internal NavigationBinder Binder => _binder;
 
+    /// <summary>Takes the shell out of this window for a single-view lifetime (Android, iOS); the window is never shown afterwards.</summary>
+    /// <returns>The shell content, with the keyboard shortcuts attached to it.</returns>
+    internal Control DetachContent()
+    {
+        Control content = (Control)Content!;
+        Content = null;
+        content.DataContext = DataContext;
+        RemoveHandler(KeyDownEvent, OnKeyDown);
+        DragArea.PointerPressed -= OnDragAreaPressed;
+        DragArea.DoubleTapped -= OnDragAreaDoubleTapped;
+        content.AddHandler(KeyDownEvent, OnKeyDown);
+        return content;
+    }
+
     /// <summary>Gets the navigation rail, for tools that drive the shell.</summary>
     internal NavigationRail Navigation => RootNavigation;
 

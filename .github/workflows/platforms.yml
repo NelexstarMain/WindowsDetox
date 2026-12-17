@@ -56,3 +56,75 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 30
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: dotnet workload install android
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the APK (signed with the build's debug key)
+        run: dotnet publish src/Blocker.App.Android -c Release -o out/android -p:AndroidSdkDirectory="$ANDROID_HOME"
+      - name: Launch on an emulator and screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r out/android/io.github.nelexstarmain.windowsdetox-Signed.apk
+            adb shell monkey -p io.github.nelexstarmain.windowsdetox -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb shell pidof io.github.nelexstarmain.windowsdetox
+            adb exec-out screencap -p > out/android-dashboard.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android
+          path: |
+            out/android/*-Signed.apk
+            out/android-dashboard.png
+          if-no-files-found: ignore
+          retention-days: 30
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install ios
+      - name: Build for the simulator (unsigned)
+        run: dotnet build src/Blocker.App.iOS -c Release -r iossimulator-arm64
+      - name: Launch in the simulator and screenshot
+        run: |
+          app=$(find artifacts/bin/Blocker.App.iOS -name 'Blocker.App.iOS.app' -type d | head -1)
+          device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$device"
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" io.github.nelexstarmain.windowsdetox
+          sleep 30
+          mkdir -p out
+          xcrun simctl io "$device" screenshot out/ios-dashboard.png
+          xcrun simctl spawn "$device" launchctl list | grep windowsdetox
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios
+          path: out/ios-dashboard.png
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Android platform head (ADR 0007). Needs the android workload, so it is not in WindowsDetox.slnx; platforms.yml builds it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <RootNamespace>Blocker.App.Android</RootNamespace>
+    <AssemblyName>Blocker.App.Android</AssemblyName>
+    <ApplicationId>io.github.nelexstarmain.windowsdetox</ApplicationId>
+    <ApplicationTitle>WindowsDetox</ApplicationTitle>
+    <ApplicationDisplayVersion>1.7.1</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Android platform head: the shared UI shell on Avalonia.Android.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Blocker.UI.Shell\Blocker.UI.Shell.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+</Project>
