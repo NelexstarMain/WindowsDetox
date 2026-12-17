@@ -38,6 +38,9 @@ eng/build-installer.sh Release   # out/WindowsDetox-Setup.exe
 - `eng/render.sh [--only a,b]` renders the real UI with fake data to `artifacts/renders/*.png` with Avalonia.Headless + Skia, natively on Linux (see `/ui-render`).
   Scenarios with `"animate": true` also write `anim/<name>-strip.png` (numbered filmstrip, review this) and `<name>.gif`.
   Review images downscaled (`convert x.png -resize 50% ...`) to save context.
+- Shared views live in portable `src/Blocker.UI.Shell` (ADR 0007); `Blocker.UI` is the Windows head. Off-Windows heads
+  (`src/Blocker.App.macOS` in the slnx; `Blocker.App.Android`, `Blocker.App.iOS` need workloads) are built by
+  `.github/workflows/platforms.yml`, never released (ADR 0010). Enforcement off Windows: ADR 0008/0009.
 - `tests/Blocker.UI.Tests` targets `net10.0-windows`: it builds here but runs only in CI, so it is not in the Linux test count.
 - UI review loop: a critic agent renders and reviews (static + animated shots), a fixer agent in a worktree applies the
   findings; the main thread merges, verifies, renders and pushes. Remove merged, clean worktrees afterwards (disk is limited).
