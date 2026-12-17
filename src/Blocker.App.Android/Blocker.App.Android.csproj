@@ -11,6 +11,7 @@
     <ApplicationDisplayVersion>1.7.1</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <BlockerPlatformHead>true</BlockerPlatformHead>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Android platform head: the shared UI shell on Avalonia.Android.</Description>
   </PropertyGroup>

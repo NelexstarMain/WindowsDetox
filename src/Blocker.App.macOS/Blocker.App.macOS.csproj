@@ -5,6 +5,7 @@
     <RootNamespace>Blocker.App.MacOS</RootNamespace>
     <AssemblyName>Blocker.App.macOS</AssemblyName>
     <Version>1.7.1</Version>
+    <BlockerPlatformHead>true</BlockerPlatformHead>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>macOS platform head: the shared UI shell on Avalonia.Desktop (ADR 0007). Bundled into an .app by .github/workflows/platforms.yml.</Description>
   </PropertyGroup>

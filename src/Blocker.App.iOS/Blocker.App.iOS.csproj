@@ -11,6 +11,7 @@
     <ApplicationTitle>WindowsDetox</ApplicationTitle>
     <ApplicationDisplayVersion>1.7.1</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
+    <BlockerPlatformHead>true</BlockerPlatformHead>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>iOS platform head: the shared UI shell on Avalonia.iOS.</Description>
   </PropertyGroup>

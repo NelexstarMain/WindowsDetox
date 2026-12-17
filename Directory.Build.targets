@@ -1,7 +1,8 @@
 <Project>
-  <!-- Publish profile (not for host tools that set BlockerHostTool): self-contained + ReadyToRun, only for executables. NativeAOT is forbidden
+  <!-- Windows publish profile (not for host tools that set BlockerHostTool, nor for platform heads that set BlockerPlatformHead and
+       publish for their own OS, ADR 0007): self-contained + ReadyToRun, only for executables. NativeAOT is forbidden
        because plugins are compiled with Roslyn and loaded dynamically at runtime. -->
-  <PropertyGroup Condition="('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe') and '$(BlockerHostTool)' != 'true'">
+  <PropertyGroup Condition="('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe') and '$(BlockerHostTool)' != 'true' and '$(BlockerPlatformHead)' != 'true'">
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(IsTestProject)' != 'true'">win-x64</RuntimeIdentifier>
     <SelfContained Condition="'$(IsTestProject)' != 'true'">true</SelfContained>
     <PublishReadyToRun Condition="'$(IsTestProject)' != 'true'">true</PublishReadyToRun>
