@@ -24,8 +24,11 @@ jobs:
           global-json-file: global.json
       - run: dotnet tool restore
       - run: dotnet build WindowsDetox.slnx -c Release
-      - name: Test (portable subset)
-        run: dotnet test --solution WindowsDetox.slnx -c Release --no-build --filter-not-trait "Category=WindowsOnly" --report-xunit-trx --results-directory test-results
+      - name: Test (portable projects; net10.0-windows test projects run on Windows only)
+        run: |
+          for project in $(grep -L 'net10.0-windows' tests/*/*.Tests.csproj); do
+            dotnet test --project "$project" -c Release --no-build --filter-not-trait "Category=WindowsOnly" --report-xunit-trx --results-directory test-results
+          done
       - name: Bundle WindowsDetox.app (ad-hoc signed)
         run: |
           dotnet publish src/Blocker.App.macOS -c Release -r osx-arm64 --self-contained -o out/publish -p:DebugType=none
