@@ -15,6 +15,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Blocker.UI.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Blocker.UI\Blocker.UI.csproj" />
     <ProjectReference Include="..\..\src\Blocker.Stub\Blocker.Stub.csproj" />
     <ProjectReference Include="..\..\src\Blocker.UI.Controls\Blocker.UI.Controls.csproj" />

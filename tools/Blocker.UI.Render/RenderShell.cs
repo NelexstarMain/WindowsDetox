@@ -29,21 +29,21 @@ internal sealed class RenderShell
 
     public INavigator Navigator => Services.GetRequiredService<INavigator>();
 
-    public static RenderShell Create(StubServiceConnection connection, FakeTimeProvider time)
+    public static RenderShell Create(StubServiceConnection connection, FakeTimeProvider time, IUiTicker? ticker = null, IIssueRelay? relay = null, ISnackbarService? snackbar = null)
     {
         ServiceCollection services = new();
         services.AddSingleton<TimeProvider>(time);
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<IServiceConnection>(connection);
-        services.AddSingleton<IUiTicker, StillTicker>();
+        services.AddSingleton(ticker ?? new StillTicker());
         services.AddSingleton<INavigator, Navigator>();
         services.AddSingleton<IFileDialogs, NoFileDialogs>();
 
         services.AddSingleton<IDialogService>(_ => new BlockerDialogService());
-        services.AddSingleton<ISnackbarService>(_ => new BlockerSnackbarService(SnackbarClock));
+        services.AddSingleton(snackbar ?? new BlockerSnackbarService(SnackbarClock));
         services.AddSingleton<IAppDialogs, AppDialogs>();
         services.AddSingleton<DiPageProvider>();
-        services.AddSingleton<IIssueRelay>(_ => new IssueRelayClient(new HttpClient(), ReportProblemShot.RelayUrl, TimeSpan.FromSeconds(1)));
+        services.AddSingleton(relay ?? new IssueRelayClient(new HttpClient(), ReportProblemShot.RelayUrl, TimeSpan.FromSeconds(1)));
         services.AddSingleton<IDiagnosticLogSource, NoDiagnosticLogs>();
         services.AddSingleton<IWindowCapture, NoWindowCapture>();
         services.AddSingleton(ReportProblemShot.SampleEnvironment);

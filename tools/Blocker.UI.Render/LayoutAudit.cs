@@ -26,6 +26,18 @@ internal sealed class LayoutAudit
 
     public void Run(Window window, string shot)
     {
+        string[] lines = [.. Collect(window)];
+        File.WriteAllLines(Path.Combine(_directory, shot + ".txt"), lines);
+        _summary[shot] = string.Join(" ", new[] { "height", "centre", "size", "clip", "stroke" }.Select(kind => $"{kind}={lines.Count(l => l.StartsWith(kind + ":", StringComparison.Ordinal))}"));
+        File.WriteAllLines(Path.Combine(_directory, "summary.txt"), _summary.Select(pair => $"{pair.Key,-32} {pair.Value}"));
+    }
+
+    /// <summary>Finds the crooked, trimmed and cut-off elements of the window as <c>kind: text</c> lines, top to bottom.</summary>
+    /// <param name="window">The shown window.</param>
+    /// <param name="onScreenOnly">Leaves out text and strokes a person cannot see: hidden, transparent or scrolled out of the window.</param>
+    /// <returns>The distinct findings.</returns>
+    public static IEnumerable<string> Collect(Window window, bool onScreenOnly = false)
+    {
         window.UpdateLayout();
         List<(double Y, double X, string Kind, string Text)> findings = [];
         HashSet<string> seenRows = [];
@@ -43,7 +55,7 @@ internal sealed class LayoutAudit
             }
         }
 
-        foreach (TextBlock block in Descendants(window).OfType<TextBlock>().Where(b => b.TemplatedParent is null && b.IsVisible && b.Bounds.Width > 0))
+        foreach (TextBlock block in Descendants(window).OfType<TextBlock>().Where(b => b.TemplatedParent is null && b.IsVisible && b.Bounds.Width > 0 && (!onScreenOnly || IsOnScreen(window, b))))
         {
             if (ClipReason(window, block) is { } reason)
             {
@@ -52,7 +64,7 @@ internal sealed class LayoutAudit
             }
         }
 
-        foreach (Border border in Descendants(window).OfType<Border>().Where(b => b.IsVisible && b.Bounds.Width > 0 && IsStroked(b)))
+        foreach (Border border in Descendants(window).OfType<Border>().Where(b => b.IsVisible && b.Bounds.Width > 0 && IsStroked(b) && (!onScreenOnly || IsOnScreen(window, b))))
         {
             if (StrokeClipReason(window, border) is { } reason)
             {
@@ -61,10 +73,7 @@ internal sealed class LayoutAudit
             }
         }
 
-        string[] lines = [.. findings.OrderBy(f => f.Y).ThenBy(f => f.X).ThenBy(f => f.Text, StringComparer.Ordinal).Select(f => $"{f.Kind}: {f.Text}").Distinct()];
-        File.WriteAllLines(Path.Combine(_directory, shot + ".txt"), lines);
-        _summary[shot] = string.Join(" ", new[] { "height", "centre", "size", "clip", "stroke" }.Select(kind => $"{kind}={lines.Count(l => l.StartsWith(kind + ":", StringComparison.Ordinal))}"));
-        File.WriteAllLines(Path.Combine(_directory, "summary.txt"), _summary.Select(pair => $"{pair.Key,-32} {pair.Value}"));
+        return findings.OrderBy(f => f.Y).ThenBy(f => f.X).ThenBy(f => f.Text, StringComparer.Ordinal).Select(f => $"{f.Kind}: {f.Text}").Distinct();
     }
 
     private static void Describe(Window window, List<Control> row, List<(double, double, string, string)> findings)
@@ -215,6 +224,9 @@ internal sealed class LayoutAudit
 
         return null;
     }
+
+    private static bool IsOnScreen(Window window, Control element) =>
+        Explore.ControlProbe.IsShown(element) && Explore.ControlProbe.VisibleRect(window, element) is { Width: > 0, Height: > 0 };
 
     private static bool IsStroked(Border border) => border.BorderBrush is not null && border.BorderThickness != default;
 
