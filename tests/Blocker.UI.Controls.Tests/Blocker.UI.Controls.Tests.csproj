@@ -8,6 +8,10 @@
     <ProjectReference Include="..\..\src\Blocker.UI.Controls\Blocker.UI.Controls.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Blocker.Plugin.Testing\Blocker.Plugin.Testing.csproj" />
+    <Compile Include="..\..\plugins\Calendar\*.cs" Exclude="..\..\plugins\Calendar\*Tests.cs" LinkBase="Calendar" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Avalonia.Headless" />
