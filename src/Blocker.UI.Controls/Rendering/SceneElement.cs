@@ -29,6 +29,16 @@ internal sealed class SceneElement : Grid
     private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, Dictionary<string, SceneMotion.Glide>>> GlideMemory = new();
     private static readonly ConditionalWeakTable<Dictionary<string, double>, Dictionary<string, InputState>> KeyboardMemory = new();
 
+    /// <summary>Gets a value indicating whether the scene takes the height it is offered instead of its own height.</summary>
+    public bool FillsAvailableHeight { get; private set; }
+
+    /// <summary>Makes the scene take all the height it is offered, so it follows the size of its card.</summary>
+    public void FillAvailableHeight()
+    {
+        FillsAvailableHeight = true;
+        Height = double.NaN;
+    }
+
     /// <summary>Initializes a new instance of the <see cref="SceneElement"/> class.</summary>
     /// <param name="scene">The node to render.</param>
     /// <param name="raise">Receives the actions for the plugin.</param>
@@ -449,7 +459,9 @@ internal sealed class SceneElement : Grid
         protected override AutomationPeer OnCreateAutomationPeer() => new SceneAutomationPeer(this);
 
         protected override Size MeasureOverride(Size availableSize) =>
-            new(double.IsInfinity(availableSize.Width) ? _scene.Height : availableSize.Width, _scene.Height);
+            new(
+                double.IsInfinity(availableSize.Width) ? _scene.Height : availableSize.Width,
+                double.IsInfinity(availableSize.Height) ? _scene.Height : availableSize.Height);
 
         public override void Render(DrawingContext dc)
         {

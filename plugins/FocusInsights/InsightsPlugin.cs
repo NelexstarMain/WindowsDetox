@@ -269,9 +269,12 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
     private sealed record ExampleCache(int Day, TimeZoneInfo Zone, InsightsView View);
 }
 
-/// <summary>Small dashboard widget: today's focus time. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
+/// <summary>Small dashboard widget: a bar chart of the last 7 days of focus. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
 public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(store), IDashboardWidgetPlugin
 {
+    /// <summary>Days drawn by the widget chart.</summary>
+    public const int ChartDays = 7;
+
     /// <inheritdoc/>
     public UiWidgetSize Size => UiWidgetSize.Small;
 
@@ -280,14 +283,14 @@ public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(s
     {
         Remember(context);
         InsightsView view = Store.GetView();
-        string? week = view.HasData ? $"Last 7 days: {InsightsFormat.Minutes(view.FocusSeconds7d / 60)}" : null;
-        List<UiNode> body = [Ui.Stat("Focus today", InsightsFormat.Minutes(view.FocusSecondsToday / 60), week, UiTone.Neutral)];
-        if (!view.HasData)
-        {
-            body.Add(Ui.Text("Stats appear after your first session.", UiTextStyle.Caption));
-        }
-
-        return ValueTask.FromResult(Ui.Card([.. body]));
+        int[] seconds = [.. view.DailySeconds14.TakeLast(ChartDays)];
+        UiDataPoint[] points =
+        [
+            .. Enumerable.Range(0, ChartDays).Select(i => Ui.Point(
+                InsightsFormat.DayLabel(view.Today - ChartDays + 1 + i),
+                i < seconds.Length ? Math.Round(seconds[i] / 60.0) : 0)),
+        ];
+        return ValueTask.FromResult(Ui.Card(new UiBarChart(points, null, "min")));
     }
 }
 

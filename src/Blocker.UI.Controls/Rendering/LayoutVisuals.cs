@@ -239,6 +239,11 @@ internal static class LayoutVisuals
         bool first = true;
         foreach (Control element in BuildSequence(owner, card.Children, insideCard: true))
         {
+            if (owner.Flat && card.Children.Count == 1 && element is SceneElement scene)
+            {
+                scene.FillAvailableHeight();
+            }
+
             if (!first || hasHeader)
             {
                 element.Margin = new Thickness(0, first ? 16 : owner.Flat ? FlatContentGap : CardContentGap, 0, 0);

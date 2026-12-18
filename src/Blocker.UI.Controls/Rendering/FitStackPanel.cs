@@ -36,7 +36,8 @@ internal sealed class FitStackPanel : Panel
         double width = 0;
         foreach (Control child in Children)
         {
-            child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            bool fills = Children.Count == 1 && child is SceneElement { FillsAvailableHeight: true };
+            child.Measure(new Size(availableSize.Width, fills ? availableSize.Height : double.PositiveInfinity));
             width = Math.Max(width, child.DesiredSize.Width);
         }
 
