@@ -4,7 +4,7 @@ using Blocker.Plugin.Testing.Runner;
 namespace Blocker.Core.Tests.Plugins;
 
 /// <summary>
-/// Pins that every bundled dashboard widget draws its data visually (progress, charts, scenes) and never as text:
+/// Pins that every bundled dashboard widget except Focus Insights (the owner keeps its chart) draws its data visually (progress, charts, scenes) and never as text:
 /// no stat tile (the heavy number font), no text containing a digit, no bar or line chart (they draw axis numbers), no donut centre value. Each widget is rendered with non-zero sample data
 /// by a test that is compiled and run inside the plugin package, like the plugin's own tests.
 /// </summary>
@@ -78,19 +78,6 @@ public sealed class BundledWidgetVisualTests
         }
         """;
 
-    private const string InsightsArrange = """
-        private static async Task<UiCard[]> RenderWidgetsAsync()
-        {
-            var ctx = new FakePluginContext("com.windowsdetox.insights", Enum.GetValues<PluginCapability>());
-            await new FocusInsights.InsightsPlugin().InitializeAsync(ctx, CancellationToken.None);
-            Guid id = Guid.NewGuid();
-            await ctx.PublishAsync(new SessionStarted(id, TimeSpan.FromMinutes(30), ctx.FakeTime.GetUtcNow()), CancellationToken.None);
-            ctx.FakeTime.Advance(TimeSpan.FromMinutes(30));
-            await ctx.PublishAsync(new SessionEnded(id, SessionEndReason.Expired, ctx.FakeTime.GetUtcNow()), CancellationToken.None);
-            return [Assert.IsType<UiCard>(await ctx.RenderAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), CancellationToken.None))];
-        }
-        """;
-
     private const string ForestArrange = """
         private static async Task<UiCard[]> RenderWidgetsAsync()
         {
@@ -109,7 +96,7 @@ public sealed class BundledWidgetVisualTests
         {
             var rig = await Rig.CreateAsync();
             _ = await rig.AddSessionTodayAsync("Deep work", 10 * 60);
-            return [await rig.WidgetAsync(), await rig.CompactAsync()];
+            return [await rig.WidgetAsync()];
         }
         """;
 
@@ -188,11 +175,8 @@ public sealed class BundledWidgetVisualTests
     public Task Goals_and_Tasks_widget_shows_no_data_text() => AssertWidgetsAreVisualAsync("GoalsTasks", "GoalsTasks.Tests", GoalsArrange);
 
     [Fact]
-    public Task Focus_Insights_widget_shows_no_data_text() => AssertWidgetsAreVisualAsync("FocusInsights", "FocusInsights.Tests", InsightsArrange);
-
-    [Fact]
     public Task Focus_Forest_widget_shows_no_data_text() => AssertWidgetsAreVisualAsync("FocusForest", "FocusForest.Tests", ForestArrange);
 
     [Fact]
-    public Task Calendar_widgets_show_no_data_text() => AssertWidgetsAreVisualAsync("Calendar", "CalendarPlanner.Tests", CalendarArrange);
+    public Task Calendar_widget_shows_no_data_text() => AssertWidgetsAreVisualAsync("Calendar", "CalendarPlanner.Tests", CalendarArrange);
 }

@@ -30,7 +30,6 @@ public sealed class CalendarPlugin : IBlockerPlugin
 
         context.Extensions.Add(new CalendarPage(store, state, controller));
         context.Extensions.Add(new CalendarWidget(store, state, controller));
-        context.Extensions.Add(new CalendarCompactWidget(store, state, controller));
         context.Extensions.Add(new CalendarSettingsSection(store, state, controller));
         context.Extensions.Add(starter);
     }

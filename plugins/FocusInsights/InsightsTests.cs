@@ -1019,14 +1019,12 @@ public sealed class InsightsTests
         Assert.Equal((null, null, null), (card.Title, card.Subtitle, card.Icon));
         Assert.Empty(Descendants(card).OfType<UiGlyph>());
         Assert.Single(Descendants(card).OfType<UiCard>());
-        Assert.Empty(Descendants(card).OfType<UiStatTile>());
-        Assert.Empty(Descendants(card).OfType<UiText>());
-        Assert.Empty(Descendants(card).OfType<UiProgress>());
-        Assert.Empty(Descendants(card).OfType<UiBarChart>());
+        Assert.Single(Descendants(card).OfType<UiStatTile>());
+        Assert.True(Descendants(card).OfType<UiProgress>().Count() <= 1);
     }
 
     [Fact]
-    public async Task The_widget_draws_the_last_seven_days_as_a_heatmap_strip_ending_with_todays_focus()
+    public async Task The_widget_shows_only_todays_focus_and_the_week_total()
     {
         FakePluginContext ctx = await StartAsync();
         await RunSessionAsync(ctx, Thirty, Thirty);
@@ -1034,23 +1032,23 @@ public sealed class InsightsTests
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        UiHeatmap strip = Assert.IsType<UiHeatmap>(Assert.Single(card.Children));
-        Assert.Equal(InsightsWidget.ChartDays, strip.ColumnLabels.Count);
-        Assert.All(strip.RowLabels.Concat(strip.ColumnLabels), label => Assert.Equal(string.Empty, label));
-        Assert.Equal([0, 0, 0, 0, 0, 0, 30], Assert.Single(strip.Values));
+        UiStatTile stat = Single<UiStatTile>(card);
+        Assert.Equal(("Focus today", "30 min", "Last 7 days: 30 min"), (stat.Label, stat.Value, stat.Caption));
+        Assert.Empty(Descendants(card).OfType<UiBarChart>());
+        Assert.Empty(Descendants(card).OfType<UiText>());
     }
 
     [Fact]
-    public async Task The_widget_without_data_draws_an_empty_strip_instead_of_a_hint()
+    public async Task The_widget_without_data_shows_a_hint_instead_of_a_subtitle()
     {
         FakePluginContext ctx = await StartAsync();
 
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        UiHeatmap strip = Assert.IsType<UiHeatmap>(Assert.Single(card.Children));
-        Assert.Equal(InsightsWidget.ChartDays, strip.ColumnLabels.Count);
-        Assert.All(Assert.Single(strip.Values), value => Assert.Equal(0, value));
+        UiStatTile stat = Single<UiStatTile>(card);
+        Assert.Equal(("0 min", null), (stat.Value, stat.Caption));
+        Assert.Contains(Descendants(card).OfType<UiText>(), t => t.Text == "Stats appear after your first session.");
     }
 
     [Theory]
