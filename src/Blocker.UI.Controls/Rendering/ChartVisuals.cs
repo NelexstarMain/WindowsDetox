@@ -126,6 +126,7 @@ internal static class ChartVisuals
             Resource(swatch, Border.BackgroundProperty, UiMetrics.SeriesKey(i));
             TextBlock name = Caption(slice.Label);
             name.TextWrapping = TextWrapping.NoWrap;
+            name.TextTrimming = TextTrimming.CharacterEllipsis;
             name.Margin = new Thickness(0, 0, 16, 0);
             Resource(name, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             string text = ChartScale.FormatValue(slice.Value) + (total > 0 ? "  " + DonutMath.Percent(arcs[i].Fraction) : string.Empty);
