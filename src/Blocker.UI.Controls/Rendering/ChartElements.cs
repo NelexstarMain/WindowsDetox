@@ -300,7 +300,8 @@ internal sealed class LineChartElement : ChartElementBase
 
         UiSeries labelSource = _series.OrderByDescending(s => s.Points.Count).First();
         double step = pointCount == 1 ? plotWidth : plotWidth / (pointCount - 1);
-        int labelEvery = Math.Max(1, (int)Math.Ceiling(56 / step));
+        double widestLabel = labelSource.Points.Max(p => Text(p.Label, ui, muted).Width);
+        int labelEvery = Math.Max(1, (int)Math.Ceiling((widestLabel + 16) / step));
         for (int i = 0; i < labelSource.Points.Count; i += labelEvery)
         {
             FormattedText category = Text(labelSource.Points[i].Label, ui, muted, step * labelEvery);
