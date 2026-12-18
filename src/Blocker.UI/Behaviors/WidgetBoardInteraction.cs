@@ -13,8 +13,9 @@ namespace Blocker.UI.Behaviors;
 
 /// <summary>
 /// Pointer handling of the dashboard widget board, attached to the <see cref="ItemsControl"/> that hosts a <see cref="WidgetGridPanel"/>:
-/// a tap opens the widget's plugin; a long press (or any press in edit mode) lifts a widget so it can be dragged to a new place, with
-/// the others reflowing live; the resize handle drags the widget's span in whole cells. Esc cancels a gesture. The board view model
+/// a tap opens the widget's plugin; a long press (or any press in edit mode) lifts a widget so it can be dragged to any cell, with
+/// the widgets in its way moving aside live; the resize handle stretches the widget smoothly and snaps it to whole cells on release.
+/// Esc cancels a gesture. The board view model
 /// decides everything that is saved; this class only translates pointer movement into its calls.
 /// </summary>
 internal static class WidgetBoardInteraction
@@ -80,15 +81,6 @@ internal static class WidgetBoardInteraction
         private Point _last;
         private Window? _window;
         private ScrollViewer? _scroll;
-
-        private readonly DragReorder _reorder = new();
-
-        // Resize: spans are measured from where the widget started, so a widget that moves while it grows cannot oscillate.
-        private Point _origin;
-        private Vector _handleOffset;
-        private int _startCols;
-        private int _startRows;
-        private bool _resized;
 
         public Controller(ItemsControl items)
         {
@@ -194,7 +186,8 @@ internal static class WidgetBoardInteraction
                 case Mode.Pressed when Math.Abs(pointer.X - _start.X) > DragDistance || Math.Abs(pointer.Y - _start.Y) > DragDistance:
                     if (Board?.IsEditing == true)
                     {
-                        BeginDrag(pointer);
+                        BeginDrag(_start);
+                        Drag(pointer);
                     }
                     else
                     {
@@ -222,18 +215,23 @@ internal static class WidgetBoardInteraction
 
             (Mode mode, WidgetItemViewModel? item, WidgetBoardViewModel? board, WidgetGridPanel? panel, bool tap) =
                 (_mode, _item, Board, _panel, _longPress.IsEnabled);
-            int index = mode == Mode.Dragging ? panel!.EndDrag() : -1;
+            GridSlot? dropped = mode switch
+            {
+                Mode.Dragging => panel!.EndDrag(),
+                Mode.Resizing => panel!.EndResize(),
+                _ => null,
+            };
             Finish();
             switch (mode)
             {
                 case Mode.Pressed when tap && item is not null:
                     board?.OpenCommand.Execute(item);
                     break;
-                case Mode.Dragging when item is not null:
-                    board?.Move(item, index);
+                case Mode.Dragging when item is not null && dropped is { } cell:
+                    board?.Move(item, cell.Column, cell.Row);
                     break;
-                case Mode.Resizing when _resized:
-                    board?.Commit();
+                case Mode.Resizing when item is not null && dropped is { } size:
+                    board?.Resize(item, size.ColumnSpan, size.RowSpan);
                     break;
             }
 
@@ -267,53 +265,22 @@ internal static class WidgetBoardInteraction
             }
 
             _mode = Mode.Dragging;
-            _reorder.Begin(pointer.X, pointer.Y);
         }
 
-        private void Drag(Point pointer)
-        {
-            if (_panel is not { } panel)
-            {
-                return;
-            }
-
-            panel.MoveDrag(pointer);
-            Control? target = panel.ChildAt(pointer);
-            int to = _reorder.TargetIndex(panel.DragIndex, target is null ? -1 : panel.IndexOfChild(target), pointer.X, pointer.Y);
-            if (to >= 0 && panel.MoveDragTo(to))
-            {
-                _reorder.Swapped(pointer.X, pointer.Y);
-            }
-        }
+        private void Drag(Point pointer) => _panel?.MoveDrag(pointer);
 
         private void BeginResize()
         {
-            if (_panel is null || _container is null || _item is null || _panel.SlotOf(_container) is not { } slot)
+            if (_panel is null || _container is null || !_panel.BeginResize(_container, _start))
             {
                 Finish();
                 return;
             }
 
             _mode = Mode.Resizing;
-            _origin = slot.TopLeft;
-            _handleOffset = new Vector(slot.Right - _start.X, slot.Bottom - _start.Y);
-            (_startCols, _startRows, _resized) = (_item.Cols, _item.Rows, false);
         }
 
-        private void Resize(Point pointer)
-        {
-            if (_panel is not { } panel || _item is not { } item || Board is not { } board)
-            {
-                return;
-            }
-
-            (int cols, int rows) = WidgetGridLayout.SnapSpan(
-                pointer.X + _handleOffset.X - _origin.X,
-                pointer.Y + _handleOffset.Y - _origin.Y,
-                panel.CellWidth,
-                panel.Columns);
-            _resized |= board.Resize(item, cols, rows, commit: false);
-        }
+        private void Resize(Point pointer) => _panel?.MoveResize(pointer);
 
         private void AutoScroll(PointerEventArgs e)
         {
@@ -355,15 +322,15 @@ internal static class WidgetBoardInteraction
                 return;
             }
 
-            (Mode mode, WidgetItemViewModel? item, WidgetGridPanel? panel) = (_mode, _item, _panel);
+            (Mode mode, WidgetGridPanel? panel) = (_mode, _panel);
             Finish();
             if (mode == Mode.Dragging)
             {
                 panel?.CancelDrag();
             }
-            else if (mode == Mode.Resizing && item is not null)
+            else if (mode == Mode.Resizing)
             {
-                Board?.Resize(item, _startCols, _startRows, commit: false);
+                panel?.CancelResize();
             }
         }
 

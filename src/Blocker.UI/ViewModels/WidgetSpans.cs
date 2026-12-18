@@ -1,20 +1,31 @@
 using System.Globalization;
 using Blocker.UI.Sdk;
-using Blocker.UI.Services;
 
 namespace Blocker.UI.ViewModels;
 
 /// <summary>Grid metrics shared by the board panel and the picker, and the size a new widget starts with.</summary>
 internal static class WidgetSpans
 {
-    /// <summary>Height of one grid row in DIPs.</summary>
+    /// <summary>Height of one old grid row in DIPs; four board rows and the gaps between them add up to it.</summary>
     public const double CellHeight = 200;
 
-    /// <summary>Smallest width of one grid column in DIPs.</summary>
+    /// <summary>Height of one board row in DIPs.</summary>
+    public const double RowUnit = 38;
+
+    /// <summary>Board columns that make up one column of the old board when it showed two.</summary>
+    public const int CellsPerLegacyColumn = 8;
+
+    /// <summary>Board rows that make up one old row.</summary>
+    public const int CellsPerLegacyRow = 4;
+
+    /// <summary>Width of an old column in DIPs, used to size the picker previews.</summary>
     public const double CellMinWidth = 300;
 
     /// <summary>Gap between cells in DIPs.</summary>
     public const double Gap = 16;
+
+    /// <summary>Most old rows a widget starts with.</summary>
+    public const int MaxDefaultRows = 3;
 
     // Widget panel padding plus the host header (icon and name) and the gap below it, and the gap host content uses between flat nodes.
     private const double ChromeHeight = 90;
@@ -24,16 +35,17 @@ internal static class WidgetSpans
     // errs on the tall side, so a widget that nearly fits should start one row high instead of leaving a large empty area.
     private const double Slack = 40;
 
-    /// <summary>Gets the placement a widget starts with: one column, as many rows as its content needs.</summary>
+    /// <summary>Gets the size a widget starts with: half the board wide, as many rows as its content needs.</summary>
     /// <param name="contribution">The widget.</param>
-    /// <returns>The placement.</returns>
-    public static WidgetPlacement DefaultPlacement(ContributionViewModel contribution) => new(contribution.Key, 1, DefaultRows(contribution.Node));
+    /// <returns>Columns and rows of the board.</returns>
+    public static (int Cols, int Rows) DefaultSize(ContributionViewModel contribution) =>
+        (CellsPerLegacyColumn, DefaultRows(contribution.Node) * CellsPerLegacyRow);
 
-    /// <summary>Estimates how many rows a rendered widget tree needs (one unless it clearly needs more), from 1 to <see cref="WidgetPlacement.MaxRows"/>.</summary>
+    /// <summary>Estimates how many old rows a rendered widget tree needs (one unless it clearly needs more), from 1 to <see cref="MaxDefaultRows"/>.</summary>
     /// <param name="node">The widget tree.</param>
     /// <returns>The row span.</returns>
     public static int DefaultRows(UiNode node) =>
-        WidgetPlacement.ClampRows((int)Math.Ceiling((ChromeHeight + Height(node) - Slack + Gap) / (CellHeight + Gap)));
+        Math.Clamp((int)Math.Ceiling((ChromeHeight + Height(node) - Slack + Gap) / (CellHeight + Gap)), 1, MaxDefaultRows);
 
     /// <summary>Formats a span for people, for example <c>2 × 1</c> (columns by rows).</summary>
     /// <param name="cols">Columns.</param>

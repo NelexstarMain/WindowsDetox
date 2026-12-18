@@ -6,26 +6,9 @@ namespace Blocker.UI.Tests;
 
 public sealed class WidgetGridLayoutTests
 {
-    [Theory]
-    [InlineData(100, 1)]
-    [InlineData(260, 1)]
-    [InlineData(615, 1)]
-    [InlineData(616, 2)]
-    [InlineData(931, 2)]
-    [InlineData(932, 3)]
-    [InlineData(1247, 3)]
-    [InlineData(1248, 4)]
-    [InlineData(5000, 4)]
-    public void Column_count_follows_the_width(double width, int expected) =>
-        Assert.Equal(expected, WidgetGridLayout.ColumnCount(width));
-
-    [Fact]
-    public void An_unbounded_width_gets_two_columns() =>
-        Assert.Equal(2, WidgetGridLayout.ColumnCount(double.PositiveInfinity));
-
     [Fact]
     public void Cell_width_shares_the_width_after_the_gaps() =>
-        Assert.Equal(260, WidgetGridLayout.CellWidth((2 * 260) + WidgetSpans.Gap, 2), 6);
+        Assert.Equal(30, WidgetGridLayout.CellWidth((16 * 30) + (15 * WidgetSpans.Gap)), 6);
 
     [Fact]
     public void Widgets_with_free_space_below_stretch_to_a_flush_bottom()
@@ -90,24 +73,9 @@ public sealed class WidgetGridLayoutTests
     [Fact]
     public void Height_is_the_rows_plus_the_gaps_between_them()
     {
-        Assert.Equal(WidgetSpans.CellHeight, WidgetGridLayout.Height(1));
-        Assert.Equal((3 * WidgetSpans.CellHeight) + (2 * WidgetSpans.Gap), WidgetGridLayout.Height(3));
+        Assert.Equal(WidgetSpans.RowUnit, WidgetGridLayout.Height(1));
+        Assert.Equal((3 * WidgetSpans.RowUnit) + (2 * WidgetSpans.Gap), WidgetGridLayout.Height(3));
     }
-
-    [Theory]
-    [InlineData(100, 60, 1, 1)]
-    [InlineData(260, 140, 1, 1)]
-    [InlineData(400, 140, 2, 1)]
-    [InlineData(532, 416, 2, 2)]
-    [InlineData(260, 620, 1, 3)]
-    [InlineData(900, 900, 2, 3)]
-    [InlineData(-20, -20, 1, 1)]
-    public void A_dragged_size_snaps_to_the_nearest_whole_spans(double width, double height, int cols, int rows) =>
-        Assert.Equal((cols, rows), WidgetGridLayout.SnapSpan(width, height, 260, 3));
-
-    [Fact]
-    public void A_dragged_width_never_exceeds_the_boards_columns() =>
-        Assert.Equal((1, 1), WidgetGridLayout.SnapSpan(900, 100, 400, 1));
 }
 
 public sealed class WidgetSpansTests

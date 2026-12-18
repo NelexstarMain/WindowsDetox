@@ -49,25 +49,25 @@ public sealed class WidgetLayoutStoreTests : IDisposable
     public void Saved_layout_round_trips_in_order_and_creates_the_directory()
     {
         WidgetLayoutStore store = new(FilePath);
-        WidgetPlacement[] layout = [new("b/two", 2, 3), new("a/one", 1, 1)];
+        WidgetPlacement[] layout = [new("b/two", 8, 0, 8, 12), new("a/one", 0, 0, 8, 4)];
 
         store.Save(layout);
 
         Assert.Equal(layout, new WidgetLayoutStore(FilePath).Load());
         string json = File.ReadAllText(FilePath);
-        Assert.Contains("\"cols\": 2", json, StringComparison.Ordinal);
-        Assert.Contains("\"rows\": 3", json, StringComparison.Ordinal);
+        Assert.Contains("\"width\": 8", json, StringComparison.Ordinal);
+        Assert.Contains("\"height\": 12", json, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Saving_again_replaces_the_previous_layout()
     {
         WidgetLayoutStore store = new(FilePath);
-        store.Save([new("a/one"), new("a/two")]);
+        store.Save([new("a/one", 0, 0, 8, 4), new("a/two", 8, 0, 8, 4)]);
 
-        store.Save([new("a/two", 2, 1)]);
+        store.Save([new("a/two", 0, 0, 16, 4)]);
 
-        Assert.Equal([new WidgetPlacement("a/two", 2, 1)], store.Load());
+        Assert.Equal([new WidgetPlacement("a/two", 0, 0, 16, 4)], store.Load());
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(FilePath)!, "*.tmp"));
     }
 
@@ -93,10 +93,10 @@ public sealed class WidgetLayoutStoreTests : IDisposable
         WidgetLayoutStore store = new(FilePath);
 
         Assert.Null(store.Load());
-        store.Save([new("a/one")]);
+        store.Save([new("a/one", 0, 0, 8, 4)]);
 
         Assert.Equal(content, File.ReadAllText(FilePath + ".bad"));
-        Assert.Equal([new WidgetPlacement("a/one")], store.Load());
+        Assert.Equal([new WidgetPlacement("a/one", 0, 0, 8, 4)], store.Load());
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class WidgetLayoutStoreTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, content);
 
-        Assert.Equal([new WidgetPlacement("a/one"), new WidgetPlacement("d/four", 2, 1)], new WidgetLayoutStore(FilePath).Load());
+        Assert.Equal([new WidgetPlacement("a/one", 0, 0, 8, 4), new WidgetPlacement("d/four", 0, 4, 16, 4)], new WidgetLayoutStore(FilePath).Load());
         Assert.Equal(content, File.ReadAllText(FilePath + ".bad"));
     }
 
@@ -114,7 +114,7 @@ public sealed class WidgetLayoutStoreTests : IDisposable
     public void A_readable_file_leaves_no_bad_copy()
     {
         WidgetLayoutStore store = new(FilePath);
-        store.Save([new("a/one")]);
+        store.Save([new("a/one", 0, 0, 8, 4)]);
 
         store.Load();
 
@@ -126,7 +126,7 @@ public sealed class WidgetLayoutStoreTests : IDisposable
     {
         Directory.CreateDirectory(FilePath);   // the final move cannot replace a directory
 
-        Assert.ThrowsAny<Exception>(() => new WidgetLayoutStore(FilePath).Save([new("a/two")]));
+        Assert.ThrowsAny<Exception>(() => new WidgetLayoutStore(FilePath).Save([new("a/two", 0, 0, 8, 4)]));
 
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(FilePath)!, "*.tmp"));
     }
@@ -138,9 +138,9 @@ public sealed class WidgetLayoutStoreTests : IDisposable
         File.WriteAllText(FilePath + ".tmp", "half written");
         WidgetLayoutStore store = new(FilePath);
 
-        store.Save([new("a/one")]);
+        store.Save([new("a/one", 0, 0, 8, 4)]);
 
-        Assert.Equal([new WidgetPlacement("a/one")], store.Load());
+        Assert.Equal([new WidgetPlacement("a/one", 0, 0, 8, 4)], store.Load());
     }
 
     [Fact]
@@ -149,28 +149,28 @@ public sealed class WidgetLayoutStoreTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, """[{"key":"a/one"},{"key":" "},{"key":"a/one","cols":2},{"key":"a/two","cols":2,"rows":2}]""");
 
-        Assert.Equal([new WidgetPlacement("a/one"), new WidgetPlacement("a/two", 2, 2)], new WidgetLayoutStore(FilePath).Load());
+        Assert.Equal([new WidgetPlacement("a/one", 0, 0, 8, 4), new WidgetPlacement("a/two", 0, 4, 16, 8)], new WidgetLayoutStore(FilePath).Load());
     }
 
     [Fact]
-    public void Files_from_before_spans_existed_read_small_as_one_by_one_and_wide_as_two_by_one()
+    public void Files_from_before_spans_existed_read_small_as_half_the_board_wide_and_wide_as_all_of_it()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, """[{"key":"a/one","size":"Small"},{"key":"a/two","size":"Wide"},{"key":"a/three","size":"wide"},{"key":"a/four"}]""");
 
         Assert.Equal(
-            [new WidgetPlacement("a/one"), new WidgetPlacement("a/two", 2, 1), new WidgetPlacement("a/three", 2, 1), new WidgetPlacement("a/four")],
+            [new WidgetPlacement("a/one", 0, 0, 8, 4), new WidgetPlacement("a/two", 0, 4, 16, 4), new WidgetPlacement("a/three", 0, 8, 16, 4), new WidgetPlacement("a/four", 8, 0, 8, 4)],
             new WidgetLayoutStore(FilePath).Load());
     }
 
     [Fact]
-    public void Explicit_spans_win_over_a_legacy_size_and_are_limited_to_the_grid()
+    public void Explicit_old_spans_win_over_a_legacy_size_and_are_limited_to_the_old_grid()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, """[{"key":"a/one","size":"Wide","cols":1,"rows":2},{"key":"a/two","cols":9,"rows":9},{"key":"a/three","cols":0,"rows":-1}]""");
 
         Assert.Equal(
-            [new WidgetPlacement("a/one", 1, 2), new WidgetPlacement("a/two", 2, 3), new WidgetPlacement("a/three")],
+            [new WidgetPlacement("a/one", 0, 0, 8, 8), new WidgetPlacement("a/two", 0, 8, 16, 12), new WidgetPlacement("a/three", 8, 0, 8, 4)],
             new WidgetLayoutStore(FilePath).Load());
     }
 }

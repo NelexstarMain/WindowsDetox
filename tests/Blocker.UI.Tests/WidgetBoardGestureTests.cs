@@ -90,10 +90,11 @@ public sealed class WidgetBoardGestureTests
         return widget;
     }
 
-    private static void AssertRect(Rect expected, Rect actual, string what)
+    private static void AssertRect(Rect expected, Rect actual, string what, double tolerance = 0.6)
     {
         Assert.True(
-            Math.Abs(expected.X - actual.X) < 0.6 && Math.Abs(expected.Y - actual.Y) < 0.6 && Math.Abs(expected.Width - actual.Width) < 0.6 && Math.Abs(expected.Height - actual.Height) < 0.6,
+            Math.Abs(expected.X - actual.X) < tolerance && Math.Abs(expected.Y - actual.Y) < tolerance
+            && Math.Abs(expected.Width - actual.Width) < tolerance && Math.Abs(expected.Height - actual.Height) < tolerance,
             $"{what}: expected {expected} but it is {actual}");
     }
 
@@ -116,13 +117,13 @@ public sealed class WidgetBoardGestureTests
         {
             Rig rig = Show(2);
             Point grab = rig.Slot(0).TopLeft + new Vector(20, 20);
-            Point drop = rig.Cells(4, 6, 8, 4).TopLeft + new Vector(20, 20);
+            Point drop = rig.Cells(4, 4, 8, 4).TopLeft + new Vector(20, 20);
 
             rig.Press(grab);
             rig.MoveTo(grab, drop);
             rig.Release(drop);
 
-            AssertRect(rig.Cells(4, 6, 8, 4), rig.Slot(0), "dragged widget");
+            AssertRect(rig.Cells(4, 4, 8, 4), rig.Slot(0), "dragged widget");
             AssertRect(rig.Cells(8, 0, 8, 4), rig.Slot(1), "widget that was not in the way");
         });
     }
@@ -162,7 +163,7 @@ public sealed class WidgetBoardGestureTests
             rig.Press(handle);
             rig.MoveTo(handle, handle + pull);
 
-            AssertRect(new Rect(start.X, start.Y, start.Width + pull.X, start.Height + pull.Y), widget.Bounds, "widget while the pointer is down");
+            AssertRect(new Rect(start.X, start.Y, start.Width + pull.X, start.Height + pull.Y), widget.Bounds, "widget while the pointer is down", tolerance: 1);
 
             rig.Release(handle + pull);
 

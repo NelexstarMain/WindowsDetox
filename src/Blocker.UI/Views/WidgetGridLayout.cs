@@ -1,4 +1,3 @@
-using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Views;
@@ -10,23 +9,13 @@ namespace Blocker.UI.Views;
 /// <param name="RowSpan">Rows it covers.</param>
 internal readonly record struct GridSlot(int Column, int Row, int ColumnSpan, int RowSpan);
 
-/// <summary>Pure grid maths of the dashboard board: column count, first-fit packing and snapping a dragged size to spans.</summary>
+/// <summary>Pure grid maths of the dashboard board: cell geometry, and the first-fit packing the old two-column board used (kept to migrate its layouts).</summary>
 internal static class WidgetGridLayout
 {
-    /// <summary>Most columns the board uses, however wide the window is.</summary>
-    public const int MaxColumns = 4;
-
-    /// <summary>Gets the number of columns that fit <paramref name="width"/> (at least one).</summary>
+    /// <summary>Gets the width of one of the board's columns once the available width is shared out.</summary>
     /// <param name="width">Available width in DIPs.</param>
-    /// <returns>A value from 1 to <see cref="MaxColumns"/>.</returns>
-    public static int ColumnCount(double width) =>
-        double.IsFinite(width) ? Math.Clamp((int)Math.Floor((width + WidgetSpans.Gap) / (WidgetSpans.CellMinWidth + WidgetSpans.Gap)), 1, MaxColumns) : 2;
-
-    /// <summary>Gets the width of one column once the available width is shared out.</summary>
-    /// <param name="width">Available width in DIPs.</param>
-    /// <param name="columns">Number of columns.</param>
     /// <returns>The column width.</returns>
-    public static double CellWidth(double width, int columns) => Math.Max(0, (width - (WidgetSpans.Gap * (columns - 1))) / columns);
+    public static double CellWidth(double width) => Math.Max(0, (width - (WidgetSpans.Gap * (BoardGrid.Columns - 1))) / BoardGrid.Columns);
 
     /// <summary>
     /// Places widgets in order, each at the first free spot that fits (scanning rows top to bottom, then columns left to right),
@@ -79,23 +68,10 @@ internal static class WidgetGridLayout
     /// <returns>The row count, zero for none.</returns>
     public static int RowCount(IReadOnlyList<GridSlot> slots) => slots.Count == 0 ? 0 : slots.Max(s => s.Row + s.RowSpan);
 
-    /// <summary>Gets the height of <paramref name="rows"/> rows including the gaps between them.</summary>
+    /// <summary>Gets the height of <paramref name="rows"/> board rows including the gaps between them.</summary>
     /// <param name="rows">Row count.</param>
     /// <returns>The height in DIPs.</returns>
-    public static double Height(int rows) => rows <= 0 ? 0 : WidgetSpans.SlotHeight(rows);
-
-    /// <summary>Snaps a dragged size to the nearest whole spans.</summary>
-    /// <param name="width">Dragged width in DIPs, measured from the widget's top-left corner.</param>
-    /// <param name="height">Dragged height in DIPs.</param>
-    /// <param name="cellWidth">Width of one column.</param>
-    /// <param name="columns">Number of columns on the board.</param>
-    /// <returns>Columns (at most <see cref="WidgetPlacement.MaxCols"/> and the board's columns) and rows (at most <see cref="WidgetPlacement.MaxRows"/>).</returns>
-    public static (int Cols, int Rows) SnapSpan(double width, double height, double cellWidth, int columns)
-    {
-        int cols = (int)Math.Round((width + WidgetSpans.Gap) / (cellWidth + WidgetSpans.Gap));
-        int rows = (int)Math.Round((height + WidgetSpans.Gap) / (WidgetSpans.CellHeight + WidgetSpans.Gap));
-        return (Math.Clamp(cols, 1, Math.Min(WidgetPlacement.MaxCols, columns)), WidgetPlacement.ClampRows(rows));
-    }
+    public static double Height(int rows) => rows <= 0 ? 0 : (rows * WidgetSpans.RowUnit) + ((rows - 1) * WidgetSpans.Gap);
 
     private static GridSlot Place(List<bool[]> occupied, int columns, int cols, int rows)
     {

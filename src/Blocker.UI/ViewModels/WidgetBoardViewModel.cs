@@ -1,12 +1,13 @@
 using System.Collections.ObjectModel;
 using Blocker.UI.Services;
+using Blocker.UI.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Blocker.UI.ViewModels;
 
 /// <summary>
-/// The user's dashboard widgets: which plugin widgets are shown, in which order and grid span. Until the user changes the board for
+/// The user's dashboard widgets: which plugin widgets are shown and where each sits on the 16-column <see cref="BoardGrid"/>. Until the user changes the board for
 /// the first time, every available widget is shown; afterwards only the chosen ones are, and the choice is saved after every change.
 /// </summary>
 internal sealed partial class WidgetBoardViewModel : ObservableObject
@@ -14,6 +15,7 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
     private readonly IWidgetLayoutStore _store;
     private readonly INavigator _navigator;
     private IReadOnlyList<ContributionViewModel> _available = [];
+    private BoardGrid _grid = new([]);
     private List<WidgetPlacement>? _layout;
     private bool _loaded;
 
@@ -62,18 +64,25 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
             _loaded = true;
         }
 
-        IEnumerable<WidgetPlacement> wanted = _layout ?? _available.Select(WidgetSpans.DefaultPlacement);
+        List<WidgetPlacement> wanted = [.. _layout ?? FirstRunLayout()];
         HashSet<string> seen = new(StringComparer.Ordinal);
-        List<WidgetItemViewModel> next = [];
-        foreach (WidgetPlacement placement in wanted)
+        List<WidgetPlacement> shown = [.. wanted.Where(p => _available.Any(c => c.Key == p.Key) && seen.Add(p.Key))];
+        foreach (string gone in _grid.Placements.Select(p => p.Id).Where(id => !seen.Contains(id)).ToList())
         {
-            ContributionViewModel? contribution = _available.FirstOrDefault(c => c.Key == placement.Key);
-            if (contribution is null || !seen.Add(placement.Key))
-            {
-                continue;
-            }
+            _grid.Remove(gone);
+        }
 
-            next.Add(Items.FirstOrDefault(i => i.Contribution == contribution) ?? new WidgetItemViewModel(contribution, placement.Cols, placement.Rows) { IsEditing = IsEditing });
+        foreach (WidgetPlacement placement in shown.Where(p => !_grid.Contains(p.Key)))
+        {
+            _grid.AddAt(placement.Key, placement.Slot);
+        }
+
+        List<WidgetItemViewModel> next = [];
+        foreach (WidgetPlacement placement in shown)
+        {
+            ContributionViewModel contribution = _available.First(c => c.Key == placement.Key);
+            WidgetItemViewModel item = Items.FirstOrDefault(i => i.Contribution == contribution) ?? new WidgetItemViewModel(contribution, _grid.SlotOf(placement.Key)) { IsEditing = IsEditing };
+            next.Add(item);
         }
 
         if (!Items.SequenceEqual(next))
@@ -85,10 +94,11 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
             }
         }
 
+        ApplyGrid();
         Changed();
     }
 
-    /// <summary>Adds an available widget at the end of the board.</summary>
+    /// <summary>Adds an available widget at the first free place of the board.</summary>
     /// <param name="contribution">The widget.</param>
     /// <returns><see langword="true"/> when it was added; <see langword="false"/> when it is already there or no longer offered.</returns>
     public bool Add(ContributionViewModel contribution)
@@ -98,54 +108,27 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
             return false;
         }
 
-        WidgetPlacement placement = WidgetSpans.DefaultPlacement(contribution);
-        Items.Add(new WidgetItemViewModel(contribution, placement.Cols, placement.Rows) { IsEditing = IsEditing });
+        (int cols, int rows) = WidgetSpans.DefaultSize(contribution);
+        Items.Add(new WidgetItemViewModel(contribution, _grid.Add(contribution.Key, cols, rows)) { IsEditing = IsEditing });
         Commit();
         return true;
     }
 
-    /// <summary>Moves a widget to another position; the order is saved.</summary>
+    /// <summary>Moves a widget to another cell; widgets in the way move to the nearest free place. The layout is saved.</summary>
     /// <param name="item">The widget.</param>
-    /// <param name="newIndex">Target position, limited to the board.</param>
-    /// <returns><see langword="true"/> when the order changed.</returns>
-    public bool Move(WidgetItemViewModel item, int newIndex)
-    {
-        int from = Items.IndexOf(item);
-        int to = Math.Clamp(newIndex, 0, Math.Max(0, Items.Count - 1));
-        if (from < 0 || from == to)
-        {
-            return false;
-        }
+    /// <param name="column">First column wanted.</param>
+    /// <param name="row">First row wanted.</param>
+    /// <returns><see langword="true"/> when something moved.</returns>
+    public bool Move(WidgetItemViewModel item, int column, int row) =>
+        Items.Contains(item) && Rearrange(grid => grid.Move(item.Contribution.Key, column, row));
 
-        Items.Move(from, to);
-        Commit();
-        return true;
-    }
-
-    /// <summary>Changes how many grid cells a widget spans.</summary>
+    /// <summary>Changes how many cells a widget spans, keeping its top-left cell; widgets in the way move to the nearest free place. The layout is saved.</summary>
     /// <param name="item">The widget.</param>
-    /// <param name="cols">Columns, limited to 1 through <see cref="WidgetPlacement.MaxCols"/>.</param>
-    /// <param name="rows">Rows, limited to 1 through <see cref="WidgetPlacement.MaxRows"/>.</param>
-    /// <param name="commit">Whether to save now; pass <see langword="false"/> while a resize gesture is live and call <see cref="Commit"/> on release.</param>
-    /// <returns><see langword="true"/> when the span changed.</returns>
-    public bool Resize(WidgetItemViewModel item, int cols, int rows, bool commit = true)
-    {
-        cols = WidgetPlacement.ClampCols(cols);
-        rows = WidgetPlacement.ClampRows(rows);
-        if (!Items.Contains(item) || (item.Cols == cols && item.Rows == rows))
-        {
-            return false;
-        }
-
-        item.Cols = cols;
-        item.Rows = rows;
-        if (commit)
-        {
-            Commit();
-        }
-
-        return true;
-    }
+    /// <param name="cols">Columns wanted, limited to <see cref="BoardGrid.MinCols"/> and the right edge of the board.</param>
+    /// <param name="rows">Rows wanted, limited to <see cref="BoardGrid.MinRows"/> through <see cref="BoardGrid.MaxRows"/>.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    public bool Resize(WidgetItemViewModel item, int cols, int rows) =>
+        Items.Contains(item) && Rearrange(grid => grid.Resize(item.Contribution.Key, cols, rows));
 
     /// <summary>Gets whether a widget is on the dashboard.</summary>
     /// <param name="contribution">The widget.</param>
@@ -168,6 +151,7 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
     {
         if (item is not null && Items.Remove(item))
         {
+            _grid.Remove(item.Contribution.Key);
             Commit();
         }
     }
@@ -186,7 +170,7 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
     {
         _layout =
         [
-            .. Items.Select(i => new WidgetPlacement(i.Contribution.Key, i.Cols, i.Rows)),
+            .. Items.Select(i => new WidgetPlacement(i.Contribution.Key, i.Column, i.Row, i.Cols, i.Rows)),
             .. (_layout ?? []).Where(p => !_available.Any(c => c.Key == p.Key)),
         ];
         try
@@ -202,6 +186,34 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
         Changed();
     }
 
+    private List<WidgetPlacement> FirstRunLayout()
+    {
+        _grid = new BoardGrid([]);
+        return [.. BoardGrid.FromLegacy(_available.Select(c => (c.Key, 1, WidgetSpans.DefaultRows(c.Node)))).Placements.Select(p => WidgetPlacement.At(p.Id, p.Slot))];
+    }
+
+    private bool Rearrange(Action<BoardGrid> change)
+    {
+        List<(string Id, GridSlot Slot)> before = [.. _grid.Placements];
+        change(_grid);
+        if (before.SequenceEqual(_grid.Placements))
+        {
+            return false;
+        }
+
+        ApplyGrid();
+        Commit();
+        return true;
+    }
+
+    private void ApplyGrid()
+    {
+        foreach (WidgetItemViewModel item in Items)
+        {
+            item.Place(_grid.SlotOf(item.Contribution.Key));
+        }
+    }
+
     private void Changed()
     {
         OnPropertyChanged(nameof(HasAvailable));
@@ -211,9 +223,15 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
     }
 }
 
-/// <summary>A widget on the dashboard with its grid span and edit state.</summary>
+/// <summary>A widget on the dashboard with its cell position, size and edit state.</summary>
 internal sealed partial class WidgetItemViewModel : ObservableObject
 {
+    [ObservableProperty]
+    private int _column;
+
+    [ObservableProperty]
+    private int _row;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SpanLabel))]
     private int _cols;
@@ -227,13 +245,11 @@ internal sealed partial class WidgetItemViewModel : ObservableObject
 
     /// <summary>Creates the item.</summary>
     /// <param name="contribution">The plugin widget.</param>
-    /// <param name="cols">Columns the widget spans.</param>
-    /// <param name="rows">Rows the widget spans.</param>
-    public WidgetItemViewModel(ContributionViewModel contribution, int cols, int rows)
+    /// <param name="slot">Where the widget sits on the board.</param>
+    public WidgetItemViewModel(ContributionViewModel contribution, GridSlot slot)
     {
         Contribution = contribution;
-        _cols = WidgetPlacement.ClampCols(cols);
-        _rows = WidgetPlacement.ClampRows(rows);
+        (_column, _row, _cols, _rows) = (slot.Column, slot.Row, slot.ColumnSpan, slot.RowSpan);
         contribution.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ContributionViewModel.Icon))
@@ -253,6 +269,13 @@ internal sealed partial class WidgetItemViewModel : ObservableObject
     /// <summary>Gets whether the plugin has an icon.</summary>
     public bool HasIcon => !string.IsNullOrEmpty(Contribution.Icon);
 
-    /// <summary>Gets the span as <c>columns × rows</c>.</summary>
+    /// <summary>Gets the size as <c>columns × rows</c>.</summary>
     public string SpanLabel => WidgetSpans.Label(Cols, Rows);
+
+    /// <summary>Takes the position and size the board decided on.</summary>
+    /// <param name="slot">The slot.</param>
+    public void Place(GridSlot slot)
+    {
+        (Column, Row, Cols, Rows) = (slot.Column, slot.Row, slot.ColumnSpan, slot.RowSpan);
+    }
 }

@@ -9,54 +9,79 @@ using Blocker.UI.ViewModels;
 namespace Blocker.UI.Views;
 
 /// <summary>
-/// Lays children out on a grid like an Android home screen: the column count follows the width, rows have a fixed height, each child
-/// spans <see cref="ColumnSpanProperty"/> by <see cref="RowSpanProperty"/> cells and is placed at the first free spot (dense, in order).
-/// Children slide (and grow or shrink) to their new place with <see cref="Motion.Normal"/> ease-out whenever the order or a span changes,
-/// continuing from where they are drawn if the target changes mid-flight; the first layout and a changing window width never animate.
-/// One child can be lifted and dragged around while the rest reflow around its virtual position and settles into its slot on drop;
-/// the owner commits the order on drop.
+/// Lays children out on the board's 16 columns: each child sits at <see cref="ColumnProperty"/>, <see cref="RowProperty"/> and covers
+/// <see cref="ColumnSpanProperty"/> by <see cref="RowSpanProperty"/> cells. Children slide (and grow or shrink) to their new place with
+/// <see cref="Motion.Normal"/> ease-out whenever a cell value changes, continuing from where they are drawn if the target changes
+/// mid-flight; the first layout and a changing window width never animate. One child can be lifted and dragged, or resized by its
+/// corner, while a <see cref="BoardGrid"/> preview moves the others out of its way; the child follows the pointer smoothly and settles
+/// on the cells on release. The owner commits the result.
 /// </summary>
 internal sealed class WidgetGridPanel : Panel
 {
+    /// <summary>Identifies the <c>Column</c> attached property.</summary>
+    public static readonly AttachedProperty<int> ColumnProperty =
+        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("Column");
+
+    /// <summary>Identifies the <c>Row</c> attached property.</summary>
+    public static readonly AttachedProperty<int> RowProperty =
+        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("Row");
+
     /// <summary>Identifies the <c>ColumnSpan</c> attached property.</summary>
     public static readonly AttachedProperty<int> ColumnSpanProperty =
-        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("ColumnSpan", 1);
+        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("ColumnSpan", WidgetSpans.CellsPerLegacyColumn);
 
     /// <summary>Identifies the <c>RowSpan</c> attached property.</summary>
     public static readonly AttachedProperty<int> RowSpanProperty =
-        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("RowSpan", 1);
+        AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("RowSpan", WidgetSpans.CellsPerLegacyRow);
 
     private const int LiftedZ = 100;
     private const int SettlingZ = 50;
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
-    static WidgetGridPanel() => AffectsParentMeasure<WidgetGridPanel>(ColumnSpanProperty, RowSpanProperty);
+    static WidgetGridPanel() => AffectsParentMeasure<WidgetGridPanel>(ColumnProperty, RowProperty, ColumnSpanProperty, RowSpanProperty);
 
     private readonly Dictionary<Control, Rect> _rects = [];
     private readonly ReflowAnimator<Control> _reflow = new(Motion.Normal, Motion.EaseOut);
     private readonly HashSet<Control> _raised = [];
+    private readonly Dictionary<Control, string> _ids = [];
     private List<Control> _arranged = [];
     private GridSlot[] _slots = [];
-    private List<Control>? _order;
+    private BoardGrid? _gestureStart;
+    private BoardGrid? _preview;
     private Control? _dragged;
+    private Control? _resizing;
     private Point _grab;
     private Point _dragTopLeft;
+    private Point _resizeOrigin;
+    private Vector _resizeHandleOffset;
+    private Rect _resizeFree;
     private double _width;
     private bool _widthChanged;
     private bool _hasArranged;
     private bool _ticking;
 
-    /// <summary>Gets the number of columns of the last layout.</summary>
-    public int Columns { get; private set; } = 1;
-
     /// <summary>Gets the width of one column of the last layout.</summary>
     public double CellWidth { get; private set; }
 
-    /// <summary>Gets the child that is being dragged, if any.</summary>
-    public Control? DraggedChild => _dragged;
+    /// <summary>Gets the first column of a child.</summary>
+    /// <param name="element">The child.</param>
+    /// <returns>The zero-based column.</returns>
+    public static int GetColumn(Control element) => element.GetValue(ColumnProperty);
 
-    /// <summary>Gets the position the dragged child would take if dropped now, or -1 when nothing is dragged.</summary>
-    public int DragIndex => _order is null || _dragged is null ? -1 : _order.IndexOf(_dragged);
+    /// <summary>Sets the first column of a child.</summary>
+    /// <param name="element">The child.</param>
+    /// <param name="value">The zero-based column.</param>
+    public static void SetColumn(Control element, int value) => element.SetValue(ColumnProperty, value);
+
+    /// <summary>Gets the first row of a child.</summary>
+    /// <param name="element">The child.</param>
+    /// <returns>The zero-based row.</returns>
+    public static int GetRow(Control element) => element.GetValue(RowProperty);
+
+    /// <summary>Sets the first row of a child.</summary>
+    /// <param name="element">The child.</param>
+    /// <param name="value">The zero-based row.</param>
+    public static void SetRow(Control element, int value) => element.SetValue(RowProperty, value);
 
     /// <summary>Gets the columns a child spans.</summary>
     /// <param name="element">The child.</param>
@@ -78,31 +103,10 @@ internal sealed class WidgetGridPanel : Panel
     /// <param name="value">The row span.</param>
     public static void SetRowSpan(Control element, int value) => element.SetValue(RowSpanProperty, value);
 
-    /// <summary>Gets the layout slot of a child, without any slide or drag offset.</summary>
+    /// <summary>Gets the layout slot of a child, without any slide, drag or free-resize offset.</summary>
     /// <param name="child">The child.</param>
     /// <returns>The slot in the panel's coordinates, or <see langword="null"/> when the child has not been laid out.</returns>
     public Rect? SlotOf(Control child) => _rects.TryGetValue(child, out Rect rect) ? rect : null;
-
-    /// <summary>Gets the child whose slot contains a point (in the current, possibly virtual, order).</summary>
-    /// <param name="point">Point in the panel's coordinates.</param>
-    /// <returns>The child, or <see langword="null"/> for the gaps and empty space.</returns>
-    public Control? ChildAt(Point point)
-    {
-        for (int i = 0; i < _arranged.Count; i++)
-        {
-            if (SlotRect(_slots[i]).Contains(point))
-            {
-                return _arranged[i];
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Gets the position of a child in the current, possibly virtual, order.</summary>
-    /// <param name="child">The child.</param>
-    /// <returns>The index, or -1.</returns>
-    public int IndexOfChild(Control child) => _arranged.IndexOf(child);
 
     /// <summary>Lifts a child (slightly larger, with a shadow) so it can follow the pointer.</summary>
     /// <param name="child">The child.</param>
@@ -110,7 +114,7 @@ internal sealed class WidgetGridPanel : Panel
     /// <returns><see langword="true"/> when the drag started.</returns>
     public bool BeginDrag(Control child, Point pointer)
     {
-        if (_dragged is not null || !_rects.TryGetValue(child, out Rect slot))
+        if (_dragged is not null || _resizing is not null || !_rects.TryGetValue(child, out Rect slot))
         {
             return false;
         }
@@ -118,7 +122,7 @@ internal sealed class WidgetGridPanel : Panel
         // Grab the child where it is drawn now, which differs from its slot while it is still sliding.
         Rect shown = ToRect(_reflow.Current(child, Clock.Elapsed));
         _dragged = child;
-        _order = [.. _arranged];
+        StartGesture();
         _grab = new Point(pointer.X - shown.X, pointer.Y - shown.Y);
         _dragTopLeft = shown.TopLeft;
         ApplyDragOffset(TranslateOf(child), slot);
@@ -134,56 +138,102 @@ internal sealed class WidgetGridPanel : Panel
         return true;
     }
 
-    /// <summary>Moves the dragged child with the pointer.</summary>
+    /// <summary>Moves the dragged child with the pointer; the others move out of the way of the cell it would land on.</summary>
     /// <param name="pointer">Pointer position in the panel's coordinates.</param>
     public void MoveDrag(Point pointer)
     {
-        if (_dragged is null)
+        if (_dragged is null || _gestureStart is null)
         {
             return;
         }
 
         _dragTopLeft = new Point(pointer.X - _grab.X, pointer.Y - _grab.Y);
+        int column = (int)Math.Round(_dragTopLeft.X / (CellWidth + WidgetSpans.Gap));
+        int row = (int)Math.Round(_dragTopLeft.Y / (WidgetSpans.RowUnit + WidgetSpans.Gap));
+        string id = _ids[_dragged];
+        BoardGrid next = _gestureStart.Clone();
+        next.Move(id, column, row);
+        if (!next.Placements.SequenceEqual((_preview ?? _gestureStart).Placements))
+        {
+            _preview = next;
+            InvalidateMeasure();
+        }
+
         if (_rects.TryGetValue(_dragged, out Rect slot))
         {
             ApplyDragOffset(TranslateOf(_dragged), slot);
         }
     }
 
-    /// <summary>Moves the dragged child to another position of the virtual order; the other children slide out of the way.</summary>
-    /// <param name="index">The new position.</param>
-    /// <returns><see langword="true"/> when the order changed.</returns>
-    public bool MoveDragTo(int index)
+    /// <summary>Drops the dragged child; it settles into its cells.</summary>
+    /// <returns>The slot it was dropped on, or <see langword="null"/> when nothing was dragged.</returns>
+    public GridSlot? EndDrag()
     {
-        if (_order is null || _dragged is null)
+        GridSlot? slot = _dragged is { } child && _ids.TryGetValue(child, out string? id) ? (_preview ?? _gestureStart)?.SlotOf(id) : null;
+        ReleaseGesture();
+        return slot;
+    }
+
+    /// <summary>Ends the drag without keeping the preview: every child slides back to where it was.</summary>
+    public void CancelDrag() => ReleaseGesture();
+
+    /// <summary>Starts resizing a child by its bottom-right corner.</summary>
+    /// <param name="child">The child.</param>
+    /// <param name="pointer">Pointer position in the panel's coordinates, on the corner handle.</param>
+    /// <returns><see langword="true"/> when the resize started.</returns>
+    public bool BeginResize(Control child, Point pointer)
+    {
+        if (_dragged is not null || _resizing is not null || !_rects.TryGetValue(child, out Rect slot))
         {
             return false;
         }
 
-        int from = _order.IndexOf(_dragged);
-        index = Math.Clamp(index, 0, _order.Count - 1);
-        if (from < 0 || from == index)
-        {
-            return false;
-        }
-
-        _order.RemoveAt(from);
-        _order.Insert(index, _dragged);
-        InvalidateMeasure();
+        _resizing = child;
+        StartGesture();
+        _resizeOrigin = slot.TopLeft;
+        _resizeHandleOffset = new Vector(slot.Right - pointer.X, slot.Bottom - pointer.Y);
+        _resizeFree = slot;
+        _raised.Remove(child);
+        child.ZIndex = LiftedZ;
         return true;
     }
 
-    /// <summary>Drops the dragged child; the child settles into its slot.</summary>
-    /// <returns>The position it was dropped at, or -1 when nothing was dragged.</returns>
-    public int EndDrag()
+    /// <summary>Resizes the child to follow the pointer exactly (within the size limits); the others move out of the way of the cells it would snap to.</summary>
+    /// <param name="pointer">Pointer position in the panel's coordinates.</param>
+    public void MoveResize(Point pointer)
     {
-        int index = DragIndex;
-        ReleaseDrag();
-        return index;
+        if (_resizing is not { } child || _gestureStart is null)
+        {
+            return;
+        }
+
+        GridSlot start = _gestureStart.SlotOf(_ids[child]);
+        double width = Math.Clamp(pointer.X + _resizeHandleOffset.X - _resizeOrigin.X, SpanWidth(BoardGrid.MinCols), SpanWidth(BoardGrid.Columns - start.Column));
+        double height = Math.Clamp(pointer.Y + _resizeHandleOffset.Y - _resizeOrigin.Y, WidgetGridLayout.Height(BoardGrid.MinRows), WidgetGridLayout.Height(BoardGrid.MaxRows));
+        _resizeFree = new Rect(_resizeOrigin.X, _resizeOrigin.Y, width, height);
+        int cols = (int)Math.Round((width + WidgetSpans.Gap) / (CellWidth + WidgetSpans.Gap));
+        int rows = (int)Math.Round((height + WidgetSpans.Gap) / (WidgetSpans.RowUnit + WidgetSpans.Gap));
+        BoardGrid next = _gestureStart.Clone();
+        next.Resize(_ids[child], cols, rows);
+        if (!next.Placements.SequenceEqual((_preview ?? _gestureStart).Placements))
+        {
+            _preview = next;
+        }
+
+        InvalidateMeasure();
     }
 
-    /// <summary>Ends the drag without keeping the virtual order: every child slides back to where it was.</summary>
-    public void CancelDrag() => ReleaseDrag();
+    /// <summary>Ends the resize; the child settles on the cells it snapped to.</summary>
+    /// <returns>The slot it snapped to, or <see langword="null"/> when nothing was resized.</returns>
+    public GridSlot? EndResize()
+    {
+        GridSlot? slot = _resizing is { } child && _ids.TryGetValue(child, out string? id) ? (_preview ?? _gestureStart)?.SlotOf(id) : null;
+        ReleaseGesture();
+        return slot;
+    }
+
+    /// <summary>Ends the resize without keeping the preview: every child slides back to where it was.</summary>
+    public void CancelResize() => ReleaseGesture();
 
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
@@ -191,22 +241,21 @@ internal sealed class WidgetGridPanel : Panel
         double width = double.IsInfinity(availableSize.Width) ? WidgetSpans.SlotWidth(2) : availableSize.Width;
         _widthChanged |= Math.Abs(width - _width) > 0.5;
         _width = width;
-        Columns = WidgetGridLayout.ColumnCount(width);
-        CellWidth = WidgetGridLayout.CellWidth(width, Columns);
+        CellWidth = WidgetGridLayout.CellWidth(width);
 
         List<Control> natural = [.. Children];
-        if (_dragged is not null && !natural.Contains(_dragged))
+        if ((_dragged is not null && !natural.Contains(_dragged)) || (_resizing is not null && !natural.Contains(_resizing)))
         {
-            _dragged = null;
-            _order = null;
+            (_dragged, _resizing) = (null, null);
+            ClearGesture();
         }
 
-        _arranged = _order is null ? natural : [.. _order.Where(natural.Contains), .. natural.Where(c => !_order.Contains(c))];
-        _slots = WidgetGridLayout.FillBottom(WidgetGridLayout.Pack([.. _arranged.Select(c => (GetColumnSpan(c), GetRowSpan(c)))], Columns));
+        _arranged = natural;
+        _slots = [.. _arranged.Select(SlotFor)];
         for (int i = 0; i < _arranged.Count; i++)
         {
-            Rect slot = SlotRect(_slots[i]);
-            _arranged[i].Measure(slot.Size);
+            Size size = _arranged[i] == _resizing ? _resizeFree.Size : SlotRect(_slots[i]).Size;
+            _arranged[i].Measure(size);
         }
 
         foreach (Control gone in _rects.Keys.Where(k => !natural.Contains(k)).ToList())
@@ -217,7 +266,8 @@ internal sealed class WidgetGridPanel : Panel
 
         _reflow.Prune(natural);
 
-        return new Size(width, WidgetGridLayout.Height(WidgetGridLayout.RowCount(_slots)));
+        double height = WidgetGridLayout.Height(WidgetGridLayout.RowCount(_slots));
+        return new Size(width, _resizing is null ? height : Math.Max(height, _resizeFree.Bottom));
     }
 
     /// <inheritdoc />
@@ -236,6 +286,11 @@ internal sealed class WidgetGridPanel : Panel
                 _reflow.Hold(child, new Box(_dragTopLeft.X, _dragTopLeft.Y, slot.Width, slot.Height), now);
                 child.Arrange(slot);
                 ApplyDragOffset(TranslateOf(child), slot);
+            }
+            else if (child == _resizing)
+            {
+                _reflow.Hold(child, ToBox(_resizeFree), now);
+                child.Arrange(_resizeFree);
             }
             else
             {
@@ -290,11 +345,36 @@ internal sealed class WidgetGridPanel : Panel
 
     private static TranslateTransform TranslateOf(Control child) => (TranslateTransform)GroupOf(child).Children[1];
 
+    private double SpanWidth(int cols) => (cols * CellWidth) + ((cols - 1) * WidgetSpans.Gap);
+
     private Rect SlotRect(GridSlot slot) => new(
         slot.Column * (CellWidth + WidgetSpans.Gap),
-        slot.Row * (WidgetSpans.CellHeight + WidgetSpans.Gap),
-        (slot.ColumnSpan * CellWidth) + ((slot.ColumnSpan - 1) * WidgetSpans.Gap),
-        WidgetSpans.SlotHeight(slot.RowSpan));
+        slot.Row * (WidgetSpans.RowUnit + WidgetSpans.Gap),
+        SpanWidth(slot.ColumnSpan),
+        WidgetGridLayout.Height(slot.RowSpan));
+
+    private GridSlot SlotFor(Control child) =>
+        _preview is not null && _ids.TryGetValue(child, out string? id) && _preview.Contains(id)
+            ? _preview.SlotOf(id)
+            : new GridSlot(GetColumn(child), GetRow(child), GetColumnSpan(child), GetRowSpan(child));
+
+    private void StartGesture()
+    {
+        _ids.Clear();
+        for (int i = 0; i < _arranged.Count; i++)
+        {
+            _ids[_arranged[i]] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        _gestureStart = new BoardGrid(_arranged.Select((child, i) => (_ids[child], new GridSlot(GetColumn(child), GetRow(child), GetColumnSpan(child), GetRowSpan(child)))));
+        _preview = null;
+    }
+
+    private void ClearGesture()
+    {
+        _ids.Clear();
+        (_gestureStart, _preview) = (null, null);
+    }
 
     private void ApplyDragOffset(TranslateTransform translate, Rect slot)
     {
@@ -332,12 +412,12 @@ internal sealed class WidgetGridPanel : Panel
 
     private void LowerSettled()
     {
-        foreach (Control child in _raised.Where(c => c != _dragged))
+        foreach (Control child in _raised.Where(c => c != _dragged && c != _resizing))
         {
             child.ZIndex = 0;
         }
 
-        _raised.RemoveWhere(c => c != _dragged);
+        _raised.RemoveWhere(c => c != _dragged && c != _resizing);
     }
 
     private async Task FadeOutShadow(Control child, DropShadowEffect shadow)
@@ -349,31 +429,35 @@ internal sealed class WidgetGridPanel : Panel
         }
     }
 
-    private void ReleaseDrag()
+    private void ReleaseGesture()
     {
-        if (_dragged is not { } child)
+        bool wasResize = _resizing is not null;
+        if ((_dragged ?? _resizing) is not { } child)
         {
             return;
         }
 
-        _dragged = null;
-        _order = null;
+        (_dragged, _resizing) = (null, null);
+        ClearGesture();
 
         // Stay above the others until the child has settled into its slot (the next arrange slides it from where the pointer left it).
         _raised.Add(child);
         child.ZIndex = SettlingZ;
-        TranslateTransform translate = TranslateOf(child);
-        (translate.X, translate.Y) = (0, 0);
-
-        ScaleTransform scale = ScaleOf(child);
-        (double x, double y) = (scale.ScaleX, scale.ScaleY);
-        (scale.ScaleX, scale.ScaleY) = (1, 1);
-        _ = Motion.Animate(scale, ScaleTransform.ScaleXProperty, x, 1, Motion.Fast);
-        _ = Motion.Animate(scale, ScaleTransform.ScaleYProperty, y, 1, Motion.Fast);
-
-        if (child.Effect is DropShadowEffect shadow)
+        if (!wasResize)
         {
-            _ = FadeOutShadow(child, shadow);
+            TranslateTransform translate = TranslateOf(child);
+            (translate.X, translate.Y) = (0, 0);
+
+            ScaleTransform scale = ScaleOf(child);
+            (double x, double y) = (scale.ScaleX, scale.ScaleY);
+            (scale.ScaleX, scale.ScaleY) = (1, 1);
+            _ = Motion.Animate(scale, ScaleTransform.ScaleXProperty, x, 1, Motion.Fast);
+            _ = Motion.Animate(scale, ScaleTransform.ScaleYProperty, y, 1, Motion.Fast);
+
+            if (child.Effect is DropShadowEffect shadow)
+            {
+                _ = FadeOutShadow(child, shadow);
+            }
         }
 
         InvalidateMeasure();
