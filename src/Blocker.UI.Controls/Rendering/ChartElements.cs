@@ -299,14 +299,18 @@ internal sealed class LineChartElement : ChartElementBase
         }
 
         UiSeries labelSource = _series.OrderByDescending(s => s.Points.Count).First();
-        double step = pointCount == 1 ? plotWidth : plotWidth / (pointCount - 1);
-        double widestLabel = labelSource.Points.Max(p => Text(p.Label, ui, muted).Width);
-        int labelEvery = Math.Max(1, (int)Math.Ceiling((widestLabel + 16) / step));
-        for (int i = 0; i < labelSource.Points.Count; i += labelEvery)
+        double nextFree = double.NegativeInfinity;
+        for (int i = 0; i < labelSource.Points.Count; i++)
         {
-            FormattedText category = Text(labelSource.Points[i].Label, ui, muted, step * labelEvery);
+            FormattedText category = Text(labelSource.Points[i].Label, ui, muted);
             double cx = Math.Clamp(X(i) - (category.Width / 2), left, Math.Max(left, width - category.Width));
+            if (cx < nextFree)
+            {
+                continue;
+            }
+
             dc.DrawText(category, new Point(cx, bottom + 6));
+            nextFree = cx + category.Width + 16;
         }
 
         for (int s = 0; s < _series.Count; s++)
