@@ -89,7 +89,7 @@
 
         <Grid Grid.Row="1" bc:Stagger.IsEnabled="True">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="*" MinWidth="240" />
                 <ColumnDefinition Width="24" />
                 <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
@@ -160,7 +160,7 @@
                     </Grid>
 
                     <!-- Saved sets: click a chip to replace the selection with it. -->
-                    <Grid Grid.Row="1" x:Name="SetsHost" x:DataType="vm:AppSetsViewModel" Margin="0,0,0,4" ColumnDefinitions="*,Auto">
+                    <Grid Grid.Row="1" x:Name="SetsHost" x:DataType="vm:AppSetsViewModel" Margin="0,0,0,4" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                         <ItemsControl Grid.Column="0" ItemsSource="{Binding Sets}" AutomationProperties.Name="Saved sets">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -192,7 +192,8 @@
                             <Button Theme="{StaticResource Blocker.Button.Text}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0"
                                     Command="{Binding BeginSaveCommand}" Content="Save as set"
                                     IsVisible="{Binding !IsNaming}" />
-                            <StackPanel x:Name="SetNameRow" Orientation="Horizontal" IsVisible="{Binding IsNaming}">
+                        </Grid>
+                        <StackPanel x:Name="SetNameRow" Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" IsVisible="{Binding IsNaming}">
                                 <TextBox x:Name="SetNameBox" Width="170" MinHeight="{StaticResource Blocker.Control.Height.Small}" Height="{StaticResource Blocker.Control.Height.Small}" PlaceholderText="Set name" MaxLength="{x:Static vm:AppSetsViewModel.MaxNameLength}"
                                          Text="{Binding NewName}"
                                          AutomationProperties.Name="Set name">
@@ -214,8 +215,7 @@
                                         Command="{Binding CancelSaveCommand}" AutomationProperties.Name="Cancel">
                                     <PathIcon Data="{StaticResource Icon.Dismiss}" Width="16" Height="16" />
                                 </Button>
-                            </StackPanel>
-                        </Grid>
+                        </StackPanel>
                     </Grid>
 
                     <Grid Grid.Row="2" Margin="0,8,0,0">
