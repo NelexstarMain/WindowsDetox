@@ -1,0 +1,86 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Blocker.Contracts;
+using Blocker.UI.Services;
+using Blocker.UI.ViewModels;
+using Blocker.UI.Views;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Blocker.UI.Tests;
+
+public sealed class SetupPageWindowWidthLayoutTests
+{
+    private const double NavigationWidth = 240;
+
+    [Theory]
+    [InlineData(900, 600)]
+    [InlineData(1020, 761)]
+    [InlineData(1100, 700)]
+    public async Task Session_controls_stay_inside_the_page_at_the_window_width(double windowWidth, double windowHeight)
+    {
+        (Rect page, Dictionary<string, Rect> controls) = await HeadlessUi.RunAsync(() =>
+        {
+            SetupPage view = CreatePage(out _);
+            HeadlessUi.Layout(view, windowWidth - NavigationWidth, windowHeight);
+            Dictionary<string, Rect> found = [];
+            int index = 0;
+            foreach (Control control in view.GetVisualDescendants().OfType<Control>()
+                         .Where(c => c.IsEffectivelyVisible && c.TemplatedParent is null && (c is NumericUpDown or ToggleSwitch || c is Button { Content: "Start session" })))
+            {
+                found[$"{control.GetType().Name} #{index++} {Avalonia.Automation.AutomationProperties.GetName(control)}"] = BoundsIn(view, control);
+            }
+
+            return (new Rect(view.Bounds.Size), found);
+        });
+
+        Assert.Contains(controls.Keys, k => k.StartsWith("Button", StringComparison.Ordinal));
+        foreach ((string name, Rect bounds) in controls)
+        {
+            Assert.True(bounds.Right <= page.Right + 0.5, $"{name} {bounds} sticks out past the page {page} at window width {windowWidth}");
+        }
+    }
+
+    [Theory]
+    [InlineData(900, 600)]
+    [InlineData(1020, 761)]
+    [InlineData(1100, 700)]
+    public async Task Set_name_box_does_not_overlap_the_set_chips_at_the_window_width(double windowWidth, double windowHeight)
+    {
+        (Rect nameBox, List<Rect> chips) = await HeadlessUi.RunAsync(() =>
+        {
+            SetupPage view = CreatePage(out AppSetsViewModel sets);
+            HeadlessUi.Layout(view, windowWidth - NavigationWidth, windowHeight);
+            sets.BeginSaveCommand.Execute(null);
+            HeadlessUi.Layout(view, windowWidth - NavigationWidth, windowHeight);
+
+            Control box = view.FindControl<TextBox>("SetNameBox")!;
+            List<Rect> chipBounds = view.FindControl<Control>("SetsHost")!.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.IsEffectivelyVisible && (b.Content as string is "Daily setup" or "Browse" || Avalonia.Automation.AutomationProperties.GetName(b) == "Remove set"))
+                .Select(b => BoundsIn(view, b)).ToList();
+            return (BoundsIn(view, box), chipBounds);
+        });
+
+        Assert.NotEmpty(chips);
+        foreach (Rect chip in chips)
+        {
+            Assert.False(nameBox.Intersects(chip), $"Set name box {nameBox} overlaps chip {chip} at window width {windowWidth}");
+        }
+    }
+
+    private static SetupPage CreatePage(out AppSetsViewModel sets)
+    {
+        FakeServiceConnection connection = new();
+        FakeSnackbarService snackbar = new();
+        connection.On<ScanAppsResponse>(IpcMethods.AllowlistScanApps, () => new ScanAppsResponse([]));
+        connection.On<AllowlistDto>(IpcMethods.AllowlistGet, () => new AllowlistDto([], []));
+        connection.On<AppSetsDto>(IpcMethods.AppSetsGet, () => new AppSetsDto([new("Daily setup", [], ["github.com"]), new("Browse", [], ["example.com"])]));
+        AllowlistViewModel allowlist = new(connection, snackbar);
+        SetupViewModel setup = new(connection, allowlist, new FakeDialogService(), new FakeAppDialogs(), snackbar, new Navigator(), new FakeTicker(), new FakeTimeProvider());
+        sets = new AppSetsViewModel(connection, snackbar, new FakeDialogService(), allowlist);
+        return new SetupPage(setup, allowlist, sets);
+    }
+
+    private static Rect BoundsIn(Visual root, Control control) =>
+        new(control.TranslatePoint(default, root) ?? default, control.Bounds.Size);
+}
