@@ -78,6 +78,8 @@
         </ControlTheme>
 
         <ControlTheme x:Key="App.WidgetCell" TargetType="ContentPresenter" x:DataType="vm:WidgetItemViewModel">
+            <Setter Property="v:WidgetGridPanel.Column" Value="{Binding Column}" />
+            <Setter Property="v:WidgetGridPanel.Row" Value="{Binding Row}" />
             <Setter Property="v:WidgetGridPanel.ColumnSpan" Value="{Binding Cols}" />
             <Setter Property="v:WidgetGridPanel.RowSpan" Value="{Binding Rows}" />
         </ControlTheme>

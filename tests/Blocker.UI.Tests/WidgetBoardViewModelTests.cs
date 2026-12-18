@@ -2,6 +2,7 @@ using Blocker.Contracts;
 using Blocker.UI.Sdk;
 using Blocker.UI.Services;
 using Blocker.UI.ViewModels;
+using Blocker.UI.Views;
 
 namespace Blocker.UI.Tests;
 
@@ -42,7 +43,7 @@ public sealed class WidgetBoardViewModelTests
         WidgetBoardViewModel board = Create(Widget("a", "1"), Widget("b", "2"));
 
         Assert.Equal(["a/1", "b/2"], Keys(board));
-        Assert.All(board.Items, i => Assert.Equal((1, 1), (i.Cols, i.Rows)));
+        Assert.All(board.Items, i => Assert.Equal((8, 4), (i.Cols, i.Rows)));
         Assert.Equal(0, _store.SaveCount);
         Assert.False(board.ShowEmptyState);
     }
@@ -66,10 +67,12 @@ public sealed class WidgetBoardViewModelTests
         ContributionViewModel small = Widget("a", "1", tree: Ui.Card(Ui.Stat("Focus today", "30 min", "Last 7 days: 30 min")));
         ContributionViewModel tall = Widget("b", "2", tree: Tall());
 
-        WidgetBoardViewModel board = Create(small, tall);
+        WidgetItemViewModel alone = Create(small).Items[0];
+        Assert.Equal((8, 4), (alone.Cols, alone.Rows));
+        WidgetBoardViewModel board = Create(tall);
 
-        Assert.Equal([(1, 1), (1, 2)], board.Items.Select(i => (i.Cols, i.Rows)));
-        Assert.Equal("1 × 2", board.Items[1].SpanLabel);
+        Assert.Equal((8, 8), (board.Items[0].Cols, board.Items[0].Rows));
+        Assert.Equal("8 × 8", board.Items[0].SpanLabel);
     }
 
     [Fact]
@@ -80,25 +83,25 @@ public sealed class WidgetBoardViewModelTests
 
         WidgetBoardViewModel board = Create(goals);
 
-        Assert.Equal((1, 1), (board.Items[0].Cols, board.Items[0].Rows));
+        Assert.Equal((8, 4), (board.Items[0].Cols, board.Items[0].Rows));
     }
 
     [Fact]
-    public void Saved_layout_decides_which_widgets_show_and_in_which_order_and_span()
+    public void Saved_layout_decides_which_widgets_show_and_in_which_order_and_size()
     {
-        _store.Saved = [new("b/2", 2, 3), new("a/1", 1, 1)];
+        _store.Saved = [new("b/2", 0, 0, 16, 12), new("a/1", 0, 12, 8, 4)];
 
         WidgetBoardViewModel board = Create(Widget("a", "1"), Widget("b", "2"), Widget("c", "3"));
 
         Assert.Equal(["b/2", "a/1"], Keys(board));
-        Assert.Equal([(2, 3), (1, 1)], board.Items.Select(i => (i.Cols, i.Rows)));
-        Assert.Equal("2 × 3", board.Items[0].SpanLabel);
+        Assert.Equal([(16, 12), (8, 4)], board.Items.Select(i => (i.Cols, i.Rows)));
+        Assert.Equal("16 × 12", board.Items[0].SpanLabel);
     }
 
     [Fact]
     public void Widgets_of_missing_plugins_are_skipped_but_kept_in_the_saved_layout()
     {
-        _store.Saved = [new("gone/1", 2, 2), new("a/1")];
+        _store.Saved = [new("gone/1", 0, 0, 8, 8), new("a/1", 8, 0, 8, 4)];
         ContributionViewModel a2 = Widget("a", "2");
         WidgetBoardViewModel board = Create(Widget("a", "1"), a2);
 
@@ -107,13 +110,13 @@ public sealed class WidgetBoardViewModelTests
         Assert.True(board.Add(a2));
 
         Assert.Equal(["a/1", "a/2"], Keys(board));
-        Assert.Equal([new WidgetPlacement("a/1"), new WidgetPlacement("a/2"), new WidgetPlacement("gone/1", 2, 2)], _store.Saved);
+        Assert.Equal([new WidgetPlacement("a/1", 8, 0, 8, 4), new WidgetPlacement("a/2", 0, 0, 8, 4), new WidgetPlacement("gone/1", 0, 0, 8, 8)], _store.Saved);
     }
 
     [Fact]
     public void A_widget_that_returns_reappears_where_it_was_saved()
     {
-        _store.Saved = [new("a/1"), new("b/2", 2, 1)];
+        _store.Saved = [new("a/1", 0, 0, 8, 4), new("b/2", 0, 4, 16, 4)];
         ContributionViewModel a1 = Widget("a", "1");
         WidgetBoardViewModel board = Create(a1);
         Assert.Equal(["a/1"], Keys(board));
@@ -121,7 +124,7 @@ public sealed class WidgetBoardViewModelTests
         board.Update([a1, Widget("b", "2")]);
 
         Assert.Equal(["a/1", "b/2"], Keys(board));
-        Assert.Equal((2, 1), (board.Items[1].Cols, board.Items[1].Rows));
+        Assert.Equal((0, 4, 16, 4), (board.Items[1].Column, board.Items[1].Row, board.Items[1].Cols, board.Items[1].Rows));
     }
 
     [Fact]
@@ -132,7 +135,7 @@ public sealed class WidgetBoardViewModelTests
         board.RemoveCommand.Execute(board.Items[0]);
 
         Assert.Equal(["b/2"], Keys(board));
-        Assert.Equal([new WidgetPlacement("b/2")], _store.Saved);
+        Assert.Equal([new WidgetPlacement("b/2", 8, 0, 8, 4)], _store.Saved);
         Assert.Equal(1, _store.SaveCount);
     }
 
@@ -161,70 +164,51 @@ public sealed class WidgetBoardViewModelTests
         Assert.Empty(_store.Saved!);
     }
 
-    [Theory]
-    [InlineData(0, 2, new[] { "b/2", "c/3", "a/1" })]
-    [InlineData(0, 1, new[] { "b/2", "a/1", "c/3" })]
-    [InlineData(2, 0, new[] { "c/3", "a/1", "b/2" })]
-    [InlineData(1, 0, new[] { "b/2", "a/1", "c/3" })]
-    [InlineData(0, 99, new[] { "b/2", "c/3", "a/1" })]
-    [InlineData(2, -5, new[] { "c/3", "a/1", "b/2" })]
-    public void Move_puts_the_widget_at_the_new_index_and_saves(int from, int to, string[] expected)
-    {
-        WidgetBoardViewModel board = Create(Widget("a", "1"), Widget("b", "2"), Widget("c", "3"));
-
-        Assert.True(board.Move(board.Items[from], to));
-
-        Assert.Equal(expected, Keys(board));
-        Assert.Equal(expected, _store.Saved!.Select(p => p.Key));
-        Assert.Equal(1, _store.SaveCount);
-    }
-
     [Fact]
     public void Move_to_the_same_place_or_of_an_unknown_widget_does_nothing()
     {
         ContributionViewModel a1 = Widget("a", "1");
         WidgetBoardViewModel board = Create(a1, Widget("b", "2"));
-        WidgetItemViewModel stranger = new(Widget("c", "3"), 1, 1);
+        WidgetItemViewModel stranger = new(Widget("c", "3"), new GridSlot(0, 0, 8, 4));
 
-        Assert.False(board.Move(board.Items[0], 0));
-        Assert.False(board.Move(stranger, 0));
+        Assert.False(board.Move(board.Items[0], 0, 0));
+        Assert.False(board.Move(stranger, 0, 0));
 
         Assert.Equal(["a/1", "b/2"], Keys(board));
         Assert.Equal(0, _store.SaveCount);
     }
 
     [Fact]
-    public void Moving_keeps_every_widgets_span()
+    public void Moving_keeps_every_widgets_size()
     {
         WidgetBoardViewModel board = Create(Widget("a", "1"), Widget("b", "2"));
-        board.Resize(board.Items[0], 2, 2);
+        board.Resize(board.Items[0], 12, 8);
 
-        board.Move(board.Items[0], 1);
+        board.Move(board.Items[0], 4, 0);
 
-        Assert.Equal([new WidgetPlacement("b/2"), new WidgetPlacement("a/1", 2, 2)], _store.Saved);
+        Assert.Equal([new WidgetPlacement("a/1", 4, 0, 12, 8), new WidgetPlacement("b/2", 8, 8, 8, 4)], _store.Saved);
     }
 
     [Fact]
-    public void Resize_changes_the_span_and_saves()
+    public void Resize_changes_the_size_and_saves()
     {
         WidgetBoardViewModel board = Create(Widget("a", "1"));
         WidgetItemViewModel item = board.Items[0];
 
-        Assert.True(board.Resize(item, 2, 3));
+        Assert.True(board.Resize(item, 12, 8));
 
-        Assert.Equal((2, 3), (item.Cols, item.Rows));
-        Assert.Equal("2 × 3", item.SpanLabel);
-        Assert.Equal([new WidgetPlacement("a/1", 2, 3)], _store.Saved);
+        Assert.Equal((12, 8), (item.Cols, item.Rows));
+        Assert.Equal("12 × 8", item.SpanLabel);
+        Assert.Equal([new WidgetPlacement("a/1", 0, 0, 12, 8)], _store.Saved);
     }
 
     [Theory]
-    [InlineData(0, 0, 1, 1)]
-    [InlineData(9, 9, 2, 3)]
-    [InlineData(-3, 2, 1, 2)]
-    public void Resize_limits_the_span_to_the_grid(int cols, int rows, int expectedCols, int expectedRows)
+    [InlineData(0, 0, 4, 4)]
+    [InlineData(99, 99, 16, 40)]
+    [InlineData(-3, 6, 4, 6)]
+    public void Resize_limits_the_size_to_the_board(int cols, int rows, int expectedCols, int expectedRows)
     {
         WidgetBoardViewModel board = Create(Widget("a", "1", tree: Tall()));
-        board.Resize(board.Items[0], 2, 1);
 
         board.Resize(board.Items[0], cols, rows);
 
@@ -232,68 +216,26 @@ public sealed class WidgetBoardViewModelTests
     }
 
     [Fact]
-    public void A_live_resize_is_saved_only_when_committed()
-    {
-        WidgetBoardViewModel board = Create(Widget("a", "1"));
-        WidgetItemViewModel item = board.Items[0];
-
-        Assert.True(board.Resize(item, 2, 1, commit: false));
-        Assert.True(board.Resize(item, 2, 2, commit: false));
-        Assert.Equal((2, 2), (item.Cols, item.Rows));
-        Assert.Equal(0, _store.SaveCount);
-
-        board.Commit();
-
-        Assert.Equal([new WidgetPlacement("a/1", 2, 2)], _store.Saved);
-        Assert.Equal(1, _store.SaveCount);
-    }
-
-    [Fact]
-    public void A_cancelled_live_resize_can_restore_the_start_span_without_saving()
-    {
-        WidgetBoardViewModel board = Create(Widget("a", "1"));
-        WidgetItemViewModel item = board.Items[0];
-        board.Resize(item, 2, 3, commit: false);
-
-        board.Resize(item, 1, 1, commit: false);
-
-        Assert.Equal((1, 1), (item.Cols, item.Rows));
-        Assert.Equal(0, _store.SaveCount);
-    }
-
-    [Fact]
-    public void Resizing_to_the_current_span_or_an_unknown_widget_does_nothing()
+    public void Resizing_to_the_current_size_or_an_unknown_widget_does_nothing()
     {
         WidgetBoardViewModel board = Create(Widget("a", "1"));
 
-        Assert.False(board.Resize(board.Items[0], 1, 1));
-        Assert.False(board.Resize(new WidgetItemViewModel(Widget("c", "3"), 1, 1), 2, 2));
+        Assert.False(board.Resize(board.Items[0], 8, 4));
+        Assert.False(board.Resize(new WidgetItemViewModel(Widget("c", "3"), new GridSlot(0, 0, 8, 4)), 12, 8));
 
         Assert.Equal(0, _store.SaveCount);
     }
 
     [Fact]
-    public void Span_survives_a_refresh()
+    public void Size_survives_a_refresh()
     {
         ContributionViewModel a1 = Widget("a", "1");
         WidgetBoardViewModel board = Create(a1);
-        board.Resize(board.Items[0], 2, 2);
+        board.Resize(board.Items[0], 12, 8);
 
         board.Update([a1]);
 
-        Assert.Equal((2, 2), (board.Items[0].Cols, board.Items[0].Rows));
-    }
-
-    [Fact]
-    public void An_uncommitted_resize_survives_a_refresh()
-    {
-        ContributionViewModel a1 = Widget("a", "1");
-        WidgetBoardViewModel board = Create(a1);
-        board.Resize(board.Items[0], 2, 2, commit: false);
-
-        board.Update([a1]);
-
-        Assert.Equal((2, 2), (board.Items[0].Cols, board.Items[0].Rows));
+        Assert.Equal((12, 8), (board.Items[0].Cols, board.Items[0].Rows));
     }
 
     [Fact]
@@ -313,7 +255,7 @@ public sealed class WidgetBoardViewModelTests
     {
         ContributionViewModel a1 = Widget("a", "1");
         ContributionViewModel b2 = Widget("b", "2", tree: Tall());
-        _store.Saved = [new("a/1", 2, 1)];
+        _store.Saved = [new("a/1", 0, 0, 16, 4)];
         WidgetBoardViewModel board = Create(a1, b2);
 
         Assert.True(board.Add(b2));
@@ -321,7 +263,7 @@ public sealed class WidgetBoardViewModelTests
         Assert.False(board.Add(Widget("c", "3")));
 
         Assert.Equal(["a/1", "b/2"], Keys(board));
-        Assert.Equal([new WidgetPlacement("a/1", 2, 1), new WidgetPlacement("b/2", 1, 2)], _store.Saved);
+        Assert.Equal([new WidgetPlacement("a/1", 0, 0, 16, 4), new WidgetPlacement("b/2", 0, 4, 8, 8)], _store.Saved);
         Assert.Equal(1, _store.SaveCount);
     }
 
@@ -330,9 +272,9 @@ public sealed class WidgetBoardViewModelTests
     {
         WidgetBoardViewModel board = Create(Widget("a", "1"), Widget("b", "2"));
 
-        board.Resize(board.Items[1], 2, 1);
+        board.Resize(board.Items[1], 8, 8);
 
-        Assert.Equal([new WidgetPlacement("a/1"), new WidgetPlacement("b/2", 2, 1)], _store.Saved);
+        Assert.Equal([new WidgetPlacement("a/1", 0, 0, 8, 4), new WidgetPlacement("b/2", 8, 0, 8, 8)], _store.Saved);
     }
 
     [Fact]
@@ -340,7 +282,7 @@ public sealed class WidgetBoardViewModelTests
     {
         ContributionViewModel a1 = Widget("a", "1");
         ContributionViewModel b2 = Widget("b", "2");
-        _store.Saved = [new("a/1")];
+        _store.Saved = [new("a/1", 0, 0, 8, 4)];
         WidgetBoardViewModel board = Create(a1, b2);
 
         board.ToggleEditCommand.Execute(null);
@@ -365,7 +307,7 @@ public sealed class WidgetBoardViewModelTests
         Assert.Contains("disk full", board.LayoutError, StringComparison.Ordinal);
 
         _store.FailWith = null;
-        board.Resize(board.Items[0], 2, 1);
+        board.Resize(board.Items[0], 8, 6);
         Assert.Null(board.LayoutError);
     }
 
@@ -436,7 +378,7 @@ public sealed class WidgetPickerViewModelTests
         ContributionViewModel a1 = Widget("a", "1", "Alpha", "M0 0L1 1");
         ContributionViewModel b2 = Widget("b", "2", "Beta");
         ContributionViewModel a3 = Widget("a", "3", "Alpha");
-        _store.Saved = [new("a/1")];
+        _store.Saved = [new("a/1", 0, 0, 8, 4)];
         WidgetBoardViewModel board = Create(a1, b2, a3);
 
         board.Picker.OpenCommand.Execute(null);
@@ -549,7 +491,7 @@ public sealed class WidgetPickerViewModelTests
     {
         ContributionViewModel a1 = Widget("a", "1", "Alpha");
         ContributionViewModel b2 = Widget("b", "2", "Beta");
-        _store.Saved = [new("a/1")];
+        _store.Saved = [new("a/1", 0, 0, 8, 4)];
         WidgetBoardViewModel board = Create(a1, b2);
         board.Picker.OpenCommand.Execute(null);
 
