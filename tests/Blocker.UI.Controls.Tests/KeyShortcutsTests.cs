@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
@@ -46,6 +47,26 @@ public sealed class KeyShortcutsTests
             Assert.True(KeyShortcuts.TryDelete(delete));
             Assert.Equal(1, clicks());
         });
+
+    [Fact]
+    public async Task Delete_on_a_spinner_button_outside_any_row_returns_instead_of_hanging()
+    {
+        Task<bool> delete = HeadlessUi.RunAsync(() =>
+        {
+            var spinner = new NumericUpDown();
+            var window = new Window { Width = 400, Height = 300, Content = spinner };
+            window.Show();
+            HeadlessUi.Layout(spinner);
+            Button spinnerButton = spinner.GetVisualDescendants().OfType<RepeatButton>().First();
+
+            return KeyShortcuts.TryDelete(spinnerButton);
+        });
+
+        Exception? hang = await Record.ExceptionAsync(() => delete.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+
+        Assert.True(hang is null, "TryDelete did not return within 10 seconds (hang)");
+        Assert.False(await delete);
+    }
 
     [Fact]
     public Task Delete_outside_any_row_deletes_nothing() =>
