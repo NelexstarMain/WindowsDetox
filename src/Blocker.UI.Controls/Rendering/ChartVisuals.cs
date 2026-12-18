@@ -114,18 +114,18 @@ internal static class ChartVisuals
 
         ring.Children.Add(center);
 
-        var legend = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 0, 0) };
+        var legend = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 24, 0), MinWidth = 220 };
         for (int i = 0; i < chart.Slices.Count; i++)
         {
             UiDataPoint slice = chart.Slices[i];
             var row = new Grid { Margin = new Thickness(0, i == 0 ? 0 : 6, 0, 0) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 40 });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var swatch = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             Resource(swatch, Border.BackgroundProperty, UiMetrics.SeriesKey(i));
             TextBlock name = Caption(slice.Label);
-            name.TextTrimming = TextTrimming.CharacterEllipsis;
+            name.TextWrapping = TextWrapping.NoWrap;
             name.Margin = new Thickness(0, 0, 16, 0);
             Resource(name, TextBlock.ForegroundProperty, "Blocker.Text.Secondary");
             string text = ChartScale.FormatValue(slice.Value) + (total > 0 ? "  " + DonutMath.Percent(arcs[i].Fraction) : string.Empty);
@@ -138,10 +138,8 @@ internal static class ChartVisuals
             legend.Children.Add(row);
         }
 
-        var layout = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
-        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(legend, 1);
+        ring.Margin = new Thickness(0, 0, 24, 0);
+        var layout = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left };
         layout.Children.Add(ring);
         layout.Children.Add(legend);
 
