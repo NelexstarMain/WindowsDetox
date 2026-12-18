@@ -227,7 +227,7 @@
                 </Setter>
                 <Setter Property="Template">
                     <ControlTemplate>
-                        <Border Height="{StaticResource Blocker.Control.Height.Default}" Padding="4" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                        <Border MinHeight="{StaticResource Blocker.Control.Height.Default}" Padding="4" CornerRadius="{StaticResource Blocker.Radius.Input}"
                                 Background="{DynamicResource Blocker.Glass.FillStrong}">
                             <Grid>
                                 <Border x:Name="PART_SlideThumb" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource Blocker.Secondary.Container}"

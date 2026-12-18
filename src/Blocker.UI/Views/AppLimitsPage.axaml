@@ -237,6 +237,11 @@
                             <WrapPanel Margin="0,16,0,0">
                                 <ListBox x:Name="EditorTabs" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0" AutomationProperties.Name="Limit type"
                                          IsVisible="{Binding !IsWebsitesMode}">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
                                     <ListBoxItem x:Name="BlockTab" AutomationProperties.Name="Scheduled block"
                                                  ToolTip.Tip="The app cannot run in the marked times, every week. Drag on the grid to add a block; drag a block to move it or its bottom edge to resize it.">
                                         <StackPanel Orientation="Horizontal">
@@ -289,7 +294,7 @@
                                          AutomationProperties.Name="Time pool mode">
                                     <ListBox.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <UniformGrid Rows="1" />
+                                            <WrapPanel />
                                         </ItemsPanelTemplate>
                                     </ListBox.ItemsPanel>
                                     <ListBoxItem Content="Off" />
