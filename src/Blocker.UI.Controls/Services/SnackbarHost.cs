@@ -10,13 +10,13 @@ using Avalonia.Threading;
 namespace Blocker.UI.Controls.Services;
 
 /// <summary>
-/// Shows transient notifications as quiet raised cards stacked at the top left of its parent. Each card disappears after its
+/// Shows transient notifications as quiet raised cards shown one at a time in the top left strip of its parent, beside the page title. Each card disappears after its
 /// timeout; the countdown holds while the pointer is over the card or keyboard focus is inside it. Place it as the last child of the
 /// window's root grid.
 /// </summary>
 public sealed class SnackbarHost : StackPanel
 {
-    private const int MaxVisible = 4;
+    private const int MaxVisible = 1;
 
     /// <summary>Initializes a new instance of the <see cref="SnackbarHost"/> class.</summary>
     public SnackbarHost()
@@ -24,7 +24,7 @@ public sealed class SnackbarHost : StackPanel
         Spacing = 8;
         HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Top;
-        Margin = new Thickness(24, 4, 0, 0);
+        Margin = new Thickness(24, 0, 0, 0);
     }
 
     /// <summary>Shows a notification. Call on the UI thread.</summary>
@@ -96,7 +96,7 @@ public sealed class SnackbarHost : StackPanel
             {
                 Children =
                 {
-                    new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Foreground = host.Brush("Blocker.Text.Primary", "#ECECEF") },
+                    new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 2), Foreground = host.Brush("Blocker.Text.Primary", "#ECECEF") },
                     new TextBlock { Text = message, FontSize = 13, LineHeight = 19, TextWrapping = TextWrapping.Wrap, Foreground = host.Brush("Blocker.Text.Secondary", "#A1A1AA") },
                 },
             };
@@ -108,8 +108,8 @@ public sealed class SnackbarHost : StackPanel
             Root = new Border
             {
                 MinWidth = 300,
-                MaxWidth = 420,
-                Padding = new Thickness(20, 14),
+                MaxWidth = 480,
+                Padding = new Thickness(20, 8),
                 Tag = this,
                 Background = host.Brush("Blocker.Bg.Raised", "#1C1C1F"),
                 BorderBrush = host.Brush("Blocker.Glass.Stroke", "#29FFFFFF"),
