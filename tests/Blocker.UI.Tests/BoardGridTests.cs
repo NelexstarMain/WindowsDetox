@@ -16,6 +16,26 @@ public sealed class BoardGridTests
     }
 
     [Fact]
+    public void A_saved_widget_far_below_an_empty_board_is_placed_at_the_top()
+    {
+        BoardGrid board = Board();
+
+        GridSlot placed = board.AddAt("b", Slot(0, 1_000_000, 8, 4));
+
+        Assert.Equal(Slot(0, 0, 8, 4), placed);
+    }
+
+    [Fact]
+    public void A_saved_widget_far_below_a_full_row_lands_on_the_next_row()
+    {
+        BoardGrid board = Board(("a", Slot(0, 0, 16, 4)));
+
+        GridSlot placed = board.AddAt("b", Slot(0, 1_000_000, 8, 4));
+
+        Assert.Equal(Slot(0, 4, 8, 4), placed);
+    }
+
+    [Fact]
     public void A_widget_moves_freely_to_any_free_cell()
     {
         BoardGrid board = Board(("a", Slot(0, 0, 8, 4)));
