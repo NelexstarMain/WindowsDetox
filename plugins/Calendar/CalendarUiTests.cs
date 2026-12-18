@@ -16,7 +16,6 @@ public sealed class Rig
         Controller = new CalendarController(store, State);
         Page = new CalendarPage(store, State, Controller);
         Widget = new CalendarWidget(store, State, Controller);
-        Compact = new CalendarCompactWidget(store, State, Controller);
         Settings = new CalendarSettingsSection(store, State, Controller);
     }
 
@@ -31,8 +30,6 @@ public sealed class Rig
     public CalendarPage Page { get; }
 
     public CalendarWidget Widget { get; }
-
-    public CalendarCompactWidget Compact { get; }
 
     public CalendarSettingsSection Settings { get; }
 
@@ -56,8 +53,6 @@ public sealed class Rig
     public async Task<UiPage> PageAsync() => Assert.IsType<UiPage>(await Ctx.RenderAsync(Page));
 
     public async Task<UiCard> WidgetAsync() => Assert.IsType<UiCard>(await Ctx.RenderAsync(Widget));
-
-    public async Task<UiCard> CompactAsync() => Assert.IsType<UiCard>(await Ctx.RenderAsync(Compact));
 
     public async Task<UiNode> SettingsAsync() => await Ctx.RenderAsync(Settings);
 

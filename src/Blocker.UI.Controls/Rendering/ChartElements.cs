@@ -37,6 +37,8 @@ internal abstract class ChartElementBase : Control
 
     protected abstract double PreferredHeight { get; }
 
+    internal bool FillsAvailableHeight { get; set; }
+
     internal void PlayReveal()
     {
         if (!Motion.Enabled)
@@ -49,7 +51,9 @@ internal abstract class ChartElementBase : Control
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        new(double.IsInfinity(availableSize.Width) ? MinChartWidth * 2 : Math.Max(availableSize.Width, MinChartWidth), PreferredHeight);
+        new(
+            double.IsInfinity(availableSize.Width) ? MinChartWidth * 2 : Math.Max(availableSize.Width, MinChartWidth),
+            FillsAvailableHeight && !double.IsInfinity(availableSize.Height) ? availableSize.Height : PreferredHeight);
 
     protected IBrush ThemeBrush(string key, Color fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out object? found) && found is IBrush brush ? brush : new ImmutableSolidColorBrush(fallback);

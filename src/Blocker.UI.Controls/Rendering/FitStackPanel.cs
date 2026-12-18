@@ -30,24 +30,79 @@ internal sealed class FitStackPanel : Panel
     /// <param name="value">Whether the child introduces the next one.</param>
     public static void SetKeepWithNext(AvaloniaObject element, bool value) => element.SetValue(KeepWithNextProperty, value);
 
+    /// <summary>Marks a child that grows into the height left over by the others, down to its own minimum height.</summary>
+    public static readonly AttachedProperty<bool> FlexibleProperty =
+        AvaloniaProperty.RegisterAttached<FitStackPanel, Control, bool>("Flexible");
+
+    private double[] _required = [];
+    private double[] _heights = [];
+
+    /// <summary>Reads <see cref="FlexibleProperty"/>.</summary>
+    /// <param name="element">The child.</param>
+    /// <returns>Whether the child takes the leftover height.</returns>
+    public static bool GetFlexible(AvaloniaObject element) => element.GetValue(FlexibleProperty);
+
+    /// <summary>Sets <see cref="FlexibleProperty"/>.</summary>
+    /// <param name="element">The child.</param>
+    /// <param name="value">Whether the child takes the leftover height.</param>
+    public static void SetFlexible(AvaloniaObject element, bool value) => element.SetValue(FlexibleProperty, value);
+
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = 0;
-        foreach (Control child in Children)
+        _required = new double[Children.Count];
+        _heights = new double[Children.Count];
+        for (int i = 0; i < Children.Count; i++)
         {
-            child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            Control child = Children[i];
+            bool fills = Children.Count == 1 && child is SceneElement { FillsAvailableHeight: true };
+            child.Measure(new Size(availableSize.Width, fills ? availableSize.Height : double.PositiveInfinity));
             width = Math.Max(width, child.DesiredSize.Width);
+            _required[i] = child.DesiredSize.Height;
+            _heights[i] = child.DesiredSize.Height;
+        }
+
+        if (!double.IsInfinity(availableSize.Height))
+        {
+            ShareLeftoverHeight(availableSize);
         }
 
         int visible = CountThatFit(availableSize.Height);
         double height = 0;
         for (int i = 0; i < visible; i++)
         {
-            height += Children[i].DesiredSize.Height;
+            height += _heights[i];
         }
 
         return new Size(width, height);
+    }
+
+    private void ShareLeftoverHeight(Size availableSize)
+    {
+        int[] flexible = [.. Enumerable.Range(0, Children.Count).Where(i => GetFlexible(Children[i]))];
+        if (flexible.Length == 0)
+        {
+            return;
+        }
+
+        double[] natural = [.. _required];
+        foreach (int i in flexible)
+        {
+            Children[i].Measure(new Size(availableSize.Width, 0));
+            _required[i] = Children[i].DesiredSize.Height;
+        }
+
+        int visible = CountThatFit(availableSize.Height);
+        int[] shown = [.. flexible.Where(i => i < visible)];
+        double fixedHeight = Enumerable.Range(0, visible).Where(i => !shown.Contains(i)).Sum(i => _required[i]);
+        double share = shown.Length == 0 ? 0 : (availableSize.Height - fixedHeight) / shown.Length;
+        foreach (int i in flexible)
+        {
+            double height = i < visible ? Math.Max(_required[i], share) : natural[i];
+            Children[i].Measure(new Size(availableSize.Width, height));
+            _heights[i] = Math.Max(Children[i].DesiredSize.Height, height);
+        }
     }
 
     /// <inheritdoc/>
@@ -59,7 +114,7 @@ internal sealed class FitStackPanel : Panel
         for (int i = 0; i < Children.Count; i++)
         {
             Control child = Children[i];
-            double height = child.DesiredSize.Height;
+            double height = i < _heights.Length ? _heights[i] : child.DesiredSize.Height;
             if (i < visible)
             {
                 child.Arrange(new Rect(0, y, finalSize.Width, height));
@@ -85,9 +140,9 @@ internal sealed class FitStackPanel : Panel
 
         double used = 0;
         int fit = 0;
-        while (fit < count && (fit == 0 || used + Children[fit].DesiredSize.Height <= available + 0.5))
+        while (fit < count && (fit == 0 || used + Required(fit) <= available + 0.5))
         {
-            used += Children[fit].DesiredSize.Height;
+            used += Required(fit);
             fit++;
         }
 
@@ -98,4 +153,6 @@ internal sealed class FitStackPanel : Panel
 
         return fit;
     }
+
+    private double Required(int index) => index < _required.Length ? _required[index] : Children[index].DesiredSize.Height;
 }

@@ -17,6 +17,7 @@ internal static class LayoutVisuals
     private const double CardContentGap = 12;
     private const double FlatContentGap = 10;
     private const double PageGap = 16;
+    private const double FlexibleChartMinHeight = 64;
     private const double RowMaxWidth = 640;
     private const double DismissRestingOpacity = 0;
 
@@ -239,6 +240,18 @@ internal static class LayoutVisuals
         bool first = true;
         foreach (Control element in BuildSequence(owner, card.Children, insideCard: true))
         {
+            if (owner.Flat && card.Children.Count == 1 && element is SceneElement scene)
+            {
+                scene.FillAvailableHeight();
+            }
+
+            if (owner.Flat && element is ChartElementBase chart)
+            {
+                chart.FillsAvailableHeight = true;
+                chart.MinHeight = FlexibleChartMinHeight;
+                FitStackPanel.SetFlexible(chart, true);
+            }
+
             if (!first || hasHeader)
             {
                 element.Margin = new Thickness(0, first ? 16 : owner.Flat ? FlatContentGap : CardContentGap, 0, 0);

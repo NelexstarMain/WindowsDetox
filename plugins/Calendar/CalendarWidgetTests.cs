@@ -10,124 +10,61 @@ public class CalendarWidgetTests
 {
     private static readonly int Today = Kit.D(2026, 1, 1);
 
-    private static UiStatTile Stat(UiNode root) => Kit.Descendants(root).OfType<UiStatTile>().Single();
+    private static UiProgress Bar(UiNode root) => Kit.Descendants(root).OfType<UiProgress>().Single();
 
     private static UiMonthGrid Month(UiNode root) => Kit.Descendants(root).OfType<UiMonthGrid>().Single();
 
     [Fact]
-    public async Task Both_widgets_are_cards_without_title_logo_or_nested_cards()
+    public async Task The_widget_is_a_card_without_title_logo_or_nested_cards()
     {
         var rig = await Rig.CreateAsync();
         _ = await rig.AddSessionTodayAsync();
 
-        foreach (UiCard card in new[] { await rig.WidgetAsync(), await rig.CompactAsync() })
-        {
-            Assert.Null(card.Title);
-            Assert.Null(card.Subtitle);
-            Assert.Null(card.Icon);
-            Assert.Empty(Kit.Descendants(card).OfType<UiGlyph>());
-            Assert.Empty(Kit.Descendants(card).Skip(1).OfType<UiCard>());
-            Assert.Empty(Kit.Descendants(card).OfType<UiForm>());
-            Assert.Single(Kit.Descendants(card).OfType<UiStatTile>());
-            Assert.IsType<UiStatTile>(card.Children[0]);
-        }
+        UiCard card = await rig.WidgetAsync();
+        Assert.Null(card.Title);
+        Assert.Null(card.Subtitle);
+        Assert.Null(card.Icon);
+        Assert.Empty(Kit.Descendants(card).OfType<UiGlyph>());
+        Assert.Empty(Kit.Descendants(card).Skip(1).OfType<UiCard>());
+        Assert.Empty(Kit.Descendants(card).OfType<UiForm>());
+        Assert.Empty(Kit.Descendants(card).OfType<UiStatTile>());
+        Assert.Empty(Kit.Descendants(card).OfType<UiText>());
+        Assert.Single(Kit.Descendants(card).OfType<UiProgress>());
+        Assert.Empty(Kit.Descendants(card).OfType<UiBarChart>());
     }
 
     [Fact]
-    public async Task The_sizes_are_small_and_medium()
+    public async Task The_size_is_medium()
     {
         var rig = await Rig.CreateAsync();
 
-        Assert.Equal((UiWidgetSize.Small, UiWidgetSize.Medium), (rig.Compact.Size, rig.Widget.Size));
+        Assert.Equal(UiWidgetSize.Medium, rig.Widget.Size);
     }
 
     [Fact]
-    public async Task The_small_widget_is_a_single_tile_so_nothing_is_clipped_in_one_cell()
-    {
-        var rig = await Rig.CreateAsync();
-        _ = await rig.AddSessionTodayAsync("Deep work", 10 * 60);
-
-        UiCard card = await rig.CompactAsync();
-
-        UiStatTile tile = Assert.IsType<UiStatTile>(Assert.Single(card.Children));
-        Assert.Equal(("Next session", "60 min", "Deep work, 10:00", UiTone.Neutral), (tile.Label, tile.Value, tile.Caption, tile.Tone));
-        Assert.True(tile.Caption!.Length <= 30);
-        Assert.Null(tile.Icon);
-    }
-
-    [Fact]
-    public async Task The_small_widget_with_nothing_planned_has_a_calm_empty_state()
-    {
-        var rig = await Rig.CreateAsync();
-
-        UiCard card = await rig.CompactAsync();
-
-        UiStatTile stat = Assert.IsType<UiStatTile>(Assert.Single(card.Children));
-        Assert.Equal(("Next session", "None", "Plan one on the Calendar page", UiTone.Neutral), (stat.Label, stat.Value, stat.Caption, stat.Tone));
-    }
-
-    [Theory]
-    [InlineData(0, "now")]
-    [InlineData(30, "30 min")]
-    [InlineData(150, "2.5 h")]
-    public async Task The_countdown_is_short_for_every_distance(int minutesBefore, string value)
-    {
-        var rig = await Rig.CreateAsync();
-        _ = await rig.AddAsync(Kit.Session("S", Today, 540 + minutesBefore, 60));
-
-        UiStatTile stat = Stat(await rig.CompactAsync());
-
-        Assert.Equal(value, stat.Value);
-        Assert.True(stat.Value.Length <= 6);
-    }
-
-    [Fact]
-    public async Task A_session_tomorrow_says_tomorrow_and_a_later_one_gives_the_date()
-    {
-        var rig = await Rig.CreateAsync();
-        _ = await rig.AddAsync(Kit.Session("Tomorrow's", Today + 1, 540, 60));
-        Assert.Equal("Tomorrow's, tomorrow 09:00", Stat(await rig.CompactAsync()).Caption);
-
-        var other = await Rig.CreateAsync();
-        _ = await other.AddAsync(Kit.Session("Later", Today + 5, 540, 60));
-        Assert.Equal("Later, Tue 6 Jan 09:00", Stat(await other.CompactAsync()).Caption);
-        Assert.Equal("5 d", Stat(await other.CompactAsync()).Value);
-    }
-
-    [Fact]
-    public async Task A_started_session_shows_now_in_success_tone_and_when_it_ends()
+    public async Task A_started_session_fills_the_bar_with_the_time_already_spent()
     {
         var rig = await Rig.CreateAsync();
         CalendarEntry s = await rig.AddSessionTodayAsync("Deep work", 8 * 60, 240);
         _ = await rig.Store.RecordAsync($"{s.Id}:{Today}", SessionOutcome.Started, Kit.Start.AddHours(-1).ToUnixTimeSeconds(), CancellationToken.None);
 
-        UiStatTile stat = Stat(await rig.CompactAsync());
+        UiProgress bar = Bar(await rig.WidgetAsync());
 
-        Assert.Equal(("Now", UiTone.Neutral, "Deep work, until 12:00"), (stat.Value, stat.Tone, stat.Caption));
+        Assert.Equal((3600, 4 * 3600, UiTone.Accent), (bar.Value, bar.Maximum, bar.Tone));
     }
 
     [Fact]
-    public async Task A_missed_session_is_skipped_for_the_next_one()
+    public async Task A_missed_session_does_not_count_as_the_running_one()
     {
         var rig = await Rig.CreateAsync();
         CalendarEntry missed = await rig.AddSessionTodayAsync("Missed one", 9 * 60 + 5, 60);
         _ = await rig.AddSessionTodayAsync("Next one", 15 * 60, 60);
         _ = await rig.Store.RecordAsync($"{missed.Id}:{Today}", SessionOutcome.Missed, Kit.Start.ToUnixTimeSeconds(), CancellationToken.None);
 
-        Assert.StartsWith("Next one", Stat(await rig.CompactAsync()).Caption, StringComparison.Ordinal);
-    }
+        UiProgress bar = Bar(await rig.WidgetAsync());
 
-    [Fact]
-    public async Task A_long_title_gives_way_but_the_time_stays_in_one_line()
-    {
-        var rig = await Rig.CreateAsync();
-        _ = await rig.AddSessionTodayAsync(new string('W', 60), 10 * 60);
-
-        string caption = Stat(await rig.CompactAsync()).Caption!;
-
-        Assert.Equal(30, caption.Length);
-        Assert.EndsWith("., 10:00", caption, StringComparison.Ordinal);
-        Assert.StartsWith("WWW", caption, StringComparison.Ordinal);
+        Assert.Equal(2, bar.Maximum);
+        Assert.True(bar.Value < bar.Maximum);
     }
 
     [Fact]
@@ -140,14 +77,9 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.WidgetAsync();
 
-        UiNode[] top = [.. card.Children.Take(5)];
-        Assert.IsType<UiStatTile>(top[0]);
-        Assert.IsType<UiMonthGrid>(top[1]);
-        Assert.Equal("Today", Assert.IsType<UiText>(top[2]).Text);
-        Assert.Equal("10:00-11:00  Deep work", Assert.IsType<UiText>(top[3]).Text.Replace(" (started)", string.Empty));
-        Assert.Equal("11:00  Water plants", Assert.IsType<UiToggle>(top[4]).Label);
-        Assert.True(Kit.HasText(card, "Coming up"));
-        Assert.True(Kit.HasText(card, "Fri 2 Jan  Tomorrow's task"));
+        Assert.Equal([typeof(UiProgress), typeof(UiMonthGrid), typeof(UiToggle)], card.Children.Select(c => c.GetType()));
+        Assert.Equal("Water plants", Assert.IsType<UiToggle>(card.Children[2]).Label);
+        Assert.Equal(new UiProgress(0, 2, null, UiTone.Accent), card.Children[0]);
     }
 
     [Fact]
@@ -178,9 +110,8 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.WidgetAsync();
 
-        Assert.True(Kit.HasText(card, "Today: nothing planned."));
-        Assert.False(Kit.HasText(card, "Coming up"));
-        Assert.Equal("None", Stat(card).Value);
+        Assert.Empty(Kit.Descendants(card).OfType<UiText>());
+        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), Bar(card));
         Assert.Equal(35, Month(card).Cells.Count);
         Assert.All(Month(card).Cells, c => Assert.Equal(0, c.Markers));
     }
@@ -199,7 +130,7 @@ public class CalendarWidgetTests
     }
 
     [Fact]
-    public async Task Many_items_today_are_cut_to_three_with_a_count()
+    public async Task Many_items_today_are_cut_to_three()
     {
         var rig = await Rig.CreateAsync();
         for (int i = 0; i < 8; i++)
@@ -210,7 +141,7 @@ public class CalendarWidgetTests
         UiCard card = await rig.WidgetAsync();
 
         Assert.Equal(CalendarWidget.MaxDayRows, Kit.Descendants(card).OfType<UiToggle>().Count());
-        Assert.True(Kit.HasText(card, "+5 more"));
+        Assert.Empty(Kit.Descendants(card).OfType<UiText>());
     }
 
     [Fact]
@@ -238,20 +169,19 @@ public class CalendarWidgetTests
         await rig.Click(rig.Widget, CalendarIds.WidgetDayPrefix + Kit.D(2026, 1, 8));
         UiCard card = await rig.WidgetAsync();
 
-        Assert.True(Kit.HasText(card, "Thu 8 Jan"));
-        Assert.Equal(["14:00  Dentist"], Kit.Descendants(card).OfType<UiToggle>().Select(t => t.Label));
+        Assert.Equal(["Dentist"], Kit.Descendants(card).OfType<UiToggle>().Select(t => t.Label));
         Assert.True(Month(card).Cells.Single(c => c.Id == CalendarIds.WidgetDayPrefix + Kit.D(2026, 1, 8)).IsSelected);
         Assert.False(Month(card).Cells.Single(c => c.IsToday).IsSelected);
     }
 
     [Fact]
-    public async Task Selecting_an_empty_day_says_so()
+    public async Task Selecting_an_empty_day_lists_no_tasks()
     {
         var rig = await Rig.CreateAsync();
 
         await rig.Click(rig.Widget, CalendarIds.WidgetDayPrefix + Kit.D(2026, 1, 20));
 
-        Assert.True(Kit.HasText(await rig.WidgetAsync(), "Tue 20 Jan: nothing planned."));
+        Assert.Empty(Kit.Descendants(await rig.WidgetAsync()).OfType<UiToggle>());
     }
 
     [Fact]
@@ -281,11 +211,11 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.WidgetAsync();
         Assert.Equal("January 2026", Month(card).Title);
-        Assert.True(Kit.HasText(card, "Today: nothing planned."));
+        Assert.Empty(Kit.Descendants(card).OfType<UiToggle>());
     }
 
     [Fact]
-    public async Task A_calendar_with_hundreds_of_entries_renders_both_widgets_within_the_tree_limits()
+    public async Task A_calendar_with_hundreds_of_entries_renders_the_widget_within_the_tree_limits()
     {
         var rig = await Rig.CreateAsync();
         for (int i = 0; i < 250; i++)
@@ -295,17 +225,6 @@ public class CalendarWidgetTests
         }
 
         Assert.NotNull(await rig.WidgetAsync());
-        Assert.NotNull(await rig.CompactAsync());
-    }
-
-    [Fact]
-    public async Task The_small_widget_ignores_actions()
-    {
-        var rig = await Rig.CreateAsync();
-
-        await rig.Click(rig.Compact, "anything");
-
-        Assert.Empty(rig.Store.Entries);
     }
 
     [Fact]
@@ -317,7 +236,7 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.WidgetAsync();
 
-        Assert.Equal("60 min", Stat(card).Value);
+        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), Bar(card));
     }
 }
 
@@ -493,14 +412,14 @@ public class CalendarPluginTests
     }
 
     [Fact]
-    public async Task The_plugin_registers_a_page_two_widgets_a_settings_section_and_a_tick_listener()
+    public async Task The_plugin_registers_a_page_a_widget_a_settings_section_and_a_tick_listener()
     {
         FakePluginContext ctx = await Kit.StartPluginAsync();
 
         Assert.Equal(
-            [typeof(CalendarPage), typeof(CalendarWidget), typeof(CalendarCompactWidget), typeof(CalendarSettingsSection), typeof(CalendarAutoStarter)],
+            [typeof(CalendarPage), typeof(CalendarWidget), typeof(CalendarSettingsSection), typeof(CalendarAutoStarter)],
             ctx.RegisteredExtensions.Select(e => e.GetType()));
-        Assert.Equal(2, ctx.RegisteredExtensions.OfType<IDashboardWidgetPlugin>().Count());
+        Assert.Single(ctx.RegisteredExtensions.OfType<IDashboardWidgetPlugin>());
         Assert.Equal("Calendar", ctx.GetExtension<IUiPagePlugin>().Navigation.Title);
         Assert.Equal(UiIcon.Calendar, ctx.GetExtension<IUiPagePlugin>().Navigation.Icon);
         Assert.Empty(ctx.RegisteredIpcMethods);

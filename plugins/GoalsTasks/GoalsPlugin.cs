@@ -196,7 +196,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
     }
 }
 
-/// <summary>Dashboard widget: today's progress and the next open tasks. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
+/// <summary>Dashboard widget: today's progress bar and the next open tasks. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
 public sealed class GoalsWidget(GoalsStore store) : GoalsContribution(store), IDashboardWidgetPlugin
 {
     /// <summary>Open tasks shown in the widget.</summary>
@@ -210,27 +210,8 @@ public sealed class GoalsWidget(GoalsStore store) : GoalsContribution(store), ID
     {
         Remember(context);
         GoalsView v = Store.GetView();
-        UiTone tone = UiTone.Neutral;
-        List<UiNode> body =
-        [
-            Ui.Stat("Today", GoalsFormat.Progress(v.Done, v.Goal), GoalsFormat.Remaining(v.Done, v.Goal), tone),
-            new UiProgress(Math.Min(v.Done, v.Goal), v.Goal, null, tone),
-        ];
-        TaskItem[] open = [.. v.Tasks.Where(t => !t.Done)];
-        body.AddRange(open.Take(VisibleTasks).Select(task => (UiNode)DoneToggle(task)));
-        if (open.Length > VisibleTasks)
-        {
-            body.Add(Ui.Text($"+{open.Length - VisibleTasks} more on the Goals page", UiTextStyle.Caption));
-        }
-        else if (v.Tasks.Count == 0)
-        {
-            body.Add(Ui.Text("Add tasks on the Goals page", UiTextStyle.Caption));
-        }
-        else if (open.Length == 0)
-        {
-            body.Add(Ui.Text("All tasks done. Nice work!", UiTextStyle.Caption));
-        }
-
+        List<UiNode> body = [new UiProgress(Math.Min(v.Done, v.Goal), v.Goal, null, UiTone.Accent)];
+        body.AddRange(v.Tasks.Where(t => !t.Done).Take(VisibleTasks).Select(task => (UiNode)DoneToggle(task)));
         return ValueTask.FromResult(Ui.Card([.. body]));
     }
 }

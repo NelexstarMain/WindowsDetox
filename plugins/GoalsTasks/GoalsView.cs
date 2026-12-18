@@ -101,10 +101,6 @@ public static class GoalsFormat
     public static string Count(int count, string singular) =>
         string.Create(CultureInfo.InvariantCulture, $"{count} {singular}{(count == 1 ? string.Empty : "s")}");
 
-    /// <summary>"Goal reached" or "2 to go".</summary>
-    public static string Remaining(int done, int goal) =>
-        done >= goal ? "Goal reached" : string.Create(CultureInfo.InvariantCulture, $"{goal - done} to go");
-
     /// <summary>"Mon".</summary>
     public static string WeekdayLabel(int dayNumber) => DateOnly.FromDayNumber(dayNumber).ToString("ddd", CultureInfo.InvariantCulture);
 }

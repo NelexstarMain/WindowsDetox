@@ -306,7 +306,7 @@ public sealed class ForestPage(ForestStore store, ForestLife life) : ForestContr
         Volatile.Read(ref _releaseArmed) == 1 && Store.Time.GetElapsedTime(Volatile.Read(ref _releaseArmedAt)) < ConfirmWindow;
 }
 
-/// <summary>Dashboard widget: coins, plants and a mini forest. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
+/// <summary>Dashboard widget: a mini forest. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
 public sealed class ForestWidget(ForestStore store, ForestLife life) : ForestContribution(store, life), IDashboardWidgetPlugin
 {
     /// <inheritdoc/>
@@ -317,12 +317,7 @@ public sealed class ForestWidget(ForestStore store, ForestLife life) : ForestCon
     {
         Remember(context);
         ForestView view = Store.GetView();
-        int plants = view.Objects.Count(o => ForestCatalog.Find(o.Species)?.Kind != ForestKind.Decoration);
-        List<UiNode> body = [Ui.Stat("Forest", ForestFormat.Count(plants, "plant"), ForestFormat.Count(view.Coins, "coin"), UiTone.Neutral)];
-        body.Add(plants == 0
-            ? Ui.Text("Finish a session to plant your first tree.", UiTextStyle.Caption)
-            : ForestLayout.MiniScene(view, Creatures(view), Sky(view)));
-        return ValueTask.FromResult(Ui.Card([.. body]));
+        return ValueTask.FromResult(Ui.Card(ForestLayout.MiniScene(view, Creatures(view), Sky(view))));
     }
 }
 

@@ -18,6 +18,7 @@ internal static class MonthGridVisuals
 {
     private const double TodayTurn = 30;
     private const double DayCircle = 32;
+    private const double FlexibleCellMinHeight = 34;
     private const double EventDot = 4;
     private const double MonthCellChipsHeight = 98;
     private const double MonthCellNumberRowHeight = 31;
@@ -29,7 +30,19 @@ internal static class MonthGridVisuals
     internal static Control BuildMonthGrid(UiVisualBuilder owner, UiMonthGrid month)
     {
         bool compact = month.IsCompact;
-        var root = new StackPanel();
+        bool fill = owner.Flat && compact;
+        Panel root = fill ? new Grid() : new StackPanel();
+        if (fill)
+        {
+            FitStackPanel.SetFlexible(root, true);
+            if (month.Title is not null)
+            {
+                ((Grid)root).RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+
+            ((Grid)root).RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        }
+
         if (month.Title is not null)
         {
             root.Children.Add(BuildMonthHeader(owner, month, compact));
@@ -59,10 +72,18 @@ internal static class MonthGridVisuals
             int row = (i / 7) + 1;
             if (grid.RowDefinitions.Count <= row)
             {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                grid.RowDefinitions.Add(fill
+                    ? new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = FlexibleCellMinHeight }
+                    : new RowDefinition { Height = GridLength.Auto });
             }
 
             Control cell = BuildMonthCell(owner, month.Cells[i], compact, tall);
+            if (fill)
+            {
+                cell.Height = double.NaN;
+                cell.VerticalAlignment = VerticalAlignment.Stretch;
+            }
+
             if (!compact)
             {
                 // Faint divider lines between the cells of a full-size month: left and top only on the first column and row, so no line is drawn twice.
@@ -74,6 +95,11 @@ internal static class MonthGridVisuals
             Grid.SetRow(cell, row);
             Grid.SetColumn(cell, i % 7);
             grid.Children.Add(cell);
+        }
+
+        if (fill)
+        {
+            Grid.SetRow(grid, month.Title is null ? 0 : 1);
         }
 
         root.Children.Add(grid);
