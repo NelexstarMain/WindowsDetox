@@ -558,7 +558,7 @@ internal sealed class TimeGridSurface : Panel
         public void Prepare(double height, double width)
         {
             // In a narrow column one line cuts the title to a few letters, so a block tall enough for two lines wraps it and drops the time.
-            bool wrap = width < NarrowBlockWidth && height >= WrapMinHeight;
+            bool wrap = width < NarrowBlockWidth && height >= WrapMinHeight && EveryWordFits(width - TextInset);
             bool stacked = TimeGridMath.ShowsDetail(height) && !wrap;
             bool hasTime = _time.Length > 0;
             SetVisible(_oneLine, !stacked && !wrap);
@@ -598,6 +598,21 @@ internal sealed class TimeGridSurface : Panel
         };
 
         private static void SetVisible(Control element, bool visible) => element.IsVisible = visible;
+
+        private bool EveryWordFits(double available)
+        {
+            foreach (string word in (_title.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var probe = new TextBlock { Text = word, FontSize = _title.FontSize, FontWeight = _title.FontWeight, FontFamily = _title.FontFamily, TextWrapping = TextWrapping.NoWrap };
+                probe.Measure(Size.Infinity);
+                if (probe.DesiredSize.Width > available)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         // The time only stays when the whole title still fits beside it; a trimmed title is worth more than the start time.
         private void UpdateOneLineTime()

@@ -19,7 +19,7 @@ internal static class TextVisuals
 
     internal static Control BuildText(UiVisualBuilder owner, UiText text)
     {
-        TextBlock block = Styled(new TextBlock { Text = text.Text }, ToneMap.TextStyleKey(text.Style));
+        TextBlock block = Styled(new TextBlock { Text = text.Text, TextTrimming = TextTrimming.CharacterEllipsis }, ToneMap.TextStyleKey(text.Style));
         FitStackPanel.SetKeepWithNext(block, owner.Flat && text.Style == UiTextStyle.Caption);
         if (text.Tone != UiTone.Neutral)
         {
