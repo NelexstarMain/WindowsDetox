@@ -234,7 +234,7 @@
                                 </ItemsControl>
                             </Grid>
 
-                            <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*">
+                            <WrapPanel Margin="0,16,0,0">
                                 <ListBox x:Name="EditorTabs" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0" AutomationProperties.Name="Limit type"
                                          IsVisible="{Binding !IsWebsitesMode}">
                                     <ListBoxItem x:Name="BlockTab" AutomationProperties.Name="Scheduled block"
@@ -252,7 +252,7 @@
                                         </StackPanel>
                                     </ListBoxItem>
                                 </ListBox>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
                                             IsVisible="{Binding !#PoolTab.IsSelected}">
                                     <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Theme="{StaticResource Blocker.Text.MonoSmall}"
                                                Text="{Binding SelectedBlockText}"
@@ -260,7 +260,7 @@
                                     <Button Theme="{StaticResource Blocker.Button.Tonal}" Content="Remove block"
                                             Command="{Binding RemoveSelectedBlockCommand}" ToolTip.Tip="Delete" />
                                 </StackPanel>
-                            </Grid>
+                            </WrapPanel>
 
                             <TextBlock Margin="0,16,0,0" Theme="{StaticResource Blocker.Text.Body}" Text="{Binding ErrorMessage}"
                                        Foreground="{DynamicResource Blocker.Warning}" TextWrapping="Wrap"
@@ -287,6 +287,11 @@
                             <StackPanel Margin="0,16,0,0" IsVisible="{Binding #PoolTab.IsSelected}">
                                 <ListBox Theme="{StaticResource App.SegmentedList}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
                                          AutomationProperties.Name="Time pool mode">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
                                     <ListBoxItem Content="Off" />
                                     <ListBoxItem Content="Every day" />
                                     <ListBoxItem Content="Each day" />

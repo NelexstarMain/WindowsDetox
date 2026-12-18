@@ -219,7 +219,7 @@ internal sealed class TimeGridElement : Grid
 
     private Button BuildDayButton(UiTimeGridDay day)
     {
-        var label = new TextBlock { Text = day.Label, HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        var label = new TextBlock { Text = day.Label, HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
         label.BindResource(Control.ThemeProperty, "Blocker.Text.Caption");
         label.BindResource(TextBlock.ForegroundProperty, day.IsToday ? "Blocker.Text.Primary" : "Blocker.Text.Secondary");
 
