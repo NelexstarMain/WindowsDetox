@@ -91,7 +91,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="320" />
                 <ColumnDefinition Width="24" />
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="*" MinWidth="236" MaxWidth="300" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Theme="{StaticResource Blocker.Panel}" Padding="16">
@@ -136,7 +136,7 @@
 
                 <!-- Apps -->
                 <Grid Grid.Row="2" x:Name="AppsView" IsVisible="{Binding #AppsTab.IsSelected}" RowDefinitions="Auto,Auto,*">
-                    <Grid Grid.Row="0" Margin="0,0,0,12" ColumnDefinitions="*,Auto">
+                    <Grid x:Name="AppSearchRow" Grid.Row="0" Margin="0,0,0,12" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                         <TextBox x:Name="AppSearchBox" Grid.Column="0" PlaceholderText="Search apps by name or path"
                                  Text="{Binding SearchText}"
                                  ToolTip.Tip="Ctrl+F" AutomationProperties.Name="Search apps">
@@ -147,7 +147,7 @@
                                 <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}"
+                        <Button x:Name="SelectAllShownButton" Grid.Column="1" Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Tonal}"
                                 Command="{Binding SelectAllFilteredCommand}">
                             <TextBlock Text="Select all shown" Classes.allShown="{Binding AreAllFilteredSelected}">
                                 <TextBlock.Styles>
@@ -160,7 +160,7 @@
                     </Grid>
 
                     <!-- Saved sets: click a chip to replace the selection with it. -->
-                    <Grid Grid.Row="1" x:Name="SetsHost" x:DataType="vm:AppSetsViewModel" Margin="0,0,0,4" ColumnDefinitions="*,Auto">
+                    <Grid Grid.Row="1" x:Name="SetsHost" x:DataType="vm:AppSetsViewModel" Margin="0,0,0,4" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                         <ItemsControl Grid.Column="0" ItemsSource="{Binding Sets}" AutomationProperties.Name="Saved sets">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -192,30 +192,30 @@
                             <Button Theme="{StaticResource Blocker.Button.Text}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0"
                                     Command="{Binding BeginSaveCommand}" Content="Save as set"
                                     IsVisible="{Binding !IsNaming}" />
-                            <StackPanel x:Name="SetNameRow" Orientation="Horizontal" IsVisible="{Binding IsNaming}">
-                                <TextBox x:Name="SetNameBox" Width="170" MinHeight="{StaticResource Blocker.Control.Height.Small}" Height="{StaticResource Blocker.Control.Height.Small}" PlaceholderText="Set name" MaxLength="{x:Static vm:AppSetsViewModel.MaxNameLength}"
-                                         Text="{Binding NewName}"
-                                         AutomationProperties.Name="Set name">
-                                    <TextBox.KeyBindings>
-                                        <KeyBinding Gesture="Enter" Command="{Binding ConfirmSaveCommand}" />
-                                        <KeyBinding Gesture="Escape" Command="{Binding CancelSaveCommand}" />
-                                    </TextBox.KeyBindings>
-                                </TextBox>
-                                <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Filled}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" Command="{Binding ConfirmSaveCommand}">
-                                    <TextBlock Text="Save" Classes.replace="{Binding NameExists}">
-                                        <TextBlock.Styles>
-                                            <Style Selector="TextBlock.replace">
-                                                <Setter Property="Text" Value="Replace" />
-                                            </Style>
-                                        </TextBlock.Styles>
-                                    </TextBlock>
-                                </Button>
-                                <Button Margin="4,0,0,0" Theme="{StaticResource Blocker.Button.IconSmall}"
-                                        Command="{Binding CancelSaveCommand}" AutomationProperties.Name="Cancel">
-                                    <PathIcon Data="{StaticResource Icon.Dismiss}" Width="16" Height="16" />
-                                </Button>
-                            </StackPanel>
                         </Grid>
+                        <StackPanel x:Name="SetNameRow" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8" Orientation="Horizontal" IsVisible="{Binding IsNaming}">
+                            <TextBox x:Name="SetNameBox" Width="170" MinHeight="{StaticResource Blocker.Control.Height.Small}" Height="{StaticResource Blocker.Control.Height.Small}" PlaceholderText="Set name" MaxLength="{x:Static vm:AppSetsViewModel.MaxNameLength}"
+                                     Text="{Binding NewName}"
+                                     AutomationProperties.Name="Set name">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding ConfirmSaveCommand}" />
+                                    <KeyBinding Gesture="Escape" Command="{Binding CancelSaveCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Filled}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" Command="{Binding ConfirmSaveCommand}">
+                                <TextBlock Text="Save" Classes.replace="{Binding NameExists}">
+                                    <TextBlock.Styles>
+                                        <Style Selector="TextBlock.replace">
+                                            <Setter Property="Text" Value="Replace" />
+                                        </Style>
+                                    </TextBlock.Styles>
+                                </TextBlock>
+                            </Button>
+                            <Button Margin="4,0,0,0" Theme="{StaticResource Blocker.Button.IconSmall}"
+                                    Command="{Binding CancelSaveCommand}" AutomationProperties.Name="Cancel">
+                                <PathIcon Data="{StaticResource Icon.Dismiss}" Width="16" Height="16" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
 
                     <Grid Grid.Row="2" Margin="0,8,0,0">

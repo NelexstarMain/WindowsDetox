@@ -26,6 +26,7 @@ internal sealed partial class SetupPage : UserControl, IPageShortcuts
         SetsHost.DataContext = sets;
         AppTiles.AddHandler(PointerPressedEvent, OnTilePointerPressed, RoutingStrategies.Tunnel);
         AppTiles.AddHandler(KeyDownEvent, OnTileKeyDown, RoutingStrategies.Tunnel);
+        AppSearchRow.SizeChanged += (_, e) => StackSelectAllShownBelowSearch(e.NewSize.Width < CompactSearchRowWidth);
         SetNameRow.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty && e.NewValue is true)
@@ -34,6 +35,8 @@ internal sealed partial class SetupPage : UserControl, IPageShortcuts
             }
         };
     }
+
+    private const double CompactSearchRowWidth = 340;
 
     /// <summary>Gets the title the navigation shows for the page.</summary>
     public string Title => "Session setup";
@@ -46,6 +49,15 @@ internal sealed partial class SetupPage : UserControl, IPageShortcuts
         AppShortcutKind.Find => FocusAppSearch(),
         _ => false,
     };
+
+    private void StackSelectAllShownBelowSearch(bool stacked)
+    {
+        Grid.SetColumnSpan(AppSearchBox, stacked ? 2 : 1);
+        Grid.SetRow(SelectAllShownButton, stacked ? 1 : 0);
+        Grid.SetColumn(SelectAllShownButton, stacked ? 0 : 1);
+        SelectAllShownButton.Margin = stacked ? new Thickness(0, 8, 0, 0) : new Thickness(8, 0, 0, 0);
+        SelectAllShownButton.HorizontalAlignment = stacked ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Stretch;
+    }
 
     private bool FocusAppSearch()
     {
