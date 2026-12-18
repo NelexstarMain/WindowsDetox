@@ -106,7 +106,7 @@ internal sealed class BoardGrid
     public GridSlot AddAt(string id, GridSlot wanted)
     {
         (int width, int height) = ClampSize(wanted.ColumnSpan, wanted.RowSpan);
-        GridSlot clamped = new(Math.Clamp(wanted.Column, 0, Columns - width), Math.Clamp(wanted.Row, 0, RowCount + MaxRows), width, height);
+        GridSlot clamped = new(Math.Clamp(wanted.Column, 0, Columns - width), Math.Clamp(wanted.Row, 0, MaxRow(null)), width, height);
         return Store(id, FindNearest(clamped));
     }
 
@@ -122,13 +122,12 @@ internal sealed class BoardGrid
     /// <summary>Moves a widget so its top-left cell is where asked; the widgets in the way move out of it.</summary>
     /// <param name="id">The widget; must be on the board.</param>
     /// <param name="column">Wanted first column, limited to keep the widget inside the board.</param>
-    /// <param name="row">Wanted first row, limited to directly below the lowest other widget.</param>
+    /// <param name="row">Wanted first row, limited to <see cref="MaxRows"/> below the lowest other widget.</param>
     /// <returns>The slot the widget now has.</returns>
     public GridSlot Move(string id, int column, int row)
     {
         GridSlot current = _slots[id];
-        int bottomOfOthers = _slots.Where(s => s.Key != id).Select(s => Bottom(s.Value)).DefaultIfEmpty(0).Max();
-        return Place(id, current with { Column = Math.Clamp(column, 0, Columns - current.ColumnSpan), Row = Math.Clamp(row, 0, bottomOfOthers) });
+        return Place(id, current with { Column = Math.Clamp(column, 0, Columns - current.ColumnSpan), Row = Math.Clamp(row, 0, MaxRow(id)) });
     }
 
     /// <summary>Resizes a widget keeping its top-left cell; the widgets it now covers move out of the way.</summary>
@@ -145,6 +144,9 @@ internal sealed class BoardGrid
     private static (int Width, int Height) ClampSize(int cols, int rows) => (Math.Clamp(cols, MinCols, Columns), Math.Clamp(rows, MinRows, MaxRows));
 
     private static int Bottom(GridSlot slot) => slot.Row + slot.RowSpan;
+
+    private int MaxRow(string? movingId) =>
+        _slots.Where(s => s.Key != movingId).Select(s => Bottom(s.Value)).DefaultIfEmpty(0).Max() + MaxRows;
 
     private static bool Overlaps(GridSlot a, GridSlot b) =>
         a.Column < b.Column + b.ColumnSpan && b.Column < a.Column + a.ColumnSpan && a.Row < Bottom(b) && b.Row < Bottom(a);
@@ -186,7 +188,6 @@ internal sealed class BoardGrid
 
     private bool IsFree(GridSlot slot) => !_slots.Values.Any(other => Overlaps(other, slot));
 
-    // The free place nearest to the wanted one (squared distance in cells); equally near places go to the smaller row, then the smaller column.
     private GridSlot FindNearest(GridSlot wanted)
     {
         int lastRow = Math.Max(RowCount, wanted.Row);

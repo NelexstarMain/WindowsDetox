@@ -120,8 +120,6 @@ internal sealed class WidgetLayoutStore(string path) : IWidgetLayoutStore
         }
     }
 
-    // Old files hold spans without positions: they are laid out the way the old board showed them. A new file keeps positions;
-    // an element without one takes the first free place, so no widget is ever lost.
     private static List<WidgetPlacement> ToPlacements(List<StoredPlacement> stored)
     {
         BoardGrid grid;
