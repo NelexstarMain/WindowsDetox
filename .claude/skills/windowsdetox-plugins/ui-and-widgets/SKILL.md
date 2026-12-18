@@ -38,13 +38,17 @@ Top-to-bottom order:
 
 ## 2. Dashboard Widgets (`IDashboardWidgetPlugin`, `ui.dashboard`)
 Host draws the card chrome, manifest `icon` (14 px), plugin title, tap-to-open-page, and edit/resize (`1x1` to `2x3` cells). Therefore a widget tree (`Ui.Card(children)`):
-- **Must NOT contain:** `UiCard` title/subtitle/icon, `UiGlyph`, nested `UiCard`, plugin name text, forms, heatmaps, multi-series charts, or "open page" buttons.
-- **Must contain (in priority order, bottom clips at `1x1` ~260×140 px):**
-  1. Exactly **one** `Ui.Stat(...)` first (primary value; `UiTone.Accent` or `Success`).
-  2. Optional compact `UiMonthGrid(..., isCompact: true)` (about 5 week rows) OR at most **one** `Ui.Progress(...)` (or tiny `UiBarChart` only if secondary).
-  3. At most **3** concise list/toggle rows or a 1-line empty-state `Caption` (`~28` chars/line).
+- **Widgets are visual (owner, #67):** no data text and no `Ui.Stat(...)`/`UiStatTile` or display-font numbers. Show the data as a
+  picture: `UiProgress`, `UiScene`, compact `UiMonthGrid`, or a single-series chart; short titles and user-typed task names are fine.
+  Focus Insights is the one widget that keeps a 7-day `UiBarChart` (axis numbers allowed there by the owner).
+- **Must NOT contain:** `UiCard` title/subtitle/icon, `UiGlyph`, nested `UiCard`, plugin name text, `UiStatTile`, `UiText` with
+  digits, forms, multi-series charts, or "open page" buttons.
+- **Fill the card:** the host gives a flat widget card's chart, compact month grid or lone scene the card's free height; design
+  the tree so its main visual can grow from `1x1` (~260×140 px) up to large cards and still read well when small.
+- **Order:** the main visual first (progress, scene, month grid or chart), then at most **3** concise toggle/list rows; an empty
+  state is a visual too (an empty progress bar, an empty scene), not a sentence.
 - Keep controls sparing (one daily quick action max); use `context.Session.Remaining` / `context.Time`; prefix all ids with plugin slug + hyphens (`goals-done-12`, no dots).
 
 ## 3. UI Test Checklist
 - `ctx.RenderAsync(...)` passes without `UiValidationException` for page (empty, filled, example), widget (empty, filled), and settings.
-- Assert: widget card has `Title`/`Subtitle`/`Icon == null`, zero `UiGlyph`/nested `UiCard`, 1 `UiStatTile`, `<= 1` `UiProgress`, `<= 3` rows; page has no repeated title/`UiGlyph`; destructive settings test both clicks + expiry past 10 s via `FakeTime.Advance`.
+- Assert: widget card has `Title`/`Subtitle`/`Icon == null`, zero `UiGlyph`/nested `UiCard`, zero `UiStatTile` and no `UiText` with digits, at least one visual node fed with the right values, `<= 3` rows; page has no repeated title/`UiGlyph`; destructive settings test both clicks + expiry past 10 s via `FakeTime.Advance`.
