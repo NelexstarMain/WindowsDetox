@@ -85,7 +85,7 @@ public static class KeyShortcuts
         GetIsScope(element) || (element is Control control && ItemsControl.ItemsControlFromItemContainer(control) is not null);
 
     private static StyledElement? Parent(StyledElement element) =>
-        (element as Visual)?.GetVisualParent() as StyledElement ?? element.Parent;
+        element is TopLevel ? null : (element as Visual)?.GetVisualParent() as StyledElement ?? element.Parent;
 
     private static IEnumerable<Button> DeleteButtonsIn(Visual root)
     {
