@@ -26,7 +26,7 @@ internal sealed partial class SetupPage : UserControl, IPageShortcuts
         SetsHost.DataContext = sets;
         AppTiles.AddHandler(PointerPressedEvent, OnTilePointerPressed, RoutingStrategies.Tunnel);
         AppTiles.AddHandler(KeyDownEvent, OnTileKeyDown, RoutingStrategies.Tunnel);
-        AppSearchRow.SizeChanged += (_, e) => StackSelectAllShownBelowSearch(e.NewSize.Width < CompactSearchRowWidth);
+        AppSearchRow.SizeChanged += (_, e) => StackSelectAllShownBelowSearch(e.NewSize.Width - SelectAllShownButton.DesiredSize.Width < MinSearchBoxWidth);
         SetNameRow.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty && e.NewValue is true)
@@ -36,7 +36,7 @@ internal sealed partial class SetupPage : UserControl, IPageShortcuts
         };
     }
 
-    private const double CompactSearchRowWidth = 340;
+    private const double MinSearchBoxWidth = 200;
 
     /// <summary>Gets the title the navigation shows for the page.</summary>
     public string Title => "Session setup";
