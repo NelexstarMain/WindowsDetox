@@ -46,7 +46,6 @@ public sealed class CalendarWidget(CalendarStore store, CalendarUiState state, C
         return Ui.Card([.. body]);
     }
 
-    /// <summary>The progress visual of the widget: how far the running session has come, otherwise how much of today's plan is done.</summary>
     private static UiProgress NextProgress(CalendarView view)
     {
         NextSession? next = view.NextSession();
