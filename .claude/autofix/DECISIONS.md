@@ -5,8 +5,6 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
-- Widgets are not redesigned into visual-only (no data text); hero numbers keep the Ouroboros display face decided on 2026-12-13.
-  (agent for owner, 2026-12-17; #67)
 - Display face is Ouroboros (Velvetyne, SIL OFL), a free face close to Tan Rosebud, which the owner asked for (owner, 2026-12-13):
   hero values and the session clock use it; body text stays Segoe UI Variable. The canvas is a calm, almost flat dark neutral with
   much less colour (no visible grain or colour blobs). Light text never sits on a light fill: selected segments, nav items, chips and

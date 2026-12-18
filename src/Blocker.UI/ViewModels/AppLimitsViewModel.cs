@@ -563,6 +563,14 @@ internal sealed partial class AppLimitsViewModel : ServiceViewModel
         }
     }
 
+    [RelayCommand]
+    private async Task RemoveSiteRowAsync(SiteLimitItemViewModel site, CancellationToken cancellationToken)
+    {
+        SelectedSite = site;
+        EditingSite = site;
+        await RemoveSiteAsync(cancellationToken);
+    }
+
     private async Task RemoveSiteAsync(CancellationToken cancellationToken)
     {
         if (EditingSite is not { } site)

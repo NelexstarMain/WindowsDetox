@@ -3,6 +3,7 @@
         x:DataType="vm:ShellViewModel"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:vm="using:Blocker.UI.ViewModels"
         xmlns:views="using:Blocker.UI.Views"
         xmlns:bc="using:Blocker.UI.Controls"
@@ -12,6 +13,7 @@
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="36"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
         Background="{DynamicResource Blocker.Bg.Base}"
         Foreground="{DynamicResource Blocker.Text.Primary}"
         FontFamily="{DynamicResource Blocker.Font.Ui}">

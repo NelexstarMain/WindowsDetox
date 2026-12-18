@@ -186,8 +186,8 @@ public static class ForestSky
         UiSceneModel model = Model(key);
         double radius = model.Faces.SelectMany(f => f.Points.Where((_, i) => i % 3 != 1)).Max(p => Math.Abs(p)) / GlideScale;
         double reach = Math.Max(0, 1 - radius) * GlideScale * DrawnTile;
-        int x = (int)Math.Round(Math.Clamp(dx, -reach, reach) * GlideStepsPerTile);
-        int z = (int)Math.Round(Math.Clamp(dz, -reach, reach) * GlideStepsPerTile);
+        int x = (int)Math.Truncate(Math.Clamp(dx, -reach, reach) * GlideStepsPerTile);
+        int z = (int)Math.Truncate(Math.Clamp(dz, -reach, reach) * GlideStepsPerTile);
         string glidedKey = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{key}_g{x}_{z}");
         lock (Gate)
         {
