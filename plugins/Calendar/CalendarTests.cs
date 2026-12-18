@@ -241,25 +241,6 @@ public class CalendarTimeTests
     [InlineData(120, "2 h")]
     public void Lengths_format(int minutes, string expected) => Assert.Equal(expected, CalTime.Length(minutes));
 
-    [Theory]
-    [InlineData(10, "now")]
-    [InlineData(59, "now")]
-    [InlineData(60, "1 min")]
-    [InlineData(42 * 60, "42 min")]
-    [InlineData(99 * 60, "99 min")]
-    [InlineData(100 * 60, "1.6 h")]
-    [InlineData(5 * 3600, "5 h")]
-    [InlineData(47 * 3600, "47 h")]
-    [InlineData(48 * 3600, "2 d")]
-    [InlineData(100 * 3600, "4 d")]
-    public void Countdowns_are_short(int seconds, string expected)
-    {
-        string text = CalTime.Countdown(TimeSpan.FromSeconds(seconds));
-
-        Assert.Equal(expected, text);
-        Assert.True(text.Length <= 6);
-    }
-
     [Fact]
     public void Names_and_titles_are_english()
     {

@@ -22,7 +22,7 @@ It was split out of Focus Insights 1.1.0; no data migration is needed because th
 * Page "Forest": stat tiles (coins, plants, streak, field size); the big forest scene with a hint line and the "Arrange world" buttons; a selection panel when an object is clicked; "Planting next" (species chips); the inventory of owned decorations; the shop (tabs Trees, Bushes, Decorations with thumbnails, prices and states). An empty forest shows how the forest grows and a small preview instead of the scene.
 * Selection panel: name, stage, planted date, session minutes, pinned state and the buttons Move (then click an empty tile; the object ends up pinned), Pin/Unpin, Remove (withered plants, for the fee) and Close. A growing sapling says it finishes when the session ends.
 * "Arrange world" lays the world out again and keeps pins; "Release all pins and arrange" asks for a second click within 10 seconds.
-* Dashboard widget (small): plants, coins and a mini forest; tapping it opens the page.
+* Dashboard widget: the mini forest scene filling the card; tapping it opens the page.
 * Settings "Focus Forest": "Reset forest" (asks for a second click within 10 seconds) starts a fresh forest.
 
 ## Data

@@ -1133,14 +1133,6 @@ public sealed class GoalsTests
         Assert.Equal(expected, GoalsFormat.Progress(done, goal));
 
     [Theory]
-    [InlineData(0, 3, "3 to go")]
-    [InlineData(2, 3, "1 to go")]
-    [InlineData(3, 3, "Goal reached")]
-    [InlineData(4, 3, "Goal reached")]
-    public void Remaining_tells_how_far_the_goal_is(int done, int goal, string expected) =>
-        Assert.Equal(expected, GoalsFormat.Remaining(done, goal));
-
-    [Theory]
     [InlineData(1, "1 task")]
     [InlineData(0, "0 tasks")]
     [InlineData(2, "2 tasks")]

@@ -230,28 +230,6 @@ public static class CalTime
         return string.Create(CultureInfo.InvariantCulture, $"{LongDayName(day)} {date.Day} {MonthNames[date.Month - 1]}");
     }
 
-    /// <summary>Text for how far away something is: <c>now</c>, <c>42 min</c>, <c>3.5 h</c>, <c>2 d</c>. At most six characters.</summary>
-    public static string Countdown(TimeSpan span)
-    {
-        if (span < TimeSpan.FromMinutes(1))
-        {
-            return "now";
-        }
-
-        if (span < TimeSpan.FromMinutes(100))
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"{(int)span.TotalMinutes} min");
-        }
-
-        if (span < TimeSpan.FromHours(48))
-        {
-            double hours = Math.Round(span.TotalHours, 1, MidpointRounding.ToZero);
-            return string.Create(CultureInfo.InvariantCulture, $"{hours:0.#} h");
-        }
-
-        return string.Create(CultureInfo.InvariantCulture, $"{(int)span.TotalDays} d");
-    }
-
     /// <summary>Resolves a time zone by its IANA or Windows id; <see langword="null"/> when neither exists.</summary>
     public static TimeZoneInfo? FindZone(params string[] ids)
     {

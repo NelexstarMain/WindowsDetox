@@ -107,25 +107,6 @@ public sealed class CalendarView
     /// <summary>The streak of planned sessions kept.</summary>
     public int Streak => CalendarScheduler.Streak(History);
 
-    /// <summary>The text of an occurrence for a list row: time (or range) and title.</summary>
-    public string Line(Occurrence occurrence)
-    {
-        bool h24 = Settings.Use24Hour;
-        if (!occurrence.HasTime)
-        {
-            return occurrence.Title;
-        }
-
-        string start = CalTime.Clock(occurrence.StartMinute, h24);
-        if (occurrence.Entry.Kind == EntryKind.Session || occurrence.Duration > 0)
-        {
-            string end = CalTime.Clock((occurrence.StartMinute + occurrence.Duration) % 1440, h24);
-            return string.Create(CultureInfo.InvariantCulture, $"{start}-{end}  {occurrence.Title}");
-        }
-
-        return string.Create(CultureInfo.InvariantCulture, $"{start}  {occurrence.Title}");
-    }
-
     /// <summary>Secondary text of an occurrence: state of a session, repeat rule, tag.</summary>
     public string Detail(Occurrence occurrence)
     {

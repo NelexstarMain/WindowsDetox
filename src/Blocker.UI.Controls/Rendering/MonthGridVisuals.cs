@@ -83,6 +83,7 @@ internal static class MonthGridVisuals
                 cell.Height = double.NaN;
                 cell.VerticalAlignment = VerticalAlignment.Stretch;
             }
+
             if (!compact)
             {
                 // Faint divider lines between the cells of a full-size month: left and top only on the first column and row, so no line is drawn twice.

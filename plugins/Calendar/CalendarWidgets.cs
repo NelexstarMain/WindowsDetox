@@ -14,9 +14,6 @@ public sealed class CalendarWidget(CalendarStore store, CalendarUiState state, C
     /// <summary>Rows shown for the selected day.</summary>
     public const int MaxDayRows = 3;
 
-    /// <summary>Entries listed under "Coming up".</summary>
-    public const int MaxUpcoming = 2;
-
     /// <inheritdoc/>
     public UiWidgetSize Size => UiWidgetSize.Medium;
 
@@ -62,6 +59,7 @@ public sealed class CalendarWidget(CalendarStore store, CalendarUiState state, C
         DayProgress today = view.ProgressOf(view.Today);
         return today.Total == 0 ? new UiProgress(0, 1, null, UiTone.Accent) : new UiProgress(today.Done, today.Total, null, UiTone.Accent);
     }
+
     private static UiToggle Row(Occurrence occurrence) =>
         Ui.Toggle(CalendarIds.Make(CalendarIds.WidgetDonePrefix, occurrence.Entry.Id, occurrence.OriginalDay), occurrence.Title, occurrence.Done);
 }
