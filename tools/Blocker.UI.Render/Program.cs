@@ -1,6 +1,6 @@
 using Avalonia;
-using Avalonia.Headless;
 using Avalonia.Threading;
+using Blocker.UI.Render.Explore;
 
 namespace Blocker.UI.Render;
 
@@ -10,9 +10,15 @@ internal static class Program
     private static int Main(string[] args)
     {
         RunOptions options;
+        ExploreCommandOptions? explore = null;
         try
         {
-            options = RunOptions.Parse(args);
+            if (ExploreCommandOptions.IsExplore(args))
+            {
+                explore = ExploreCommandOptions.Parse(args);
+            }
+
+            options = explore is null ? RunOptions.Parse(args) : RunOptions.Parse([]);
         }
         catch (ArgumentException ex)
         {
@@ -20,11 +26,7 @@ internal static class Program
             return 2;
         }
 
-        _ = AppBuilder.Configure<RenderApp>()
-            .UseSkia()
-            .WithInterFont()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-            .SetupWithoutStarting();
+        _ = RenderApp.BuildAvaloniaApp().SetupWithoutStarting();
 
         int exitCode = 0;
         using CancellationTokenSource finished = new();
@@ -32,7 +34,9 @@ internal static class Program
         {
             try
             {
-                exitCode = await new ScenarioRunner(options).RunAsync(Console.WriteLine) == 0 ? 0 : 1;
+                exitCode = explore is null
+                    ? await new ScenarioRunner(options).RunAsync(Console.WriteLine) == 0 ? 0 : 1
+                    : await ExploreCommand.RunAsync(explore, Console.WriteLine) == 0 ? 0 : 1;
             }
             catch (Exception ex)
             {

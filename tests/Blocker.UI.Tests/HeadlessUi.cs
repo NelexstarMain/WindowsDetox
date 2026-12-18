@@ -7,28 +7,9 @@ using Avalonia.Threading;
 
 namespace Blocker.UI.Tests;
 
-public sealed class TestApp : Application
-{
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<TestApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-
-    public override void Initialize()
-    {
-        RequestedThemeVariant = ThemeVariant.Dark;
-        Styles.Add(new StyleInclude(new Uri("avares://Blocker.UI.Controls"))
-        {
-            Source = new Uri("avares://Blocker.UI.Controls/Themes/Blocker.axaml"),
-        });
-        Styles.Add(new StyleInclude(new Uri("avares://Blocker.UI"))
-        {
-            Source = new Uri("avares://Blocker.UI/Resources/Shared.axaml"),
-        });
-    }
-}
-
 internal static class HeadlessUi
 {
-    private static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(TestApp));
+    private static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(Blocker.UI.Render.RenderApp));
 
     public static Task RunAsync(Action action) =>
         Session.Dispatch(action, TestContext.Current.CancellationToken);

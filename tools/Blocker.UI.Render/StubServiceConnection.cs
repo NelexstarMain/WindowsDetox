@@ -35,8 +35,14 @@ internal sealed class StubServiceConnection : IServiceConnection
     ];
 
     private readonly Func<PluginWorld> _world;
+    private readonly Dictionary<string, string> _settings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _pluginEnabled = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _removedPlugins = new(StringComparer.Ordinal);
     private AppSetsDto _sets = SeedSets();
     private AppRulesDto _rules = SeedRules();
+    private TimeSpan _sessionLeft;
+    private TimeSpan _passLeft;
+    private int _passesLeft = 2;
 
     public StubServiceConnection(Func<PluginWorld> world) => _world = world;
 
@@ -106,7 +112,12 @@ internal sealed class StubServiceConnection : IServiceConnection
             IpcMethods.AllowlistSet => new OperationResponse(true, []),
             IpcMethods.AppSetsSet => SaveSets((AppSetsDto)(object)request!),
             IpcMethods.AppRulesSet => SaveRules((AppRulesDto)(object)request!),
-            IpcMethods.SessionStart => new StartSessionResponse(true, [], SessionId, "WD7K-9QXM-2PLA-4HTR"),
+            IpcMethods.SessionStart => StartSession((StartSessionRequest)(object)request!),
+            IpcMethods.SessionBreakGlass when Interactive => BreakGlass(),
+            IpcMethods.SettingsSet when Interactive => SaveSettings((SettingsDto)(object)request!),
+            IpcMethods.PluginsSetEnabled when Interactive => SetPluginEnabled((SetPluginEnabledRequest)(object)request!),
+            IpcMethods.PluginsRemove when Interactive => RemovePlugin((RemovePluginRequest)(object)request!),
+            IpcMethods.PluginsInstall when Interactive => new InstallPluginResponse(false, null, ["The package is not a valid plugin."], "Package"),
             _ => throw new IpcException(IpcErrorCode.NotFound, $"The render harness has no answer for {method}."),
         };
         return (TResponse)response;
@@ -114,6 +125,41 @@ internal sealed class StubServiceConnection : IServiceConnection
 
     /// <summary>Gets or sets how long an app scan takes to answer.</summary>
     public TimeSpan ScanDelay { get; set; }
+
+    /// <summary>Gets or sets whether the stub behaves like a service that changes state (sessions start, settings and plugins persist); renders leave it off.</summary>
+    public bool Interactive { get; set; }
+
+    /// <summary>Lets <paramref name="elapsed"/> of session time pass: the session ends at zero and an emergency pass falls back to the session.</summary>
+    /// <param name="elapsed">The time that passed.</param>
+    public void AdvanceSession(TimeSpan elapsed)
+    {
+        if (Session.Phase == SessionPhase.Idle)
+        {
+            return;
+        }
+
+        _sessionLeft -= elapsed;
+        if (_sessionLeft <= TimeSpan.Zero)
+        {
+            Push(SessionSnapshot.Idle);
+            return;
+        }
+
+        if (Session.Phase == SessionPhase.EmergencyPass)
+        {
+            _passLeft -= elapsed;
+            if (_passLeft <= TimeSpan.Zero)
+            {
+                Push(new SessionSnapshot(SessionPhase.Active, Session.SessionId, _sessionLeft, null, _passesLeft, 2, TimeSpan.FromMinutes(10)));
+                return;
+            }
+
+            Push(new SessionSnapshot(SessionPhase.EmergencyPass, Session.SessionId, _sessionLeft, _passLeft, _passesLeft, 2, TimeSpan.FromMinutes(10)));
+            return;
+        }
+
+        Push(new SessionSnapshot(SessionPhase.Active, Session.SessionId, _sessionLeft, null, _passesLeft, 2, TimeSpan.FromMinutes(10)));
+    }
 
     private async ValueTask<TResponse> SlowScanAsync<TResponse>(CancellationToken cancellationToken)
     {
@@ -136,7 +182,8 @@ internal sealed class StubServiceConnection : IServiceConnection
             IpcMethods.AppSetsGet => _sets,
             IpcMethods.AppRulesGet => _rules,
             IpcMethods.AppRulesStatus => new AppRulesStatusResponse([.. _rules.Rules.Select(RuleStatus)]),
-            IpcMethods.SettingsGet => new SettingsDto(new Dictionary<string, string>()),
+            IpcMethods.SettingsGet => new SettingsDto(new Dictionary<string, string>(_settings)),
+            IpcMethods.SessionUseEmergencyPass when Interactive => UseEmergencyPass(),
             IpcMethods.UpdatesGetStatus or IpcMethods.UpdatesCheck => Update,
             IpcMethods.UpdatesInstall => new OperationResponse(true, []),
             _ => throw new IpcException(IpcErrorCode.NotFound, $"The render harness has no answer for {method}."),
@@ -203,9 +250,77 @@ internal sealed class StubServiceConnection : IServiceConnection
 
     private List<PluginInfoDto> PluginList() =>
     [
-        .. _world().Plugins.Select(p => new PluginInfoDto(p.Id, p.Name, p.Version, p.Author, true, p.Capabilities)),
-        new PluginInfoDto("com.example.weekly-review", "Weekly Review", "0.3.2", "Jan Kowalski", false, ["ui.page", "ui.settings"]),
+        .. _world().Plugins.Where(p => !_removedPlugins.Contains(p.Id)).Select(p => new PluginInfoDto(p.Id, p.Name, p.Version, p.Author, _pluginEnabled.GetValueOrDefault(p.Id, true), p.Capabilities)),
+        .. (_removedPlugins.Contains("com.example.weekly-review") ? [] : (PluginInfoDto[])[new PluginInfoDto("com.example.weekly-review", "Weekly Review", "0.3.2", "Jan Kowalski", _pluginEnabled.GetValueOrDefault("com.example.weekly-review", false), ["ui.page", "ui.settings"])]),
     ];
+
+    private StartSessionResponse StartSession(StartSessionRequest request)
+    {
+        if (Interactive)
+        {
+            _sessionLeft = TimeSpan.FromMinutes(Math.Max(request.DurationMinutes, 1));
+            _passesLeft = request.EmergencyPassesPerDay;
+            Push(new SessionSnapshot(SessionPhase.Active, SessionId, _sessionLeft, null, _passesLeft, request.EmergencyPassesPerDay, TimeSpan.FromMinutes(Math.Max(request.EmergencyPassDurationMinutes, 1))));
+        }
+
+        return new StartSessionResponse(true, [], SessionId, "WD7K-9QXM-2PLA-4HTR");
+    }
+
+    private EmergencyPassResponse UseEmergencyPass()
+    {
+        if (Session.Phase == SessionPhase.Idle)
+        {
+            return new EmergencyPassResponse(EmergencyPassOutcome.NotInSession, SessionStatusDto.From(Session));
+        }
+
+        if (Session.Phase == SessionPhase.EmergencyPass)
+        {
+            return new EmergencyPassResponse(EmergencyPassOutcome.AlreadyActive, SessionStatusDto.From(Session));
+        }
+
+        if (_passesLeft <= 0)
+        {
+            return new EmergencyPassResponse(EmergencyPassOutcome.NoPassesLeft, SessionStatusDto.From(Session));
+        }
+
+        _passesLeft--;
+        _passLeft = Session.EmergencyPassDuration;
+        Push(new SessionSnapshot(SessionPhase.EmergencyPass, Session.SessionId, _sessionLeft, _passLeft, _passesLeft, Session.EmergencyPassesPerDay, Session.EmergencyPassDuration));
+        return new EmergencyPassResponse(EmergencyPassOutcome.Started, SessionStatusDto.From(Session));
+    }
+
+    private BreakGlassResponse BreakGlass()
+    {
+        bool running = Session.Phase != SessionPhase.Idle;
+        if (running)
+        {
+            Push(SessionSnapshot.Idle);
+        }
+
+        return new BreakGlassResponse(running);
+    }
+
+    private OperationResponse SaveSettings(SettingsDto settings)
+    {
+        foreach ((string key, string value) in settings.Values)
+        {
+            _settings[key] = value;
+        }
+
+        return new OperationResponse(true, []);
+    }
+
+    private OperationResponse SetPluginEnabled(SetPluginEnabledRequest request)
+    {
+        _pluginEnabled[request.PluginId] = request.Enabled;
+        return new OperationResponse(true, []);
+    }
+
+    private OperationResponse RemovePlugin(RemovePluginRequest request)
+    {
+        _ = _removedPlugins.Add(request.PluginId);
+        return new OperationResponse(true, []);
+    }
 
     private async ValueTask<EmptyDto> SendAsync(SendActionRequest request, CancellationToken cancellationToken)
     {
