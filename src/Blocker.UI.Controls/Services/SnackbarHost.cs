@@ -18,6 +18,8 @@ public sealed class SnackbarHost : StackPanel
 {
     private const int MaxVisible = 4;
 
+    private readonly List<Card> _cards = [];
+
     /// <summary>Initializes a new instance of the <see cref="SnackbarHost"/> class.</summary>
     public SnackbarHost()
     {
@@ -35,12 +37,20 @@ public sealed class SnackbarHost : StackPanel
     /// <param name="time">Clock of the countdown.</param>
     public void Show(string title, string message, NotificationSeverity severity, TimeSpan timeout, TimeProvider time)
     {
+        Card? same = _cards.Find(c => c.Matches(title, message, severity));
+        if (same is not null)
+        {
+            same.StartCountdown(time, timeout);
+            return;
+        }
+
         while (Children.Count >= MaxVisible)
         {
             Children.RemoveAt(0);
         }
 
         Card card = new(this, title, message, severity);
+        _cards.Add(card);
         Children.Add(card.Root);
         card.Arrive();
         card.StartCountdown(time, timeout);
@@ -60,11 +70,17 @@ public sealed class SnackbarHost : StackPanel
         private readonly SnackbarHost _host;
         private readonly TranslateTransform _shift = new();
         private PausableCountdown? _countdown;
+        private readonly string _title;
+        private readonly string _message;
+        private readonly NotificationSeverity _severity;
         private bool _leaving;
 
         public Card(SnackbarHost host, string title, string message, NotificationSeverity severity)
         {
             _host = host;
+            _title = title;
+            _message = message;
+            _severity = severity;
             Button close = new() { Theme = host.TryFindResource("Blocker.Snackbar.CloseButton", host.ActualThemeVariant, out object? theme) ? theme as ControlTheme : null, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 0, 0, 0) };
             AutomationProperties.SetName(close, "Dismiss");
             close.Click += (_, _) => _ = LeaveAsync();
@@ -124,8 +140,15 @@ public sealed class SnackbarHost : StackPanel
             _ = Motion.Animate(_shift, TranslateTransform.XProperty, Motion.Enabled ? Motion.FlyoutOffset : 0, 0, Motion.Normal, hold: true);
         }
 
-        public void StartCountdown(TimeProvider time, TimeSpan timeout) =>
+        public bool Matches(string title, string message, NotificationSeverity severity) =>
+            !_leaving && _title == title && _message == message && _severity == severity;
+
+        public void StartCountdown(TimeProvider time, TimeSpan timeout)
+        {
+            _countdown?.Dispose();
             _countdown = new PausableCountdown(time, timeout, () => Dispatcher.UIThread.Post(() => _ = LeaveAsync()));
+            Hold();
+        }
 
         private void Hold()
         {
@@ -146,6 +169,7 @@ public sealed class SnackbarHost : StackPanel
             _countdown?.Dispose();
             await Motion.Animate(Root, Visual.OpacityProperty, 1, 0, Motion.Exit, leaving: true, hold: true);
             _ = _host.Children.Remove(Root);
+            _ = _host._cards.Remove(this);
         }
     }
 }
