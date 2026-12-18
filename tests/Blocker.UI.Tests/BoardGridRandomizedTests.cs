@@ -44,7 +44,7 @@ public sealed class BoardGridRandomizedTests
                 (int column, int row) = (random.Next(-5, 26), random.Next(-5, 31));
                 operation = $"Move({id}, {column}, {row})";
                 GridSlot old = before.Single(p => p.Id == id).Slot;
-                int bottomOfOthers = before.Where(p => p.Id != id).Select(p => p.Slot.Row + p.Slot.RowSpan).DefaultIfEmpty(0).Max();
+                int bottomOfOthers = before.Where(p => p.Id != id).Select(p => p.Slot.Row + p.Slot.RowSpan).DefaultIfEmpty(0).Max() + BoardGrid.MaxRows;
                 GridSlot target = old with { Column = Math.Clamp(column, 0, BoardGrid.Columns - old.ColumnSpan), Row = Math.Clamp(row, 0, bottomOfOthers) };
                 change = new Change(id, target);
                 log.Add(operation);

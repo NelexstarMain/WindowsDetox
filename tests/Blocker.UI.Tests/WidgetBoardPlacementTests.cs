@@ -40,11 +40,11 @@ public sealed class WidgetBoardPlacementTests
     {
         WidgetBoardViewModel board = Create(Widget("a", "1"), Widget("b", "2"));
 
-        Assert.True(board.Move(board.Items[0], 4, 4));
+        Assert.True(board.Move(board.Items[0], 4, 6));
 
-        Assert.Equal((4, 4, 8, 4), Cells(board.Items[0]));
+        Assert.Equal((4, 6, 8, 4), Cells(board.Items[0]));
         Assert.Equal((8, 0, 8, 4), Cells(board.Items[1]));
-        Assert.Equal([new WidgetPlacement("a/1", 4, 4, 8, 4), new WidgetPlacement("b/2", 8, 0, 8, 4)], _store.Saved);
+        Assert.Equal([new WidgetPlacement("a/1", 4, 6, 8, 4), new WidgetPlacement("b/2", 8, 0, 8, 4)], _store.Saved);
         Assert.Equal(1, _store.SaveCount);
     }
 

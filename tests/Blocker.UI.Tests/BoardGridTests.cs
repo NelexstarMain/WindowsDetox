@@ -56,11 +56,11 @@ public sealed class BoardGridTests
     }
 
     [Fact]
-    public void A_widget_can_be_dropped_at_most_directly_below_the_others()
+    public void A_widget_dropped_far_below_the_others_is_kept_within_one_widget_height_of_them()
     {
         BoardGrid board = Board(("a", Slot(0, 0, 8, 4)), ("b", Slot(8, 0, 8, 6)));
 
-        Assert.Equal(Slot(0, 6, 8, 4), board.Move("a", 0, 99));
+        Assert.Equal(Slot(0, 6 + BoardGrid.MaxRows, 8, 4), board.Move("a", 0, 999));
     }
 
     [Fact]
