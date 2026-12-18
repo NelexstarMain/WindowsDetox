@@ -106,7 +106,7 @@ internal sealed class BoardGrid
     public GridSlot AddAt(string id, GridSlot wanted)
     {
         (int width, int height) = ClampSize(wanted.ColumnSpan, wanted.RowSpan);
-        GridSlot clamped = new(Math.Clamp(wanted.Column, 0, Columns - width), Math.Max(0, wanted.Row), width, height);
+        GridSlot clamped = new(Math.Clamp(wanted.Column, 0, Columns - width), Math.Clamp(wanted.Row, 0, RowCount + MaxRows), width, height);
         return Store(id, FindNearest(clamped));
     }
 
