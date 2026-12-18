@@ -207,6 +207,11 @@
                         <Style Selector="StackPanel.removeBlock">
                             <Setter Property="(Grid.Column)" Value="1" />
                         </Style>
+                        <ContainerQuery Name="Editor" Query="max-width:440">
+                            <Style Selector="ListBox#EditorTabs ListBoxItem">
+                                <Setter Property="Padding" Value="12,0" />
+                            </Style>
+                        </ContainerQuery>
                         <ContainerQuery Name="Editor" Query="max-width:360">
                             <Style Selector="TextBlock.editorName">
                                 <Setter Property="Margin" Value="8,0,4,0" />
@@ -218,7 +223,7 @@
                                 <Setter Property="Margin" Value="0,8,0,0" />
                             </Style>
                             <Style Selector="ListBox.poolMode ListBoxItem">
-                                <Setter Property="Padding" Value="8,0" />
+                                <Setter Property="Padding" Value="4,0" />
                             </Style>
                             <Style Selector="ScrollViewer.scheduleScroll">
                                 <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
@@ -271,7 +276,7 @@
                                 </ItemsControl>
                             </Grid>
 
-                            <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                            <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                                 <ListBox x:Name="EditorTabs" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0" AutomationProperties.Name="Limit type"
                                          IsVisible="{Binding !IsWebsitesMode}">
                                     <ListBoxItem x:Name="BlockTab" AutomationProperties.Name="Scheduled block"
