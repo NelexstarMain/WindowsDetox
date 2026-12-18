@@ -27,6 +27,8 @@ internal sealed partial class SetupViewModel : ServiceViewModel
     /// <summary>Largest value of the pass-length input, in minutes.</summary>
     public static readonly int MaxPassMinutes = (int)SessionConfigValidator.MaxPassDuration.TotalMinutes;
 
+    private const string EnterNumberMessage = "Enter a number.";
+
     private readonly IAllowlistSelection _selection;
     private readonly IDialogService _dialogs;
     private readonly IAppDialogs _appDialogs;
@@ -34,19 +36,19 @@ internal sealed partial class SetupViewModel : ServiceViewModel
     private readonly TimeProvider _time;
 
     [ObservableProperty]
-    private DurationOption _selectedDuration;
+    private DurationOption? _selectedDuration;
 
     [ObservableProperty]
-    private double _customHours = 3;
+    private double? _customHours = 3;
 
     [ObservableProperty]
-    private double _customMinutes;
+    private double? _customMinutes;
 
     [ObservableProperty]
-    private double _passesPerDay = 2;
+    private double? _passesPerDay = 2;
 
     [ObservableProperty]
-    private double _passMinutes = 10;
+    private double? _passMinutes = 10;
 
     [ObservableProperty]
     private bool _carryOverUnusedPasses;
@@ -125,16 +127,16 @@ internal sealed partial class SetupViewModel : ServiceViewModel
     public IReadOnlyList<DurationOption> DurationOptions { get; }
 
     /// <summary>Gets whether the custom hours and minutes inputs are shown.</summary>
-    public bool IsCustomDuration => SelectedDuration.IsCustom;
+    public bool IsCustomDuration => SelectedDuration?.IsCustom == true;
 
     /// <summary>Gets the session length in minutes, or 0 when the custom input is empty or invalid.</summary>
-    public int DurationMinutes => SelectedDuration.Minutes ?? ToMinutes(CustomHours, CustomMinutes);
+    public int DurationMinutes => SelectedDuration is null ? 0 : SelectedDuration.Minutes ?? ToMinutes(CustomHours ?? 0, CustomMinutes ?? 0);
 
     /// <summary>Gets the emergency passes per day as an integer.</summary>
-    public int PassesPerDayValue => (int)Math.Round(PassesPerDay);
+    public int PassesPerDayValue => (int)Math.Round(PassesPerDay ?? 0);
 
     /// <summary>Gets the length of one emergency pass in minutes as an integer.</summary>
-    public int PassMinutesValue => (int)Math.Round(PassMinutes);
+    public int PassMinutesValue => (int)Math.Round(PassMinutes ?? 0);
 
     /// <summary>Gets whether the session can be started right now.</summary>
     public bool CanStart => StartBlockedReason is null;
@@ -173,15 +175,15 @@ internal sealed partial class SetupViewModel : ServiceViewModel
         return text.ToString();
     }
 
-    partial void OnSelectedDurationChanged(DurationOption value) => Refresh();
+    partial void OnSelectedDurationChanged(DurationOption? value) => Refresh();
 
-    partial void OnCustomHoursChanged(double value) => Refresh();
+    partial void OnCustomHoursChanged(double? value) => Refresh();
 
-    partial void OnCustomMinutesChanged(double value) => Refresh();
+    partial void OnCustomMinutesChanged(double? value) => Refresh();
 
-    partial void OnPassesPerDayChanged(double value) => Refresh();
+    partial void OnPassesPerDayChanged(double? value) => Refresh();
 
-    partial void OnPassMinutesChanged(double value) => Refresh();
+    partial void OnPassMinutesChanged(double? value) => Refresh();
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartSessionAsync(CancellationToken cancellationToken)
@@ -249,12 +251,18 @@ internal sealed partial class SetupViewModel : ServiceViewModel
         OnPropertyChanged(nameof(PassMinutesValue));
 
         TimeSpan duration = TimeSpan.FromMinutes(DurationMinutes);
-        DurationError = duration < SessionConfigValidator.MinDuration
+        DurationError = SelectedDuration is null
+            ? "Choose a session length."
+            : IsCustomDuration && (CustomHours is null || CustomMinutes is null)
+            ? EnterNumberMessage
+            : duration < SessionConfigValidator.MinDuration
             ? $"Choose at least {SessionConfigValidator.MinDuration.TotalMinutes:0} minutes."
             : duration > SessionConfigValidator.MaxDuration
                 ? $"Choose {SessionConfigValidator.MaxDuration.TotalDays:0} days or less."
                 : null;
-        PassError = PassesPerDayValue is < 0 or > MaxPassesPerDay
+        PassError = PassesPerDay is null || PassMinutes is null
+            ? EnterNumberMessage
+            : PassesPerDayValue is < 0 or > MaxPassesPerDay
             ? $"Passes per day must be between 0 and {MaxPassesPerDay}."
             : PassMinutesValue < 1 || PassMinutesValue > MaxPassMinutes
                 ? $"A pass can last 1 to {MaxPassMinutes} minutes."
