@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Blocker.Contracts;
@@ -71,6 +72,66 @@ public sealed class AppLimitsNarrowLayoutTests
         Assert.Contains("Blocked", lineCounts.Keys);
         Assert.All(days, day => Assert.Contains(day, lineCounts.Keys));
         Assert.All(lineCounts, pair => Assert.True(pair.Value == 1, $"'{pair.Key}' wraps onto {pair.Value} lines at page width {pageWidth}"));
+    }
+
+    [Theory]
+    [InlineData(900)]
+    [InlineData(930)]
+    [InlineData(1280)]
+    public async Task Time_pool_mode_labels_are_shown_in_full_inside_their_segments(double windowWidth)
+    {
+        double pageWidth = windowWidth - NavigationRailWidth;
+        string[] labels = ["Off", "Every day", "Each day", "Per week"];
+
+        List<string> problems = await HeadlessUi.RunAsync(async () =>
+        {
+            AppLimitsPage view = await CreatePageAsync(pageWidth, poolTab: true);
+            List<string> found = [];
+            foreach (ListBoxItem item in view.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.IsEffectivelyVisible && i.Content is string text && labels.Contains(text)))
+            {
+                TextBlock label = item.GetVisualDescendants().OfType<TextBlock>().Single();
+                Rect segment = BoundsIn(view, item);
+                Rect text = BoundsIn(view, label);
+                if (label.DesiredSize.Width > label.Bounds.Width + 0.5 || !segment.Contains(text.TopLeft) || !segment.Contains(text.BottomRight - new Point(0.5, 0.5)))
+                {
+                    found.Add($"{item.Content}: text {text} desired {label.DesiredSize.Width} segment {segment}");
+                }
+            }
+
+            return found;
+        });
+
+        Assert.True(problems.Count == 0, string.Join("; ", problems));
+    }
+
+    [Theory]
+    [InlineData(900)]
+    [InlineData(930)]
+    public async Task Block_editor_controls_stay_inside_the_page_and_do_not_overlap(double windowWidth)
+    {
+        double pageWidth = windowWidth - NavigationRailWidth;
+        string[] buttons = ["Remove block", "Work hours (Mon–Fri 9–17)", "Evenings (18–23)", "Clear"];
+
+        List<(string Name, Rect Bounds)> controls = await HeadlessUi.RunAsync(async () =>
+        {
+            AppLimitsPage view = await CreatePageAsync(pageWidth, poolTab: false);
+            List<(string, Rect)> found = [];
+            found.AddRange(view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content is string text && buttons.Contains(text)).Select(b => ((string)b.Content!, BoundsIn(view, b))));
+            found.AddRange(view.FindControl<ListBox>("EditorTabs")!.GetVisualDescendants().OfType<ListBoxItem>().Select(i => (AutomationProperties.GetName(i) ?? "tab", BoundsIn(view, i))));
+            return found;
+        });
+
+        Rect page = new(0, 0, pageWidth, 900);
+        Assert.Equal(buttons.Length + 2, controls.Count);
+        Assert.All(controls, c => Assert.True(page.Contains(c.Bounds.TopLeft) && page.Contains(c.Bounds.BottomRight - new Point(0.5, 0.5)), $"{c.Name} {c.Bounds} is not inside the page {page}"));
+        for (int i = 0; i < controls.Count; i++)
+        {
+            for (int j = i + 1; j < controls.Count; j++)
+            {
+                Rect overlap = controls[i].Bounds.Intersect(controls[j].Bounds);
+                Assert.False(overlap.Width > 0.5 && overlap.Height > 0.5, $"{controls[i].Name} {controls[i].Bounds} overlaps {controls[j].Name} {controls[j].Bounds}");
+            }
+        }
     }
 
     private static async Task<AppLimitsPage> CreatePageAsync(double pageWidth, bool poolTab)
