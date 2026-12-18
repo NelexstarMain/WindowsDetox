@@ -302,7 +302,7 @@ internal sealed class LineChartElement : ChartElementBase
         double nextFree = double.NegativeInfinity;
         for (int i = 0; i < labelSource.Points.Count; i++)
         {
-            FormattedText category = Text(labelSource.Points[i].Label, ui, muted);
+            FormattedText category = Text(labelSource.Points[i].Label, ui, muted, Math.Max(0, width - left));
             double cx = Math.Clamp(X(i) - (category.Width / 2), left, Math.Max(left, width - category.Width));
             if (cx < nextFree)
             {
