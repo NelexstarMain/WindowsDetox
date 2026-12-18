@@ -75,7 +75,12 @@
         <Grid RowDefinitions="Auto,*">
             <TextBlock Grid.Row="0" Margin="0,0,0,24" Theme="{StaticResource Blocker.Text.Display}" Text="App limits" />
 
-            <Grid Grid.Row="1" ColumnDefinitions="300,24,*" RowDefinitions="Auto,*" bc:Stagger.IsEnabled="True">
+            <Grid Grid.Row="1" RowDefinitions="Auto,*" bc:Stagger.IsEnabled="True">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="200" MaxWidth="300" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Grid.RowSpan="2" Theme="{StaticResource Blocker.Panel}" />
                 <ListBox Grid.Column="0" Grid.Row="0" Margin="12,12,12,12" Theme="{StaticResource App.SegmentedList}"
                          SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" AutomationProperties.Name="List type">
