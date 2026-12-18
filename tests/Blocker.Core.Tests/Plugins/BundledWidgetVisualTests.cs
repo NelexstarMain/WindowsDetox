@@ -124,6 +124,26 @@ public sealed class BundledWidgetVisualTests
         return directory ?? throw new InvalidOperationException("WindowsDetox.slnx was not found above the test output directory.");
     }
 
+    private const string CalendarWidgetCountSource = """
+        using Blocker.Plugin.Testing;
+        using Blocker.Sdk;
+        using Blocker.UI.Sdk;
+        using Xunit;
+
+        namespace CalendarPlanner.Tests;
+
+        public sealed class WidgetCountTests
+        {
+            [Fact]
+            public async Task Calendar_offers_one_dashboard_widget()
+            {
+                FakePluginContext ctx = await Kit.StartPluginAsync();
+
+                Assert.Single(ctx.RegisteredExtensions.OfType<IDashboardWidgetPlugin>());
+            }
+        }
+        """;
+
     private static async Task AssertWidgetsAreVisualAsync(string folder, string testNamespace, string arrange)
     {
         string source = Template.Replace("__NAMESPACE__", testNamespace, StringComparison.Ordinal).Replace("__ARRANGE__", arrange, StringComparison.Ordinal);
@@ -140,6 +160,26 @@ public sealed class BundledWidgetVisualTests
         PluginInstallReport report = await PluginInstallPipeline.EvaluateAsync(zip, TestContext.Current.CancellationToken);
 
         PluginTestResult? result = report.TestReport?.Results.SingleOrDefault(r => r.DisplayName.Contains("Widgets_draw_their_data_visually", StringComparison.Ordinal));
+        Assert.True(result is not null, string.Join(Environment.NewLine, report.Errors));
+        Assert.True(result.Outcome == PluginTestOutcome.Passed, result.Message);
+    }
+
+    [Fact]
+    public async Task Calendar_offers_one_dashboard_widget()
+    {
+        (string Name, string Text)[] files =
+        [
+            .. Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "plugins", "Calendar"))
+                .Where(f => Path.GetExtension(f) is ".cs" or ".json" or ".md")
+                .Order(StringComparer.Ordinal)
+                .Select(f => (Path.GetFileName(f), File.ReadAllText(f))),
+            ("WidgetCountTests.cs", CalendarWidgetCountSource),
+        ];
+        using MemoryStream zip = PluginTestSupport.Zip(files);
+
+        PluginInstallReport report = await PluginInstallPipeline.EvaluateAsync(zip, TestContext.Current.CancellationToken);
+
+        PluginTestResult? result = report.TestReport?.Results.SingleOrDefault(r => r.DisplayName.Contains("Calendar_offers_one_dashboard_widget", StringComparison.Ordinal));
         Assert.True(result is not null, string.Join(Environment.NewLine, report.Errors));
         Assert.True(result.Outcome == PluginTestOutcome.Passed, result.Message);
     }
