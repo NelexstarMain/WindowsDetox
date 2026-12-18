@@ -10,7 +10,7 @@ using Avalonia.Threading;
 namespace Blocker.UI.Controls.Services;
 
 /// <summary>
-/// Shows transient notifications as quiet raised cards stacked at the bottom right of its parent. Each card disappears after its
+/// Shows transient notifications as quiet raised cards stacked at the top left of its parent. Each card disappears after its
 /// timeout; the countdown holds while the pointer is over the card or keyboard focus is inside it. Place it as the last child of the
 /// window's root grid.
 /// </summary>
@@ -22,9 +22,9 @@ public sealed class SnackbarHost : StackPanel
     public SnackbarHost()
     {
         Spacing = 8;
-        HorizontalAlignment = HorizontalAlignment.Right;
-        VerticalAlignment = VerticalAlignment.Bottom;
-        Margin = new Thickness(24);
+        HorizontalAlignment = HorizontalAlignment.Left;
+        VerticalAlignment = VerticalAlignment.Top;
+        Margin = new Thickness(24, 4, 0, 0);
     }
 
     /// <summary>Shows a notification. Call on the UI thread.</summary>
@@ -35,6 +35,13 @@ public sealed class SnackbarHost : StackPanel
     /// <param name="time">Clock of the countdown.</param>
     public void Show(string title, string message, NotificationSeverity severity, TimeSpan timeout, TimeProvider time)
     {
+        Card? existing = Children.Select(child => child.Tag).OfType<Card>().FirstOrDefault(card => card.Matches(title, message, severity));
+        if (existing is not null)
+        {
+            existing.StartCountdown(time, timeout);
+            return;
+        }
+
         while (Children.Count >= MaxVisible)
         {
             Children.RemoveAt(0);
@@ -62,9 +69,12 @@ public sealed class SnackbarHost : StackPanel
         private PausableCountdown? _countdown;
         private bool _leaving;
 
+        private readonly string _key;
+
         public Card(SnackbarHost host, string title, string message, NotificationSeverity severity)
         {
             _host = host;
+            _key = Key(title, message, severity);
             Button close = new() { Theme = host.TryFindResource("Blocker.Snackbar.CloseButton", host.ActualThemeVariant, out object? theme) ? theme as ControlTheme : null, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 0, 0, 0) };
             AutomationProperties.SetName(close, "Dismiss");
             close.Click += (_, _) => _ = LeaveAsync();
@@ -100,7 +110,7 @@ public sealed class SnackbarHost : StackPanel
                 MinWidth = 300,
                 MaxWidth = 420,
                 Padding = new Thickness(20, 14),
-                HorizontalAlignment = HorizontalAlignment.Right,
+                Tag = this,
                 Background = host.Brush("Blocker.Bg.Raised", "#1C1C1F"),
                 BorderBrush = host.Brush("Blocker.Glass.Stroke", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
@@ -124,8 +134,16 @@ public sealed class SnackbarHost : StackPanel
             _ = Motion.Animate(_shift, TranslateTransform.XProperty, Motion.Enabled ? Motion.FlyoutOffset : 0, 0, Motion.Normal, hold: true);
         }
 
-        public void StartCountdown(TimeProvider time, TimeSpan timeout) =>
+        public bool Matches(string title, string message, NotificationSeverity severity) => !_leaving && _key == Key(title, message, severity);
+
+        public void StartCountdown(TimeProvider time, TimeSpan timeout)
+        {
+            _countdown?.Dispose();
             _countdown = new PausableCountdown(time, timeout, () => Dispatcher.UIThread.Post(() => _ = LeaveAsync()));
+            Hold();
+        }
+
+        private static string Key(string title, string message, NotificationSeverity severity) => $"{severity}\n{title}\n{message}";
 
         private void Hold()
         {
