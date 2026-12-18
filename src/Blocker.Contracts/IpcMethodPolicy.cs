@@ -124,7 +124,7 @@ public static class IpcMethodPolicy
             new(IpcMethods.AppSetsGet, Human, normal, true),
             new(IpcMethods.AppSetsSet, Human, normal, false),
             new(IpcMethods.AppRulesGet, Human, normal, true),
-            new(IpcMethods.AppRulesSet, Human, normal, false),
+            new(IpcMethods.AppRulesSet, Human, normal, true),
             new(IpcMethods.AppRulesStatus, Human, normal, true),
             new(IpcMethods.SettingsGet, Human, normal, true),
             new(IpcMethods.SettingsSet, Human, normal, false),

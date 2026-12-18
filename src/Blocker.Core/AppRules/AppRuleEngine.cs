@@ -1,4 +1,5 @@
 using Blocker.Contracts;
+using Blocker.Core.Ipc;
 using Blocker.Core.Policy;
 using Blocker.Core.Session;
 
@@ -13,8 +14,8 @@ internal sealed record BlockingRule(string Key, AppRuleDto Rule, AppRuleState St
 /// <summary>
 /// The rules in force, their frozen time zone and the usage ledger, with every decision made on top of them. Rules are replaced as a whole and
 /// read lock-free as one snapshot; the ledger is guarded by a lock. All wall-clock reasoning uses the zone captured when the rules were saved,
-/// so changing the Windows time zone afterwards does not move a schedule or a day boundary. A session is never consulted when rules are
-/// replaced: the check whether an app is blocked looks through a running session, so a session cannot be used to loosen a rule.
+/// so changing the Windows time zone afterwards does not move a schedule or a day boundary. A running session never hides a block when rules
+/// are replaced, and while it runs rules may only get stricter, so a session cannot be used to loosen a rule.
 /// </summary>
 /// <param name="rulesStore">Stored rules.</param>
 /// <param name="usageStore">Stored usage.</param>
@@ -70,12 +71,14 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
     /// Validates and replaces the rules. While an app is blocked (a scheduled block, or its pool used up) its new rule must be identical or
     /// stricter, it cannot be removed, and its identity may only be widened (the new entry answers to every identity of the old one); apps that
     /// are not blocked can be changed freely. The zone is captured from the machine unless an app is blocked, in which case the frozen zone
-    /// stays.
+    /// stays. While a session runs every rule and website rule must be identical or stricter whether or not it blocks right now (a rule or
+    /// website that is missing from the request counts as removed); anything looser throws <see cref="IpcException"/> and changes nothing.
     /// </summary>
     /// <param name="request">The rules as sent.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="sessionRunning">Whether a session (including an emergency pass) runs.</param>
     /// <returns>Errors; empty when the rules were stored.</returns>
-    public async ValueTask<IReadOnlyList<string>> SetAsync(AppRulesDto request, CancellationToken cancellationToken)
+    public async ValueTask<IReadOnlyList<string>> SetAsync(AppRulesDto request, CancellationToken cancellationToken, bool sessionRunning = false)
     {
         AppRulesValidation validation = AppRuleValidator.Validate(request, windowsDirectory);
         if (validation.Rules is not { } next)
@@ -87,13 +90,18 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         try
         {
             Snapshot current = Volatile.Read(ref _snapshot);
-            (List<string> refused, bool anyBlocked, List<(string From, string To)> moves) = CompareWithCurrent(current, next);
+            (List<string> refused, bool anyBlocked, List<(string From, string To)> moves) = CompareWithCurrent(current, next, sessionRunning);
             if (refused.Count > 0)
             {
+                if (sessionRunning)
+                {
+                    throw new IpcException(IpcErrorCode.NotAllowedDuringSession, string.Join(' ', refused.Take(AppRuleValidator.MaxErrors)));
+                }
+
                 return [.. refused.Take(AppRuleValidator.MaxErrors)];
             }
 
-            TimeZoneInfo zone = anyBlocked ? current.Zone : SessionConfigValidator.TryResolveZone(currentZoneId()) ?? current.Zone;
+            TimeZoneInfo zone = anyBlocked || sessionRunning ? current.Zone : SessionConfigValidator.TryResolveZone(currentZoneId()) ?? current.Zone;
             await rulesStore.SaveAsync(new StoredAppRules(next, zone.Id), cancellationToken).ConfigureAwait(false);
             lock (_ledgerGate)
             {
@@ -248,7 +256,7 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
     }
 
     /// <summary>Finds what the replacement would loosen, whether anything is blocked now and which ledger keys change with the identity.</summary>
-    private (List<string> Refused, bool AnyBlocked, List<(string From, string To)> Moves) CompareWithCurrent(Snapshot current, AppRulesDto next)
+    private (List<string> Refused, bool AnyBlocked, List<(string From, string To)> Moves) CompareWithCurrent(Snapshot current, AppRulesDto next, bool sessionRunning)
     {
         List<string> refused = [];
         List<(string From, string To)> moves = [];
@@ -261,47 +269,56 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
                 string oldKey = AppRuleIdentity.LedgerKey(old.App);
                 List<AppRuleDto> replacements = [.. next.Rules.Where(r => AppRuleIdentity.Overlap(r.App, old.App))];
                 moves.AddRange(replacements.Select(r => (From: oldKey, To: AppRuleIdentity.LedgerKey(r.App))).Where(static m => m.From != m.To).Take(1));
-                if (!IsBlocking(Evaluate(old, oldKey, local)))
+                bool blocked = IsBlocking(Evaluate(old, oldKey, local));
+                if (!blocked && !sessionRunning)
                 {
                     continue;
                 }
 
-                anyBlocked = true;
+                anyBlocked |= blocked;
                 string name = AppRuleValidator.Label(old.App);
+                string reason = blocked ? "is blocked right now" : "cannot be loosened while a session runs";
                 if (replacements.Count == 0)
                 {
-                    refused.Add($"'{name}' is blocked right now, so its rule cannot be removed.");
+                    refused.Add($"'{name}' {reason}, so its rule cannot be removed.");
                 }
                 else if (replacements.Find(r => AppRuleIdentity.Covers(r.App, old.App)) is not { } replacement)
                 {
-                    refused.Add($"'{name}' is blocked right now, so its identity can only be widened (keep its path, hash and package and add more), not changed.");
+                    refused.Add($"'{name}' {reason}, so its identity can only be widened (keep its path, hash and package and add more), not changed.");
                 }
                 else if (!AppRuleTightness.IsNotLooserThan(replacement, old))
                 {
-                    refused.Add($"'{name}' is blocked right now, so its rule can only be made stricter, not looser.");
+                    refused.Add($"'{name}' {reason}, so its rule can only be made stricter, not looser.");
                 }
             }
         }
 
-        anyBlocked |= CompareSitesWithCurrent(current, next, local, refused);
+        anyBlocked |= CompareSitesWithCurrent(current, next, local, sessionRunning, refused);
         return (refused, anyBlocked, moves);
     }
 
-    private static bool CompareSitesWithCurrent(Snapshot current, AppRulesDto next, DateTime local, List<string> refused)
+    private static bool CompareSitesWithCurrent(Snapshot current, AppRulesDto next, DateTime local, bool sessionRunning, List<string> refused)
     {
         bool anyBlocked = false;
-        foreach (SiteRuleDto old in current.Sites.Where(site => IsBlocking(site, local)))
+        foreach (SiteRuleDto old in current.Sites)
         {
-            anyBlocked = true;
+            bool blocked = IsBlocking(old, local);
+            if (!blocked && !sessionRunning)
+            {
+                continue;
+            }
+
+            anyBlocked |= blocked;
             string host = HostOf(old);
+            string reason = blocked ? "is blocked right now" : "cannot be loosened while a session runs";
             SiteRuleDto? replacement = (next.Sites ?? []).FirstOrDefault(site => HostOf(site) == host);
             if (replacement is null)
             {
-                refused.Add($"'{host}' is blocked right now, so its website rule cannot be removed.");
+                refused.Add($"'{host}' {reason}, so its website rule cannot be removed.");
             }
             else if (!AppRuleTightness.Covers(replacement.BlockedRanges, old.BlockedRanges))
             {
-                refused.Add($"'{host}' is blocked right now, so its schedule can only be made stricter, not looser.");
+                refused.Add($"'{host}' {reason}, so its schedule can only be made stricter, not looser.");
             }
         }
 

@@ -41,6 +41,9 @@ internal static class AppRuleIdentity
     /// <summary>
     /// True when <paramref name="wider"/> answers to every identity of <paramref name="narrower"/> (and possibly more), so it matches every process
     /// the narrower entry matched. Sharing one key is not enough: a chain of such steps could walk a rule to an identity nothing runs under.
+    /// The path of an entry with a hash is not a key but still matches a process whose hash is unknown, so it has to be kept as well.
     /// </summary>
-    public static bool Covers(AllowlistEntryDto wider, AllowlistEntryDto narrower) => !Keys(narrower).Except(Keys(wider), StringComparer.Ordinal).Any();
+    public static bool Covers(AllowlistEntryDto wider, AllowlistEntryDto narrower) =>
+        !Keys(narrower).Except(Keys(wider), StringComparer.Ordinal).Any()
+        && (WinPath.Normalize(narrower.ExecutablePath).Length == 0 || Allowlist.IsSameInstall(wider.ExecutablePath, narrower.ExecutablePath));
 }
