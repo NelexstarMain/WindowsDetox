@@ -75,7 +75,12 @@
         <Grid RowDefinitions="Auto,*">
             <TextBlock Grid.Row="0" Margin="0,0,0,24" Theme="{StaticResource Blocker.Text.Display}" Text="App limits" />
 
-            <Grid Grid.Row="1" ColumnDefinitions="300,24,*" RowDefinitions="Auto,*" bc:Stagger.IsEnabled="True">
+            <Grid Grid.Row="1" RowDefinitions="Auto,*" bc:Stagger.IsEnabled="True">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MaxWidth="300" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Grid.RowSpan="2" Theme="{StaticResource Blocker.Panel}" />
                 <ListBox Grid.Column="0" Grid.Row="0" Margin="12,12,12,12" Theme="{StaticResource App.SegmentedList}"
                          SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" AutomationProperties.Name="List type">
@@ -190,8 +195,40 @@
                 <PathIcon Grid.Column="2" Grid.RowSpan="2" Data="{StaticResource Icon.Hourglass}" Width="44" Height="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
                           VerticalAlignment="Center" HorizontalAlignment="Center"
                           IsVisible="{Binding HasNoEditing}" />
-                <Grid Grid.Column="2" Grid.RowSpan="2" Margin="20" IsVisible="{Binding HasEditing}" RowDefinitions="*,Auto">
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Margin="-6,0,0,0" Padding="6,0,12,0">
+                <Grid Grid.Column="2" Grid.RowSpan="2" Margin="20" IsVisible="{Binding HasEditing}" RowDefinitions="*,Auto"
+                      Container.Name="Editor" Container.Sizing="Width">
+                    <Grid.Styles>
+                        <Style Selector="ScrollViewer.scheduleScroll">
+                            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                        </Style>
+                        <Style Selector="TextBlock.editorName">
+                            <Setter Property="Margin" Value="14,0,12,0" />
+                        </Style>
+                        <Style Selector="StackPanel.removeBlock">
+                            <Setter Property="(Grid.Column)" Value="1" />
+                        </Style>
+                        <ContainerQuery Name="Editor" Query="max-width:360">
+                            <Style Selector="TextBlock.editorName">
+                                <Setter Property="Margin" Value="8,0,4,0" />
+                            </Style>
+                            <Style Selector="StackPanel.removeBlock">
+                                <Setter Property="(Grid.Column)" Value="0" />
+                                <Setter Property="(Grid.Row)" Value="1" />
+                                <Setter Property="(Grid.ColumnSpan)" Value="2" />
+                                <Setter Property="Margin" Value="0,8,0,0" />
+                            </Style>
+                            <Style Selector="ListBox.poolMode ListBoxItem">
+                                <Setter Property="Padding" Value="8,0" />
+                            </Style>
+                            <Style Selector="ScrollViewer.scheduleScroll">
+                                <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+                            </Style>
+                            <Style Selector="rd|UiNodeView.schedule">
+                                <Setter Property="MinWidth" Value="560" />
+                            </Style>
+                        </ContainerQuery>
+                    </Grid.Styles>
+                    <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="-6,0,0,0" Padding="6,0,12,0">
                         <StackPanel>
                             <Border Height="36" IsVisible="{Binding IsWebsitesMode}">
                                 <TextBlock VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"
@@ -202,8 +239,8 @@
                                     <Image Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
                                            Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
                                 </Border>
-                                <TextBlock Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"
-                                           Text="{Binding Editing.App.DisplayName}" ToolTip.Tip="{Binding Editing.StatusText}" />
+                                <TextBlock Grid.Column="1" Classes="editorName" VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"
+                                           TextTrimming="CharacterEllipsis" Text="{Binding Editing.App.DisplayName}" ToolTip.Tip="{Binding Editing.StatusText}" />
                                 <!-- What decides, in order; the one deciding right now is lit. Drag a step to change the order for this app. -->
                                 <ItemsControl Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Precedence}"
                                               bh:PrecedenceStripReorder.ViewModel="{Binding}" AutomationProperties.Name="Rule precedence"
@@ -234,7 +271,7 @@
                                 </ItemsControl>
                             </Grid>
 
-                            <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*">
+                            <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                                 <ListBox x:Name="EditorTabs" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0" AutomationProperties.Name="Limit type"
                                          IsVisible="{Binding !IsWebsitesMode}">
                                     <ListBoxItem x:Name="BlockTab" AutomationProperties.Name="Scheduled block"
@@ -252,7 +289,7 @@
                                         </StackPanel>
                                     </ListBoxItem>
                                 </ListBox>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                <StackPanel Classes="removeBlock" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                                             IsVisible="{Binding !#PoolTab.IsSelected}">
                                     <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Theme="{StaticResource Blocker.Text.MonoSmall}"
                                                Text="{Binding SelectedBlockText}"
@@ -268,7 +305,7 @@
 
                             <!-- Scheduled block -->
                             <StackPanel Margin="0,16,0,0" IsVisible="{Binding !#PoolTab.IsSelected}">
-                                <WrapPanel Margin="0,0,0,12">
+                                <WrapPanel Margin="0,0,0,12" LineSpacing="8">
                                     <Button Margin="0,0,8,0" Theme="{StaticResource App.ChipButton}" Content="Work hours (Mon–Fri 9–17)"
                                             Command="{Binding ApplyPresetCommand}" CommandParameter="work" />
                                     <Button Margin="0,0,8,0" Theme="{StaticResource App.ChipButton}" Content="Evenings (18–23)"
@@ -276,16 +313,18 @@
                                     <Button Theme="{StaticResource Blocker.Button.Text}" Content="Clear"
                                             Command="{Binding ApplyPresetCommand}" CommandParameter="clear" />
                                 </WrapPanel>
-                                <rd:UiNodeView x:Name="GridView" Node="{Binding ScheduleNode}" ActionInvoked="OnGridAction">
-                                    <rd:UiNodeView.KeyBindings>
-                                        <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedBlockCommand}" />
-                                    </rd:UiNodeView.KeyBindings>
-                                </rd:UiNodeView>
+                                <ScrollViewer Classes="scheduleScroll" VerticalScrollBarVisibility="Disabled">
+                                    <rd:UiNodeView x:Name="GridView" Classes="schedule" Node="{Binding ScheduleNode}" ActionInvoked="OnGridAction">
+                                        <rd:UiNodeView.KeyBindings>
+                                            <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedBlockCommand}" />
+                                        </rd:UiNodeView.KeyBindings>
+                                    </rd:UiNodeView>
+                                </ScrollViewer>
                             </StackPanel>
 
                             <!-- Time pool -->
                             <StackPanel Margin="0,16,0,0" IsVisible="{Binding #PoolTab.IsSelected}">
-                                <ListBox Theme="{StaticResource App.SegmentedList}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
+                                <ListBox Classes="poolMode" Theme="{StaticResource App.SegmentedList}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
                                          AutomationProperties.Name="Time pool mode">
                                     <ListBoxItem Content="Off" />
                                     <ListBoxItem Content="Every day" />
