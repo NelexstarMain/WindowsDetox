@@ -7,5 +7,9 @@
         WindowDecorations="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
         Background="Transparent" TransparencyLevelHint="Transparent"
         Foreground="{DynamicResource Blocker.Text.Primary}" FontFamily="{DynamicResource Blocker.Font.Ui}">
-    <notices:NoticeDeck x:Name="Deck" Margin="40,12,40,56" />
+    <notices:NoticeDeck x:Name="Deck" Margin="40,12,40,56">
+        <notices:NoticeDeck.RenderTransform>
+            <TranslateTransform />
+        </notices:NoticeDeck.RenderTransform>
+    </notices:NoticeDeck>
 </Window>

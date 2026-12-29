@@ -37,12 +37,14 @@ internal sealed class ToastPresenter(TimeProvider time) : IToastPresenter
         window.PlaceBottomRight();
         window.Show();
         window.PlaceBottomRight();
+        window.ClearBlockNotice(animated: false);
         window.PassClicksThrough();
 
         DispatcherTimer timer = new(DispatcherPriority.Background) { Interval = PointerCheck };
         timer.Tick += (_, _) =>
         {
             window.PlaceBottomRight();
+            window.ClearBlockNotice(animated: true);
             window.PassClicksThrough();
         };
         _timer = timer;

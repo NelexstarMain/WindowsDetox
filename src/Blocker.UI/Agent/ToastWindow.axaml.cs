@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
+using Blocker.UI.Controls;
 
 namespace Blocker.UI.Agent;
 
@@ -11,12 +13,16 @@ namespace Blocker.UI.Agent;
 /// </summary>
 internal sealed partial class ToastWindow : Window
 {
+    /// <summary>Title of the block notice window, which another process opens in the same corner.</summary>
+    public const string BlockNoticeTitle = "Blocked by WindowsDetox";
+
     private const int ExtendedStyle = -20;
     private const nint Transparent = 0x20;
     private const nint Layered = 0x80000;
     private const nint NoActivate = 0x8000000;
 
     private readonly double _fullHeight;
+    private double _lift;
 
     /// <summary>Creates the window.</summary>
     public ToastWindow()
@@ -42,6 +48,42 @@ internal sealed partial class ToastWindow : Window
         if (Position != position)
         {
             Position = position;
+        }
+    }
+
+    /// <summary>Keeps the deck above the block notice while that is on screen, so neither covers the other.</summary>
+    /// <param name="animated">Whether the deck glides there; it starts there when the window opens.</param>
+    public void ClearBlockNotice(bool animated)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            nint notice = FindWindow(null, BlockNoticeTitle);
+            Rect32 bounds = default;
+            bool shown = notice != 0 && IsWindowVisible(notice) && GetWindowRect(notice, out bounds) && Screens.Primary is not null;
+            MakeRoom(shown ? (bounds.Bottom - bounds.Top) / Screens.Primary!.Scaling : 0, animated);
+        }
+    }
+
+    /// <summary>Lifts the deck above something of that height in the corner; zero puts it back.</summary>
+    /// <param name="height">Height in device-independent pixels.</param>
+    /// <param name="animated">Whether the deck glides.</param>
+    public void MakeRoom(double height, bool animated)
+    {
+        double lift = height > 0 ? Deck.Margin.Bottom - height : 0;
+        if (lift == _lift)
+        {
+            return;
+        }
+
+        _lift = lift;
+        var shift = (TranslateTransform)Deck.RenderTransform!;
+        if (animated)
+        {
+            _ = Motion.Follow(shift, TranslateTransform.YProperty, lift, MotionSpring.Fluid);
+        }
+        else
+        {
+            shift.Y = lift;
         }
     }
 
@@ -87,6 +129,17 @@ internal sealed partial class ToastWindow : Window
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static partial nint SetWindowLongPtr(nint window, int index, nint value);
 
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindow(string? className, string title);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint window, out Rect32 bounds);
+
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetCursorPos(out Point32 point);
@@ -96,5 +149,14 @@ internal sealed partial class ToastWindow : Window
     {
         public int X;
         public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect32
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
     }
 }

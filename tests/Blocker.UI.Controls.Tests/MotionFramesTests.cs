@@ -97,6 +97,18 @@ public sealed class MotionFramesTests
         }
     });
 
+    [Fact]
+    public Task A_hold_inside_a_hold_leaves_time_with_the_outer_one() => Held(() =>
+    {
+        TranslateTransform shift = new();
+        _ = Motion.Follow(shift, TranslateTransform.XProperty, 40, MotionSpring.Water);
+        MotionFrames.Hold().Dispose();
+        TimeSpan before = MotionFrames.Now;
+
+        MotionFrames.Advance(Frame);
+        Assert.Equal(before + Frame, MotionFrames.Now);
+    });
+
     private static void Advance(int milliseconds)
     {
         for (int passed = 0; passed < milliseconds; passed += 10)

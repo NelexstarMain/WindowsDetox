@@ -22,11 +22,12 @@ public static class MotionFrames
     public static TimeSpan Now => _held ?? Stopwatch.GetElapsedTime(0);
 
     /// <summary>Stops real time: animations move only when <see cref="Advance"/> is called, until the result is disposed.</summary>
-    /// <returns>Lets time run again when disposed.</returns>
+    /// <returns>Lets time run again when disposed; inside another hold, time stays with the outer one.</returns>
     public static IDisposable Hold()
     {
+        bool outermost = _held is null;
         _held = Now;
-        return new Release();
+        return new Release(outermost);
     }
 
     /// <summary>Moves held time forward and steps every animation once.</summary>
@@ -89,10 +90,15 @@ public static class MotionFrames
     private static Window? FrameSource() =>
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Windows.FirstOrDefault(window => window.IsVisible);
 
-    private sealed class Release : IDisposable
+    private sealed class Release(bool outermost) : IDisposable
     {
         public void Dispose()
         {
+            if (!outermost)
+            {
+                return;
+            }
+
             _held = null;
             Request();
         }

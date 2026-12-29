@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Blocker.UI.Controls;
 
 namespace Blocker.UI.Tests;
 
@@ -47,6 +48,14 @@ internal static class HeadlessUi
         }
 
         Dispatcher.UIThread.RunJobs();
+        view.UpdateLayout();
+        using (MotionFrames.Hold())
+        {
+            MotionFrames.Advance(TimeSpan.FromSeconds(3));
+            Dispatcher.UIThread.RunJobs();
+            MotionFrames.Advance(TimeSpan.FromSeconds(3));
+        }
+
         view.UpdateLayout();
     }
 }

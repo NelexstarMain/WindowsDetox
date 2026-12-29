@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Blocker.Contracts;
 using Blocker.Sdk.Session;
+using Blocker.UI.Agent;
 using Blocker.UI.Controls;
 using Microsoft.Extensions.Time.Testing;
 using StubApp::Blocker.Stub;
@@ -275,6 +276,26 @@ public sealed class BlockWindowTests
         Assert.Equal(path.Order(), path);
         Assert.InRange(path.Count(position => Math.Abs(position) <= 1), 8, 40);
     }
+
+    [Fact]
+    public Task Toasts_glide_above_the_notice_and_come_back_when_it_leaves() => Shown(notice =>
+    {
+        ToastWindow toasts = new();
+        toasts.Show();
+        HeadlessUi.Layout(toasts);
+        double Bottom() => toasts.Deck.TranslatePoint(new Point(0, toasts.Deck.Bounds.Height), toasts)!.Value.Y;
+        double home = Bottom();
+
+        Assert.Equal(ToastWindow.BlockNoticeTitle, notice.Window.Title);
+        toasts.MakeRoom(notice.Window.Height, animated: true);
+        HeadlessUi.Layout(toasts);
+        Assert.True(Bottom() <= toasts.Height - notice.Window.Height, $"the deck ends at {Bottom()} of {toasts.Height}");
+
+        toasts.MakeRoom(0, animated: true);
+        HeadlessUi.Layout(toasts);
+        Assert.Equal(home, Bottom());
+        toasts.Close();
+    });
 
     private static async Task Shown(Action<OpenNotice> test, bool unreachable = false, bool animated = true) => await HeadlessUi.RunAsync(() =>
     {
