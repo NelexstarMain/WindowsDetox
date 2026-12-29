@@ -234,11 +234,11 @@
                             BorderBrush="{DynamicResource Blocker.Glass.Rim}" BorderThickness="1" BoxShadow="{DynamicResource Blocker.Shadow.Card}">
                         <Border CornerRadius="{StaticResource Blocker.Radius.Widget}" ClipToBounds="True">
                             <Grid>
-                                <Border Background="{StaticResource SessionHaze}" />
+                                <v:SessionMist x:Name="Mist" Haze="{StaticResource SessionHaze}" />
                                 <Grid Width="368" Height="368" Margin="0,8,6,0" HorizontalAlignment="Right" VerticalAlignment="Top">
                                     <Border Width="308" Height="308" CornerRadius="154" bc:Glass.Material="Mist" Background="{DynamicResource Blocker.Mist}"
                                             BoxShadow="{DynamicResource Blocker.Shadow.Float}" />
-                                    <v:GlassDial Width="308" Height="308" Fraction="{Binding RingFraction}" IsRunning="{Binding IsSessionRunning}" />
+                                    <v:GlassDial x:Name="Dial" Width="308" Height="308" Fraction="{Binding RingFraction}" IsRunning="{Binding IsSessionRunning}" />
                                     <ContentControl HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="No session running"
                                                     IsVisible="{Binding IsIdle}">
                                         <StackPanel>
@@ -255,7 +255,7 @@
                                     </ContentControl>
                                 </Grid>
 
-                                <Grid Width="268" Margin="28" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsIdle}">
+                                <Grid x:Name="IdlePanel" Width="268" Margin="28" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsIdle}">
                                     <StackPanel>
                                         <TextBlock Theme="{StaticResource Blocker.Text.Title}" FontWeight="Medium" Text="Ready when you are" />
                                         <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Margin="0,4,0,0"
@@ -267,12 +267,12 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <Grid Margin="28" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsSessionRunning}">
+                                <Grid x:Name="RunningPanel" Margin="28" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsSessionRunning}">
                                     <StackPanel Width="250" HorizontalAlignment="Left">
                                         <TextBlock Theme="{StaticResource Blocker.Text.Title}" Text="{Binding EndsAtText}" />
                                         <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Margin="0,4,0,0"
                                                    Text="{Binding Plan.AllowedText}" />
-                                        <Border Margin="0,12,0,0" Padding="12,6" HorizontalAlignment="Left" CornerRadius="{StaticResource Blocker.Radius.Input}"
+                                        <Border x:Name="PassPanel" Margin="0,12,0,0" Padding="12,6" HorizontalAlignment="Left" CornerRadius="{StaticResource Blocker.Radius.Input}"
                                                 Background="{DynamicResource Blocker.Bg.Card}" IsVisible="{Binding IsPassActive}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding PassClockText}" Theme="{StaticResource Blocker.Text.CardTitle}" FontFeatures="+tnum"

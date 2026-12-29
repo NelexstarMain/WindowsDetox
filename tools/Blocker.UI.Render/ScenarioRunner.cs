@@ -26,6 +26,7 @@ internal sealed class ScenarioRunner
     private PluginWorld? _world;
     private LayoutAudit? _audit;
     private IDisposable? _held;
+    private StubServiceConnection? _connection;
 
     public ScenarioRunner(RunOptions options) => _options = options;
 
@@ -48,6 +49,7 @@ internal sealed class ScenarioRunner
         var time = new FakeTimeProvider(Now);
         _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
         var connection = new StubServiceConnection(() => _world!);
+        _connection = connection;
         RenderShell shell = RenderShell.Create(connection, time);
         Window window = shell.Window;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -405,6 +407,10 @@ internal sealed class ScenarioRunner
         {
             await Interaction.WheelAsync(window, wheel[0], wheel[1], (int)wheel[2]);
         }
+        else if (step.Session is { } session)
+        {
+            _connection!.SetSession(session);
+        }
         else if (step.Wait is { } wait)
         {
             await Task.Delay(wait);
@@ -424,7 +430,7 @@ internal sealed class ScenarioRunner
         }
         else
         {
-            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel, wait, record or film.");
+            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel, session, wait, record or film.");
         }
     }
 
@@ -432,6 +438,11 @@ internal sealed class ScenarioRunner
     private async Task SaveSettledAsync(Window window, string name)
     {
         LetTimeRun();
+        using (MotionFrames.Hold())
+        {
+            MotionFrames.Advance(TimeSpan.FromSeconds(3));
+        }
+
         await Task.Delay(Motion.Turn + TimeSpan.FromMilliseconds(80));
         await Interaction.SettleAsync(window);
         _audit?.Run(window, name);

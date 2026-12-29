@@ -13,21 +13,26 @@ namespace Blocker.UI.Views;
 
 /// <summary>
 /// Session dashboard page; behaviour lives in <see cref="DashboardViewModel"/>. This file only does what needs the visual tree: the
-/// hover-intent timing of the widget picker rail, placing its flyout level with the item it belongs to and keeping the picker's
-/// parts out of the tab order while they are faded out.
+/// hover-intent timing of the widget picker rail, placing its flyout level with the item it belongs to, keeping the picker's
+/// parts out of the tab order while they are faded out and playing the <see cref="SessionCeremony"/> of the session card.
 /// </summary>
 internal sealed partial class DashboardPage : UserControl, IPageShortcuts
 {
     private const double RailWidth = 84;
     private const double FlyoutGap = 8;
     private const double EdgeGap = 16;
+    private const double PanelRise = 8;
+    private const double PanelFloor = 0.7;
     private const string ShownClass = "shown";
+    private static readonly TimeSpan UnseenStartLimit = TimeSpan.FromMinutes(2);
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
     private readonly HoverIntent<WidgetPickerGroup> _hover = new(TimeSpan.FromMilliseconds(120), TimeSpan.FromMilliseconds(250));
     private readonly DispatcherTimer _hoverTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(30) };
     private readonly Presence _overlayPresence;
     private readonly Presence _flyoutPresence;
+    private (bool Running, bool Paused) _session;
+    private TimeSpan? _unseenStart;
     private Control? _anchor;
     private WidgetPickerViewModel? _watched;
 
@@ -45,6 +50,9 @@ internal sealed partial class DashboardPage : UserControl, IPageShortcuts
         Watch(PickerOverlay.DataContext as WidgetPickerViewModel);
         BoardArea.SizeChanged += (_, _) => FitSessionCard();
         viewModel.Board.PropertyChanged += (_, _) => FitSessionCard();
+        Ceremony.Changed += (_, _) => Mist.Pose = Dial.Pose = Ceremony.Pose;
+        viewModel.PropertyChanged += OnSessionChanged;
+        SyncSession();
 
         PickerOverlay.SizeChanged += (_, e) =>
         {
@@ -55,6 +63,9 @@ internal sealed partial class DashboardPage : UserControl, IPageShortcuts
 
     /// <summary>Gets the view model this page shows.</summary>
     public DashboardViewModel ViewModel { get; }
+
+    /// <summary>Gets what the session card is playing.</summary>
+    internal SessionCeremony Ceremony { get; } = new();
 
     private WidgetPickerViewModel? Picker => PickerOverlay.DataContext as WidgetPickerViewModel;
 
@@ -71,6 +82,65 @@ internal sealed partial class DashboardPage : UserControl, IPageShortcuts
     {
         double width = BoardArea.Bounds.Width;
         SessionCard.Width = ViewModel.Board.HasAvailable ? WidgetGridLayout.LeadWidth(width) : width;
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_session.Running)
+        {
+            Ceremony.Play(_unseenStart is { } at && MotionFrames.Now - at < UnseenStartLimit ? SessionAct.Start : SessionAct.Open);
+        }
+
+        _unseenStart = null;
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Ceremony.Play(_session.Running ? SessionAct.Running : SessionAct.Idle);
+    }
+
+    private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DashboardViewModel.IsIdle))
+        {
+            SyncSession();
+        }
+    }
+
+    private void SyncSession()
+    {
+        (bool Running, bool Paused) before = _session;
+        _session = (ViewModel.IsSessionRunning, ViewModel.IsPassActive);
+        if (_session == before)
+        {
+            return;
+        }
+
+        bool started = _session.Running && !before.Running;
+        bool resumedApp = ViewModel.IsDisconnected;
+        if (TopLevel.GetTopLevel(this) is null)
+        {
+            _unseenStart = !_session.Running ? null : started && !resumedApp ? MotionFrames.Now : _unseenStart;
+            Ceremony.Play(_session.Running ? SessionAct.Running : SessionAct.Idle);
+            return;
+        }
+
+        SessionAct act = started ? (resumedApp ? SessionAct.Open : SessionAct.Start)
+            : !_session.Running ? SessionAct.End
+            : _session.Paused ? SessionAct.Pause : SessionAct.Resume;
+        Ceremony.Play(act);
+        if (act is SessionAct.Start or SessionAct.End)
+        {
+            Motion.Enter(_session.Running ? RunningPanel : IdlePanel, PanelRise, PanelFloor);
+        }
+        else if (act == SessionAct.Pause)
+        {
+            Motion.Enter(PassPanel, PanelRise, PanelFloor);
+        }
     }
 
     private void Watch(WidgetPickerViewModel? picker)
