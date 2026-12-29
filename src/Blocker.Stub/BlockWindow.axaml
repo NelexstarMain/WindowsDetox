@@ -36,7 +36,7 @@
                 <Panel Margin="28,0,46,0">
                     <Grid x:Name="Face" ColumnDefinitions="*,Auto">
                         <Panel x:Name="Words" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent"
-                               ToolTip.Tip="{Binding Summary}" ToolTip.Placement="Top" ToolTip.ShowDelay="900" AutomationProperties.Name="{Binding Summary}">
+                               AutomationProperties.Name="{Binding Summary}">
                             <TextBlock FontSize="19" FontWeight="Light" Foreground="{DynamicResource Blocker.Text.Primary}" TextTrimming="CharacterEllipsis"
                                        Text="{Binding AppName}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
                             <TextBlock Theme="{StaticResource Blocker.Text.Caption}" FontSize="13" Foreground="{DynamicResource Blocker.Text.Primary}" MaxLines="2" TextTrimming="CharacterEllipsis"
@@ -45,7 +45,7 @@
                         <StackPanel x:Name="Actions" Grid.Column="1" Margin="12,0,0,0" Orientation="Horizontal" Spacing="4" Opacity="0">
                             <Button x:Name="ExitButton" VerticalAlignment="Center" Height="30" Padding="13,0" FontSize="12" FontWeight="Medium" Theme="{StaticResource Blocker.Button.Tonal}"
                                     Command="{Binding UseEmergencyExitCommand}" IsVisible="{Binding CanUseEmergencyExit}" Content="Emergency exit"
-                                    ToolTip.Tip="{Binding PassesText}" ToolTip.Placement="Top" ToolTip.ShowDelay="900" AutomationProperties.Name="{Binding EmergencyLabel}" />
+                                    AutomationProperties.Name="{Binding EmergencyLabel}" />
                             <Button x:Name="CloseButton" Width="26" Height="26" FontSize="12" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.IconSmall}"
                                     Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
                         </StackPanel>

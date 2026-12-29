@@ -45,7 +45,7 @@ internal sealed partial class BlockScreenViewModel : ObservableObject
     private string _clockText = DurationFormat.NoClock;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EmergencyLabel), nameof(PassesText))]
+    [NotifyPropertyChangedFor(nameof(EmergencyLabel))]
     private int _passesLeft;
 
     [ObservableProperty]
@@ -105,14 +105,11 @@ internal sealed partial class BlockScreenViewModel : ObservableObject
     /// <summary>Gets a short message shown in place of the name: the result of an action, or that the service cannot be reached.</summary>
     public string? Message => StatusMessage ?? (IsUnreachable ? "Blocker isn't answering right now." : null);
 
-    /// <summary>Gets what happened in full, for the tooltip and assistive technology; the notice itself shows it as an eclipse.</summary>
+    /// <summary>Gets what happened in full, for assistive technology; the notice itself shows it as an eclipse.</summary>
     public string Summary => (Message ?? $"{AppName} is blocked right now{(SessionIsRunning ? $" \u00B7 {ClockText} left" : string.Empty)}") + "\n" + ReasonText;
 
     /// <summary>Gets the full name of the emergency exit button.</summary>
     public string EmergencyLabel => string.Create(CultureInfo.InvariantCulture, $"Use emergency exit ({PassesLeft} left)");
-
-    /// <summary>Gets how many emergency exits are left today.</summary>
-    public string PassesText => string.Create(CultureInfo.InvariantCulture, $"{PassesLeft} left today");
 
     /// <summary>Gets the path of the blocked executable, if known.</summary>
     public string? BlockedPath => _arguments.BlockedPath;
