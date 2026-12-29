@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -109,7 +110,33 @@ internal static class WidgetBoardInteraction
             Resizing,
         }
 
-        public WidgetBoardViewModel? Board { get; set; }
+        private WidgetBoardViewModel? _board;
+
+        public WidgetBoardViewModel? Board
+        {
+            get => _board;
+            set
+            {
+                if (_board is not null)
+                {
+                    _board.PropertyChanged -= OnBoardPropertyChanged;
+                }
+
+                _board = value;
+                if (_board is not null)
+                {
+                    _board.PropertyChanged += OnBoardPropertyChanged;
+                }
+            }
+        }
+
+        private void OnBoardPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(WidgetBoardViewModel.IsEditing) && _board?.IsEditing == true)
+            {
+                _items.GetVisualDescendants().OfType<WidgetGridPanel>().FirstOrDefault()?.Wave();
+            }
+        }
 
         private void OnDown(object? sender, PointerPressedEventArgs e)
         {
