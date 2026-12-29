@@ -49,6 +49,17 @@ public sealed class NoticeDeckTests
     });
 
     [Fact]
+    public Task Nothing_covers_a_countdown() => Still(stage =>
+    {
+        NoticeCard countdown = stage.Show(new Notice("pass", "ends", NotificationSeverity.Warning, Life) { ShowsCountdown = true });
+        NoticeCard[] cards = stage.Show("one", "two");
+
+        Assert.Equal(stage.Of(countdown).Top - 8, stage.Of(cards[1]).Bottom, 0.5);
+        Assert.Equal(stage.Of(cards[1]).Top - 10, stage.Of(cards[0]).Top, 0.5);
+        Assert.True(countdown.IsHitTestVisible);
+    });
+
+    [Fact]
     public Task The_pointer_fans_the_deck_into_a_column_that_holds_every_card_and_survives_the_gaps() => Still(stage =>
     {
         NoticeCard[] cards = stage.Show("one", "two", "three");

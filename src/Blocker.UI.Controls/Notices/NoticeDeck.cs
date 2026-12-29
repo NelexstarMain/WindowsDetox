@@ -8,8 +8,8 @@ using Avalonia.Media;
 namespace Blocker.UI.Controls.Notices;
 
 /// <summary>
-/// Several notices together, anchored at the bottom right. The newest lies in front; older ones peek out behind it like a deck. While the
-/// pointer or keyboard focus is inside, the deck fans out into a column and every notice waits to be read.
+/// Several notices together, anchored at the bottom right. The newest lies in front; older ones peek out behind it like a deck. A notice
+/// that counts down keeps a place of its own below the deck, so nothing ever covers the time left. While the pointer or keyboard focus is inside, the deck fans out into a column and every notice waits to be read.
 /// </summary>
 public sealed class NoticeDeck : Panel
 {
@@ -120,6 +120,8 @@ public sealed class NoticeDeck : Panel
 
     private IEnumerable<Slot> Staying() => _slots.Where(slot => !slot.Leaving);
 
+    private IEnumerable<Slot> FrontFirst() => Staying().Reverse().OrderByDescending(slot => slot.Card.Notice.ShowsCountdown);
+
     // Front first. Top is the distance from the bottom of the deck to the top edge of the card.
     private IEnumerable<Place> Plan()
     {
@@ -128,11 +130,12 @@ public sealed class NoticeDeck : Panel
         double anchor = 0;
         int depth = 0;
         int behind = 0;
-        foreach (Slot slot in Staying().Reverse())
+        bool open = true;
+        foreach (Slot slot in FrontFirst())
         {
             double height = slot.DesiredSize.Height;
             double next = top + height + (depth > 0 ? Gap : 0);
-            if (depth == 0 || (fanned && behind == 0 && next <= _room - (Peek * (PileDepth - 1))))
+            if (open || (fanned && behind == 0 && next <= _room - (Peek * (PileDepth - 1))))
             {
                 top = next;
                 anchor = height;
@@ -146,6 +149,7 @@ public sealed class NoticeDeck : Panel
                 yield return new Place(slot, depth, top + (Peek * step), scale, height > 0 ? Math.Min(scale, anchor / height) : scale, behind < PileDepth ? 1 : 0);
             }
 
+            open = open && slot.Card.Notice.ShowsCountdown;
             depth++;
         }
     }
@@ -154,11 +158,12 @@ public sealed class NoticeDeck : Panel
     {
         bool fanned = IsFanned;
         Background = fanned ? Brushes.Transparent : null;
-        Slot? front = Staying().LastOrDefault();
+        Slot? front = Staying().LastOrDefault(slot => !slot.Card.Notice.ShowsCountdown);
         foreach (Slot slot in Staying())
         {
-            slot.Card.IsHeld = !slot.Card.Notice.ShowsCountdown && (fanned || slot != front);
-            slot.Card.IsHitTestVisible = fanned || slot == front;
+            bool countsDown = slot.Card.Notice.ShowsCountdown;
+            slot.Card.IsHeld = !countsDown && (fanned || slot != front);
+            slot.Card.IsHitTestVisible = fanned || countsDown || slot == front;
         }
 
         InvalidateMeasure();
@@ -177,7 +182,7 @@ public sealed class NoticeDeck : Panel
     private void Ripple(Slot except)
     {
         int depth = 0;
-        foreach (Slot slot in Staying().Reverse().Take(PileDepth))
+        foreach (Slot slot in FrontFirst().Take(PileDepth))
         {
             if (slot != except)
             {
@@ -232,6 +237,7 @@ public sealed class NoticeDeck : Panel
         public Slot(NoticeCard card)
         {
             Child = card;
+            ZIndex = card.Notice.ShowsCountdown ? 1 : 0;
             Background = Brushes.Transparent;
             RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
             RenderTransform = new TransformGroup { Children = { _scale, _pulse, _shift, _bob } };
