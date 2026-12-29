@@ -12,8 +12,8 @@
     <SolidColorBrush x:Key="Blocker.Border.Strong" Color="#74858D" />
     <SolidColorBrush x:Key="Blocker.Separator" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="Blocker.Text.Primary" Color="#F3F6F7" />
-    <SolidColorBrush x:Key="Blocker.Text.Secondary" Color="#C3CDD1" />
-    <SolidColorBrush x:Key="Blocker.Text.Muted" Color="#B4BFC5" />
+    <SolidColorBrush x:Key="Blocker.Text.Secondary" Color="#D3DCE0" />
+    <SolidColorBrush x:Key="Blocker.Text.Muted" Color="#C5CFD4" />
     <SolidColorBrush x:Key="Blocker.Text.OnAccent" Color="#10181C" />
     <SolidColorBrush x:Key="Blocker.Accent" Color="#F3F6F7" />
     <SolidColorBrush x:Key="Blocker.Accent.Hover" Color="#FFFFFF" />
@@ -49,7 +49,7 @@
     <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#38474E" />
     <SolidColorBrush x:Key="Blocker.Chart.Bar" Color="#40F3F6F7" />
     <SolidColorBrush x:Key="Blocker.Glass.Button" Color="#33FFFFFF" />
-    <SolidColorBrush x:Key="Blocker.Heat.Low" Color="#26343B" />
+    <SolidColorBrush x:Key="Blocker.Heat.Low" Color="#14F3F6F7" />
     <SolidColorBrush x:Key="Blocker.Heat.High" Color="#F3F6F7" />
     <SolidColorBrush x:Key="Blocker.Skeleton.Bone" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="Blocker.Skeleton.Glint" Color="#24FFFFFF" />
@@ -62,7 +62,7 @@
     <LinearGradientBrush x:Key="Blocker.Paper" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#1D292F" Offset="0" /><GradientStop Color="#0D1417" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="Blocker.Glass.Rim" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#66FFFFFF" Offset="0" /><GradientStop Color="#14FFFFFF" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="Blocker.Glass.Clear" StartPoint="0%,0%" EndPoint="100%,60%"><GradientStop Color="#4D0D1417" Offset="0" /><GradientStop Color="#1A0D1417" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="Blocker.Chart.Area" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#599DADBA" Offset="0" /><GradientStop Color="#009DADBA" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Chart.Area" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#66C9DAE2" Offset="0" /><GradientStop Color="#00C9DAE2" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="Blocker.Mist" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#2F454B" Offset="0" /><GradientStop Color="#27343A" Offset="0.6" /><GradientStop Color="#3B3733" Offset="1" /></LinearGradientBrush>
     <BoxShadows x:Key="Blocker.Shadow.Card">0 14 34 -6 #590D1417, inset 0 1 1 0 #40FFFFFF</BoxShadows>
     <BoxShadows x:Key="Blocker.Shadow.Float">0 28 72 -8 #800D1417, inset 0 1 1 0 #40FFFFFF</BoxShadows>
@@ -77,14 +77,14 @@
     <Color x:Key="SystemRegionColor">#10181C</Color>
     <Color x:Key="SystemBaseHighColor">#F3F6F7</Color>
     <Color x:Key="SystemBaseMediumHighColor">#F3F6F7</Color>
-    <Color x:Key="SystemBaseMediumColor">#C3CDD1</Color>
-    <Color x:Key="SystemBaseMediumLowColor">#B4BFC5</Color>
+    <Color x:Key="SystemBaseMediumColor">#D3DCE0</Color>
+    <Color x:Key="SystemBaseMediumLowColor">#C5CFD4</Color>
     <Color x:Key="SystemChromeMediumColor">#223037</Color>
     <Color x:Key="SystemChromeMediumLowColor">#223037</Color>
     <Color x:Key="SystemChromeLowColor">#1A252A</Color>
     <Color x:Key="SystemChromeHighColor">#74858D</Color>
     <Color x:Key="SystemChromeDisabledHighColor">#33FFFFFF</Color>
-    <Color x:Key="SystemChromeDisabledLowColor">#B4BFC5</Color>
+    <Color x:Key="SystemChromeDisabledLowColor">#C5CFD4</Color>
     <Color x:Key="SystemListLowColor">#14FFFFFF</Color>
     <Color x:Key="SystemListMediumColor">#24FFFFFF</Color>
     <SolidColorBrush x:Key="SystemRegionBrush" Color="#10181C" />
@@ -110,17 +110,24 @@
     <SolidColorBrush x:Key="RepeatButtonBorderBrushPressed" Color="Transparent" />
     <SolidColorBrush x:Key="TextControlForeground" Color="#F3F6F7" />
     <SolidColorBrush x:Key="TextControlBackground" Color="#1FFFFFFF" />
-    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#B4BFC5" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#C5CFD4" />
     <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
     <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#F3F6F7" />
     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1FFFFFFF" />
-    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#B4BFC5" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#C5CFD4" />
     <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#74858D" />
     <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#F3F6F7" />
     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1FFFFFFF" />
-    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#B4BFC5" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#C5CFD4" />
     <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#F3F6F7" />
     <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#66718791" />
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent" />
+    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#C5CFD4" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#C5CFD4" />
+    <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="Transparent" />
+    <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="Transparent" />
+    <SolidColorBrush x:Key="RepeatButtonForegroundDisabled" Color="#74858D" />
     <SolidColorBrush x:Key="ComboBoxBackground" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#1FFFFFFF" />

@@ -84,6 +84,9 @@
             <ctrl:CapsuleRadiusConverter x:Key="Blocker.CapsuleRadius" />
 
             <!-- ============================== Surfaces ============================== -->
+            <!-- Frosted glass for windows without a landscape of their own. -->
+            <ImageBrush x:Key="Blocker.Glass.Paper" Source="avares://Blocker.UI.Controls/Assets/frost-paper.jpg" Stretch="UniformToFill" />
+
             <ControlTheme x:Key="Blocker.CardBorder" TargetType="Border">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderBrush" Value="Transparent" />

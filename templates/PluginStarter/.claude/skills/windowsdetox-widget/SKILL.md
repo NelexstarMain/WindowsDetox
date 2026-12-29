@@ -9,7 +9,7 @@ Interface (Blocker UI SDK): `UiWidgetSize Size { get; }` and `ValueTask<UiCard> 
 
 ## Who draws what (rules)
 
-The host draws: the widget surface, the header with the plugin icon (manifest `icon`, 14 px) and plugin name, tap-to-open the plugin page, and edit mode (drag, resize, remove). Spans (1x1 up to 2x3 cells) are persisted by the host. Therefore the widget tree has:
+The host draws: the glass surface, the header (your first stat's label or chart title, else the plugin name; a leading unlabelled `UiProgress` becomes a ring beside it), tap-to-open the plugin page, and edit mode (drag, resize, remove). Spans (1x1 up to 2x3 cells) are persisted by the host. Therefore the widget tree has:
 - NO `UiCard` title/subtitle/icon (`Ui.Card(children)` only), NO `UiGlyph` logo, NO nested cards, NO plugin name text, NO "open page" hint/button.
 - ONE primary value: a `UiStatTile` (`Ui.Stat`), rendered flat (no tile box) in widgets. Its label names the value ("Today"), caption is optional.
 - At most ONE `UiProgress` (`Ui.Progress`). At most 3 list rows (toggle rows, text rows or a 3-row `UiTable`). No grids of tiles, no heatmaps, no multi-series charts; a tiny `UiBarChart` is acceptable only in a 2-wide widget and never first.

@@ -5,6 +5,13 @@ verifier rejects changes that undo an entry. Newest first. Added by the owner, o
 decision in an issue comment (`<owner-comment>`), always with the issue number. Only the owner removes or changes an entry.
 
 ## Design
+- The look is **frosted glass over a misty mountain lake** (owner, 2026-12-29): light glass panes, dark teal-ink text and controls, Figtree
+  with light figures, a round glass dial as the session clock, one smoked dark pane per page (never flat black). Widgets have one header
+  without an icon and may show one large figure. In heatmaps empty cells are never lighter than the pane. Values: `docs/design/STYLE.md`.
+  Supersedes every entry below about palette, accent, dark canvas, Ouroboros, Expressive shapes and badges, the scalloped clock, wavy progress,
+  the heatmap colours (#13, #21), the calendar tag colours (#8), and "no data text or stat tiles in widgets" (#67). Still valid: no orange controls,
+  almost no helper text, in-app dialogs, quiet update notice, the free widget grid, calm session controls, icons only where listed.
+- Focus Forest is not part of the installer and is not installed by default; it stays in the repository as a separate plugin. (owner, 2026-12-29)
 - Dashboard widgets are visual: no data text and no stat tiles or display-font numbers; data is drawn as progress, scenes, month
   grids and charts, and every widget grows with its card. Focus Insights keeps its 7-day bar chart. The compact second Calendar
   widget is removed. Supersedes the Ouroboros entry below for widgets; hero values elsewhere and the session clock keep it.

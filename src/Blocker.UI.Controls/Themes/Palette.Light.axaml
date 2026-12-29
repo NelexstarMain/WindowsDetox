@@ -49,7 +49,7 @@
     <SolidColorBrush x:Key="Blocker.Chart.Series6" Color="#DCE3E6" />
     <SolidColorBrush x:Key="Blocker.Chart.Bar" Color="#8A7B919D" />
     <SolidColorBrush x:Key="Blocker.Glass.Button" Color="#B3FFFFFF" />
-    <SolidColorBrush x:Key="Blocker.Heat.Low" Color="#59FFFFFF" />
+    <SolidColorBrush x:Key="Blocker.Heat.Low" Color="#1410181C" />
     <SolidColorBrush x:Key="Blocker.Heat.High" Color="#10181C" />
     <SolidColorBrush x:Key="Blocker.Skeleton.Bone" Color="#1210181C" />
     <SolidColorBrush x:Key="Blocker.Skeleton.Glint" Color="#99FFFFFF" />
@@ -62,7 +62,7 @@
     <LinearGradientBrush x:Key="Blocker.Paper" StartPoint="0%,0%" EndPoint="35%,100%"><GradientStop Color="#F1F5F6" Offset="0" /><GradientStop Color="#DFE7E9" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="Blocker.Glass.Rim" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#F2FFFFFF" Offset="0" /><GradientStop Color="#40FFFFFF" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="Blocker.Glass.Clear" StartPoint="0%,0%" EndPoint="100%,60%"><GradientStop Color="#66FFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="Blocker.Chart.Area" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#80FFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Blocker.Chart.Area" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#4D4A616B" Offset="0" /><GradientStop Color="#054A616B" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="Blocker.Mist" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#BFD3D4" Offset="0" /><GradientStop Color="#DCDFDD" Offset="0.6" /><GradientStop Color="#E9DFD6" Offset="1" /></LinearGradientBrush>
     <BoxShadows x:Key="Blocker.Shadow.Card">0 14 34 -6 #381B2E36, inset 0 1 1 0 #A6FFFFFF</BoxShadows>
     <BoxShadows x:Key="Blocker.Shadow.Float">0 28 72 -8 #591B2E36, inset 0 1 1 0 #A6FFFFFF</BoxShadows>
@@ -121,6 +121,13 @@
     <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#35434B" />
     <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#10181C" />
     <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#669DADBA" />
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent" />
+    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#35434B" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#35434B" />
+    <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="Transparent" />
+    <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="Transparent" />
+    <SolidColorBrush x:Key="RepeatButtonForegroundDisabled" Color="#55666F" />
     <SolidColorBrush x:Key="ComboBoxBackground" Color="#73FFFFFF" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#73FFFFFF" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#73FFFFFF" />

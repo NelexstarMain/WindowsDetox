@@ -43,6 +43,15 @@ public sealed class GlassTests
     }
 
     [Fact]
+    public async Task An_empty_heatmap_cell_is_a_faint_step_towards_a_full_one()
+    {
+        (Color empty, Color full) = await HeadlessUi.RunAsync(() => (Solid("Blocker.Heat.Low", dark: false), Solid("Blocker.Heat.High", dark: false)));
+
+        Assert.Equal((full.R, full.G, full.B), (empty.R, empty.G, empty.B));
+        Assert.InRange(empty.A, 10, 40);
+    }
+
+    [Fact]
     public async Task A_pane_shows_the_part_of_the_landscape_behind_it_and_follows_when_it_moves()
     {
         await HeadlessUi.RunAsync(() =>

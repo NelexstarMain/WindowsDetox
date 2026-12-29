@@ -9,6 +9,13 @@
              xmlns:v="clr-namespace:Blocker.UI.Views"
              xmlns:vm="clr-namespace:Blocker.UI.ViewModels">
     <UserControl.Resources>
+        <!-- Haze over the rocks behind the session text. -->
+        <LinearGradientBrush x:Key="SessionHaze" StartPoint="0%,0%" EndPoint="62%,0%">
+            <GradientStop Offset="0" Color="#C7EDF2F3" />
+            <GradientStop Offset="0.55" Color="#8FEDF2F3" />
+            <GradientStop Offset="1" Color="#00EDF2F3" />
+        </LinearGradientBrush>
+
         <ControlTheme x:Key="ClockDigits" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Clock}">
             <Setter Property="LineHeight" Value="80" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -227,6 +234,7 @@
                             BorderBrush="{DynamicResource Blocker.Glass.Rim}" BorderThickness="1" BoxShadow="{DynamicResource Blocker.Shadow.Card}">
                         <Border CornerRadius="{StaticResource Blocker.Radius.Widget}" ClipToBounds="True">
                             <Grid>
+                                <Border Background="{StaticResource SessionHaze}" />
                                 <Grid Width="368" Height="368" Margin="0,8,6,0" HorizontalAlignment="Right" VerticalAlignment="Top">
                                     <Border Width="308" Height="308" CornerRadius="154" bc:Glass.Material="Mist" Background="{DynamicResource Blocker.Mist}"
                                             BoxShadow="{DynamicResource Blocker.Shadow.Float}" />

@@ -14,6 +14,8 @@
   <ItemGroup>
     <Using Include="System.IO" />
     <Resource Include="..\Blocker.UI\Assets\app.ico" Link="Assets\app.ico" />
+    <Resource Include="..\Blocker.UI.Controls\Assets\landscape.jpg" Link="Assets\landscape.jpg" />
+    <Resource Include="..\Blocker.UI.Controls\Assets\frost-paper.jpg" Link="Assets\frost-paper.jpg" />
   </ItemGroup>
   <!-- eng/build-installer.sh passes -p:SetupPayload=<zip> for the single-file installer; the copy inside the install directory has no payload and runs as the uninstaller. -->
   <ItemGroup Condition="'$(SetupPayload)' != ''">

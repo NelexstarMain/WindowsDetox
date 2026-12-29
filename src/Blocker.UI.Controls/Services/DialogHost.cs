@@ -271,7 +271,7 @@ public sealed class DialogHost : Panel
                 MinWidth = 360,
                 MaxWidth = CardMaxWidth,
                 Background = Brush("Blocker.Bg.Raised", "#1C1C1F"),
-                BorderBrush = Brush("Blocker.Border.Subtle", "#29FFFFFF"),
+                BorderBrush = Brush("Blocker.Glass.Rim", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = Radius("Blocker.Radius.Dialog", 28),
                 BoxShadow = Shadow(),
@@ -280,6 +280,7 @@ public sealed class DialogHost : Panel
                 Child = layout,
                 Focusable = true,
             };
+            Glass.SetMaterial(card, GlassMaterial.Paper);
             KeyboardNavigation.SetTabNavigation(card, KeyboardNavigationMode.Cycle);
             AutomationProperties.SetName(card, title);
             return card;

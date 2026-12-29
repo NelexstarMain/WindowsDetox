@@ -7,7 +7,7 @@ namespace Blocker.UI.Agent;
 /// <summary>A small always-on-top toast; bound to a <see cref="ToastViewModel"/>.</summary>
 internal sealed partial class ToastWindow : Window
 {
-    private const int ScreenGap = 16;
+    private const int ScreenGap = 0;
 
     /// <summary>Creates the toast.</summary>
     /// <param name="viewModel">Its content and countdown.</param>

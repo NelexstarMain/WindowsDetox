@@ -45,7 +45,6 @@ internal sealed class WidgetSurface : ThemeVariantScope
     private void Paint()
     {
         RequestedThemeVariant = Surface == UiSurface.Ink ? ThemeVariant.Dark : ThemeVariant.Default;
-        Glass.SetMaterial(_card, Surface switch { UiSurface.Ink => GlassMaterial.Ink, UiSurface.Mist => GlassMaterial.Mist, _ => GlassMaterial.Paper });
-        _ = _card.Bind(Border.BackgroundProperty, _card.GetResourceObservable(Surface == UiSurface.Mist ? "Blocker.Mist" : "Blocker.Paper"));
+        Glass.SetMaterial(_card, Surface == UiSurface.Ink ? GlassMaterial.Ink : GlassMaterial.Paper);
     }
 }

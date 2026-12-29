@@ -14,8 +14,8 @@ Blocked attempts are written to storage at most every 10 seconds (and on shutdow
 
 ## What it shows
 
-* Page "Insights": logo header, four stat tiles (focus time and blocked attempts of the last 7 days, sessions completed, current streak), focus minutes per day (14 days), most blocked apps (30 days), session outcomes donut, a weekday by time-of-day heatmap of blocked attempts and the last 8 sessions. Before the first session it shows a friendly empty state with a "Show example" button that previews every chart with deterministic sample data (nothing is saved).
-* Dashboard widget: a 7-day bar chart of focus minutes; the host draws the surface, icon and name, and tapping it opens this page.
+* Page "Insights": four large figures (focus today, focus and blocked attempts of the last 7 days, streak), focus minutes per day (14 days), most blocked apps (30 days), session outcomes donut, a weekday by time-of-day heatmap of blocked attempts and the last 8 sessions. Before the first session it shows a friendly empty state with a "Show example" button that previews every chart with deterministic sample data (nothing is saved).
+* Dashboard widgets: "Focus today" (hours, streak and a 7-day line on smoked glass) and "Top blocked apps" (the five most blocked apps as bars); tapping either opens this page.
 * Settings: "Record blocked app names" (privacy, on by default) and "Clear recorded data" (asks for a second click).
 
 ## Capabilities

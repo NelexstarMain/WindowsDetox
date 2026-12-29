@@ -475,7 +475,6 @@ Blocker.UI.Sdk.UiStatTile.Value.get -> string!
 Blocker.UI.Sdk.UiStatTile.Value.init -> void
 Blocker.UI.Sdk.UiSurface
 Blocker.UI.Sdk.UiSurface.Ink = 1 -> Blocker.UI.Sdk.UiSurface
-Blocker.UI.Sdk.UiSurface.Mist = 2 -> Blocker.UI.Sdk.UiSurface
 Blocker.UI.Sdk.UiSurface.Paper = 0 -> Blocker.UI.Sdk.UiSurface
 Blocker.UI.Sdk.UiTable
 Blocker.UI.Sdk.UiTable.Columns.get -> System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiTableColumn!>!

@@ -16,6 +16,8 @@ namespace Blocker.UI.Controls.Rendering;
 /// </summary>
 public sealed class UiNodeView : ContentControl
 {
+    private const double ShadowRoom = 24;
+
     /// <summary>Identifies the <see cref="Node"/> styled property.</summary>
     public static readonly StyledProperty<UiNode?> NodeProperty = AvaloniaProperty.Register<UiNodeView, UiNode?>(nameof(Node));
 
@@ -152,7 +154,14 @@ public sealed class UiNodeView : ContentControl
         }
 
         Control content = node is UiPage
-            ? new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = visual }
+            ? new ScrollViewer
+            {
+                Margin = new Thickness(-ShadowRoom),
+                Padding = new Thickness(ShadowRoom),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = visual,
+            }
             : visual;
         Content = content;
         if (arriving)

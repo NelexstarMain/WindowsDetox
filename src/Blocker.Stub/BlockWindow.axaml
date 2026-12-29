@@ -19,7 +19,8 @@
     -->
     <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,16,16">
         <Border x:Name="Details" Margin="0,0,0,8" Width="340" HorizontalAlignment="Right" CornerRadius="{StaticResource Blocker.Radius.Widget}"
-                Background="{DynamicResource Blocker.Bg.Card}" BoxShadow="{DynamicResource Blocker.Shadow.Float}"
+                Background="{StaticResource Blocker.Glass.Paper}" BorderBrush="{DynamicResource Blocker.Glass.Rim}" BorderThickness="1"
+                BoxShadow="{DynamicResource Blocker.Shadow.Float}"
                 IsVisible="{Binding IsExpanded}">
             <Border Padding="24">
                 <Grid>
@@ -92,7 +93,7 @@
             </StackPanel.Effect>
             <Border x:Name="TabClip" Width="300" Height="44" ClipToBounds="True" Margin="0,0,-20,0">
                 <Border x:Name="Tab" Width="300" Padding="20,0,28,0" BorderThickness="1" CornerRadius="22,0,0,22" IsVisible="False"
-                        BorderBrush="{DynamicResource Blocker.Border.Subtle}" Background="{DynamicResource Blocker.Bg.Raised}"
+                        BorderBrush="{DynamicResource Blocker.Glass.Rim}" Background="{DynamicResource Blocker.Bg.Raised}"
                         HorizontalAlignment="Right" RenderTransformOrigin="100%,50%">
                     <Border.RenderTransform>
                         <TranslateTransform X="300" />
@@ -117,14 +118,12 @@
                 </Border>
             </Border>
             <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1" ZIndex="1"
-                    BorderBrush="{DynamicResource Blocker.Border.Subtle}" Background="{DynamicResource Blocker.Bg.Raised}">
+                    BorderBrush="{DynamicResource Blocker.Glass.Rim}" Background="{DynamicResource Blocker.Bg.Raised}">
                 <Grid>
-                    <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.4"
-                          Width="18" Height="18" Stretch="Uniform" />
-                    <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Blocker.Fill}">
-                        <Image Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
-                               Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
-                    </Border>
+                    <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}"
+                          Width="18" Height="18" Stretch="Uniform" IsVisible="{Binding #AppIcon.Source, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <Image x:Name="AppIcon" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
+                           Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
                 </Grid>
             </Border>
         </StackPanel>

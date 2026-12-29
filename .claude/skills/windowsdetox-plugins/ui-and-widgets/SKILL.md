@@ -19,11 +19,13 @@ Blocks live in `src/Blocker.UI.SDK/UiNodes.cs`, factories in `Ui.cs`, limits in 
 Top-to-bottom order:
 1. **Header** — host-drawn `Ui.Page(title, subtitle, ...)` (title = plugin/noun; subtitle = one calm sentence).
 2. **Optional note/action row** — e.g. `"Example data — your own stats appear after your first session."` + `"Hide example"`.
-3. **Stat tile grid** — `Ui.Grid(2..4, Ui.Stat(...))` directly on page (never inside a card, max 4 tiles/grid).
-   - `Label`: `<= 2` words + `UiIcon` + semantic `UiTone` (`Neutral`, `Accent`, `Success`, `Warning`, `Danger`).
-   - `Value`: `<= 6` chars (`"13.1 h"`, `"45 min"`, `"3 / 5"`, never `"13 h 05 min"`). `Caption`: one short scope line.
-4. **Chart cards** — `new UiCard([chart], title, subtitle)` (one chart per card; pass `null` chart title when the card has one; two small cards may share `Ui.Grid(2, ...)`).
-5. **Lists, forms, tables** — one card per group (form + list + actions together in one card; `UiTable` in its own card). Never nest `UiCard` inside `UiCard`. At most **one** `Primary` button per view.
+3. **Figures** — `Ui.Grid(2..4, Ui.Stat(...))` of only stat tiles directly on the page; the host draws them as large figures on glass.
+   - `Label`: `<= 3` words. `Value`: number plus unit (`"1.5 hours"`, `"45 min"`, `"9 days"`); the unit is drawn small. Do not repeat these figures in the subtitle.
+4. **Chart cards** — `Ui.Card(title, chart)`, one chart per card, no chart title inside; two small cards may share `Ui.Grid(2, ...)`.
+5. **Lists, forms, tables** — one card per group. Never nest `UiCard` inside `UiCard`. At most **one** `Primary` button per view.
+
+Everything sits on frosted glass: loose nodes are wrapped by the host into one shared card. `card with { Surface = UiSurface.Ink }` draws smoked
+dark glass with light content: at most one card per page, for the figure or trend that matters most.
 
 ### Charts & Tables Limits (`UiTreeValidator`)
 - Tree budget: depth `<= 16`, nodes `<= 2000` (fields/points/rows count as nodes), text `1–2000` chars (no control chars except `\n`/`\t`), serialized tree `<= 512 KiB`. Invalid tree = nothing rendered (`UiValidationException` in tests).
@@ -37,18 +39,16 @@ Top-to-bottom order:
 - Keyboard: a button labelled `Remove` or `Delete`, or with `UiIcon.Delete`, is clicked by the Delete key while focus is in its `Ui.Row` (or in a time grid whose card shows it). Keep one such button per row; arm destructive deletes as above.
 
 ## 2. Dashboard Widgets (`IDashboardWidgetPlugin`, `ui.dashboard`)
-Host draws the card chrome, manifest `icon` (14 px), plugin title, tap-to-open-page, and edit/resize (`1x1` to `2x3` cells). Therefore a widget tree (`Ui.Card(children)`):
-- **Widgets are visual (owner, #67):** no data text and no `Ui.Stat(...)`/`UiStatTile` or display-font numbers. Show the data as a
-  picture: `UiProgress`, `UiScene`, compact `UiMonthGrid`, or a single-series chart; short titles and user-typed task names are fine.
-  Focus Insights is the one widget that keeps a 7-day `UiBarChart` (axis numbers allowed there by the owner).
-- **Must NOT contain:** `UiCard` title/subtitle/icon, `UiGlyph`, nested `UiCard`, plugin name text, `UiStatTile`, `UiText` with
-  digits, forms, multi-series charts, or "open page" buttons.
-- **Fill the card:** the host gives a flat widget card's chart, compact month grid or lone scene the card's free height; design
-  the tree so its main visual can grow from `1x1` (~260×140 px) up to large cards and still read well when small.
-- **Order:** the main visual first (progress, scene, month grid or chart), then at most **3** concise toggle/list rows; an empty
-  state is a visual too (an empty progress bar, an empty scene), not a sentence.
+Host draws the glass, one header row, tap-to-open-page and edit/resize (`1x1` to `2x3` cells). The tree is `Ui.Card(children)`:
+- **The first child fills the header:** a `Ui.Stat` or titled chart gives the title; an unlabelled `UiProgress` becomes a ring (`2/4` or `%`) beside
+  the plugin name; a compact `UiMonthGrid` puts its month and arrows there. Otherwise the plugin name (or the card title) is the title.
+- **One figure or one picture,** then at most **6** short rows (`Ui.Checkbox` for tasks). A figure may be followed by one single-series chart.
+- **Must NOT contain:** `UiGlyph`, nested `UiCard`, forms, multi-series charts, several figures, or "open page" buttons.
+- **Fill the card:** the chart, compact month grid or lone scene gets the card's free height and must read well from `1x1` up.
+- **Empty state:** zero values (an empty ring, a flat line) or one caption such as "Nothing blocked yet".
+- `UiSurface.Ink` is taken by Focus today; do not add a second dark widget.
 - Keep controls sparing (one daily quick action max); use `context.Session.Remaining` / `context.Time`; prefix all ids with plugin slug + hyphens (`goals-done-12`, no dots).
 
 ## 3. UI Test Checklist
 - `ctx.RenderAsync(...)` passes without `UiValidationException` for page (empty, filled, example), widget (empty, filled), and settings.
-- Assert: widget card has `Title`/`Subtitle`/`Icon == null`, zero `UiGlyph`/nested `UiCard`, zero `UiStatTile` and no `UiText` with digits, at least one visual node fed with the right values, `<= 3` rows; page has no repeated title/`UiGlyph`; destructive settings test both clicks + expiry past 10 s via `FakeTime.Advance`.
+- Assert: widget has no `UiGlyph`/nested `UiCard`, at most one `UiStatTile`, the main visual fed with the right values, `<= 6` rows; page has no repeated title/`UiGlyph`; destructive settings test both clicks + expiry past 10 s via `FakeTime.Advance`.

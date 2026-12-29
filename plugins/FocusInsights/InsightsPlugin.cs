@@ -297,7 +297,7 @@ public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(s
     }
 }
 
-/// <summary>Dashboard widget "Top blocked apps": the most blocked apps of the last 30 days as bars, on mist. Requires "ui.dashboard".</summary>
+/// <summary>Dashboard widget "Top blocked apps": the most blocked apps of the last 30 days as bars. Requires "ui.dashboard".</summary>
 public sealed class TopAppsWidget(InsightsStore store) : InsightsContribution(store), IDashboardWidgetPlugin
 {
     /// <summary>Apps drawn by the widget.</summary>
@@ -316,7 +316,7 @@ public sealed class TopAppsWidget(InsightsStore store) : InsightsContribution(st
         UiCard card = apps.Length > 0
             ? Ui.Card(new UiBarChart(apps, Title))
             : Ui.Card(Title, Ui.Text("Nothing blocked yet", UiTextStyle.Caption));
-        return ValueTask.FromResult(card with { Surface = UiSurface.Mist });
+        return ValueTask.FromResult(card);
     }
 }
 

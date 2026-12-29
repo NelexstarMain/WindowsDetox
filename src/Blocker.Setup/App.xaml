@@ -4,17 +4,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <SolidColorBrush x:Key="Canvas" Color="#0C110E" />
-        <SolidColorBrush x:Key="Hairline" Color="#2A2F2C" />
-        <SolidColorBrush x:Key="Strong" Color="#393F3B" />
-        <SolidColorBrush x:Key="TextPrimary" Color="#E8ECEA" />
-        <SolidColorBrush x:Key="TextSecondary" Color="#AEB2B0" />
-        <SolidColorBrush x:Key="Sage" Color="#CFCFCF" />
-        <SolidColorBrush x:Key="Accent" Color="#A8CC7A" />
-        <SolidColorBrush x:Key="PrimaryFill" Color="#E8ECEA" />
-        <SolidColorBrush x:Key="PrimaryFillHover" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#0C110E" />
-        <SolidColorBrush x:Key="Danger" Color="#F28B82" />
+        <SolidColorBrush x:Key="Canvas" Color="#E3EAEB" />
+        <SolidColorBrush x:Key="Hairline" Color="#3355666F" />
+        <SolidColorBrush x:Key="TextPrimary" Color="#10181C" />
+        <SolidColorBrush x:Key="TextSecondary" Color="#303E46" />
+        <SolidColorBrush x:Key="Accent" Color="#22313A" />
+        <SolidColorBrush x:Key="PrimaryFill" Color="#10181C" />
+        <SolidColorBrush x:Key="PrimaryFillHover" Color="#22313A" />
+        <SolidColorBrush x:Key="PrimaryText" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Danger" Color="#8E2A35" />
 
         <Style x:Key="PrimaryButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
@@ -49,7 +47,7 @@
 
         <Style x:Key="PillButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
-            <Setter Property="Background" Value="#181A15" />
+            <Setter Property="Background" Value="#99FFFFFF" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -59,7 +57,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1F221B" />
+                                <Setter TargetName="Bd" Property="Background" Value="#CCFFFFFF" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.4" />

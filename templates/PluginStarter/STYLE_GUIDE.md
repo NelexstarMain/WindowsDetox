@@ -1,8 +1,8 @@
 # Blocker plugin UI style guide
 
 Plugins never draw. They return a tree of declarative blocks (`Blocker.UI.Sdk`, built with the `Ui` factory) and Blocker
-renders it in its own style: deep-black monochrome surfaces with hairline borders, olive accent and sage highlights, Segoe UI
-Variable for text and Cascadia Mono for numbers. Your plugin looks native automatically; your job is to choose the right
+renders it in its own style: panes of frosted glass over a misty landscape, dark ink text and controls, the Figtree typeface with
+light figures. Your plugin looks native automatically; your job is to choose the right
 block and the right words.
 
 ## Block catalogue
@@ -10,7 +10,7 @@ block and the right words.
 | Block (factory) | Use it for | Notes |
 |---|---|---|
 | `UiPage` (`Ui.Page(title, subtitle?, ...)`) | Root of a full page (`ui.page`). | Only as root. Children are stacked vertically. |
-| `UiCard` (`Ui.Card(title, ...)`, `Ui.Card(...)`) | Grouping on pages; the mandatory root of a dashboard widget. | Optional `Subtitle` and `Icon` via the record constructor. Do not nest cards in cards. A widget's card has no title (`Ui.Card(children)`): the host draws the plugin icon and name. |
+| `UiCard` (`Ui.Card(title, ...)`, `Ui.Card(...)`) | Grouping on pages; the mandatory root of a dashboard widget. | Optional `Subtitle` and `Icon` via the record constructor. Do not nest cards in cards. A widget's card has no title (`Ui.Card(children)`): the host draws the header. `Surface = UiSurface.Ink` draws one smoked dark card with light content; use it for at most one card per page. |
 | `UiStack` (`Ui.Column`, `Ui.Row`) | Vertical or horizontal grouping. | `Gap`: Small, Medium (default), Large. An empty stack renders nothing (use it to hide a contribution). |
 | `UiGrid` (`Ui.Grid(columns, ...)`) | Equal-width tiles, 1 to 6 columns. | Use 2 or 3 columns for stat tiles. |
 | `UiText` (`Ui.Text(text, style, tone)`) | Explanations, labels, status lines. | Styles: Body, Caption (secondary), Subtitle, Title, Mono (numbers, codes). Plain text only. |

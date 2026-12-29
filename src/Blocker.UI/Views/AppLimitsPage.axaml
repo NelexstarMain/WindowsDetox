@@ -57,7 +57,7 @@
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:focus /template/ Border#Row">
-                <Setter Property="BorderBrush" Value="#40FFFFFF" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
             </Style>
             <Style Selector="^:pointerover /template/ Border#Row">
                 <Setter Property="Background" Value="{DynamicResource Blocker.Bg.Hover}" />

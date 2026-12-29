@@ -102,13 +102,14 @@ public sealed class SnackbarHost : StackPanel
                 Padding = new Thickness(20, 14),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Background = host.Brush("Blocker.Bg.Raised", "#1C1C1F"),
-                BorderBrush = host.Brush("Blocker.Border.Subtle", "#29FFFFFF"),
+                BorderBrush = host.Brush("Blocker.Glass.Rim", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = host.Radius("Blocker.Radius.Menu", 16),
                 BoxShadow = host.Shadow(),
                 RenderTransform = _shift,
                 Child = grid,
             };
+            Glass.SetMaterial(Root, GlassMaterial.Paper);
             AutomationProperties.SetName(Root, $"{title}. {message}");
             Root.PointerEntered += (_, _) => Hold();
             Root.PointerExited += (_, _) => Hold();
