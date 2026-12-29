@@ -28,6 +28,7 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\app.ico" />
+    <AvaloniaResource Include="Assets\mist.png" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System.IO" />

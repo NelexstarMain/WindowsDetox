@@ -49,6 +49,9 @@ internal sealed record ScenarioStep
     /// <summary>Gets the window coordinates and the delta (120 per notch, negative scrolls down) of an injected mouse wheel turn.</summary>
     public double[]? Wheel { get; init; }
 
+    /// <summary>Gets the session state the service pushes: <c>idle</c>, <c>active</c> or <c>pass</c>.</summary>
+    public string? Session { get; init; }
+
     /// <summary>Gets a pause in milliseconds.</summary>
     public int? Wait { get; init; }
 
