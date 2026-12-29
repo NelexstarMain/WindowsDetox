@@ -24,6 +24,14 @@ public sealed class ServiceNoticesTests
         Assert.Equal(new Notice("Pass ending", "Save your work", NotificationSeverity.Warning, TimeSpan.FromSeconds(42)) { ShowsCountdown = true, IsMilestone = true }, notice);
     }
 
+    [Fact]
+    public void A_session_that_ended_is_good_news()
+    {
+        NotificationDto ended = new("Session ended", "Everything is unlocked", NotificationLevel.Info, NotificationTopic.SessionEnded);
+
+        Assert.Equal(NotificationSeverity.Success, ServiceNotices.From(ended, SessionSnapshot.Idle, Lifetime).Severity);
+    }
+
     [Theory]
     [InlineData(NotificationTopic.Protection, NotificationLevel.Warning, false)]
     [InlineData(NotificationTopic.General, NotificationLevel.Info, false)]
