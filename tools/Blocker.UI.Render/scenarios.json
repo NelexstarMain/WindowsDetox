@@ -98,5 +98,8 @@
     ,{ "name": "anim-expressive-entrance", "target": "main:dashboard", "size": [1280, 1000], "session": "active", "animate": true, "steps": [ { "record": 800 } ] }
     ,{ "name": "anim-expressive-morph", "target": "main:dashboard", "size": [1280, 1000], "session": "active", "animate": true, "steps": [ { "move": [318, 712] }, { "record": 500 }, { "move": [700, 300] }, { "record": 500 } ] }
     ,{ "name": "anim-expressive-switch", "target": "main:settings", "size": [1280, 760], "animate": true, "steps": [ { "move": [980, 658] }, { "click": [980, 658] }, { "record": 500 }, { "click": [980, 658] }, { "record": 500 } ] }
+    ,{ "name": "film-dashboard-entrance", "target": "main:dashboard", "size": [1280, 900], "session": "active", "animate": true, "filmed": true, "steps": [ { "film": 900, "every": 60 } ] }
+    ,{ "name": "film-nav", "target": "main:dashboard", "size": [1280, 760], "animate": true, "steps": [ { "film": 1 }, { "click": [70, 143] }, { "film": 600, "every": 40 } ] }
+    ,{ "name": "still-no-motion", "target": "main:dashboard", "size": [1280, 900], "session": "active", "motion": false }
   ]
 }

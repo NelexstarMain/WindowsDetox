@@ -25,6 +25,7 @@ internal sealed class ScenarioRunner
     private readonly RunOptions _options;
     private PluginWorld? _world;
     private LayoutAudit? _audit;
+    private IDisposable? _held;
 
     public ScenarioRunner(RunOptions options) => _options = options;
 
@@ -60,6 +61,7 @@ internal sealed class ScenarioRunner
         foreach (Scenario shot in shots)
         {
             Stopwatch watch = Stopwatch.StartNew();
+            Motion.Override = shot.Motion;
             try
             {
                 _world = await PluginWorld.CreateAsync(pluginsDirectory, Now, CancellationToken.None);
@@ -67,6 +69,7 @@ internal sealed class ScenarioRunner
                 connection.SetUpdate(shot.Update ?? "none");
                 connection.ScanDelay = TimeSpan.FromMilliseconds(shot.ScanDelay);
                 await shell.RefreshPluginsAsync();
+                _held = shot.Filmed ? MotionFrames.Hold() : null;
                 if (shot.Target == BlockNoticeShot.Target)
                 {
                     await RenderBlockNoticeAsync(shot);
@@ -141,6 +144,10 @@ internal sealed class ScenarioRunner
             {
                 failed++;
                 log($"{shot.Name,-24} FAILED: {ex.Message}");
+            }
+            finally
+            {
+                LetTimeRun();
             }
         }
 
@@ -352,7 +359,27 @@ internal sealed class ScenarioRunner
         };
     }
 
-    private static async Task ExecuteAsync(Window window, ScenarioStep step, Func<Task>? frame)
+    private void LetTimeRun()
+    {
+        _held?.Dispose();
+        _held = null;
+    }
+
+    private async Task FilmAsync(int span, int every, Func<Task>? frame)
+    {
+        _held ??= MotionFrames.Hold();
+        for (int passed = 0; passed < span; passed += every)
+        {
+            for (int part = 0; part < 4; part++)
+            {
+                MotionFrames.Advance(TimeSpan.FromMilliseconds(every / 4d));
+            }
+
+            await (frame?.Invoke() ?? Task.CompletedTask);
+        }
+    }
+
+    private async Task ExecuteAsync(Window window, ScenarioStep step, Func<Task>? frame)
     {
         if (step.Action is not null)
         {
@@ -391,15 +418,20 @@ internal sealed class ScenarioRunner
                 await frame();
             }
         }
+        else if (step.Film is { } film)
+        {
+            await FilmAsync(film, step.Every, frame);
+        }
         else
         {
-            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel, wait or record.");
+            throw new InvalidOperationException("A step needs one of action, click, drag, rightDrag, move, wheel, wait, record or film.");
         }
     }
 
     // Entrance and state animations run on the real clock, so a still waits until the longest of them (a scene turn) has landed.
     private async Task SaveSettledAsync(Window window, string name)
     {
+        LetTimeRun();
         await Task.Delay(Motion.Turn + TimeSpan.FromMilliseconds(80));
         await Interaction.SettleAsync(window);
         _audit?.Run(window, name);

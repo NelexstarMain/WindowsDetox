@@ -4,7 +4,6 @@ using Avalonia;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
 
 namespace Blocker.UI.Controls;
 
@@ -102,11 +101,14 @@ public static class Motion
 
     private const string ResourcePrefix = "Blocker.Motion.";
 
+    /// <summary>Gets or sets a value that replaces what Windows says about animations, for tests and the render tool; <see langword="null"/> asks Windows.</summary>
+    public static bool? Override { get; set; }
+
     /// <summary>
     /// Gets whether Windows allows animations (Settings, Accessibility, Visual effects, Animation effects) and the app is not shown
     /// over Remote Desktop, where frames arrive late and motion only delays the user. Always <see langword="true"/> outside Windows.
     /// </summary>
-    public static bool Enabled => !OperatingSystem.IsWindows() || AnimationSettings.ClientAreaAnimation && !AnimationSettings.IsRemoteSession;
+    public static bool Enabled => Override ?? (!OperatingSystem.IsWindows() || (AnimationSettings.ClientAreaAnimation && !AnimationSettings.IsRemoteSession));
 
     /// <summary>The ease-out curve as an Avalonia easing, for transitions and animations; the same shape as <see cref="EaseOut(double)"/>.</summary>
     public static Easing OutEasing { get; } = new QuinticEaseOut();
@@ -206,7 +208,7 @@ public static class Motion
         bool leaving = false,
         bool hold = false,
         TimeSpan delay = default) =>
-        Begin(target, property, from, to, duration, leaving ? EaseIn : EaseOut, hold, delay);
+        Tween(target, property, from, to, duration, leaving ? EaseIn : EaseOut, hold, delay);
 
     /// <summary>
     /// Drives a double property of a spatial change (translate, scale, size) from <paramref name="from"/> to <paramref name="to"/> with the
@@ -228,18 +230,29 @@ public static class Motion
         TimeSpan duration,
         bool hold = false,
         TimeSpan delay = default) =>
-        Begin(target, property, from, to, duration, Spring, hold, delay);
+        Tween(target, property, from, to, duration, Spring, hold, delay);
 
-    private static Task Begin(
+    /// <summary>Drives a double property along a curve of the caller's own; otherwise like <see cref="Animate"/>.</summary>
+    /// <param name="target">The element or transform whose property is animated.</param>
+    /// <param name="property">The property to animate.</param>
+    /// <param name="from">Start value, applied immediately.</param>
+    /// <param name="to">End value.</param>
+    /// <param name="duration">How long it takes.</param>
+    /// <param name="ease">Maps linear progress from 0 to 1 to eased progress.</param>
+    /// <param name="hold">Whether the end value stays afterwards instead of the property returning to the value it had before.</param>
+    /// <param name="delay">Wait before the motion starts; <paramref name="from"/> shows meanwhile.</param>
+    /// <returns>A task that completes when the animation ended or was replaced by another.</returns>
+    public static Task Tween(
         AvaloniaObject target,
         AvaloniaProperty<double> property,
         double from,
         double to,
         TimeSpan duration,
         Func<double, double> ease,
-        bool hold,
-        TimeSpan delay)
+        bool hold = false,
+        TimeSpan delay = default)
     {
+        ArgumentNullException.ThrowIfNull(ease);
         Dictionary<AvaloniaProperty, Run> runs = Runs.GetOrCreateValue(target);
         Run? previous = runs.GetValueOrDefault(property);
         previous?.Cancel();
@@ -254,6 +267,56 @@ public static class Motion
 
         target.SetValue(property, from);
         return Drive(target, property, run, from, to, Scaled(duration), delay, ease, hold);
+    }
+
+    /// <summary>
+    /// Lets a double property swing to <paramref name="to"/> like a spring, from wherever it is and at the speed it already has. Call it
+    /// again at any moment to change the goal; the movement bends towards it instead of starting over. The end value stays.
+    /// </summary>
+    /// <param name="target">The element or transform whose property is animated.</param>
+    /// <param name="property">The property to animate.</param>
+    /// <param name="to">The goal.</param>
+    /// <param name="spring">How it moves, one of the shared springs.</param>
+    /// <returns>A task that completes when it rests or was replaced by another animation.</returns>
+    public static Task Follow(AvaloniaObject target, AvaloniaProperty<double> property, double to, MotionSpring spring)
+    {
+        Dictionary<AvaloniaProperty, Run> runs = Runs.GetOrCreateValue(target);
+        Run? previous = runs.GetValueOrDefault(property);
+        if (previous?.Goal == to)
+        {
+            return previous.Done;
+        }
+
+        previous?.Cancel();
+        double offset = (double)target.GetValue(property)! - to;
+        double velocity = previous?.Velocity ?? 0;
+        double tolerance = Math.Max(Math.Abs(offset) * 0.001, 0.0005);
+        double rest = spring.RestTime(offset, velocity, tolerance);
+        if (!Enabled || rest <= 0)
+        {
+            _ = runs.Remove(property);
+            target.SetValue(property, to);
+            return Task.CompletedTask;
+        }
+
+        Run run = new(new Resting(true, to)) { Goal = to, Velocity = velocity };
+        runs[property] = run;
+        TimeSpan started = MotionFrames.Now;
+        run.Start(now =>
+        {
+            double seconds = (now - started).TotalSeconds;
+            if (seconds >= rest)
+            {
+                _ = runs.Remove(property);
+                target.SetValue(property, to);
+                return true;
+            }
+
+            (double left, run.Velocity) = spring.At(offset, velocity, seconds);
+            target.SetValue(property, to + left);
+            return false;
+        });
+        return run.Done;
     }
 
     /// <summary>Stops the animation running on <paramref name="property"/>, if any, leaving the value where it is.</summary>
@@ -410,51 +473,75 @@ public static class Motion
         Func<double, double> ease,
         bool hold)
     {
-        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        long started = TimeProvider.System.GetTimestamp();
-        DispatcherTimer timer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(8) };
-        run.Cancelled += () =>
+        TimeSpan started = MotionFrames.Now;
+        TimeSpan last = started;
+        double value = from;
+        run.Start(now =>
         {
-            timer.Stop();
-            done.TrySetResult();
-        };
-        timer.Tick += (_, _) =>
-        {
-            TimeSpan elapsed = TimeProvider.System.GetElapsedTime(started) - delay;
+            TimeSpan elapsed = now - started - delay;
             if (elapsed < TimeSpan.Zero)
             {
-                return;
+                last = now;
+                return false;
             }
 
             double progress = duration <= TimeSpan.Zero ? 1 : Math.Min(elapsed / duration, 1);
             if (progress < 1)
             {
-                target.SetValue(property, from + ((to - from) * ease(progress)));
-                return;
+                double next = from + ((to - from) * ease(progress));
+                run.Velocity = now > last ? (next - value) / (now - last).TotalSeconds : run.Velocity;
+                (value, last) = (next, now);
+                target.SetValue(property, next);
+                return false;
             }
 
-            timer.Stop();
             if (Runs.TryGetValue(target, out Dictionary<AvaloniaProperty, Run>? runs) && runs.GetValueOrDefault(property) == run)
             {
-                runs.Remove(property);
+                _ = runs.Remove(property);
             }
 
             Finish(target, property, to, hold, run);
-            done.TrySetResult();
-        };
-        timer.Start();
-        return done.Task;
+            return true;
+        });
+        return run.Done;
     }
 
     private readonly record struct Resting(bool IsSet, object? Value);
 
     private sealed class Run(Resting resting)
     {
+        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Action<TimeSpan>? _step;
+
         public Resting RestingValue { get; } = resting;
 
-        public event Action? Cancelled;
+        public double? Goal { get; init; }
 
-        public void Cancel() => Cancelled?.Invoke();
+        public double Velocity { get; set; }
+
+        public Task Done => _done.Task;
+
+        public void Start(Func<TimeSpan, bool> step)
+        {
+            _step = now =>
+            {
+                if (step(now))
+                {
+                    Cancel();
+                }
+            };
+            MotionFrames.Add(_step);
+        }
+
+        public void Cancel()
+        {
+            if (_step is { } step)
+            {
+                MotionFrames.Remove(step);
+            }
+
+            _ = _done.TrySetResult();
+        }
     }
 }
 
