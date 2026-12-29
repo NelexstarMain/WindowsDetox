@@ -3,129 +3,66 @@
         x:DataType="local:BlockScreenViewModel"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
         xmlns:local="clr-namespace:Blocker.Stub"
-        Title="Blocked by WindowsDetox" Width="400" Height="440"
+        Title="Blocked by WindowsDetox" Width="468" Height="120"
         Icon="avares://Blocker.Stub/Assets/app.ico"
         WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent"
-        ShowInTaskbar="False" Topmost="True" ShowActivated="False" Opacity="0"
+        ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         Foreground="{DynamicResource Blocker.Text.Primary}" FontFamily="{DynamicResource Blocker.Font.Ui}">
     <!--
-        A strip in the bottom-right corner that never takes focus: a blocked launch must not interrupt what the user was doing. By default only
-        the blocked app's icon in a thin round frame shows; while the pointer is over it a tab slides out to the left with the message.
-        Clicking it expands the details above the strip. The window keeps one size and the strip sits at its bottom, so nothing moves
-        or resizes (no flicker); the empty transparent part lets clicks through.
+        A notice in the bottom-right corner that never takes focus: a blocked launch must not interrupt what the user was doing. The blocked
+        app's icon sits in a round glass and is eclipsed by a moon, which says that it is blocked; a drawer of smoked glass with its name
+        slides out from behind it, once by itself and while the pointer is over it. Nothing ever changes its height. Only the drawn glass
+        can be hit, so the empty transparent part lets clicks through; it is as large as the shadows and the corona need, otherwise the
+        window would cut them.
     -->
-    <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,16,16">
-        <Border x:Name="Details" Margin="0,0,0,8" Width="340" HorizontalAlignment="Right" CornerRadius="{StaticResource Blocker.Radius.Widget}"
-                Background="{StaticResource Blocker.Glass.Paper}" BorderBrush="{DynamicResource Blocker.Glass.Rim}" BorderThickness="1"
-                BoxShadow="{DynamicResource Blocker.Shadow.Float}"
-                IsVisible="{Binding IsExpanded}">
-            <Border Padding="24">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <ScrollViewer Grid.Row="0" Margin="0,0,0,16" MaxHeight="260" VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
-                            <ContentControl Theme="{StaticResource Blocker.Badge}" Width="44" Height="44" HorizontalAlignment="Left">
-                                <Path Width="24" Height="24" Stretch="Uniform" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"
-                                      Stroke="{Binding $parent[ContentControl].Foreground}"
-                                      Data="M8 11 V8 A4 4 0 0 1 16 8 V11 M7 11 H17 A1 1 0 0 1 18 12 V19 A1 1 0 0 1 17 20 H7 A1 1 0 0 1 6 19 V12 A1 1 0 0 1 7 11 Z" />
-                            </ContentControl>
-                            <TextBlock Theme="{StaticResource Blocker.Text.Title}" Margin="0,16,0,8" Text="{Binding AppName}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Text="{Binding ReasonText}" TextWrapping="Wrap" />
-
-                            <StackPanel Margin="0,16,0,0" IsVisible="{Binding SessionIsRunning}">
-                                <TextBlock Theme="{StaticResource Blocker.Text.Clock}" FontSize="34" Text="{Binding ClockText}"
-                                           AutomationProperties.Name="Time remaining in session" />
-                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="until the session ends" />
-                            </StackPanel>
-
-                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" Margin="0,16,0,0" Text="{Binding UnreachableMessage}"
-                                       IsVisible="{Binding IsUnreachable}" />
-
-                            <ItemsControl Margin="0,16,0,0" ItemsSource="{Binding Contributions}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="local:BlockContribution">
-                                        <rd:UiNodeView Margin="0,0,0,8" Node="{Binding Node}"
-                                                       local:UiNodeCommand.Contribution="{Binding}"
-                                                       local:UiNodeCommand.Command="{Binding $parent[ItemsControl].((local:BlockScreenViewModel)DataContext).SendActionCommand}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+    <Window.Resources>
+        <BoxShadows x:Key="DiscShadow">0 8 24 -6 #731B2E36, 0 1 5 0 #4D0D1417, inset 0 1 1 0 #A6FFFFFF</BoxShadows>
+        <BoxShadows x:Key="DrawerShadow">0 10 24 -8 #8C0D1417, 0 0 14 0 #2EB9CDD6, inset 0 1 1 0 #33FFFFFF</BoxShadows>
+        <LinearGradientBrush x:Key="SmokedGlass" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#37525F" Offset="0" />
+            <GradientStop Color="#1E323C" Offset="0.55" />
+            <GradientStop Color="#14232C" Offset="1" />
+        </LinearGradientBrush>
+    </Window.Resources>
+    <Panel x:Name="Strip" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,32,32" Opacity="0">
+        <Panel.RenderTransform>
+            <TranslateTransform />
+        </Panel.RenderTransform>
+        <ThemeVariantScope RequestedThemeVariant="Dark">
+            <local:GlassDrawer x:Name="Drawer" Width="380" Height="52" Margin="0,0,32,0" Covered="32" Background="{StaticResource SmokedGlass}"
+                               Rim="{DynamicResource Blocker.Glass.Rim}" BoxShadow="{StaticResource DrawerShadow}">
+                <Panel Margin="28,0,46,0">
+                    <Grid x:Name="Face" ColumnDefinitions="*,Auto">
+                        <Panel x:Name="Words" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent"
+                               ToolTip.Tip="{Binding Summary}" ToolTip.Placement="Top" ToolTip.ShowDelay="900" AutomationProperties.Name="{Binding Summary}">
+                            <TextBlock FontSize="19" FontWeight="Light" Foreground="{DynamicResource Blocker.Text.Primary}" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding AppName}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            <TextBlock Theme="{StaticResource Blocker.Text.Caption}" FontSize="13" Foreground="{DynamicResource Blocker.Text.Primary}" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </Panel>
+                        <StackPanel x:Name="Actions" Grid.Column="1" Margin="12,0,0,0" Orientation="Horizontal" Spacing="4" Opacity="0">
+                            <Button x:Name="ExitButton" VerticalAlignment="Center" Height="30" Padding="13,0" FontSize="12" FontWeight="Medium" Theme="{StaticResource Blocker.Button.Tonal}"
+                                    Command="{Binding UseEmergencyExitCommand}" IsVisible="{Binding CanUseEmergencyExit}" Content="Emergency exit"
+                                    ToolTip.Tip="{Binding PassesText}" ToolTip.Placement="Top" ToolTip.ShowDelay="900" AutomationProperties.Name="{Binding EmergencyLabel}" />
+                            <Button x:Name="CloseButton" Width="26" Height="26" FontSize="12" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.IconSmall}"
+                                    Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
                         </StackPanel>
-                    </ScrollViewer>
-
-                    <StackPanel Grid.Row="1">
-                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,0,0,8" Text="{Binding StatusMessage}"
-                                   IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-                        <!-- Inline confirmation instead of a dialog: the window is tiny and modal dialogs would hide the clock. -->
-                        <WrapPanel IsVisible="{Binding IsConfirming}">
-                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" VerticalAlignment="Center" Margin="0,0,12,8"
-                                       Text="Pause blocking and use one pass?" />
-                            <Button Theme="{StaticResource Blocker.Button.Filled}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" FontSize="13" Command="{Binding ConfirmEmergencyExitCommand}" Content="Use pass" />
-                            <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.SubtleCompact}" Command="{Binding CancelEmergencyExitCommand}" Content="Keep blocking" />
-                        </WrapPanel>
-
-                        <Grid IsVisible="{Binding !IsConfirming}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" HorizontalAlignment="Left" Theme="{StaticResource Blocker.Button.Tonal}" Height="{StaticResource Blocker.Control.Height.Small}" Padding="16,0" FontSize="13"
-                                    Command="{Binding UseEmergencyExitCommand}" Content="{Binding EmergencyLabel}" />
-                            <Button Grid.Column="1" Theme="{StaticResource Blocker.Button.SubtleCompact}"
-                                    Command="{Binding CloseCommand}" Content="Close" IsDefault="True" />
-                        </Grid>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </Border>
-
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Cursor="Hand" PointerReleased="OnHeaderClicked"
-                    AutomationProperties.Name="Show details">
-            <StackPanel.Effect>
-                <DropShadowEffect BlurRadius="16" OffsetX="0" OffsetY="4" Opacity="0.22" Color="#1B262B" />
-            </StackPanel.Effect>
-            <Border x:Name="TabClip" Width="300" Height="44" ClipToBounds="True" Margin="0,0,-20,0">
-                <Border x:Name="Tab" Width="300" Padding="20,0,28,0" BorderThickness="1" CornerRadius="22,0,0,22" IsVisible="False"
-                        BorderBrush="{DynamicResource Blocker.Glass.Rim}" Background="{DynamicResource Blocker.Bg.Raised}"
-                        HorizontalAlignment="Right" RenderTransformOrigin="100%,50%">
-                    <Border.RenderTransform>
-                        <TranslateTransform X="300" />
-                    </Border.RenderTransform>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Theme="{StaticResource Blocker.Text.Body}" FontWeight="SemiBold" Text="{Binding AppName}" TextTrimming="CharacterEllipsis" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="is blocked right now" />
-                                <TextBlock Theme="{StaticResource Blocker.Text.Caption}" IsVisible="{Binding SessionIsRunning}">
-                                    <Run Text=" · " /><Run Text="{Binding ClockText, Mode=OneWay}" /><Run Text=" left" />
-                                </TextBlock>
-                            </StackPanel>
-                        </StackPanel>
-                        <Button Grid.Column="1" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.IconSmall}"
-                                Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
                     </Grid>
-                </Border>
-            </Border>
-            <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1" ZIndex="1"
-                    BorderBrush="{DynamicResource Blocker.Glass.Rim}" Background="{DynamicResource Blocker.Bg.Raised}">
-                <Grid>
-                    <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}"
-                          Width="18" Height="18" Stretch="Uniform" IsVisible="{Binding #AppIcon.Source, Converter={x:Static ObjectConverters.IsNull}}" />
-                    <Image x:Name="AppIcon" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
-                           Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
-                </Grid>
-            </Border>
-        </StackPanel>
-    </StackPanel>
+
+                    <!-- Inline confirmation instead of a dialog: it takes the place of the name without changing the size of anything. -->
+                    <Grid x:Name="Question" Margin="-14,0,0,0" ColumnDefinitions="*,8,*" IsVisible="False" Opacity="0">
+                        <Button x:Name="ConfirmButton" HorizontalAlignment="Stretch" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.Filled}"
+                                Height="{StaticResource Blocker.Control.Height.Small}" Padding="0" FontSize="13" Command="{Binding ConfirmEmergencyExitCommand}" Content="Use pass" />
+                        <Button x:Name="CancelButton" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.Tonal}"
+                                Height="{StaticResource Blocker.Control.Height.Small}" Padding="0" FontSize="13" Command="{Binding CancelEmergencyExitCommand}" Content="Keep blocking" />
+                    </Grid>
+                </Panel>
+            </local:GlassDrawer>
+        </ThemeVariantScope>
+        <local:EclipseDisc x:Name="Disc" Width="64" Height="64" HorizontalAlignment="Right" RenderOptions.BitmapInterpolationMode="HighQuality"
+                           Icon="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" Glass="{DynamicResource Blocker.Paper}"
+                           Rim="{DynamicResource Blocker.Glass.Rim}" Ink="{DynamicResource Blocker.Accent.Bar}" BoxShadow="{StaticResource DiscShadow}" />
+    </Panel>
 </Window>
