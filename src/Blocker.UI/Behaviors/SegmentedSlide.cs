@@ -1,16 +1,16 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Presenters;
 using Avalonia.Media;
-using Blocker.UI.Controls;
 using Avalonia.VisualTree;
+using Blocker.UI.Controls;
 
 namespace Blocker.UI.Behaviors;
 
 /// <summary>
-/// Makes the thumb of a segmented list slide from one segment to the next instead of fading: the list template holds a border named
-/// <c>PART_SlideThumb</c> (top left aligned, with a translate transform) that follows the selected item with the Expressive spring.
-/// Without animations it simply lands.
+/// Makes the thumb of a segmented list flow from one segment to the next instead of fading: the list template holds a border named
+/// <c>PART_SlideThumb</c> (top left aligned, with a translate transform) that follows the selected item like a drop of ink
+/// (<see cref="InkStretch"/>), and the labels it passes turn to its on-colour. Without animations it simply lands.
 /// </summary>
 internal static class SegmentedSlide
 {
@@ -18,17 +18,11 @@ internal static class SegmentedSlide
     public static readonly AttachedProperty<bool> IsEnabledProperty =
         AvaloniaProperty.RegisterAttached<ListBox, bool>("IsEnabled", typeof(SegmentedSlide));
 
-    private static readonly AttachedProperty<double> ProgressProperty =
-        AvaloniaProperty.RegisterAttached<ListBox, double>("Progress", typeof(SegmentedSlide), 1.0);
-
     private static readonly AttachedProperty<Slide?> SlideProperty =
         AvaloniaProperty.RegisterAttached<ListBox, Slide?>("Slide", typeof(SegmentedSlide));
 
-    static SegmentedSlide()
-    {
+    static SegmentedSlide() =>
         IsEnabledProperty.Changed.AddClassHandler<ListBox>(static (list, e) => OnIsEnabledChanged(list, e.GetNewValue<bool>()));
-        ProgressProperty.Changed.AddClassHandler<ListBox>(static (list, _) => Follow(list));
-    }
 
     public static bool GetIsEnabled(AvaloniaObject element) => element.GetValue(IsEnabledProperty);
 
@@ -42,70 +36,27 @@ internal static class SegmentedSlide
         }
     }
 
-    private static void Follow(ListBox list)
-    {
-        if (list.GetValue(SlideProperty) is { } slide)
-        {
-            slide.Place(list.GetValue(ProgressProperty));
-        }
-    }
-
     private sealed class Slide
     {
         private readonly ListBox _list;
-        private Rect _from;
+        private readonly InkStretch _ink;
+        private readonly InkTint _tint = new();
+        private Border? _thumb;
         private bool _shown;
 
         internal Slide(ListBox list)
         {
             _list = list;
-            list.SelectionChanged += (_, _) => Begin();
-            list.Loaded += (_, _) => Snap();
-            list.SizeChanged += (_, _) => Snap();
+            _ink = new InkStretch(Draw);
+            list.SelectionChanged += (_, _) => Move(glide: true);
+            list.Loaded += (_, _) => Move(glide: false);
+            list.SizeChanged += (_, _) => Move(glide: false);
             list.LayoutUpdated += (_, _) => Retarget();
         }
 
-        private Border? Thumb => _list.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "PART_SlideThumb");
-
-        private double Progress => _list.GetValue(ProgressProperty);
-
-        internal void Place(double progress)
-        {
-            if (Thumb is not { } thumb)
-            {
-                return;
-            }
-
-            TranslateTransform shift = ShiftOf(thumb);
-            if (Target(thumb) is not { } target)
-            {
-                thumb.Opacity = 0;
-                _shown = false;
-                return;
-            }
-
-            Rect from = _shown && progress < 1 ? _from : target;
-            thumb.Opacity = 1;
-            thumb.Width = Math.Max(Lerp(from.Width, target.Width, progress), 0);
-            thumb.Height = target.Height;
-            shift.X = Lerp(from.X, target.X, progress);
-            shift.Y = Lerp(from.Y, target.Y, progress);
-            _shown = true;
-        }
-
-        private static TranslateTransform ShiftOf(Border thumb)
-        {
-            if (thumb.RenderTransform is TranslateTransform shift)
-            {
-                return shift;
-            }
-
-            TranslateTransform created = new();
-            thumb.RenderTransform = created;
-            return created;
-        }
-
-        private static double Lerp(double from, double to, double progress) => from + ((to - from) * progress);
+        private Border? Thumb => _thumb is { } thumb && thumb.IsAttachedToVisualTree()
+            ? thumb
+            : _thumb = _list.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "PART_SlideThumb");
 
         private Rect? Target(Border thumb)
         {
@@ -119,34 +70,105 @@ internal static class SegmentedSlide
             return new Rect(origin.X, origin.Y, item.Bounds.Width, item.Bounds.Height);
         }
 
-        private void Begin()
+        private void Move(bool glide)
         {
-            if (!_shown || !Motion.Enabled || Thumb is not { } thumb)
+            if (Thumb is not { } thumb)
             {
-                Snap();
                 return;
             }
 
-            TranslateTransform shift = ShiftOf(thumb);
-            _from = new Rect(shift.X, shift.Y, thumb.Width, thumb.Height);
-            Motion.Stop(_list, ProgressProperty);
-            _list.SetValue(ProgressProperty, 0.0);
-            _ = Motion.Sprung(_list, ProgressProperty, 0, 1, Motion.Entrance, hold: true);
+            // The colours follow the thumb, so the template's own fade must not run ahead of it.
+            foreach (ContentPresenter label in Labels().Select(pair => pair.Label))
+            {
+                label.Transitions = null;
+            }
+
+            if (Target(thumb) is not { } target)
+            {
+                thumb.Opacity = 0;
+                _shown = false;
+                _tint.Clear();
+                return;
+            }
+
+            thumb.Opacity = 1;
+            thumb.Height = target.Height;
+            ShiftOf(thumb).Y = target.Y;
+            if (glide && _shown && Motion.Enabled)
+            {
+                _ink.Glide(target.Left, target.Right);
+                Draw();
+            }
+            else
+            {
+                _ink.Snap(target.Left, target.Right);
+            }
+
+            _shown = true;
         }
 
         private void Retarget()
         {
-            if (!_shown || Progress < 1)
+            if (Thumb is { } thumb && Target(thumb) is { } target && (!_shown || !_ink.AimsAt(target.Left, target.Right)))
             {
-                Place(Progress);
+                Move(_ink.IsMoving);
             }
         }
 
-        private void Snap()
+        private void Draw()
         {
-            Motion.Stop(_list, ProgressProperty);
-            _list.SetValue(ProgressProperty, 1.0);
-            Place(1);
+            if (Thumb is not { } thumb)
+            {
+                return;
+            }
+
+            thumb.Width = Math.Max(_ink.End - _ink.Start, 0);
+            ShiftOf(thumb).X = _ink.Start;
+            Colour(thumb);
+        }
+
+        private void Colour(Border thumb)
+        {
+            if (!_ink.IsMoving || thumb.Parent is not Visual host
+                || Brush("Blocker.Text.Secondary") is not { } under || Brush("Blocker.On.Primary.Container") is not { } over)
+            {
+                _tint.Clear();
+                return;
+            }
+
+            foreach ((Control item, ContentPresenter label) in Labels())
+            {
+                if (item.TranslatePoint(default, host) is { } origin)
+                {
+                    _tint.Set(label, ContentPresenter.ForegroundProperty, InkTint.Mix(under, over, _ink.Coverage(origin.X, origin.X + item.Bounds.Width)));
+                }
+            }
+        }
+
+        private IEnumerable<(Control Item, ContentPresenter Label)> Labels()
+        {
+            foreach (Control item in _list.GetRealizedContainers())
+            {
+                if (item.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault(p => p.Name == "PART_ContentPresenter") is { } label)
+                {
+                    yield return (item, label);
+                }
+            }
+        }
+
+        private Color? Brush(string key) =>
+            _list.TryFindResource(key, _list.ActualThemeVariant, out object? value) && value is ISolidColorBrush brush ? brush.Color : null;
+
+        private static TranslateTransform ShiftOf(Border thumb)
+        {
+            if (thumb.RenderTransform is TranslateTransform shift)
+            {
+                return shift;
+            }
+
+            TranslateTransform created = new();
+            thumb.RenderTransform = created;
+            return created;
         }
     }
 }

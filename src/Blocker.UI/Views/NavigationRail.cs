@@ -4,6 +4,8 @@ using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Blocker.UI.Controls;
 using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Views;
@@ -95,6 +97,7 @@ internal sealed class NavigationRail : Grid
     private readonly ListBox _footer;
     private readonly ContentControl _host = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
     private readonly ContentControl _banner = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
+    private readonly TranslateTransform _underBanner = new();
     private bool _syncing;
 
     /// <summary>Initializes a new instance of the <see cref="NavigationRail"/> class.</summary>
@@ -109,6 +112,8 @@ internal sealed class NavigationRail : Grid
         Children.Add(pane);
         ScrollViewer scroller = new() { Content = _host, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         DockPanel.SetDock(_banner, Avalonia.Controls.Dock.Top);
+        scroller.RenderTransform = _underBanner;
+        _banner.SizeChanged += (_, e) => GlidePage(e.NewSize.Height - e.PreviousSize.Height);
         DockPanel content = new() { LastChildFill = true, Children = { _banner, scroller } };
         SetColumn(content, 1);
         Children.Add(content);
@@ -206,6 +211,19 @@ internal sealed class NavigationRail : Grid
         {
             _syncing = false;
         }
+    }
+
+    // The page under the banner was moved by layout at once; it starts where it was and glides there.
+    private void GlidePage(double moved)
+    {
+        if (!IsLoaded || !Motion.Enabled || moved == 0)
+        {
+            return;
+        }
+
+        Motion.Stop(_underBanner, TranslateTransform.YProperty);
+        _underBanner.Y -= moved;
+        _ = Motion.Follow(_underBanner, TranslateTransform.YProperty, 0, MotionSpring.Fluid);
     }
 
     private void OnSelectionChanged(SelectionChangedEventArgs e, ListBox changed)
