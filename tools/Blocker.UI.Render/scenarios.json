@@ -1,7 +1,7 @@
 {
   // One entry per screenshot. target: "main:<dashboard|setup|appLimits|plugins|settings>" or "plugin:<calendar|goals|insights>".
   // size: window size in DIPs. session: idle (default) | active | pass.
-  // steps: { "action": "<UiAction element id>", "args": { form fields } } | { "click": [x, y] } | { "drag": [[x1, y1], [x2, y2]] } | { "wait": ms }.
+  // steps: { "action": "<UiAction element id>", "args": { form fields } } | { "click": [x, y] } | { "drag": [[x1, y1], [x2, y2]] } | { "wait": ms } | { "film": ms, "every": ms }.
   // The fake clock is Monday 2026-11-23 10:30; plugins are seeded with a work week of data.
   "shots": [
     { "name": "dashboard-idle", "target": "main:dashboard", "size": [1280, 1080] },
@@ -106,5 +106,31 @@
     ,{ "name": "film-dashboard-entrance", "target": "main:dashboard", "size": [1280, 900], "session": "active", "animate": true, "filmed": true, "steps": [ { "film": 900, "every": 60 } ] }
     ,{ "name": "film-nav", "target": "main:dashboard", "size": [1280, 760], "animate": true, "steps": [ { "film": 1 }, { "click": [70, 143] }, { "film": 600, "every": 40 } ] }
     ,{ "name": "still-no-motion", "target": "main:dashboard", "size": [1280, 900], "session": "active", "motion": false }
+    ,{"name": "film-notice-arrival", "target": "notice:info", "size": [460, 200], "steps": [{"film": 600, "every": 40}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-error-dark", "target": "notice:error:dark", "size": [460, 200], "steps": [{"film": 600, "every": 40}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-countdown", "target": "notice:countdown", "size": [460, 200], "steps": [{"film": 600, "every": 40}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-milestone", "target": "notice:milestone", "size": [460, 200], "steps": [{"film": 1200, "every": 80}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-long-text", "target": "notice:long", "size": [460, 240], "steps": [{"film": 600, "every": 40}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-double-scale", "target": "notice:info:2x", "size": [460, 200], "steps": [{"film": 480, "every": 40}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-leaves", "target": "notice:info", "size": [460, 200], "steps": [{"film": 1000, "every": 1000}, {"click": [395, 64]}, {"film": 280, "every": 20}], "animate": true, "filmed": true}
+    ,{"name": "film-notice-closed-while-arriving", "target": "notice:info", "size": [460, 200], "steps": [{"film": 140, "every": 20}, {"click": [395, 64]}, {"film": 280, "every": 20}], "animate": true, "filmed": true}
+    ,{"name": "film-deck-five-at-once", "target": "snackbar:stack", "size": [900, 600], "animate": true, "filmed": true, "steps": [{"film": 560, "every": 40}]}
+    ,{"name": "film-deck-fans-out", "target": "snackbar:stack", "size": [900, 600], "animate": true, "steps": [{"film": 1}, {"move": [694, 550]}, {"film": 560, "every": 40}]}
+    ,{"name": "film-deck-one-removed", "target": "snackbar:stack", "size": [900, 600], "animate": true, "steps": [{"move": [694, 550]}, {"film": 1}, {"action": "dismiss:2"}, {"film": 520, "every": 40}]}
+    ,{"name": "film-deck-arrival-while-open", "target": "snackbar:mixed", "size": [900, 600], "animate": true, "steps": [{"move": [694, 550]}, {"film": 1}, {"action": "notice:session"}, {"film": 520, "every": 40}]}
+    ,{"name": "still-deck-no-motion", "target": "snackbar:mixed", "size": [900, 600], "motion": false, "animate": true, "steps": [{"move": [694, 550]}, {"action": "dismiss:1"}]}
+    ,{"name": "film-toast-stack", "target": "toast:stack", "size": [460, 560], "animate": true, "steps": [{"film": 1}, {"move": [230, 470]}, {"film": 500, "every": 40}]}
+    ,{"name": "film-toast-countdown-dark", "target": "toast:countdown:dark", "size": [460, 360], "animate": true, "filmed": true, "steps": [{"film": 200, "every": 40}, {"action": "notice:plugin"}, {"film": 400, "every": 40}]}
+    ,{"name": "film-session-start", "target": "main:dashboard", "size": [1280, 1080], "session": "idle", "animate": true, "steps": [{"film": 1}, {"session": "active"}, {"film": 1600, "every": 100}]}
+    ,{"name": "film-session-end", "target": "main:dashboard", "size": [1280, 1080], "session": "active", "animate": true, "steps": [{"film": 1}, {"session": "idle"}, {"film": 1500, "every": 100}]}
+    ,{"name": "film-session-pass", "target": "main:dashboard", "size": [1280, 1080], "session": "active", "animate": true, "steps": [{"film": 1}, {"session": "pass"}, {"film": 1000, "every": 100}]}
+    ,{"name": "film-session-start-interrupted", "target": "main:dashboard", "size": [1280, 1080], "session": "idle", "animate": true, "steps": [{"film": 1}, {"session": "active"}, {"film": 400, "every": 80}, {"session": "idle"}, {"film": 900, "every": 100}]}
+    ,{"name": "film-switch", "target": "motion:switch", "size": [80, 48], "animate": true, "steps": [{"film": 1}, {"click": [40, 24]}, {"film": 360, "every": 30}]}
+    ,{"name": "film-menu", "target": "motion:menu", "size": [260, 220], "animate": true, "steps": [{"film": 1}, {"click": [130, 32]}, {"film": 360, "every": 40}]}
+    ,{"name": "film-dialog", "target": "motion:dialog", "size": [520, 360], "animate": true, "steps": [{"film": 1}, {"click": [48, 28]}, {"film": 400, "every": 40}, {"click": [136, 28]}, {"film": 200, "every": 40}]}
+    ,{"name": "film-dialog-interrupted", "target": "motion:dialog", "size": [520, 360], "animate": true, "steps": [{"film": 1}, {"click": [48, 28]}, {"film": 80, "every": 40}, {"click": [136, 28]}, {"film": 40, "every": 20}, {"click": [48, 28]}, {"film": 400, "every": 50}]}
+    ,{"name": "film-insights-entrance", "target": "plugin:insights", "size": [1280, 1180], "animate": true, "filmed": true, "steps": [{"film": 900, "every": 60}]}
+    ,{"name": "film-widget-drag", "target": "main:dashboard", "size": [1280, 1080], "animate": true, "steps": [{"click": [1092, 44]}, {"film": 1}, {"drag": [[400, 551], [760, 640]]}, {"film": 720, "every": 48}]}
+    ,{"name": "film-calendar-week-to-month", "target": "plugin:calendar", "size": [1280, 900], "animate": true, "steps": [{"film": 1}, {"click": [657, 146]}, {"film": 360, "every": 40}]}
   ]
 }

@@ -17,7 +17,7 @@ eng/render.sh --only calendar-week,goals
 eng/render.sh --out /tmp/shots
 ```
 - Needs only the dotnet SDK (and ImageMagick `convert`/`montage` for the GIFs and filmstrips). Inter is bundled with the app, so text matches the product.
-- Animations run on the real clock (`Motion.Animate` uses a `DispatcherTimer`); stills wait for the longest motion to land, filmstrip frames are captured while it runs.
+- Films are exact: a `film` step holds the frame clock (`MotionFrames`) and advances it frame by frame, so a slow PC changes nothing. `"filmed": true` also films the arrival of the window, `"motion": false` renders with Windows animations off. Stills wait for the longest motion to land.
 - Transparent windows (the block notice) render on black, so only its content is meaningful.
 - Open generated PNGs (downscale if large to save context) to verify theme, contrast, alignment, and absence of clipping. For `"animate": true`, review `anim/<name>-strip.png` (numbered filmstrip) rather than `.gif`.
 
@@ -27,7 +27,7 @@ No republish is needed when editing `scenarios.json`:
 { "name": "calendar-week", "target": "plugin:calendar", "size": [1280, 1500], "session": "active",
   "steps": [ { "action": "cal-view-week" } ] }
 ```
-- **`target`:** `main:dashboard|allowlist|setup|appLimits|plugins|settings`, `plugin:calendar|goals|insights|forest`, or `gallery:forest:...`.
+- **`target`:** `main:dashboard|allowlist|setup|appLimits|plugins|settings`, `plugin:calendar|goals|insights|forest`, or `gallery:forest:...`, `notice:<kind>[:dark][:2x]`, `snackbar:<set>`, `toast:<set>[:dark]`, `motion:<control>`, `stub:blockNotice:<options>`.
 - **`session`:** `idle` (default) | `active` | `pass`.
-- **`steps`:** `{"action": "<UiAction id>", "kind": "click|toggle", "value": "...", "args": {...}}`, `{"click": [x, y]}`, `{"drag": [[x1, y1], [x2, y2]]}`, `{"move": [x, y]}`, `{"wheel": [x, y, delta]}` (`120` = notch up, `-120` = notch down), `{"wait": ms}`, `{"record": ms}` (animated shots: saves frames back to back for that long, to film a running animation).
+- **`steps`:** `{"action": "<UiAction id>", "kind": "click|toggle", "value": "...", "args": {...}}`, `{"click": [x, y]}`, `{"drag": [[x1, y1], [x2, y2]]}`, `{"move": [x, y]}`, `{"wheel": [x, y, delta]}` (`120` = notch up, `-120` = notch down), `{"wait": ms}`, `{"film": ms, "every": ms}` (animated shots: exact frames of `Motion` time), `{"session": "idle|active|pass"}` (the service pushes a new state), `{"record": ms}` (animated shots: saves frames back to back for that long, to film a running animation).
 - Seeded data lives in `tools/Blocker.UI.Render/PluginSeeds.cs`; canned IPC replies live in `StubServiceConnection.cs`.

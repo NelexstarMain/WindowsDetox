@@ -8,7 +8,7 @@ How to work on the look: `.claude/skills/visual-redesign`. All tokens and contro
 ## Glass
 | Material (`Glass.Material`) | Look | Use |
 |---|---|---|
-| `Paper` | milky glass, blurred landscape + 56 % white | every panel, widget, sidebar, dialog, snackbar |
+| `Paper` | milky glass, blurred landscape + 56 % white | every panel, widget, sidebar, dialog, notice |
 | `Mist` | clearer glass, + 50 % white | the face of the session dial |
 | `Ink` | smoked blue-slate glass `#14232C` -> `#37525F`, light text | **at most one card per page**: Focus today, Focus 14 days |
 | `Glass.Clear` + `SessionHaze` | clear pane, sharp landscape, white haze behind the text | the session card only |
@@ -16,7 +16,7 @@ How to work on the look: `.claude/skills/visual-redesign`. All tokens and contro
 - The frost is baked, not live: `frost-*.jpg` are blurred copies of `landscape.jpg`, and `Glass` aligns the copy with the landscape behind each
   pane. Never use a `BlurEffect` on live content. Regenerate with `eng/look/landscape.py` and `eng/look/frost.py`; the latter fails when text
   contrast on any spot drops below 4.5:1.
-- Windows without a landscape (block notice, toast) use the brush `Blocker.Glass.Paper`; the installer draws both pictures itself.
+- Windows without a landscape (block screen, toast) use the brush `Blocker.Glass.Paper`, an even milky gradient; the installer draws both pictures itself.
 - A pane has a 1 px `Glass.Rim` (lit from the top left), radius 24 and `Shadow.Card` with an inner highlight.
 - Never glass inside glass: controls on a pane use `Fill`, `Glass.Button` or `Bg.Hover` (translucent white).
 - No text directly on the landscape except page titles and the page's one-line subtitle.
@@ -68,12 +68,25 @@ No icons on text buttons, headings or in running text.
 One title and at most one muted line per item. No helper paragraphs or headings that repeat what is visible. Explanations go into tooltips.
 
 ## Dialogs and notices
-Dialogs are in-app paper panes over `Scrim`, buttons right-aligned, main one ink. Notices are small quiet panes, never coloured banners.
+Dialogs are in-app paper panes over `Scrim`, buttons right-aligned, main one ink. A notice (`Notices/NoticeCard`) is a small pane of the same
+glass, never a coloured banner: it surfaces from the lake with a short reflection, then holds still. The moon beside the text wanes with the
+time the notice has left, and its symbol tells success, warning and error apart, so colour is never the only signal.
+- **Calm by default:** the arrival is over in half a second. Only the end of a session gets the wider halo; only the last minute of an
+  emergency pass gets a countdown, which stays below the pile, always visible, and is not paused by the pointer.
+- **Several at once** (`Notices/NoticeDeck`) lie in one deck; pointing at it, or moving the keyboard into it, spreads them. The same notice twice
+  is one card. In the app and on the desktop the deck is the same control.
+- **One place per message:** `NotificationTopic` decides whether the app window or the agent's desktop toast shows it, never both.
+- **Block screen:** the app's icon, eclipsed, and a drawer with the app's name, the emergency exit and close. The drawer slides out once by itself
+  and on hover. Nothing opens above it, nothing expands, and no sentence repeats that the app is blocked.
 
 ## Motion
-Timings and curves come from `Motion` (`Blocker.Motion.*`): fades 120 ms, moves 180 ms, emphasis 240 ms, exits 160 ms; spatial moves use the
-soft spring. Panes rise and fade in with a 30 ms stagger; the dial's arc sweeps in; digits roll; the nav pill and segment thumb slide.
-Nothing loops while idle. With Windows animations off everything lands at once.
+Concept: moon over the lake. Things surface from water, settle and stay still. Everything runs on one frame clock (`MotionFrames`).
+- **Springs for anything that moves in space** (`Motion.Follow` with `MotionSpring`): `Snappy` for small controls, `Fluid` for panes and pills,
+  `Water` for drops and arrivals. A new target keeps the speed, so an interrupted motion bends and never jumps.
+- **Timings for the rest** come from `Blocker.Motion.*`: fades 120 ms, moves 180 ms, emphasis 240 ms, exits 160 ms, stagger 30 ms.
+- Data changes glide from the old value; the entrance of a chart plays once per visit. A session rolls in as mist on the session card and lifts at the end.
+- Nothing loops while idle. With Windows animations off, and over remote desktop, everything lands at once.
+- Judge motion on films, not on stills: `film` steps in `tools/Blocker.UI.Render/scenarios.json`.
 
 ## Judging appearance requests (agents)
 A report about looks ("ugly", "remove the orange", "remove all icons") is a design request, not a bug. Decide in this order:
