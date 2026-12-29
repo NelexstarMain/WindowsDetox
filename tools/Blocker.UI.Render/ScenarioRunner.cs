@@ -105,6 +105,13 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (shot.Target.StartsWith(ControlShot.Prefix, StringComparison.Ordinal))
+                {
+                    await RenderControlAsync(shot, shot.Target[ControlShot.Prefix.Length..]);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (shot.Target == ComponentSheet.Target)
                 {
                     await RenderComponentSheetAsync(shot);
@@ -160,6 +167,22 @@ internal sealed class ScenarioRunner
     {
         window.Width = size is { Length: 2 } ? size[0] : 1100;
         window.Height = size is { Length: 2 } ? size[1] : 700;
+    }
+
+    private async Task RenderControlAsync(Scenario shot, string control)
+    {
+        Window host = ControlShot.Create(control, shot.Size);
+        host.Show();
+        await Interaction.SettleAsync(host);
+        Func<Task>? frame = shot.Animate ? StartFrames(host, shot.Name) : null;
+        await (frame?.Invoke() ?? Task.CompletedTask);
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(host, step, frame);
+        }
+
+        await SaveSettledAsync(host, shot.Name);
+        host.Close();
     }
 
     // The loading placeholder of the app lists, alone on the canvas colour, so its shimmer can be filmed without a slow scan.
