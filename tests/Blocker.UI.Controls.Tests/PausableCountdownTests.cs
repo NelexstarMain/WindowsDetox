@@ -78,5 +78,23 @@ public sealed class PausableCountdownTests
         Assert.Equal(0, _elapsed);
     }
 
+    [Fact]
+    public void Tells_the_time_left_and_keeps_it_while_paused()
+    {
+        using PausableCountdown countdown = Start();
+        Assert.Equal(Duration, countdown.Remaining);
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(TimeSpan.FromSeconds(3), countdown.Remaining);
+
+        countdown.Paused = true;
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(TimeSpan.FromSeconds(3), countdown.Remaining);
+
+        countdown.Paused = false;
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(TimeSpan.Zero, countdown.Remaining);
+    }
+
     private PausableCountdown Start() => new(_time, Duration, () => Interlocked.Increment(ref _elapsed));
 }
