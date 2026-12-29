@@ -28,17 +28,27 @@ public enum DialogResult
 
 /// <summary>
 /// The overlay that shows in-app dialogs: place it as the last child of the window's root grid so it covers the content. A dialog is a
-/// dimmed scrim and one raised card with a title, content and a footer of capsule buttons. It arrives with a fade and a small grow
-/// and leaves the way it came (<see cref="Motion.Exit"/>); Escape closes it and keyboard focus stays inside. One dialog shows at a time.
+/// dimmed scrim and one raised card with a title, content and a footer of capsule buttons. The card surfaces from below on a soft spring
+/// with its parts following one another; it leaves faster, sinking back when dismissed and lifting away when confirmed. Escape closes
+/// it and keyboard focus stays inside. One dialog shows at a time.
 /// </summary>
 public sealed class DialogHost : Panel
 {
-    private const double ExitScale = 0.98;
+    private const double SurfaceRise = 28;
+    private const double SurfaceScale = 0.95;
+    private const double SinkDepth = 18;
+    private const double SinkScale = 0.97;
+    private const double LiftHeight = 12;
+    private const double LiftedScale = 1.02;
+    private const double PartRise = 10;
+    private static readonly TimeSpan PartDelay = TimeSpan.FromMilliseconds(40);
     private const double CardMaxWidth = 540;
     private const double CardMargin = 32;
 
     private readonly SemaphoreSlim _queue = new(1, 1);
     private Presentation? _current;
+    private Border? _scrim;
+    private int _waiting;
 
     /// <summary>Initializes a new instance of the <see cref="DialogHost"/> class.</summary>
     public DialogHost() => AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -62,7 +72,21 @@ public sealed class DialogHost : Panel
         CancellationToken cancellationToken = default,
         string secondaryText = "")
     {
-        await _queue.WaitAsync(cancellationToken);
+        _waiting++;
+        try
+        {
+            if (_current is { Leaving: true } && _scrim is { } scrim)
+            {
+                DimIn(scrim);
+            }
+
+            await _queue.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            _waiting--;
+        }
+
         try
         {
             return await PresentAsync(content, title, primaryText, secondaryText, closeText, cancellationToken);
@@ -90,17 +114,53 @@ public sealed class DialogHost : Panel
         Presentation presentation = new(this, content, title, primaryText, secondaryText, closeText);
         _current = presentation;
         using CancellationTokenRegistration registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(() => presentation.Complete(DialogResult.None)));
-        Children.Add(presentation.Scrim);
+        if (_scrim is null)
+        {
+            _scrim = new Border { Background = presentation.ScrimBrush(), Opacity = 0 };
+            Children.Add(_scrim);
+        }
+
+        DimIn(_scrim);
         Children.Add(presentation.Card);
         presentation.Arrive();
         Dispatcher.UIThread.Post(presentation.FocusFirst, DispatcherPriority.Loaded);
         DialogResult result = await presentation.Result;
-        await presentation.LeaveAsync();
-        Children.Remove(presentation.Scrim);
+        await LeaveAsync(presentation, result);
         Children.Remove(presentation.Card);
+        if (_waiting == 0 && _scrim is not null)
+        {
+            Motion.Stop(_scrim, OpacityProperty);
+            Children.Remove(_scrim);
+            _scrim = null;
+        }
+
         _current = null;
         previousFocus?.Focus();
         return result;
+    }
+
+    private static void DimIn(Border scrim)
+    {
+        scrim.IsHitTestVisible = true;
+        _ = Motion.Animate(scrim, OpacityProperty, scrim.Opacity, 1, Motion.Normal, hold: true);
+    }
+
+    private async Task LeaveAsync(Presentation presentation, DialogResult result)
+    {
+        if (!Motion.Enabled || _scrim is not { } scrim)
+        {
+            return;
+        }
+
+        presentation.Leaving = true;
+        presentation.Card.IsHitTestVisible = false;
+        scrim.IsHitTestVisible = false;
+        if (_waiting == 0)
+        {
+            _ = Motion.Animate(scrim, OpacityProperty, scrim.Opacity, 0, Motion.Exit, leaving: true, hold: true);
+        }
+
+        await presentation.DepartAsync(result == DialogResult.Primary);
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -118,14 +178,13 @@ public sealed class DialogHost : Panel
         private readonly TaskCompletionSource<DialogResult> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ScaleTransform _scale = new();
         private readonly TranslateTransform _shift = new();
+        private readonly List<Control> _parts = [];
         private readonly Button? _primary;
         private readonly Button? _close;
-        private bool _leaving;
 
         public Presentation(DialogHost host, object? content, string title, string primaryText, string secondaryText, string closeText)
         {
             _host = host;
-            Scrim = new Border { Background = Brush("Blocker.Scrim", "#B3000000") };
             Button? secondary = null;
             if (!string.IsNullOrEmpty(closeText))
             {
@@ -150,9 +209,11 @@ public sealed class DialogHost : Panel
             Card = BuildCard(content, title, [_close, secondary, _primary]);
         }
 
-        public Control Scrim { get; }
-
         public Control Card { get; }
+
+        public bool Leaving { get; set; }
+
+        public IBrush ScrimBrush() => Brush("Blocker.Scrim", "#B3000000");
 
         public bool HasCloseButton => _close is not null;
 
@@ -175,29 +236,27 @@ public sealed class DialogHost : Panel
 
         public void Arrive()
         {
-            _ = Motion.Animate(Scrim, Visual.OpacityProperty, 0, 1, Motion.Normal, hold: true);
-            _ = Motion.Animate(Card, Visual.OpacityProperty, 0, 1, Motion.Emphasis, hold: true);
-            double dialogScale = Motion.Enabled ? Motion.DialogGrowScale : 1;
-            _ = Motion.Sprung(_scale, ScaleTransform.ScaleXProperty, dialogScale, 1, Motion.Entrance, hold: true);
-            _ = Motion.Sprung(_scale, ScaleTransform.ScaleYProperty, dialogScale, 1, Motion.Entrance, hold: true);
-            _ = Motion.Sprung(_shift, TranslateTransform.YProperty, Motion.Enabled ? Motion.FlyoutOffset : 0, 0, Motion.Entrance, hold: true);
+            _ = Motion.Animate(Card, Visual.OpacityProperty, 0, 1, Motion.Normal, hold: true);
+            _shift.Y = SurfaceRise;
+            _scale.ScaleX = _scale.ScaleY = SurfaceScale;
+            _ = Motion.Follow(_shift, TranslateTransform.YProperty, 0, MotionSpring.Fluid);
+            _ = Motion.Follow(_scale, ScaleTransform.ScaleXProperty, 1, MotionSpring.Fluid);
+            _ = Motion.Follow(_scale, ScaleTransform.ScaleYProperty, 1, MotionSpring.Fluid);
+            for (int i = 0; i < _parts.Count; i++)
+            {
+                Motion.Enter(_parts[i], PartRise, delay: PartDelay * (i + 1));
+            }
         }
 
-        public async Task LeaveAsync()
+        public Task DepartAsync(bool confirmed)
         {
-            if (!Motion.Enabled || _leaving)
-            {
-                return;
-            }
-
-            _leaving = true;
-            Card.IsHitTestVisible = false;
-            Scrim.IsHitTestVisible = false;
-            await Task.WhenAll(
-                Motion.Animate(Scrim, Visual.OpacityProperty, 1, 0, Motion.Exit, leaving: true, hold: true),
-                Motion.Animate(Card, Visual.OpacityProperty, 1, 0, Motion.Exit, leaving: true, hold: true),
-                Motion.Animate(_scale, ScaleTransform.ScaleXProperty, 1, ExitScale, Motion.Exit, leaving: true, hold: true),
-                Motion.Animate(_scale, ScaleTransform.ScaleYProperty, 1, ExitScale, Motion.Exit, leaving: true, hold: true));
+            double rise = confirmed ? -LiftHeight : SinkDepth;
+            double size = confirmed ? LiftedScale : SinkScale;
+            return Task.WhenAll(
+                Motion.Animate(Card, Visual.OpacityProperty, Card.Opacity, 0, Motion.Exit, leaving: true, hold: true),
+                Motion.Animate(_shift, TranslateTransform.YProperty, _shift.Y, rise, Motion.Exit, leaving: true, hold: true),
+                Motion.Animate(_scale, ScaleTransform.ScaleXProperty, _scale.ScaleX, size, Motion.Exit, leaving: true, hold: true),
+                Motion.Animate(_scale, ScaleTransform.ScaleYProperty, _scale.ScaleY, size, Motion.Exit, leaving: true, hold: true));
         }
 
         private IBrush Brush(string key, string fallback) =>
@@ -258,6 +317,7 @@ public sealed class DialogHost : Panel
                 Child = footerRow,
             };
 
+            _parts.AddRange([heading, body, footer]);
             Grid layout = new() { RowDefinitions = new RowDefinitions("*,Auto") };
             layout.Children.Add(scroll);
             layout.Children.Add(footer);

@@ -3,7 +3,6 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace Blocker.UI.Controls;
@@ -19,8 +18,9 @@ public enum SkeletonShape
 }
 
 /// <summary>
-/// Stand-in for a list that is still loading: faint shapes where the icons and names will be, fading out towards the bottom, with one
-/// soft light band sweeping across all of them. Calm and colourless; when Windows has animations switched off the shapes stay still.
+/// Stand-in for a list that is still loading: faint shapes where the icons and names will be, fading out towards the bottom, with light
+/// moving over them as over water: a slanted band that ripples from row to row and a fainter one behind it. Calm and colourless; when
+/// Windows has animations switched off the shapes stay still.
 /// </summary>
 public sealed class SkeletonPlaceholder : Control
 {
@@ -28,10 +28,16 @@ public sealed class SkeletonPlaceholder : Control
     public static readonly StyledProperty<SkeletonShape> ShapeProperty =
         AvaloniaProperty.Register<SkeletonPlaceholder, SkeletonShape>(nameof(Shape), SkeletonShape.Tiles);
 
+    /// <summary>Identifies the <see cref="Elapsed"/> styled property.</summary>
+    public static readonly StyledProperty<double> ElapsedProperty =
+        AvaloniaProperty.Register<SkeletonPlaceholder, double>(nameof(Elapsed));
+
     /// <summary>One sweep of the shimmer plus its pause.</summary>
     public static readonly TimeSpan SweepPeriod = TimeSpan.FromMilliseconds(1600);
 
     private const double SweepShare = 0.7;
+    private const double Lean = 0.35;
+    private const double Waver = 10;
     private const double TileWidth = 80;
     private const double TileHeight = 82;
     private const double TileGap = 8;
@@ -42,15 +48,13 @@ public sealed class SkeletonPlaceholder : Control
     private long? _shownAt;
     private bool _leaving;
     private bool _gone;
-    private DispatcherTimer? _holdTimer;
-    private TimeSpan? _start;
-    private TimeSpan _elapsed;
+    private int _departure;
     private bool _ticking;
 
     static SkeletonPlaceholder()
     {
         IsVisibleProperty.OverrideMetadata<SkeletonPlaceholder>(new StyledPropertyMetadata<bool>(true, coerce: CoerceIsVisible));
-        AffectsRender<SkeletonPlaceholder>(ShapeProperty);
+        AffectsRender<SkeletonPlaceholder>(ShapeProperty, ElapsedProperty);
         IsVisibleProperty.Changed.AddClassHandler<SkeletonPlaceholder>((skeleton, _) => skeleton.UpdateTicking());
     }
 
@@ -67,6 +71,13 @@ public sealed class SkeletonPlaceholder : Control
     {
         get => GetValue(ShapeProperty);
         set => SetValue(ShapeProperty, value);
+    }
+
+    /// <summary>Gets or sets how long the light has been moving, in seconds.</summary>
+    public double Elapsed
+    {
+        get => GetValue(ElapsedProperty);
+        set => SetValue(ElapsedProperty, value);
     }
 
     /// <summary>One placeholder shape.</summary>
@@ -103,16 +114,45 @@ public sealed class SkeletonPlaceholder : Control
     public override void Render(DrawingContext context)
     {
         Size size = Bounds.Size;
-        IBrush fill = Motion.Enabled ? Glint(size.Width) : new ImmutableSolidColorBrush(Shade("Blocker.Skeleton.Bone"));
-        foreach (Bone bone in Layout(Shape, size))
+        bool moving = Motion.Enabled;
+        Color bone = Shade("Blocker.Skeleton.Bone");
+        Color glint = Shade("Blocker.Skeleton.Glint");
+        IBrush still = new ImmutableSolidColorBrush(bone);
+        TimeSpan elapsed = TimeSpan.FromSeconds(Elapsed);
+        double half = BandHalfWidth(size.Width);
+        double top = double.NaN;
+        IBrush fill = still;
+        foreach (Bone shape in Layout(Shape, size))
         {
-            double fade = 1 - (0.75 * (bone.Bounds.Top / Math.Max(size.Height, 1)));
-            double radius = bone.IsIcon ? 6 : bone.Bounds.Height / 2;
+            if (moving && shape.Bounds.Top != top)
+            {
+                top = shape.Bounds.Top;
+                fill = WaterBrush(Ripple(elapsed, size, top), half, bone, glint);
+            }
+
+            double fade = 1 - (0.75 * (shape.Bounds.Top / Math.Max(size.Height, 1)));
+            double radius = shape.IsIcon ? 6 : shape.Bounds.Height / 2;
             using (context.PushOpacity(fade))
             {
-                context.DrawRectangle(fill, null, new RoundedRect(bone.Bounds, radius));
+                context.DrawRectangle(fill, null, new RoundedRect(shape.Bounds, radius));
             }
         }
+    }
+
+    /// <summary>
+    /// Where the crest of light is in the row at <paramref name="top"/>: the band leans and wavers as it goes down, like a reflection on
+    /// water, and leaves every row dark while it rests.
+    /// </summary>
+    /// <param name="elapsed">Time since the light started.</param>
+    /// <param name="size">Size of the placeholder.</param>
+    /// <param name="top">Top of the row.</param>
+    /// <returns>The centre x of the band in that row.</returns>
+    public static double Ripple(TimeSpan elapsed, Size size, double top)
+    {
+        double half = BandHalfWidth(size.Width);
+        double progress = (BandCenter(elapsed, size.Width) + half) / (size.Width + (2 * half));
+        double reach = size.Width + (size.Height * Lean) + (3 * half) + (2 * Waver);
+        return -half - Waver + (progress * reach) - (top * Lean) + (Waver * Math.Sin((top / 23) + (elapsed.TotalSeconds * 5)));
     }
 
     private static bool CoerceIsVisible(AvaloniaObject d, bool value)
@@ -129,19 +169,27 @@ public sealed class SkeletonPlaceholder : Control
 
     private static double BandHalfWidth(double width) => Math.Max(width * 0.25, 60);
 
-    private static LinearGradientBrush GlintBrush(double center, double half, Color bone, Color glint) => new()
+    private static LinearGradientBrush WaterBrush(double center, double half, Color bone, Color glint)
     {
-        StartPoint = new RelativePoint(center - half, 0, RelativeUnit.Absolute),
-        EndPoint = new RelativePoint(center + half, 0, RelativeUnit.Absolute),
-        GradientStops =
+        Color echo = Color.FromArgb(
+            (byte)((bone.A + glint.A) / 2),
+            (byte)((bone.R + glint.R) / 2),
+            (byte)((bone.G + glint.G) / 2),
+            (byte)((bone.B + glint.B) / 2));
+        return new LinearGradientBrush
         {
-            new GradientStop(bone, 0),
-            new GradientStop(glint, 0.5),
-            new GradientStop(bone, 1),
-        },
-    };
-
-    private IBrush Glint(double width) => GlintBrush(BandCenter(_elapsed, width), BandHalfWidth(width), Shade("Blocker.Skeleton.Bone"), Shade("Blocker.Skeleton.Glint"));
+            StartPoint = new RelativePoint(center - (2 * half), 0, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(center + half, 0, RelativeUnit.Absolute),
+            GradientStops =
+            {
+                new GradientStop(bone, 0),
+                new GradientStop(echo, 0.22),
+                new GradientStop(bone, 0.4),
+                new GradientStop(glint, 0.667),
+                new GradientStop(bone, 1),
+            },
+        };
+    }
 
     private Color Shade(string key) =>
         this.TryFindResource(key, ActualThemeVariant, out object? found) && found is ISolidColorBrush brush ? brush.Color : Colors.Transparent;
@@ -179,7 +227,7 @@ public sealed class SkeletonPlaceholder : Control
 
     private void Show()
     {
-        _holdTimer?.Stop();
+        _departure++;
         Motion.Stop(this, OpacityProperty);
         ClearValue(OpacityProperty);
         _leaving = false;
@@ -198,23 +246,16 @@ public sealed class SkeletonPlaceholder : Control
         if (!_leaving)
         {
             _leaving = true;
-            TimeSpan hold = Motion.SkeletonHold(TimeProvider.System.GetElapsedTime(_shownAt.Value));
-            _holdTimer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = hold };
-            _holdTimer.Tick += (_, _) =>
-            {
-                _holdTimer.Stop();
-                _ = FadeOutAsync();
-            };
-            _holdTimer.Start();
+            _ = FadeOutAsync(++_departure, Motion.SkeletonHold(TimeProvider.System.GetElapsedTime(_shownAt.Value)));
         }
 
         return true;
     }
 
-    private async Task FadeOutAsync()
+    private async Task FadeOutAsync(int departure, TimeSpan hold)
     {
-        await Motion.Animate(this, OpacityProperty, 1, 0, Motion.Normal, leaving: true, hold: true);
-        if (!_leaving)
+        await Motion.Animate(this, OpacityProperty, 1, 0, Motion.Normal, leaving: true, hold: true, delay: hold);
+        if (departure != _departure)
         {
             return;
         }
@@ -231,8 +272,7 @@ public sealed class SkeletonPlaceholder : Control
             if (!_ticking)
             {
                 _ticking = true;
-                _start = null;
-                RequestFrame();
+                _ = Motion.Tween(this, ElapsedProperty, 0, 3600, TimeSpan.FromHours(1), t => t, hold: true);
             }
         }
         else
@@ -241,20 +281,9 @@ public sealed class SkeletonPlaceholder : Control
         }
     }
 
-    private void StopTicking() => _ticking = false;
-
-    private void RequestFrame() => TopLevel.GetTopLevel(this)?.RequestAnimationFrame(OnFrame);
-
-    private void OnFrame(TimeSpan now)
+    private void StopTicking()
     {
-        if (!_ticking)
-        {
-            return;
-        }
-
-        _start ??= now;
-        _elapsed = now - _start.Value;
-        InvalidateVisual();
-        RequestFrame();
+        _ticking = false;
+        Motion.Stop(this, ElapsedProperty);
     }
 }

@@ -31,7 +31,12 @@
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Template">
                     <ControlTemplate>
-                        <Grid>
+                        <Grid x:Name="Frame" RenderTransform="none" RenderTransformOrigin="50%,50%">
+                            <Grid.Transitions>
+                                <Transitions>
+                                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                </Transitions>
+                            </Grid.Transitions>
                             <Border x:Name="Face" Background="{DynamicResource Blocker.Fill}" CornerRadius="{StaticResource Blocker.Radius.Control}" IsHitTestVisible="False" />
                             <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0">
                                 <Border.Transitions>
@@ -69,6 +74,14 @@
                         </Grid>
                     </ControlTemplate>
                 </Setter>
+                <Style Selector="^:pressed /template/ Grid#Frame">
+                    <Setter Property="RenderTransform" Value="scale(0.96)" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                        </Transitions>
+                    </Setter>
+                </Style>
                 <Style Selector="^:pointerover /template/ Border#Hover">
                     <Setter Property="Opacity" Value="1" />
                 </Style>
@@ -178,7 +191,13 @@
                 <Setter Property="Padding" Value="8,0" />
                 <Setter Property="Template">
                     <ControlTemplate>
-                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource Blocker.Radius.Control}" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource Blocker.Radius.Control}" Padding="{TemplateBinding Padding}"
+                                RenderTransform="none" RenderTransformOrigin="50%,50%">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
+                                </Transitions>
+                            </Border.Transitions>
                             <Grid>
                                 <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" IsHitTestVisible="False">
                                     <Border.Transitions>
@@ -199,6 +218,14 @@
                 </Style>
                 <Style Selector="^:pressed /template/ Border#Hover">
                     <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="^:pressed /template/ Border#Root">
+                    <Setter Property="RenderTransform" Value="scale(0.95)" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                        </Transitions>
+                    </Setter>
                 </Style>
                 <Style Selector="^:disabled /template/ Border#Root">
                     <Setter Property="Opacity" Value="0.38" />

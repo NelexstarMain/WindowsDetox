@@ -9,6 +9,10 @@
         <Setter Property="ClipToBounds" Value="False" />
     </Style>
 
+    <Style Selector="ContextMenu, MenuFlyoutPresenter, FlyoutPresenter, ToolTip, ComboBox /template/ Border#PopupBorder">
+        <Setter Property="ctrl:PopupMotion.Unfold" Value="True" />
+    </Style>
+
     <Style Selector="CheckBox:checked TextBlock.taskLabel">
         <Setter Property="Foreground" Value="{DynamicResource Blocker.Text.Muted}" />
     </Style>
@@ -290,6 +294,8 @@
                         <Grid>
                             <Border x:Name="FocusRing"
                                     Margin="0"
+                                    RenderTransform="scale(0.96, 0.86)"
+                                    RenderTransformOrigin="50%,50%"
                                     BorderBrush="{DynamicResource Blocker.Focus.Ring}"
                                     BorderThickness="3"
                                     CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}"
@@ -298,6 +304,7 @@
                                 <Border.Transitions>
                                     <Transitions>
                                         <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
                                     </Transitions>
                                 </Border.Transitions>
                             </Border>
@@ -306,12 +313,14 @@
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}"
+                                    BoxShadow="inset 0 0 0 0 #00000000"
                                     RenderTransform="none"
                                     RenderTransformOrigin="50%,50%">
                                 <Border.Transitions>
                                     <Transitions>
                                         <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
                                         <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                        <BoxShadowsTransition Property="BoxShadow" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
                                     </Transitions>
                                 </Border.Transitions>
                                 <Grid>
@@ -326,6 +335,9 @@
                                             </Transitions>
                                         </Border.Transitions>
                                     </Border>
+                                    <ctrl:Glint IsActive="{TemplateBinding IsPointerOver}"
+                                                Surface="{TemplateBinding Background}"
+                                                CornerRadius="{Binding $self.Bounds.Height, Converter={x:Static ctrl:CapsuleRadiusConverter.Instance}}" />
                                     <ContentPresenter x:Name="PART_ContentPresenter"
                                                       Padding="{TemplateBinding Padding}"
                                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -350,9 +362,11 @@
                 </Style>
                 <Style Selector="^:pressed /template/ Border#Root">
                     <Setter Property="RenderTransform" Value="scale(0.96)" />
+                    <Setter Property="BoxShadow" Value="inset 0 1 5 0 #33000000" />
                     <Setter Property="Transitions">
                         <Transitions>
                             <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                            <BoxShadowsTransition Property="BoxShadow" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
                         </Transitions>
                     </Setter>
                 </Style>
@@ -365,6 +379,7 @@
                 </Style>
                 <Style Selector="^:focus-visible /template/ Border#FocusRing">
                     <Setter Property="Opacity" Value="1" />
+                    <Setter Property="RenderTransform" Value="none" />
                 </Style>
             </ControlTheme>
 
@@ -546,6 +561,25 @@
                 <Setter Property="Padding" Value="16,0" />
                 <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Input}" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Style Selector="^ /template/ Border#PART_BorderElement">
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                            <BrushTransition Property="BorderBrush" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                            <ThicknessTransition Property="BorderThickness" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ListBoxItem}" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                        </Transitions>
+                    </Setter>
+                </Style>
             </ControlTheme>
 
             <ControlTheme x:Key="{x:Type NumericUpDown}" TargetType="NumericUpDown" BasedOn="{StaticResource {x:Type NumericUpDown}}">
@@ -765,21 +799,12 @@
                                         </Transitions>
                                     </Border.Transitions>
                                     <Panel x:Name="PART_MovingKnobs" HorizontalAlignment="Left">
-                                    <Border x:Name="Thumb"
-                                            Width="18"
-                                            Height="18"
-                                            Background="{DynamicResource Blocker.Border.Strong}"
-                                            CornerRadius="9"
-                                            HorizontalAlignment="Left"
-                                            RenderTransform="translate(2.5px, 0px) scale(0.8889)"
-                                            RenderTransformOrigin="50%,50%">
-                                        <Border.Transitions>
-                                            <Transitions>
-                                                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.Spring}" />
-                                                <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                            </Transitions>
-                                        </Border.Transitions>
-                                    </Border>
+                                        <ctrl:SwitchKnob x:Name="Thumb"
+                                                         IsOn="{TemplateBinding IsChecked}"
+                                                         IsPressed="{TemplateBinding IsPressed}"
+                                                         Knob="{DynamicResource Blocker.Border.Strong}"
+                                                         KnobOn="{DynamicResource Blocker.Text.OnAccent}"
+                                                         Fill="{DynamicResource Blocker.Accent}" />
                                     </Panel>
                                 </Border>
                             </Panel>
@@ -793,17 +818,6 @@
                         </StackPanel>
                     </ControlTemplate>
                 </Setter>
-                <Style Selector="^:pressed /template/ Border#Thumb">
-                    <Setter Property="RenderTransform" Value="translate(2.5px, 0px) scale(1)" />
-                </Style>
-                <Style Selector="^:checked /template/ Border#Track">
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Accent}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
-                </Style>
-                <Style Selector="^:checked /template/ Border#Thumb">
-                    <Setter Property="RenderTransform" Value="translate(20.5px, 0px) scale(1)" />
-                    <Setter Property="Background" Value="{DynamicResource Blocker.Text.OnAccent}" />
-                </Style>
                 <Style Selector="^:disabled /template/ StackPanel#Root">
                     <Setter Property="Opacity" Value="0.38" />
                 </Style>
@@ -902,39 +916,41 @@
                                         <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Blocker.Motion.Exit}" Easing="{StaticResource Blocker.Motion.Spring}" />
                                     </Transitions>
                                 </Grid.Transitions>
-                                <Border x:Name="Box" Background="Transparent" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1.5" CornerRadius="7">
-                                    <Border.Transitions>
-                                        <Transitions>
-                                            <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                            <BrushTransition Property="BorderBrush" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                        </Transitions>
-                                    </Border.Transitions>
-                                    <!-- The dash is as long as the tick (about 6.8 stroke widths): offset by one dash it is hidden, at zero it is drawn. -->
-                                    <Path x:Name="Tick"
-                                          Data="M 4.2,8.8 L 7.2,11.8 L 12.8,5.3"
-                                          Stroke="{DynamicResource Blocker.Text.OnAccent}"
-                                          StrokeThickness="2"
-                                          StrokeLineCap="Round"
-                                          StrokeJoin="Round"
-                                          StrokeDashArray="6.8,6.8"
-                                          StrokeDashOffset="6.8"
-                                          Opacity="0">
-                                        <Path.Transitions>
+                                <Grid x:Name="Swell" ctrl:CheckPop.IsChecked="{TemplateBinding IsChecked}">
+                                    <Border x:Name="Box" Background="Transparent" BorderBrush="{DynamicResource Blocker.Border.Strong}" BorderThickness="1.5" CornerRadius="7">
+                                        <Border.Transitions>
                                             <Transitions>
-                                                <DoubleTransition Property="StrokeDashOffset" Delay="{StaticResource Blocker.Motion.TickDelay}" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                                <DoubleTransition Property="Opacity" Delay="{StaticResource Blocker.Motion.TickDelay}" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                                <BrushTransition Property="Background" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                                <BrushTransition Property="BorderBrush" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
                                             </Transitions>
-                                        </Path.Transitions>
-                                    </Path>
-                                </Border>
-                                <Border x:Name="HoverEdge" BorderBrush="{DynamicResource Blocker.Text.Muted}" BorderThickness="1.5" CornerRadius="7" IsHitTestVisible="False" Opacity="0">
-                                    <Border.Transitions>
-                                        <Transitions>
-                                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                        </Transitions>
-                                    </Border.Transitions>
-                                </Border>
-                                <Border x:Name="FocusRing" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3" CornerRadius="9" IsHitTestVisible="False" Opacity="0" />
+                                        </Border.Transitions>
+                                        <!-- The dash is as long as the tick (about 6.8 stroke widths): offset by one dash it is hidden, at zero it is drawn. -->
+                                        <Path x:Name="Tick"
+                                              Data="M 4.2,8.8 L 7.2,11.8 L 12.8,5.3"
+                                              Stroke="{DynamicResource Blocker.Text.OnAccent}"
+                                              StrokeThickness="2"
+                                              StrokeLineCap="Round"
+                                              StrokeJoin="Round"
+                                              StrokeDashArray="6.8,6.8"
+                                              StrokeDashOffset="6.8"
+                                              Opacity="0">
+                                            <Path.Transitions>
+                                                <Transitions>
+                                                    <DoubleTransition Property="StrokeDashOffset" Delay="{StaticResource Blocker.Motion.TickDelay}" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                                    <DoubleTransition Property="Opacity" Delay="{StaticResource Blocker.Motion.TickDelay}" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                                </Transitions>
+                                            </Path.Transitions>
+                                        </Path>
+                                    </Border>
+                                    <Border x:Name="HoverEdge" BorderBrush="{DynamicResource Blocker.Text.Muted}" BorderThickness="1.5" CornerRadius="7" IsHitTestVisible="False" Opacity="0">
+                                        <Border.Transitions>
+                                            <Transitions>
+                                                <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                                            </Transitions>
+                                        </Border.Transitions>
+                                    </Border>
+                                    <Border x:Name="FocusRing" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3" CornerRadius="9" IsHitTestVisible="False" Opacity="0" />
+                                </Grid>
                             </Grid>
                             <ContentPresenter x:Name="PART_ContentPresenter"
                                               Grid.Column="1"
@@ -959,6 +975,14 @@
                 <Style Selector="^:checked /template/ Border#Box">
                     <Setter Property="Background" Value="{DynamicResource Blocker.Accent}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Accent}" />
+                </Style>
+                <Style Selector="^:unchecked /template/ Path#Tick">
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <DoubleTransition Property="StrokeDashOffset" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Press}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
+                        </Transitions>
+                    </Setter>
                 </Style>
                 <Style Selector="^:checked /template/ Path#Tick">
                     <Setter Property="StrokeDashOffset" Value="0" />
