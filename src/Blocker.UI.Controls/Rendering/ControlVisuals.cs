@@ -97,7 +97,7 @@ internal static class ControlVisuals
 
     internal static Control BuildTickBox(UiVisualBuilder owner, UiToggle node)
     {
-        var label = Styled(new TextBlock { Text = node.Label }, "Blocker.Text.TaskLabel");
+        var label = Styled(new TextBlock { Text = node.Label, Classes = { "taskLabel" } }, "Blocker.Text.TaskLabel");
         object content = label;
         if (!string.IsNullOrEmpty(node.Description))
         {

@@ -34,15 +34,18 @@ internal sealed class UiVisualBuilder
     /// border, background, padding or header (title, subtitle and icon are always dropped, the host draws the identity), and stat
     /// tiles render as value and label without a tile.
     /// </param>
+    /// <param name="hostTitle">
+    /// Name the host gives a flat card. The card then gets one header row: its own title (or that of its first child) or else this name,
+    /// with a leading progress node as a ring or the arrows of a leading month grid at the right.
+    /// </param>
     /// <param name="timeGridState">View state that survives re-renders (time grid scroll position); a fresh one when omitted.</param>
     /// <param name="animateArrival">Whether charts and progress bars play their arrival (grow from zero, fade in); only the first render of a view does.</param>
-    /// <param name="tone">The tone of the widget that hosts the tree; none outside widgets.</param>
-    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, TimeGridViewState? timeGridState = null, bool animateArrival = false, WidgetTone tone = WidgetTone.None)
+    public UiVisualBuilder(Action<UiAction> raise, bool flat = false, string? hostTitle = null, TimeGridViewState? timeGridState = null, bool animateArrival = false)
     {
         _raise = raise;
-        Tone = tone;
         _animateArrival = animateArrival;
         Flat = flat;
+        HostTitle = hostTitle;
         _timeGridState = timeGridState ?? new TimeGridViewState();
         _previousToggles = _timeGridState.Toggles;
         _timeGridState.Toggles = _toggles;
@@ -52,9 +55,17 @@ internal sealed class UiVisualBuilder
 
     internal bool Flat { get; }
 
-    internal WidgetTone Tone { get; }
+    internal string? HostTitle { get; }
 
-    internal WidgetTone HeroTone => Tone == WidgetTone.None ? WidgetTone.Neutral : Tone;
+    /// <summary>Builds the header ring of <paramref name="progress"/>; it turns from the value of the previous render to the new one.</summary>
+    internal ProgressRing BuildRing(UiProgress progress)
+    {
+        double share = ChartScale.Ratio(progress.Value, progress.Maximum);
+        var ring = new ProgressRing { Text = ProgressRing.Label(progress.Value, progress.Maximum) };
+        ring.TurnTo(_timeGridState.RingShare ?? (_animateArrival ? 0 : share), share);
+        _timeGridState.RingShare = share;
+        return ring;
+    }
 
     internal bool TakeHeroSlot()
     {
@@ -160,8 +171,8 @@ internal sealed class UiVisualBuilder
         UiText text => TextVisuals.BuildText(this, text),
         UiStatTile tile => TextVisuals.BuildStatTile(this, tile, insideCard),
         UiProgress progress => TextVisuals.BuildProgress(progress, _animateArrival),
-        UiBarChart chart => ChartVisuals.BuildBarChart(chart, _animateArrival),
-        UiLineChart chart => ChartVisuals.BuildLineChart(chart, _animateArrival),
+        UiBarChart chart => ChartVisuals.BuildBarChart(chart, _animateArrival, Flat),
+        UiLineChart chart => ChartVisuals.BuildLineChart(chart, _animateArrival, Flat),
         UiDonutChart donut => ChartVisuals.BuildDonutChart(donut, _animateArrival),
         UiHeatmap heatmap => ChartVisuals.BuildHeatmap(heatmap, _animateArrival),
         UiMonthGrid month => MonthGridVisuals.BuildMonthGrid(this, month),

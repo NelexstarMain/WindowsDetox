@@ -21,14 +21,6 @@ internal sealed class ComponentSheet
     private static readonly string[] StateTitles = ["Normal", "MouseOver", "Pressed", "Disabled", "Focused"];
     private static readonly string[] TextKeys = ["Display", "Title", "CardTitle", "Body", "Subtitle", "Caption", "Clock", "Mono", "MonoSmall", "Code", "MonoLarge", "TaskLabel"];
 
-    private static readonly (string Name, string Fill, string On, ExpressiveShape Badge, ExpressiveShape Hero)[] ToneSet =
-    [
-        ("Olive", "Blocker.Primary.Container", "Blocker.On.Primary.Container", ExpressiveShape.Cookie9, ExpressiveShape.Pill),
-        ("Steel", "Blocker.Secondary.Container", "Blocker.On.Secondary.Container", ExpressiveShape.Flower, ExpressiveShape.Arch),
-        ("Lavender", "Blocker.Tertiary.Container", "Blocker.On.Tertiary.Container", ExpressiveShape.SoftBurst, ExpressiveShape.Squircle),
-        ("Neutral", "Blocker.Neutral.Container", "Blocker.On.Neutral.Container", ExpressiveShape.Cookie4, ExpressiveShape.Pill),
-    ];
-
     private readonly List<(Control Sample, TextBlock Caption)> _samples = [];
     private readonly List<(Control Control, string PseudoClass)> _forced = [];
 
@@ -36,7 +28,7 @@ internal sealed class ComponentSheet
     {
         Control[][] columns =
         [
-            [CanvasAndGlass(), Shapes(), Tones(), WavyProgressSection(), Colours(), Spacing(), TypeRamp(), Surfaces()],
+            [CardSurfaces(), Progress(), Colours(), Spacing(), TypeRamp(), Surfaces()],
             [Buttons(), Inputs(), Selection(), PluginSettingsSection()],
             [Navigation(), Feedback(), PluginNodes()],
         ];
@@ -67,7 +59,7 @@ internal sealed class ComponentSheet
             Position = new PixelPoint(0, 0),
             ShowInTaskbar = false,
             WindowDecorations = WindowDecorations.None,
-            Background = Brush("Blocker.Canvas.Blobs"),
+            Background = Brush("Blocker.Bg.Canvas"),
             Content = page,
         };
     }
@@ -100,7 +92,7 @@ internal sealed class ComponentSheet
 
     private static IEnumerable<object> KeysOf(IResourceProvider provider) => provider is ResourceDictionary dictionary
         ? dictionary.Keys.Concat(dictionary.MergedDictionaries.SelectMany(KeysOf))
-            .Concat(dictionary.ThemeDictionaries.TryGetValue(ThemeVariant.Dark, out IThemeVariantProvider? dark) ? KeysOf(dark) : [])
+            .Concat(dictionary.ThemeDictionaries.TryGetValue(ThemeVariant.Default, out IThemeVariantProvider? light) ? KeysOf(light) : [])
         : [];
 
     private static IEnumerable<object> StyleKeys(IStyle style) => KeysOf(style switch { Styles styles => styles.Resources, StyleBase single => single.Resources, _ => new ResourceDictionary() }).Concat(style.Children.SelectMany(StyleKeys));
@@ -159,88 +151,38 @@ internal sealed class ComponentSheet
 
     private static GlyphIcon Glyph(UiIcon icon, IBrush? foreground = null) => new() { Icon = icon, Size = 16, Foreground = foreground };
 
-    private Control CanvasAndGlass()
+    private Control CardSurfaces()
     {
-        StackPanel panelBody = new();
-        panelBody.Children.Add(Text("Glass panel", "Blocker.Text.CardTitle"));
-        panelBody.Children.Add(Text("Fill 5 %, edge lit from above", "Blocker.Text.Subtitle"));
-        Border panel = new() { Theme = Theme("Blocker.Panel"), Width = 260, Height = 120, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(24), Child = panelBody };
-        StackPanel widgetBody = new();
-        widgetBody.Children.Add(Text("Widget", "Blocker.Text.CardTitle"));
-        TextBlock hero = Text("4h 20m", "Blocker.Text.Hero");
-        hero.Foreground = Brush("Blocker.On.Primary.Container");
-        widgetBody.Children.Add(new ShapeBadge { Shape = ExpressiveShape.Pill, Fill = Brush("Blocker.Primary.Container"), Foreground = Brush("Blocker.On.Primary.Container"), Height = 56, Margin = new Thickness(0, 12, 0, 0), Content = hero });
-        Border widget = new() { Theme = Theme("Blocker.Widget"), Width = 220, Height = 150, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(24), Child = widgetBody };
-        Grid stage = new() { Width = 560, Height = 300 };
-        stage.Children.Add(panel);
-        stage.Children.Add(widget);
-        Border canvas = new() { Width = 560, Height = 300, Background = Brush("Blocker.Canvas.Blobs"), CornerRadius = Res<CornerRadius>("Blocker.Radius.Panel"), Child = stage };
-        return Section("Canvas & glass", Sample(canvas, "Canvas.Blobs + Blocker.Panel + Blocker.Widget (Glass.Shadow)"));
-    }
-
-    private Control Shapes()
-    {
-        List<Control> sections = [];
-        foreach ((string name, string fill, string on, _, _) in ToneSet)
+        List<Control> cards = [];
+        foreach (UiSurface surface in Enum.GetValues<UiSurface>())
         {
-            List<Control> cells = [];
-            foreach (ExpressiveShape shape in Enum.GetValues<ExpressiveShape>())
-            {
-                TextBlock number = Text("42", "Blocker.Text.CardTitle");
-                number.Foreground = Brush(on);
-                ShapeBadge badge = new() { Shape = shape, Fill = Brush(fill), Width = 64, Height = 64, Content = number };
-                StackPanel cell = new() { Width = 76, Margin = new Thickness(0, 0, 0, 8) };
-                cell.Children.Add(badge);
-                TextBlock caption = Label(shape.ToString());
-                caption.Margin = new Thickness(0, 4, 0, 0);
-                cell.Children.Add(caption);
-                cells.Add(cell);
-            }
-
-            sections.Add(Label(name, brush: "Blocker.Text.Secondary"));
-            sections.Add(Wrap([.. cells]));
+            UiCard card = new([Ui.Stat("Focus", "1 h 30 min"), new UiProgress(35, 100, "Done")], surface.ToString()) { Surface = surface };
+            cards.Add(Sample(new UiNodeView { Node = card, Width = 260 }, "UiSurface." + surface));
         }
 
-        return Section("Shapes (64 px, four tone containers)", [.. sections]);
+        return Section("Card surfaces", Wrap([.. cards]));
     }
 
-    private Control Tones()
-    {
-        List<Control> cells = [];
-        foreach ((string name, string fill, string on, ExpressiveShape badgeShape, ExpressiveShape heroShape) in ToneSet)
-        {
-            StackPanel row = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 24, 12) };
-            row.Children.Add(new ShapeBadge { Shape = badgeShape, Fill = Brush(fill), Width = 32, Height = 32, Margin = new Thickness(0, 0, 12, 0), Content = Glyph(UiIcon.Clock, Brush(on)) });
-            TextBlock hero = Text("42", "Blocker.Text.Hero");
-            hero.Foreground = Brush(on);
-            row.Children.Add(new ShapeBadge { Shape = heroShape, Fill = Brush(fill), Height = 56, MinWidth = 96, Padding = new Thickness(20, 0, 20, 0), Content = hero });
-            cells.Add(Sample(row, name));
-        }
-
-        return Section("Tones (badge + hero shape)", Wrap([.. cells]));
-    }
-
-    private Control WavyProgressSection()
+    private Control Progress()
     {
         List<Control> rows = [];
-        foreach ((string label, double value, bool indeterminate) in new[] { ("0 %", 0.0, false), ("35 %", 35.0, false), ("100 %", 100.0, false), ("Indeterminate", 0.0, true) })
+        foreach (double value in new[] { 0.0, 35, 100 })
         {
-            WavyProgress bar = new() { Width = 360, Value = value, IsIndeterminate = indeterminate };
-            rows.Add(Sample(bar, label));
+            rows.Add(Sample(new ProgressBar { Theme = Theme("Blocker.ProgressBar"), Width = 360, Maximum = 100, Value = value }, FormattableString.Invariant($"{value} %")));
         }
 
-        return Section("Wavy progress", [.. rows]);
+        return Section("Progress", [.. rows]);
     }
 
     private Control Colours()
     {
         List<Control> cells = [];
-        foreach (string key in Keys(k => k.StartsWith("Blocker.", StringComparison.Ordinal) && k.EndsWith(".Color", StringComparison.Ordinal)))
+        foreach (string key in Keys(k => k.StartsWith("Blocker.", StringComparison.Ordinal) && Application.Current!.TryGetResource(k, ThemeVariant.Light, out object? value) && value is ISolidColorBrush))
         {
-            Color color = Res<Color>(key);
+            Color color = Res<ISolidColorBrush>(key).Color;
             Border swatch = new() { Width = 48, Height = 32, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(color), BorderBrush = Brush("Blocker.Border.Strong"), BorderThickness = new Thickness(1) };
             StackPanel text = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0) };
-            text.Children.Add(Label(key["Blocker.".Length..^".Color".Length], "Blocker.Text.Caption", "Blocker.Text.Secondary"));
+            text.Children.Add(Label(key["Blocker.".Length..], "Blocker.Text.Caption", "Blocker.Text.Secondary"));
             text.Children.Add(Label(color.ToString()));
             StackPanel swatchCell = Sample(swatch);
             swatchCell.Margin = new Thickness(0);
@@ -445,7 +387,7 @@ internal sealed class ComponentSheet
         close.Margin = new Thickness(0, 14, 12, 0);
         note.Children.Add(close);
         note.Children.Add(words);
-        Border snackbar = new() { Width = 380, Background = Brush("Blocker.Bg.Raised"), BorderBrush = Brush("Blocker.Glass.Stroke"), BorderThickness = new Thickness(1), CornerRadius = Res<CornerRadius>("Blocker.Radius.Menu"), Child = note };
+        Border snackbar = new() { Width = 380, Background = Brush("Blocker.Bg.Raised"), BorderBrush = Brush("Blocker.Border.Subtle"), BorderThickness = new Thickness(1), CornerRadius = Res<CornerRadius>("Blocker.Radius.Menu"), Child = note };
         Border divider = new() { Theme = Theme("Blocker.SectionDivider"), Width = 300, Height = 1 };
         ScrollViewer scroll = new() { Width = 300, Height = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, Content = Text(string.Join("\n", Enumerable.Range(1, 12).Select(i => $"List line {i}")), "Blocker.Text.Body") };
         SkeletonPlaceholder rows = new() { Shape = SkeletonShape.Rows, Width = 360, Height = 120 };
@@ -480,7 +422,7 @@ internal sealed class ComponentSheet
         buttons.Children.Add(new Button { Theme = Theme("Blocker.Dialog.CancelButton"), Content = "Keep going" });
         buttons.Children.Add(new Button { Theme = Theme("Blocker.Dialog.PrimaryButton"), Content = "End session" });
         dialog.Children.Add(buttons);
-        Border dialogCard = new() { Width = 420, Background = Brush("Blocker.Bg.Raised"), BorderBrush = Brush("Blocker.Glass.Stroke"), BorderThickness = new Thickness(1), CornerRadius = Res<CornerRadius>("Blocker.Radius.Dialog"), Child = dialog };
+        Border dialogCard = new() { Width = 420, Background = Brush("Blocker.Bg.Raised"), BorderBrush = Brush("Blocker.Border.Subtle"), BorderThickness = new Thickness(1), CornerRadius = Res<CornerRadius>("Blocker.Radius.Dialog"), Child = dialog };
         return Section("Surfaces", Wrap(Sample(card, "CardBorder (transparent)"), Sample(inset, "InsetBorder (transparent)")), Wrap(Sample(GroupedList(), "Text.Section + GroupedList"), Sample(Panel(), "Blocker.Panel")), Wrap(Sample(dialogCard, "Dialog card replica")));
     }
 

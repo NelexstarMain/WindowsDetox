@@ -10,8 +10,6 @@ public class CalendarWidgetTests
 {
     private static readonly int Today = Kit.D(2026, 1, 1);
 
-    private static UiProgress Bar(UiNode root) => Kit.Descendants(root).OfType<UiProgress>().Single();
-
     private static UiMonthGrid Month(UiNode root) => Kit.Descendants(root).OfType<UiMonthGrid>().Single();
 
     [Fact]
@@ -29,7 +27,7 @@ public class CalendarWidgetTests
         Assert.Empty(Kit.Descendants(card).OfType<UiForm>());
         Assert.Empty(Kit.Descendants(card).OfType<UiStatTile>());
         Assert.Empty(Kit.Descendants(card).OfType<UiText>());
-        Assert.Single(Kit.Descendants(card).OfType<UiProgress>());
+        Assert.Empty(Kit.Descendants(card).OfType<UiProgress>());
         Assert.Empty(Kit.Descendants(card).OfType<UiBarChart>());
     }
 
@@ -42,32 +40,6 @@ public class CalendarWidgetTests
     }
 
     [Fact]
-    public async Task A_started_session_fills_the_bar_with_the_time_already_spent()
-    {
-        var rig = await Rig.CreateAsync();
-        CalendarEntry s = await rig.AddSessionTodayAsync("Deep work", 8 * 60, 240);
-        _ = await rig.Store.RecordAsync($"{s.Id}:{Today}", SessionOutcome.Started, Kit.Start.AddHours(-1).ToUnixTimeSeconds(), CancellationToken.None);
-
-        UiProgress bar = Bar(await rig.WidgetAsync());
-
-        Assert.Equal((3600, 4 * 3600, UiTone.Accent), (bar.Value, bar.Maximum, bar.Tone));
-    }
-
-    [Fact]
-    public async Task A_missed_session_does_not_count_as_the_running_one()
-    {
-        var rig = await Rig.CreateAsync();
-        CalendarEntry missed = await rig.AddSessionTodayAsync("Missed one", 9 * 60 + 5, 60);
-        _ = await rig.AddSessionTodayAsync("Next one", 15 * 60, 60);
-        _ = await rig.Store.RecordAsync($"{missed.Id}:{Today}", SessionOutcome.Missed, Kit.Start.ToUnixTimeSeconds(), CancellationToken.None);
-
-        UiProgress bar = Bar(await rig.WidgetAsync());
-
-        Assert.Equal(2, bar.Maximum);
-        Assert.True(bar.Value < bar.Maximum);
-    }
-
-    [Fact]
     public async Task The_rich_widget_orders_content_by_importance()
     {
         var rig = await Rig.CreateAsync();
@@ -77,9 +49,9 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.WidgetAsync();
 
-        Assert.Equal([typeof(UiProgress), typeof(UiMonthGrid), typeof(UiToggle)], card.Children.Select(c => c.GetType()));
-        Assert.Equal("Water plants", Assert.IsType<UiToggle>(card.Children[2]).Label);
-        Assert.Equal(new UiProgress(0, 2, null, UiTone.Accent), card.Children[0]);
+        Assert.Equal([typeof(UiMonthGrid), typeof(UiToggle)], card.Children.Select(c => c.GetType()));
+        UiToggle task = Assert.IsType<UiToggle>(card.Children[1]);
+        Assert.Equal(("Water plants", UiToggleStyle.Checkbox), (task.Label, task.Style));
     }
 
     [Fact]
@@ -111,7 +83,6 @@ public class CalendarWidgetTests
         UiCard card = await rig.WidgetAsync();
 
         Assert.Empty(Kit.Descendants(card).OfType<UiText>());
-        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), Bar(card));
         Assert.Equal(35, Month(card).Cells.Count);
         Assert.All(Month(card).Cells, c => Assert.Equal(0, c.Markers));
     }
@@ -236,7 +207,7 @@ public class CalendarWidgetTests
 
         UiCard card = await rig.WidgetAsync();
 
-        Assert.Equal(new UiProgress(0, 1, null, UiTone.Accent), Bar(card));
+        Assert.Equal(1, Month(card).Cells.Single(c => c.IsToday).Markers);
     }
 }
 

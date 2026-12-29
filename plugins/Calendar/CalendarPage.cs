@@ -73,7 +73,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
 
     private static string Truncate(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + ".";
 
-    private static UiStack CalendarCard(CalendarView view, CalendarUiState state)
+    private static UiCard CalendarCard(CalendarView view, CalendarUiState state)
     {
         CalendarMode mode = state.Mode;
         int anchor = state.Anchor ?? view.Today;
@@ -89,7 +89,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
         {
             AddMessage(body, state);
             body.Add(MonthGrid(view, anchor, state.Anchor ?? view.Today, CalendarIds.DayPrefix, compact: false, trim: false, title: null, previousId: null, nextId: null, chips: true));
-            return new UiStack(body);
+            return Ui.Card([.. body]);
         }
 
         int[] columns = CalendarGrid.Columns(mode, anchor, sunday);
@@ -112,7 +112,7 @@ public sealed class CalendarPage(CalendarStore store, CalendarUiState state, Cal
             body.Add(panel);
         }
 
-        return new UiStack(body);
+        return Ui.Card([.. body]);
     }
 
     private static void AddMessage(List<UiNode> body, CalendarUiState state)

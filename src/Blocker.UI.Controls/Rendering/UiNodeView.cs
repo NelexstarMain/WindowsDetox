@@ -22,11 +22,11 @@ public sealed class UiNodeView : ContentControl
     /// <summary>Identifies the <see cref="IsFlat"/> styled property.</summary>
     public static readonly StyledProperty<bool> IsFlatProperty = AvaloniaProperty.Register<UiNodeView, bool>(nameof(IsFlat));
 
+    /// <summary>Identifies the <see cref="HostTitle"/> styled property.</summary>
+    public static readonly StyledProperty<string?> HostTitleProperty = AvaloniaProperty.Register<UiNodeView, string?>(nameof(HostTitle));
+
     /// <summary>Identifies the <see cref="IsGrouped"/> styled property.</summary>
     public static readonly StyledProperty<bool> IsGroupedProperty = AvaloniaProperty.Register<UiNodeView, bool>(nameof(IsGrouped));
-
-    /// <summary>Identifies the <see cref="Tone"/> styled property.</summary>
-    public static readonly StyledProperty<WidgetTone> ToneProperty = AvaloniaProperty.Register<UiNodeView, WidgetTone>(nameof(Tone), WidgetTone.None);
 
     private readonly TimeGridViewState _timeGridState = new();
 
@@ -38,8 +38,8 @@ public sealed class UiNodeView : ContentControl
     {
         NodeProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
         IsFlatProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
+        HostTitleProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
         IsGroupedProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
-        ToneProperty.Changed.AddClassHandler<UiNodeView>((view, _) => view.RequestRebuild());
     }
 
     /// <summary>Initializes a new instance of the <see cref="UiNodeView"/> class.</summary>
@@ -65,7 +65,7 @@ public sealed class UiNodeView : ContentControl
 
     /// <summary>
     /// Gets or sets whether the tree is drawn flat, for content the host already places on its own surface (dashboard widgets):
-    /// <see cref="UiCard"/> renders without border, background, padding and header (its title, subtitle and icon are always dropped)
+    /// <see cref="UiCard"/> renders without border, background and padding, with the header described at <see cref="HostTitle"/>,
     /// and <see cref="UiStatTile"/> without its tile, so nothing is boxed inside the host's surface.
     /// </summary>
     public bool IsFlat
@@ -75,20 +75,23 @@ public sealed class UiNodeView : ContentControl
     }
 
     /// <summary>
+    /// Gets or sets the name the host gives a flat <see cref="UiCard"/>. With it the card gets one header row: its own title or that of
+    /// its first child, else this name; a leading unlabelled progress bar becomes a ring there and a leading month grid puts its arrows there.
+    /// </summary>
+    public string? HostTitle
+    {
+        get => GetValue(HostTitleProperty);
+        set => SetValue(HostTitleProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets whether the root's children are drawn as the rows of one iOS grouped list (a settings section): a label with
-    /// a control on its right per row, rows 52 high and separated by inset hairlines inside one panel.
+    /// a control on its right per row, separated by inset hairlines. The host draws the panel around them.
     /// </summary>
     public bool IsGrouped
     {
         get => GetValue(IsGroupedProperty);
         set => SetValue(IsGroupedProperty, value);
-    }
-
-    /// <summary>Gets or sets the tone of the widget that hosts the tree: its first stat becomes a hero value in this tone's shape.</summary>
-    public WidgetTone Tone
-    {
-        get => GetValue(ToneProperty);
-        set => SetValue(ToneProperty, value);
     }
 
     private void ReleasePointer()
@@ -135,7 +138,7 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, _timeGridState, arriving, Tone);
+        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, HostTitle, _timeGridState, arriving);
         Control visual = IsGrouped && node is not UiPage ? builder.BuildGrouped(node) : builder.Build(node);
         string? previousPage = _shownPage;
         _shownPage = (node as UiPage)?.Title;

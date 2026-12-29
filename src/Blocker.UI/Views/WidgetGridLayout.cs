@@ -16,6 +16,11 @@ internal static class WidgetGridLayout
     /// <summary>Most columns the board uses, however wide the window is.</summary>
     public const int MaxColumns = 4;
 
+    /// <summary>Rows of the session card.</summary>
+    public const int LeadRows = 2;
+
+    private const int LeadColumnSpan = 2;
+
     /// <summary>Gets the number of columns that fit <paramref name="width"/> (at least one).</summary>
     /// <param name="width">Available width in DIPs.</param>
     /// <returns>A value from 1 to <see cref="MaxColumns"/>.</returns>
@@ -78,6 +83,32 @@ internal static class WidgetGridLayout
     /// <param name="slots">The slots.</param>
     /// <returns>The row count, zero for none.</returns>
     public static int RowCount(IReadOnlyList<GridSlot> slots) => slots.Count == 0 ? 0 : slots.Max(s => s.Row + s.RowSpan);
+
+    /// <summary>Gets the columns the session card takes at the top left of the board.</summary>
+    public static int LeadColumns(int columns) => Math.Min(LeadColumnSpan, columns);
+
+    /// <summary>Gets the width of the session card on a board of the given width.</summary>
+    public static double LeadWidth(double width)
+    {
+        int columns = ColumnCount(width);
+        int lead = LeadColumns(columns);
+        return (lead * CellWidth(width, columns)) + ((lead - 1) * WidgetSpans.Gap);
+    }
+
+    /// <summary>Packs the widgets around the session card.</summary>
+    /// <param name="spans">Widget spans in board order.</param>
+    /// <param name="columns">Board columns.</param>
+    /// <param name="leadRows">Rows of the session card; zero when the board has none.</param>
+    public static GridSlot[] PackAround(IReadOnlyList<(int Cols, int Rows)> spans, int columns, int leadRows)
+    {
+        if (leadRows == 0)
+        {
+            return FillBottom(Pack(spans, columns));
+        }
+
+        GridSlot[] all = FillBottom(Pack([(LeadColumns(columns), leadRows), .. spans], columns));
+        return all[1..];
+    }
 
     /// <summary>Gets the height of <paramref name="rows"/> rows including the gaps between them.</summary>
     /// <param name="rows">Row count.</param>

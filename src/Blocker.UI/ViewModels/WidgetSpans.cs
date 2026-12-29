@@ -16,13 +16,13 @@ internal static class WidgetSpans
     /// <summary>Gap between cells in DIPs.</summary>
     public const double Gap = 16;
 
-    // Widget panel padding plus the host header (icon and name) and the gap below it, and the gap host content uses between flat nodes.
-    private const double ChromeHeight = 90;
+    // Widget panel padding plus the header row and the gap below it, and the gap host content uses between flat nodes.
+    private const double ChromeHeight = 92;
     private const double FlatGap = 10;
 
-    // Content may overrun a row by this much before another row is added: the cell clips and fades its bottom edge, and the estimate
-    // errs on the tall side, so a widget that nearly fits should start one row high instead of leaving a large empty area.
-    private const double Slack = 40;
+    // Content may overrun a row by this much before another row is added: charts and month grids shrink, whole rows that do not fit
+    // are left out, and the estimate errs on the tall side, so a widget that nearly fits should not leave a large empty area.
+    private const double Slack = 60;
 
     /// <summary>Gets the placement a widget starts with: one column, as many rows as its content needs.</summary>
     /// <param name="contribution">The widget.</param>
@@ -62,9 +62,10 @@ internal static class WidgetSpans
         UiText => 22,
         UiStatTile tile => 80 + (string.IsNullOrEmpty(tile.Caption) ? 0 : 26),
         UiProgress progress => string.IsNullOrEmpty(progress.Label) ? 6 : 30,
+        UiToggle { Style: UiToggleStyle.Checkbox } => 32,
         UiToggle toggle => 32 + (string.IsNullOrEmpty(toggle.Description) ? 0 : 18),
         UiButton => 34,
-        UiBarChart or UiLineChart => 130,
+        UiBarChart or UiLineChart => 200,
         UiDonutChart => 160,
         UiHeatmap => 150,
         UiTable table => 30 * (table.Rows.Count + 1),

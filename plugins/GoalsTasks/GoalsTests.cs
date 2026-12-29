@@ -503,9 +503,8 @@ public sealed class GoalsTests
         Assert.Equal("0 / 3 tasks today", page.Subtitle);
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
         Assert.DoesNotContain(Descendants(page).OfType<UiText>(), t => t.Text == "Goals & Tasks");
-        Assert.True(HasText(page, "Completed, 7 days"));
+        Assert.Equal([null, "Completed, 7 days"], Descendants(page).OfType<UiCard>().Select(card => card.Title));
         Assert.Empty(Descendants(page).OfType<UiStatTile>());
-        Assert.Empty(Descendants(page).OfType<UiCard>());
         Assert.Empty(Descendants(page).OfType<UiProgress>());
         UiTextField field = Assert.IsType<UiTextField>(Assert.Single(Single<UiForm>(page).Fields));
         Assert.Equal((GoalsPage.AddFieldId, GoalsLimits.MaxTaskLength), (field.Id, field.MaxLength));
@@ -704,7 +703,7 @@ public sealed class GoalsTests
             [new UiDataPoint("Sat", 0), new UiDataPoint("Sun", 0), new UiDataPoint("Mon", 0), new UiDataPoint("Tue", 0), new UiDataPoint("Wed", 0), new UiDataPoint("Thu", 1), new UiDataPoint("Today", 2)],
             chart.Points);
         Assert.Equal("done", chart.ValueSuffix);
-        Assert.True(HasText(rendered, "Completed, 7 days"));
+        Assert.Contains(Descendants(rendered).OfType<UiCard>(), card => card.Title == "Completed, 7 days");
     }
 
     [Fact]
@@ -774,7 +773,6 @@ public sealed class GoalsTests
         Assert.Empty(Descendants(card).OfType<UiGlyph>());
         Assert.Single(Descendants(card).OfType<UiCard>());
         Assert.Empty(Descendants(card).OfType<UiStatTile>());
-        Assert.Empty(Descendants(card).OfType<UiText>());
         Assert.Single(Descendants(card).OfType<UiProgress>());
         Assert.True(Descendants(card).OfType<UiToggle>().Count() <= GoalsWidget.VisibleTasks);
     }
@@ -792,36 +790,36 @@ public sealed class GoalsTests
     }
 
     [Fact]
-    public async Task The_widget_shows_the_next_three_open_tasks_and_lets_you_tick_them()
+    public async Task The_widget_keeps_a_ticked_task_in_its_place()
     {
         FakePluginContext ctx = await StartAsync();
-        foreach (string text in new[] { "a", "b", "c", "d", "e" })
+        foreach (string text in new[] { "a", "b", "c" })
         {
             await AddViaPageAsync(ctx, text);
         }
 
-        await ctx.SendActionAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), UiAction.Toggle("goals-done-1", true), CancellationToken.None);
+        await ctx.SendActionAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), UiAction.Toggle("goals-done-2", true), CancellationToken.None);
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
         Assert.Equal(new UiProgress(1, 3, null, UiTone.Accent), Single<UiProgress>(card));
-        Assert.Equal(["b", "c", "d"], Descendants(card).OfType<UiToggle>().Select(t => t.Label));
-        Assert.All(Descendants(card).OfType<UiToggle>(), t => Assert.False(t.IsOn));
-        Assert.Equal(["goals-done-2", "goals-done-3", "goals-done-4"], Descendants(card).OfType<UiToggle>().Select(t => t.Id));
+        Assert.Equal([("a", false), ("b", true), ("c", false)], Descendants(card).OfType<UiToggle>().Select(t => (t.Label, t.IsOn)));
     }
 
     [Fact]
-    public async Task The_widget_shows_no_tasks_when_every_task_is_done()
+    public async Task Open_tasks_come_first_when_not_all_fit()
     {
         FakePluginContext ctx = await StartAsync();
-        await AddViaPageAsync(ctx, "a");
-        await ctx.SendActionAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), UiAction.Toggle("goals-done-1", true), CancellationToken.None);
+        foreach (string text in new[] { "a", "b", "c", "d", "e", "f", "g" })
+        {
+            await AddViaPageAsync(ctx, text);
+        }
 
+        await ctx.SendActionAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), UiAction.Toggle("goals-done-2", true), CancellationToken.None);
         UiCard card = await RenderWidgetAsync(ctx);
 
         AssertFlatWidget(card);
-        Assert.Empty(Descendants(card).OfType<UiToggle>());
-        Assert.Equal(new UiProgress(1, 3, null, UiTone.Accent), Single<UiProgress>(card));
+        Assert.Equal(["a", "c", "d", "e", "f", "g"], Descendants(card).OfType<UiToggle>().Select(t => t.Label));
     }
 
     [Fact]

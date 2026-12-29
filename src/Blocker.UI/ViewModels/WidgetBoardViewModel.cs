@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Blocker.UI.Sdk;
 using Blocker.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -62,7 +63,7 @@ internal sealed partial class WidgetBoardViewModel : ObservableObject
             _loaded = true;
         }
 
-        IEnumerable<WidgetPlacement> wanted = _layout ?? _available.Select(WidgetSpans.DefaultPlacement);
+        IEnumerable<WidgetPlacement> wanted = _layout ?? _available.OrderBy(c => c.Surface != UiSurface.Ink).Select(WidgetSpans.DefaultPlacement);
         HashSet<string> seen = new(StringComparer.Ordinal);
         List<WidgetItemViewModel> next = [];
         foreach (WidgetPlacement placement in wanted)

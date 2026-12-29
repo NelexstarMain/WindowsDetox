@@ -98,7 +98,7 @@ public sealed class InsightsTests
         Assert.IsType<UiPage>(await ctx.RenderAsync(ctx.GetExtension<IUiPagePlugin>(), CancellationToken.None));
 
     private static async Task<UiCard> RenderWidgetAsync(FakePluginContext ctx) =>
-        Assert.IsType<UiCard>(await ctx.RenderAsync(ctx.GetExtension<IDashboardWidgetPlugin>(), CancellationToken.None));
+        (UiCard)await ctx.RenderAsync(ctx.RegisteredExtensions.OfType<InsightsWidget>().Single(), CancellationToken.None);
 
     private static IEnumerable<UiNode> Descendants(UiNode node)
     {
@@ -154,9 +154,9 @@ public sealed class InsightsTests
 
         IUiPagePlugin page = ctx.GetExtension<IUiPagePlugin>();
         Assert.Equal(new UiNavigationItem("Insights", UiIcon.Chart), page.Navigation);
-        Assert.Equal(UiWidgetSize.Small, ctx.GetExtension<IDashboardWidgetPlugin>().Size);
+        Assert.Equal([UiWidgetSize.Medium, UiWidgetSize.Medium], ctx.RegisteredExtensions.OfType<IDashboardWidgetPlugin>().Select(widget => widget.Size));
         Assert.Equal("Focus Insights", ctx.GetExtension<ISettingsSectionPlugin>().Title);
-        Assert.Equal(3, ctx.RegisteredExtensions.Count);
+        Assert.Equal(4, ctx.RegisteredExtensions.Count);
     }
 
     // ---- recording ------------------------------------------------------------------------------------------------
@@ -850,9 +850,10 @@ public sealed class InsightsTests
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
         Assert.DoesNotContain(Descendants(page).OfType<UiText>(), t => t.Text == "Focus Insights");
 
-        Assert.Empty(Descendants(page).OfType<UiStatTile>());
-        Assert.Empty(Descendants(page).OfType<UiCard>());
-        Assert.Equal("40 min focus in 7 days, 1 day streak", page.Subtitle);
+        Assert.Null(page.Subtitle);
+        Assert.Equal(
+            [("Focus today", "40 min"), ("Focus, 7 days", "40 min"), ("Streak", "1 day"), ("Blocked, 7 days", "3 times")],
+            Descendants(page).OfType<UiStatTile>().Select(tile => (tile.Label, tile.Value)));
 
         UiLineChart line = Single<UiLineChart>(page);
         UiSeries series = Assert.Single(line.Series);
@@ -861,7 +862,7 @@ public sealed class InsightsTests
         Assert.Equal(new UiDataPoint("Dec 19", 0), series.Points[0]);
 
         UiBarChart bars = Single<UiBarChart>(page);
-        Assert.Equal([new UiDataPoint("game.exe", 2), new UiDataPoint("chat.exe", 1)], bars.Points);
+        Assert.Equal([new UiDataPoint("Game", 2), new UiDataPoint("Chat", 1)], bars.Points);
 
         UiDonutChart donut = Single<UiDonutChart>(page);
         Assert.Equal("2", donut.CenterValue);
@@ -943,8 +944,7 @@ public sealed class InsightsTests
         Assert.Contains(Descendants(page).OfType<UiText>(), t => t.Text == "Example data");
         Assert.Equal(new UiButton("insights-example-hide", "Hide example", UiButtonVariant.Secondary), Single<UiButton>(page));
         Assert.Empty(Descendants(page).OfType<UiGlyph>());
-        Assert.Empty(Descendants(page).OfType<UiStatTile>());
-        Assert.Empty(Descendants(page).OfType<UiCard>());
+        Assert.Equal(4, Descendants(page).OfType<UiStatTile>().Count());
         Assert.Equal(14, Assert.Single(Single<UiLineChart>(page).Series).Points.Count);
         Assert.NotEmpty(Single<UiBarChart>(page).Points);
         Assert.NotEmpty(Single<UiDonutChart>(page).Slices);
@@ -1001,7 +1001,7 @@ public sealed class InsightsTests
         UiPage page = await RenderPageAsync(ctx);
 
         Assert.DoesNotContain(Descendants(page).OfType<UiButton>(), b => b.Label == "Show example");
-        Assert.StartsWith("30 min focus", page.Subtitle, StringComparison.Ordinal);
+        Assert.Equal("30 min", Descendants(page).OfType<UiStatTile>().First().Value);
     }
 
     [Fact]
@@ -1013,43 +1013,73 @@ public sealed class InsightsTests
         Assert.All(InsightsLogo.PathData, c => Assert.True(char.IsAsciiDigit(c) || c is ' ' or '.' or '-' || "MLHVAZ".Contains(c, StringComparison.Ordinal)));
     }
 
-    private static void AssertFlatWidget(UiCard card)
-    {
-        Assert.True(UiTreeValidator.Validate(card).IsValid);
-        Assert.Equal((null, null, null), (card.Title, card.Subtitle, card.Icon));
-        Assert.Empty(Descendants(card).OfType<UiGlyph>());
-        Assert.Single(Descendants(card).OfType<UiCard>());
-        Assert.Empty(Descendants(card).OfType<UiStatTile>());
-        Assert.Empty(Descendants(card).OfType<UiText>());
-        Assert.Empty(Descendants(card).OfType<UiProgress>());
-    }
-
     [Fact]
-    public async Task The_widget_draws_the_last_seven_days_as_a_bar_chart_ending_with_todays_focus()
+    public async Task The_focus_widget_shows_today_the_streak_and_the_last_seven_days()
     {
         FakePluginContext ctx = await StartAsync();
         await RunSessionAsync(ctx, Thirty, Thirty);
 
         UiCard card = await RenderWidgetAsync(ctx);
 
-        AssertFlatWidget(card);
-        UiBarChart chart = Assert.IsType<UiBarChart>(Assert.Single(card.Children));
-        Assert.Equal(InsightsWidget.ChartDays, chart.Points.Count);
-        Assert.Equal([0, 0, 0, 0, 0, 0, 30], chart.Points.Select(p => p.Value));
+        Assert.True(UiTreeValidator.Validate(card).IsValid);
+        Assert.Equal(new UiStatTile("Focus today", "30 min", "1-day streak"), Single<UiStatTile>(card));
+        UiSeries series = Assert.Single(Single<UiLineChart>(card).Series);
+        Assert.Equal([0, 0, 0, 0, 0, 0, 30], series.Points.Select(p => p.Value));
+        Assert.Equal("Thu", series.Points[^1].Label);
     }
 
     [Fact]
-    public async Task The_widget_without_data_draws_an_empty_week_instead_of_a_hint()
+    public async Task The_focus_widget_without_data_shows_zero_and_a_flat_week()
     {
         FakePluginContext ctx = await StartAsync();
 
         UiCard card = await RenderWidgetAsync(ctx);
 
-        AssertFlatWidget(card);
-        UiBarChart chart = Assert.IsType<UiBarChart>(Assert.Single(card.Children));
-        Assert.Equal(InsightsWidget.ChartDays, chart.Points.Count);
-        Assert.All(chart.Points, p => Assert.Equal(0, p.Value));
+        Assert.Equal(new UiStatTile("Focus today", "0 min", "No streak yet"), Single<UiStatTile>(card));
+        Assert.All(Assert.Single(Single<UiLineChart>(card).Series).Points, p => Assert.Equal(0, p.Value));
     }
+
+    [Fact]
+    public async Task The_apps_widget_lists_the_most_blocked_apps_by_their_plain_names()
+    {
+        FakePluginContext ctx = await StartAsync();
+        await BlockAsync(ctx, "game.exe");
+        await BlockAsync(ctx, "chat.exe");
+        await BlockAsync(ctx, "game.exe");
+
+        UiCard card = await RenderTopAppsAsync(ctx);
+
+        Assert.True(UiTreeValidator.Validate(card).IsValid);
+        Assert.Equal([new UiDataPoint("Game", 2), new UiDataPoint("Chat", 1)], Single<UiBarChart>(card).Points);
+    }
+
+    [Fact]
+    public async Task The_apps_widget_says_when_nothing_was_blocked()
+    {
+        FakePluginContext ctx = await StartAsync();
+
+        UiCard card = await RenderTopAppsAsync(ctx);
+
+        Assert.Equal("Top blocked apps", card.Title);
+        Assert.Equal("Nothing blocked yet", Single<UiText>(card).Text);
+    }
+
+    private static async Task<UiCard> RenderTopAppsAsync(FakePluginContext ctx) =>
+        (UiCard)await ctx.RenderAsync(ctx.RegisteredExtensions.OfType<TopAppsWidget>().Single(), CancellationToken.None);
+
+    [Theory]
+    [InlineData("slack.exe", "Slack")]
+    [InlineData("Steam.EXE", "Steam")]
+    [InlineData("notepad", "Notepad")]
+    [InlineData(".exe", ".exe")]
+    public void An_app_is_shown_by_its_plain_name(string app, string expected) => Assert.Equal(expected, InsightsFormat.AppLabel(app));
+
+    [Theory]
+    [InlineData(0, false, "No streak yet")]
+    [InlineData(1, false, "1-day streak")]
+    [InlineData(90, true, "90+ day streak")]
+    public void The_streak_is_written_out(int days, bool capped, string expected) =>
+        Assert.Equal(expected, InsightsFormat.Streak(new InsightsView { Streak = days, StreakCapped = capped }));
 
     [Theory]
     [InlineData(0, "0 min")]
@@ -1062,16 +1092,10 @@ public sealed class InsightsTests
     [Theory]
     [InlineData(0, "0 min")]
     [InlineData(59, "59 min")]
-    [InlineData(60, "1 h")]
-    [InlineData(192, "3.2 h")]
-    [InlineData(785, "13.1 h")]
-    [InlineData(720, "12 h")]
-    [InlineData(1445, "24.1 h")]
-    public void Compact_durations_fit_a_stat_tile(int minutes, string expected)
-    {
-        Assert.Equal(expected, InsightsFormat.Compact(minutes));
-        Assert.True(expected.Length <= 6);
-    }
+    [InlineData(60, "1 hour")]
+    [InlineData(90, "1.5 hours")]
+    [InlineData(1445, "24.1 hours")]
+    public void Figures_are_written_in_hours(int minutes, string expected) => Assert.Equal(expected, InsightsFormat.Hours(minutes));
 
     [Theory]
     [InlineData(0, "0 min")]

@@ -299,18 +299,26 @@ public static class InsightsFormat
         ? string.Create(CultureInfo.InvariantCulture, $"{minutes / 60} h {minutes % 60:00} min")
         : string.Create(CultureInfo.InvariantCulture, $"{minutes} min");
 
-    /// <summary>Short form for stat tiles that never needs more than six characters: "45 min", "3 h", "13.1 h".</summary>
-    public static string Compact(int minutes)
+    /// <summary>"45 min", "1 hour", "1.5 hours".</summary>
+    public static string Hours(int minutes)
     {
-        if (minutes < 60)
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"{minutes} min");
-        }
-
         double hours = Math.Round(minutes / 60.0, 1, MidpointRounding.AwayFromZero);
-        return hours % 1 == 0
-            ? string.Create(CultureInfo.InvariantCulture, $"{hours:0} h")
-            : string.Create(CultureInfo.InvariantCulture, $"{hours:0.0} h");
+        return minutes < 60 ? Minutes(minutes) : string.Create(CultureInfo.InvariantCulture, $"{hours:0.#} {(hours == 1 ? "hour" : "hours")}");
+    }
+
+    /// <summary>"No streak yet", "9-day streak", "90+ day streak".</summary>
+    public static string Streak(InsightsView view) => view switch
+    {
+        { Streak: 0 } => "No streak yet",
+        { StreakCapped: true } => string.Create(CultureInfo.InvariantCulture, $"{view.Streak}+ day streak"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{view.Streak}-day streak"),
+    };
+
+    /// <summary>"slack.exe" as people know it: "Slack".</summary>
+    public static string AppLabel(string app)
+    {
+        string name = app.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app[..^4] : app;
+        return name.Length == 0 ? app : char.ToUpperInvariant(name[0]) + name[1..];
     }
 
     /// <summary>Like <see cref="Minutes"/> but for seconds; anything under a minute reads "&lt;1 min".</summary>

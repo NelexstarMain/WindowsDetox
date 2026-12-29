@@ -16,6 +16,8 @@ namespace Blocker.UI.Controls.Rendering;
 internal static class TextVisuals
 {
     private const double HeroHeight = 56;
+    private const double FigureHeight = 40;
+    private const double HeroOpticalInset = -4;
 
     internal static Control BuildText(UiVisualBuilder owner, UiText text)
     {
@@ -32,8 +34,16 @@ internal static class TextVisuals
     internal static Control BuildStatTile(UiVisualBuilder owner, UiStatTile tile, bool insideCard)
     {
         bool hero = owner.TakeHeroSlot();
-        Control body = hero ? BuildHeroStat(owner, tile) : BuildCompactStat(tile);
-        string name = tile.Label + ": " + tile.Value;
+        return TileSurface(owner, tile, insideCard, hero ? BuildHeroStat(owner, tile, "Blocker.Text.Hero", HeroHeight) : BuildCompactStat(tile));
+    }
+
+    /// <summary>One of a row of equal tiles: every value has the same, large size.</summary>
+    internal static Control BuildFigureTile(UiVisualBuilder owner, UiStatTile tile, bool insideCard) =>
+        TileSurface(owner, tile, insideCard, BuildHeroStat(owner, tile, "Blocker.Text.Figure", FigureHeight));
+
+    private static Control TileSurface(UiVisualBuilder owner, UiStatTile tile, bool insideCard, Control body)
+    {
+        string name = tile.Label.Length > 0 ? tile.Label + ": " + tile.Value : tile.Value;
         if (owner.Flat)
         {
             AutomationProperties.SetName(body, name);
@@ -45,19 +55,23 @@ internal static class TextVisuals
         return border;
     }
 
-    private static StackPanel BuildHeroStat(UiVisualBuilder owner, UiStatTile tile)
+    private static StackPanel BuildHeroStat(UiVisualBuilder owner, UiStatTile tile, string valueStyle, double height)
     {
+        bool labelled = tile.Label.Length > 0;
         var stack = new StackPanel();
-        stack.Children.Add(StatLabel(tile));
+        if (labelled)
+        {
+            stack.Children.Add(StatLabel(tile));
+        }
 
         (string figures, string? unit) = HeroNumber.Split(tile.Value);
-        RollingText value = owner.KeepValue(tile.Label, HeroValue);
+        RollingText value = owner.KeepValue(tile.Label, () => HeroValue(valueStyle));
         value.Text = figures;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), Height = HeroHeight };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, labelled ? 8 : 0, 0, 0), Height = height };
         row.Children.Add(value);
         if (unit is not null)
         {
-            TextBlock unitText = Styled(new TextBlock { Text = unit, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }, "Blocker.Text.Subtitle");
+            TextBlock unitText = Styled(new TextBlock { Text = unit, Margin = new Thickness(6, 0, 0, 5), VerticalAlignment = VerticalAlignment.Bottom }, "Blocker.Text.Subtitle");
             row.Children.Add(unitText);
         }
 
@@ -73,10 +87,10 @@ internal static class TextVisuals
         return stack;
     }
 
-    private static RollingText HeroValue()
+    private static RollingText HeroValue(string style)
     {
-        var value = new RollingText { VerticalAlignment = VerticalAlignment.Center };
-        BindResource(value, RollingText.TextStyleProperty, "Blocker.Text.Hero");
+        var value = new RollingText { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(HeroOpticalInset, 0, 0, 0) };
+        BindResource(value, RollingText.TextStyleProperty, style);
         return value;
     }
 
@@ -136,28 +150,28 @@ internal static class TextVisuals
             stack.Children.Add(row);
         }
 
-        var wave = new WavyProgress { Maximum = 100, Value = ratio * 100 };
+        ProgressBar bar = Styled(new ProgressBar { Maximum = 100, Value = ratio * 100 }, "Blocker.ProgressBar");
         if (progress.Tone is not (UiTone.Neutral or UiTone.Accent))
         {
-            BindResource(wave, WavyProgress.FillProperty, ToneMap.FillKey(progress.Tone));
+            BindResource(bar, ProgressBar.ForegroundProperty, ToneMap.FillKey(progress.Tone));
         }
 
-        RevealProgress(wave, ratio * 100, animate);
-        stack.Children.Add(wave);
+        RevealProgress(bar, ratio * 100, animate);
+        stack.Children.Add(bar);
 
         AutomationProperties.SetName(stack, progress.Label ?? "Progress");
         AutomationProperties.SetHelpText(stack, (ratio * 100).ToString("0", CultureInfo.InvariantCulture) + " percent");
         return stack;
     }
 
-    private static void RevealProgress(WavyProgress wave, double target, bool animate)
+    private static void RevealProgress(ProgressBar bar, double target, bool animate)
     {
         if (!animate || !Motion.Enabled || target <= 0)
         {
             return;
         }
 
-        ChartReveal.WhenAttached(wave, () => _ = Motion.Animate(wave, WavyProgress.ValueProperty, 0, target, Motion.Emphasis, hold: true));
+        ChartReveal.WhenAttached(bar, () => _ = Motion.Animate(bar, ProgressBar.ValueProperty, 0, target, Motion.Emphasis, hold: true));
     }
 
     internal static Control BuildGlyph(UiGlyph glyph)

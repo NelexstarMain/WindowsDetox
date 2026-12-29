@@ -17,7 +17,10 @@ internal static class LayoutVisuals
     private const double CardContentGap = 12;
     private const double FlatContentGap = 10;
     private const double PageGap = 16;
+    private const double FlatTaskHeight = 42;
+    private const string TaskRowTag = "Blocker.TaskRow";
     private const double FlexibleChartMinHeight = 64;
+    private const double FlexibleChartMaxHeight = 320;
     private const double RowMaxWidth = 640;
     private const double DismissRestingOpacity = 0;
 
@@ -31,11 +34,46 @@ internal static class LayoutVisuals
             root.Children.Add(subtitle);
         }
 
-        Panel content = BuildChildren(owner, page.Children, UiOrientation.Vertical, PageGap, insideCard: false);
-        content.Margin = new Thickness(0, 24, 0, 0);
+        var content = new StackPanel { Spacing = PageGap, Margin = new Thickness(0, 24, 0, 0) };
+        foreach (UiNode section in OnGlass(page.Children))
+        {
+            content.Children.Add(owner.Build(section));
+        }
+
         root.Children.Add(content);
         return root;
     }
+
+    // Nothing is written straight on the landscape: neighbouring nodes that bring no surface of their own share one card.
+    private static IEnumerable<UiNode> OnGlass(IReadOnlyList<UiNode> children)
+    {
+        List<UiNode> loose = [];
+        foreach (UiNode child in children)
+        {
+            if (!HasSurface(child))
+            {
+                loose.Add(child);
+                continue;
+            }
+
+            if (loose.Count > 0)
+            {
+                yield return new UiCard([.. loose]);
+                loose.Clear();
+            }
+
+            yield return child;
+        }
+
+        if (loose.Count > 0)
+        {
+            yield return new UiCard([.. loose]);
+        }
+    }
+
+    private static bool HasSurface(UiNode node) => node is UiCard or UiStatTile
+        || (node is UiGrid { Children.Count: > 0 } grid && grid.Children.All(HasSurface))
+        || (node is UiStack { Orientation: UiOrientation.Vertical, Children.Count: > 0 } stack && stack.Children.All(HasSurface));
 
     internal static Control BuildStack(UiVisualBuilder owner, UiStack stack, bool insideCard) =>
         BuildChildren(owner, stack.Children, stack.Orientation, UiMetrics.GapPixels(stack.Gap), insideCard);
@@ -74,9 +112,16 @@ internal static class LayoutVisuals
         int index = 0;
         while (index < children.Count)
         {
-            if (owner.Flat || !IsChecklistRow(children[index]))
+            if (!IsChecklistRow(children[index]))
             {
                 yield return owner.Build(children[index++], insideCard);
+                continue;
+            }
+
+            if (owner.Flat)
+            {
+                bool follows = index > 0 && IsChecklistRow(children[index - 1]);
+                yield return FlatTaskRow(owner.Build(children[index++], insideCard), follows);
                 continue;
             }
 
@@ -88,7 +133,7 @@ internal static class LayoutVisuals
                     list.Children.Add(Styled(new Border(), "Blocker.GroupedSeparator"));
                 }
 
-                list.Children.Add(ChecklistRow(owner.Build(children[index++], insideCard)));
+                list.Children.Add(ChecklistRow(owner.Build(children[index++], insideCard), insideCard));
             }
 
             yield return ChecklistGroup(list, insideCard);
@@ -98,10 +143,19 @@ internal static class LayoutVisuals
     internal static bool IsChecklistRow(UiNode node) => node is UiToggle { Style: UiToggleStyle.Checkbox }
         or UiStack { Orientation: UiOrientation.Horizontal, Children: [UiToggle { Style: UiToggleStyle.Checkbox }, ..] };
 
-    internal static Border ChecklistRow(Control content)
+    internal static Border ChecklistRow(Control content, bool insideCard)
     {
-        var row = new Border { Child = content, Padding = new Thickness(16, 0, 8, 0), MinHeight = 44, Background = Brushes.Transparent };
+        var row = new Border { Child = content, Padding = insideCard ? default : new Thickness(16, 0, 8, 0), MinHeight = 44, Background = Brushes.Transparent };
         content.VerticalAlignment = VerticalAlignment.Center;
+        return row;
+    }
+
+    // A widget drops whole rows that do not fit, so each row carries its own line instead of sharing one list.
+    private static Border FlatTaskRow(Control content, bool follows)
+    {
+        content.VerticalAlignment = VerticalAlignment.Center;
+        var row = new Border { Child = content, Height = FlatTaskHeight, BorderThickness = new Thickness(0, follows ? 1 : 0, 0, 0), Tag = TaskRowTag };
+        BindResource(row, Border.BorderBrushProperty, "Blocker.Separator");
         return row;
     }
 
@@ -195,11 +249,12 @@ internal static class LayoutVisuals
             return tiles;
         }
 
-        const double gap = 12;
+        const double gap = PageGap;
+        bool figures = grid.Children.All(child => child is UiStatTile);
         var panel = new UniformGrid { Columns = Math.Clamp(grid.Columns, 1, 6), Margin = new Thickness(-gap / 2) };
         foreach (UiNode child in grid.Children)
         {
-            Control element = owner.Build(child, insideCard);
+            Control element = figures ? TextVisuals.BuildFigureTile(owner, (UiStatTile)child, insideCard) : owner.Build(child, insideCard);
             element.Margin = new Thickness(gap / 2);
             panel.Children.Add(element);
         }
@@ -221,11 +276,12 @@ internal static class LayoutVisuals
         Border panel = Styled(new Border { Child = stack }, "Blocker.Panel");
         if (insideCard)
         {
-            BindResource(panel, Border.BackgroundProperty, "Blocker.Glass.FillStrong");
-            panel.BorderThickness = new Thickness(0);
+            Glass.SetMaterial(panel, GlassMaterial.None);
+            BindResource(panel, Border.BackgroundProperty, "Blocker.Fill");
+            panel.BoxShadow = default;
         }
 
-        return panel;
+        return OnSurface(panel, card.Surface);
     }
 
     internal static Panel BuildCardStack(UiVisualBuilder owner, UiCard card)
@@ -237,10 +293,20 @@ internal static class LayoutVisuals
             stack.Children.Add(BuildCardHeader(card));
         }
 
-        bool first = true;
-        foreach (Control element in BuildSequence(owner, card.Children, insideCard: true))
+        IReadOnlyList<UiNode> children = card.Children;
+        if (owner is { Flat: true, HostTitle: { } hostTitle })
         {
-            if (owner.Flat && card.Children.Count == 1 && element is SceneElement scene)
+            hasHeader = true;
+            stack.Children.Add(WidgetHeader.Build(owner, card, hostTitle));
+            children = WidgetHeader.Body(card);
+        }
+
+        bool first = true;
+        bool afterTask = false;
+        foreach (Control element in BuildSequence(owner, children, insideCard: true))
+        {
+            bool isTask = owner.Flat && element is Border { Tag: TaskRowTag };
+            if (owner.Flat && children.Count == 1 && element is SceneElement scene)
             {
                 scene.FillAvailableHeight();
             }
@@ -249,15 +315,17 @@ internal static class LayoutVisuals
             {
                 chart.FillsAvailableHeight = true;
                 chart.MinHeight = FlexibleChartMinHeight;
+                chart.MaxHeight = FlexibleChartMaxHeight;
                 FitStackPanel.SetFlexible(chart, true);
             }
 
             if (!first || hasHeader)
             {
-                element.Margin = new Thickness(0, first ? 16 : owner.Flat ? FlatContentGap : CardContentGap, 0, 0);
+                element.Margin = new Thickness(0, first ? 16 : afterTask && isTask ? 0 : owner.Flat ? FlatContentGap : CardContentGap, 0, 0);
             }
 
             first = false;
+            afterTask = isTask;
             stack.Children.Add(element);
         }
 

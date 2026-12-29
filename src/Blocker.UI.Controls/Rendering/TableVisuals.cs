@@ -17,13 +17,11 @@ internal static class TableVisuals
         var grid = new Grid();
         int columns = table.Columns.Count;
 
-        // The first column takes the free width; the others hold their content, so a short outcome sits next to the numbers
-        // instead of floating mid-row.
         for (int c = 0; c < columns; c++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition
             {
-                Width = c == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto,
+                Width = new GridLength(1, GridUnitType.Star),
                 MinWidth = c == 0 ? 0 : table.Columns[c].Alignment == UiAlignment.End ? 88 : 120,
             });
         }
@@ -43,7 +41,11 @@ internal static class TableVisuals
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             int rowIndex = r + 1;
-            AddRowDivider(grid, rowIndex, columns, "Blocker.Separator");
+            if (rowIndex < table.Rows.Count)
+            {
+                AddRowDivider(grid, rowIndex, columns, "Blocker.Separator");
+            }
+
             IReadOnlyList<string> cells = table.Rows[r].Cells;
             for (int c = 0; c < columns && c < cells.Count; c++)
             {

@@ -199,7 +199,7 @@ internal sealed partial class WidgetPickerEntry : ObservableObject
     public ContributionViewModel Contribution { get; }
 
     /// <summary>Gets the widget name.</summary>
-    public string Title => Contribution.Title;
+    public string Title => Contribution.WidgetTitle;
 
     /// <summary>Gets the columns the widget is added with.</summary>
     public int Cols { get; }

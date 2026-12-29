@@ -15,6 +15,7 @@ internal abstract class ChartElementBase : Control
 
     protected const double AxisFontSize = 12;
     protected const double PlotGap = 8;
+    protected const double ValueFontSize = 13;
 
     internal static readonly StyledProperty<double> RevealProperty =
         AvaloniaProperty.Register<ChartElementBase, double>(nameof(Reveal), 1d);
@@ -103,11 +104,13 @@ internal sealed class BarChartElement : ChartElementBase
 {
     private readonly IReadOnlyList<UiDataPoint> _points;
     private readonly string? _suffix;
+    private readonly bool _compact;
 
-    public BarChartElement(IReadOnlyList<UiDataPoint> points, string? suffix)
+    public BarChartElement(IReadOnlyList<UiDataPoint> points, string? suffix, bool compact)
     {
         _points = points;
         _suffix = suffix;
+        _compact = compact;
     }
 
     protected override double PreferredHeight => 200;
@@ -115,6 +118,9 @@ internal sealed class BarChartElement : ChartElementBase
     // Left edge of the first slot, remembered by the last render so the tooltip can map the pointer to a bar.
     private double _plotLeft;
     private int _hover = -1;
+
+    private const double BarCorner = 10;
+    private const double WideColumn = 56;
 
     // A ranking (values falling from the first bar) highlights its leader, a series over time its latest bar.
     private int HighlightedIndex => IsRanking ? 0 : _points.Count - 1;
@@ -150,7 +156,7 @@ internal sealed class BarChartElement : ChartElementBase
         IBrush muted = ThemeBrush("Blocker.Text.Muted", Color.FromRgb(0x85, 0x8B, 0x9A));
         IBrush secondary = ThemeBrush("Blocker.Text.Secondary", Color.FromRgb(0x9A, 0xA0, 0xAE));
         IBrush primary = ThemeBrush("Blocker.Text.Primary", Color.FromRgb(0xEE, 0xF0, 0xF4));
-        IBrush neutral = ThemeBrush("Blocker.Chart.Series3", Color.FromRgb(0x5C, 0x5C, 0x63));
+        IBrush neutral = ThemeBrush("Blocker.Chart.Bar", Color.FromRgb(0xCF, 0xD1, 0xD2));
         IBrush accent = ThemeBrush("Blocker.Accent.Bar", Color.FromRgb(0x7C, 0x91, 0x3D));
         Typeface mono = MonoFace();
         Typeface ui = UiFace();
@@ -160,10 +166,9 @@ internal sealed class BarChartElement : ChartElementBase
         double max = _points.Max(p => p.Value);
         AxisScale axis = ChartScale.Nice(min, max);
 
-        double labelWidth = axis.Ticks.Max(t => Text(ChartScale.FormatValue(t), mono, muted).Width);
-        double left = labelWidth + PlotGap;
+        double left = _compact ? 0 : axis.Ticks.Max(t => Text(ChartScale.FormatValue(t), mono, muted).Width) + PlotGap;
         _plotLeft = left;
-        double top = 18;
+        double top = 22;
         double bottom = height - 22;
         double plotWidth = width - left;
         double plotHeight = bottom - top;
@@ -172,9 +177,9 @@ internal sealed class BarChartElement : ChartElementBase
             return;
         }
 
-        double Y(double value) => bottom - (axis.Normalize(value) * plotHeight);
+        double Y(double value) => bottom - ((_compact && min >= 0 && max > 0 ? value / max : axis.Normalize(value)) * plotHeight);
 
-        foreach (double tick in axis.Ticks)
+        foreach (double tick in _compact ? [] : axis.Ticks)
         {
             double y = Crisp(Y(tick));
             dc.DrawLine(grid, new Point(left, y), new Point(width, y));
@@ -183,7 +188,7 @@ internal sealed class BarChartElement : ChartElementBase
         }
 
         double slot = plotWidth / _points.Count;
-        double barWidth = Math.Min(slot * 0.55, 32);
+        double barWidth = Math.Min(slot * (_compact ? 0.84 : 0.62), WideColumn);
         double zero = Y(0);
         int labelEvery = Math.Max(1, (int)Math.Ceiling(34 / slot));
 
@@ -195,23 +200,23 @@ internal sealed class BarChartElement : ChartElementBase
             double barTop = Math.Min(y, zero);
             double barHeight = Math.Max(Math.Abs(zero - y), 1);
             bool highlighted = i == HighlightedIndex;
-            double capsuleRadius = Math.Min(barWidth, barHeight) / 2;
-            dc.DrawRectangle(highlighted ? accent : neutral, null, new Rect(x, barTop, barWidth, barHeight), capsuleRadius, capsuleRadius);
+            double corner = Math.Min(BarCorner, Math.Min(barWidth, barHeight) / 2);
+            dc.DrawRectangle(highlighted ? accent : neutral, null, new Rect(x, barTop, barWidth, barHeight), corner, corner);
 
-            if (highlighted || i == _hover)
+            if (highlighted || i == _hover || (_compact && point.Value > 0))
             {
-                FormattedText value = Text(ChartScale.FormatValue(point.Value, _suffix), mono, primary, slot);
+                FormattedText value = Text(ChartScale.FormatValue(point.Value, _compact ? null : _suffix), mono, primary, size: ValueFontSize);
                 double vy = point.Value >= 0 ? barTop - value.Height - 4 : barTop + barHeight + 4;
                 using (dc.PushOpacity(Reveal))
                 {
-                    dc.DrawText(value, new Point(left + (i * slot) + ((slot - value.Width) / 2), Math.Max(0, vy)));
+                    dc.DrawText(value, new Point(Math.Clamp(left + (i * slot) + ((slot - value.Width) / 2), 0, Math.Max(0, width - value.Width)), Math.Max(0, vy)));
                 }
             }
 
             if (i % labelEvery == 0)
             {
                 double room = (slot * labelEvery) - 2;
-                FormattedText category = Text(AxisLabels.Fit(point.Label, room, text => Text(text, ui, muted).Width), ui, muted, room);
+                FormattedText category = Text(AxisLabels.Fit(point.Label, room, text => Text(text, ui, muted).Width), ui, secondary, room);
                 dc.DrawText(category, new Point(left + (i * slot) + ((slot - category.Width) / 2), bottom + 6));
             }
         }
@@ -221,13 +226,17 @@ internal sealed class BarChartElement : ChartElementBase
 /// <summary>Multi-series line chart (up to six series) drawn directly with <see cref="DrawingContext"/>.</summary>
 internal sealed class LineChartElement : ChartElementBase
 {
+    private const double CompactEdge = 14;
+
     private readonly IReadOnlyList<UiSeries> _series;
     private readonly string? _suffix;
+    private readonly bool _compact;
 
-    public LineChartElement(IReadOnlyList<UiSeries> series, string? suffix)
+    public LineChartElement(IReadOnlyList<UiSeries> series, string? suffix, bool compact)
     {
         _series = series;
         _suffix = suffix;
+        _compact = compact;
     }
 
     protected override double PreferredHeight => _series.Count > 1 ? 232 : 208;
@@ -255,6 +264,7 @@ internal sealed class LineChartElement : ChartElementBase
     {
         double width = Bounds.Width;
         double height = Bounds.Height;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height));
         int pointCount = _series.Count == 0 ? 0 : _series.Max(s => s.Points.Count);
         if (pointCount == 0 || width < 40 || height < 60)
         {
@@ -272,12 +282,11 @@ internal sealed class LineChartElement : ChartElementBase
         double max = _series.Max(s => s.Points.Count == 0 ? 0 : s.Points.Max(p => p.Value));
         AxisScale axis = ChartScale.Nice(min, max, includeZero: min >= 0 && min < max * 0.6);
 
-        double labelWidth = axis.Ticks.Max(t => Text(ChartScale.FormatValue(t), mono, muted).Width);
-        double left = labelWidth + PlotGap;
+        double left = _compact ? CompactEdge : axis.Ticks.Max(t => Text(ChartScale.FormatValue(t), mono, muted).Width) + PlotGap;
         double legendHeight = _series.Count > 1 ? 22 : 0;
-        double top = 18;
-        double bottom = height - 22 - legendHeight;
-        double plotWidth = width - left - 12;
+        double top = 22;
+        double bottom = height - 26 - legendHeight;
+        double plotWidth = width - left - CompactEdge;
         double plotHeight = bottom - top;
         if (plotWidth < 20 || plotHeight < 20)
         {
@@ -290,7 +299,7 @@ internal sealed class LineChartElement : ChartElementBase
         double RevealedY(double value) => ChartReveal.Rise(bottom, Y(value), Reveal);
         double X(int index) => pointCount == 1 ? left + (plotWidth / 2) : left + (index * plotWidth / (pointCount - 1));
 
-        foreach (double tick in axis.Ticks)
+        foreach (double tick in _compact ? [] : axis.Ticks)
         {
             double y = Crisp(Y(tick));
             dc.DrawLine(grid, new Point(left, y), new Point(width, y));
@@ -302,15 +311,17 @@ internal sealed class LineChartElement : ChartElementBase
         double nextFree = double.NegativeInfinity;
         for (int i = 0; i < labelSource.Points.Count; i++)
         {
-            FormattedText category = Text(labelSource.Points[i].Label, ui, muted, Math.Max(0, width - left));
-            double cx = Math.Clamp(X(i) - (category.Width / 2), left, Math.Max(left, width - category.Width));
+            bool latest = _compact && i == labelSource.Points.Count - 1;
+            FormattedText category = Text(labelSource.Points[i].Label, latest ? Emphasized(ui) : ui, latest ? primary : secondary, Math.Max(0, width - left));
+            double edge = _compact ? 0 : left;
+            double cx = Math.Clamp(X(i) - (category.Width / 2), edge, Math.Max(edge, width - category.Width));
             if (cx < nextFree)
             {
                 continue;
             }
 
-            dc.DrawText(category, new Point(cx, bottom + 6));
-            nextFree = cx + category.Width + 16;
+            dc.DrawText(category, new Point(cx, bottom + 8));
+            nextFree = cx + category.Width + (_compact ? 4 : 10);
         }
 
         for (int s = 0; s < _series.Count; s++)
@@ -322,18 +333,13 @@ internal sealed class LineChartElement : ChartElementBase
             }
 
             IBrush stroke = ThemeBrush(UiMetrics.SeriesKey(s), Color.FromRgb(0x5F, 0x6F, 0x2E));
-            var line = new StreamGeometry();
-            using (StreamGeometryContext ctx = line.Open())
+            Point[] points = [.. series.Points.Select((p, i) => new Point(X(i), RevealedY(p.Value)))];
+            if (_series.Count == 1 && points.Length > 1)
             {
-                ctx.BeginFigure(new Point(X(0), RevealedY(series.Points[0].Value)), false);
-                for (int i = 1; i < series.Points.Count; i++)
-                {
-                    ctx.LineTo(new Point(X(i), RevealedY(series.Points[i].Value)));
-                }
-
-                ctx.EndFigure(false);
+                dc.DrawGeometry(ThemeBrush("Blocker.Chart.Area", Colors.Transparent), null, Curve(points, bottom));
             }
 
+            StreamGeometry line = Curve(points, null);
             var pen = new Pen(stroke, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             dc.DrawGeometry(null, pen, line);
 
@@ -348,11 +354,11 @@ internal sealed class LineChartElement : ChartElementBase
                 dc.DrawEllipse(stroke, null, new Point(X(i), RevealedY(series.Points[i].Value)), i == last ? 5 : 4, i == last ? 5 : 4);
             }
 
-            if (_series.Count == 1)
+            if (_series.Count == 1 && (!_compact || (_hover >= 0 && _hover <= last)))
             {
                 int shown = _hover >= 0 && _hover <= last ? _hover : last;
-                FormattedText value = Text(ChartScale.FormatValue(series.Points[shown].Value, _suffix), mono, primary);
-                double vx = Math.Clamp(X(shown) - (value.Width / 2), left, width - value.Width);
+                FormattedText value = Text(ChartScale.FormatValue(series.Points[shown].Value, _suffix), mono, primary, size: ValueFontSize);
+                double vx = Math.Clamp(X(shown) - (value.Width / 2), 0, Math.Max(0, width - value.Width));
                 using (dc.PushOpacity(Reveal))
                 {
                     dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[shown].Value) - value.Height - 8)));
@@ -378,6 +384,30 @@ internal sealed class LineChartElement : ChartElementBase
                 x += 14 + name.Width + 16;
             }
         }
+    }
+
+    private static Typeface Emphasized(Typeface face) => new(face.FontFamily, FontStyle.Normal, FontWeight.Bold);
+
+    // Every point is a local flat spot of the curve, so it never rises above or dips below the values it connects.
+    private static StreamGeometry Curve(Point[] points, double? baseline)
+    {
+        var curve = new StreamGeometry();
+        using StreamGeometryContext context = curve.Open();
+        context.BeginFigure(points[0], baseline is not null);
+        for (int i = 1; i < points.Length; i++)
+        {
+            double middle = (points[i - 1].X + points[i].X) / 2;
+            context.CubicBezierTo(new Point(middle, points[i - 1].Y), new Point(middle, points[i].Y), points[i]);
+        }
+
+        if (baseline is { } floor)
+        {
+            context.LineTo(new Point(points[^1].X, floor));
+            context.LineTo(new Point(points[0].X, floor));
+        }
+
+        context.EndFigure(baseline is not null);
+        return curve;
     }
 }
 

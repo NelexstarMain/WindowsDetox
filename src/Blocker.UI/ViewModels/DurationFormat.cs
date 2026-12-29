@@ -48,4 +48,18 @@ internal static class DurationFormat
             _ => string.Create(CultureInfo.InvariantCulture, $"{hours} h {rest} min"),
         };
     }
+
+    /// <summary>Formats a length as hours and minutes for the clock face, for example <c>1:05</c>.</summary>
+    /// <param name="value">Length.</param>
+    public static string Face(TimeSpan value) => string.Create(CultureInfo.InvariantCulture, $"{(int)value.TotalHours}:{value.Minutes:00}");
+
+    /// <summary>Formats when something ends: today, tomorrow or on a date.</summary>
+    /// <param name="end">The end, local.</param>
+    /// <param name="now">The current local time.</param>
+    public static string At(DateTimeOffset end, DateTimeOffset now) =>
+        end.Date == now.Date
+            ? $"today at {end:HH:mm}"
+            : end.Date == now.Date.AddDays(1)
+                ? $"tomorrow at {end:HH:mm}"
+                : string.Create(CultureInfo.CurrentCulture, $"{end:ddd d MMM} at {end:HH:mm}");
 }

@@ -37,6 +37,8 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     [NotifyPropertyChangedFor(nameof(HoursText))]
     [NotifyPropertyChangedFor(nameof(MinutesText))]
     [NotifyPropertyChangedFor(nameof(SecondsText))]
+    [NotifyPropertyChangedFor(nameof(FaceText))]
+    [NotifyPropertyChangedFor(nameof(FaceCaption))]
     private string _clockText = DurationFormat.NoClock;
 
     [ObservableProperty]
@@ -71,6 +73,9 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     [ObservableProperty]
     private string? _widgetsError;
 
+    [ObservableProperty]
+    private string _endsAtText = string.Empty;
+
     /// <summary>Creates the view model.</summary>
     /// <param name="connection">Service connection.</param>
     /// <param name="dialogs">Confirmation dialogs.</param>
@@ -80,6 +85,7 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     /// <param name="ticker">Countdown tick.</param>
     /// <param name="time">Time source.</param>
     /// <param name="board">The user's widget layout.</param>
+    /// <param name="plan">The session being prepared: its length and what it allows.</param>
     public DashboardViewModel(
         IServiceConnection connection,
         IDialogService dialogs,
@@ -88,7 +94,8 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
         INavigator navigator,
         IUiTicker ticker,
         TimeProvider time,
-        WidgetBoardViewModel board)
+        WidgetBoardViewModel board,
+        SetupViewModel plan)
         : base(connection, snackbar)
     {
         _dialogs = dialogs;
@@ -96,6 +103,7 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
         _navigator = navigator;
         _time = time;
         Board = board;
+        Plan = plan;
         _timeline = new SessionTimeline(time);
         _widgetsRefreshedAt = time.GetTimestamp();
 
@@ -116,6 +124,9 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
     /// <summary>Gets the widgets the user put on the dashboard.</summary>
     public WidgetBoardViewModel Board { get; }
 
+    /// <summary>Gets the session being prepared: its length and what it allows.</summary>
+    public SetupViewModel Plan { get; }
+
     /// <summary>Gets the part of the clock ring that is lit: the time left while a session runs, none when idle.</summary>
     public double RingFraction => IsSessionRunning ? 1 - ProgressRatio : 0;
 
@@ -130,6 +141,12 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
 
     /// <summary>Gets the seconds part of <see cref="ClockText"/>.</summary>
     public string SecondsText => ClockText.Split(':')[2];
+
+    /// <summary>Gets the hours and minutes left as shown on the clock face, for example <c>1:12</c>.</summary>
+    public string FaceText => IsSessionRunning ? $"{HoursText.TrimStart('0').PadLeft(1, '0')}:{MinutesText}" : string.Empty;
+
+    /// <summary>Gets the line under the clock face, for example <c>08 seconds</c>.</summary>
+    public string FaceCaption => IsSessionRunning ? $"{SecondsText} seconds" : string.Empty;
 
     /// <summary>Gets whether the service is unreachable.</summary>
     public bool IsDisconnected => !Connection.IsConnected;
@@ -146,6 +163,9 @@ internal sealed partial class DashboardViewModel : ServiceViewModel
             _ => "Idle",
         };
         ClockText = DurationFormat.Clock(_timeline.Remaining);
+        EndsAtText = snapshot.IsSessionRunning && _timeline.Remaining is { } remaining
+            ? "Ends " + DurationFormat.At(_time.GetLocalNow() + remaining, _time.GetLocalNow()).Replace("today ", string.Empty, StringComparison.Ordinal)
+            : string.Empty;
         ProgressRatio = ComputeProgress(snapshot, _timeline.Remaining);
 
         TimeSpan? passRemaining = snapshot.Phase == SessionPhase.EmergencyPass ? _timeline.PassRemaining : null;

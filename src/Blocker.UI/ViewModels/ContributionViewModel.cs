@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Blocker.Contracts;
-using Blocker.UI.Controls;
+using Blocker.UI.Controls.Rendering;
 using Blocker.UI.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -13,9 +13,12 @@ internal sealed partial class ContributionViewModel : ObservableObject
     private string _json;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Surface))]
+    [NotifyPropertyChangedFor(nameof(WidgetTitle))]
     private UiNode _node;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WidgetTitle))]
     private string _title;
 
     [ObservableProperty]
@@ -40,8 +43,11 @@ internal sealed partial class ContributionViewModel : ObservableObject
     /// <summary>Gets a key that is unique across plugins.</summary>
     public string Key => $"{PluginId}/{ContributionId}";
 
-    /// <summary>Gets the tone of the contribution as a widget, fixed by its key.</summary>
-    public WidgetTone Tone => WidgetTones.ForKey(Key);
+    /// <summary>Gets the name of the widget: the one it gives itself, else the plugin's.</summary>
+    public string WidgetTitle => WidgetHeader.OwnTitle(Node) ?? Title;
+
+    /// <summary>Gets the surface the contribution asks for as a widget.</summary>
+    public UiSurface Surface => (Node as UiCard)?.Surface ?? UiSurface.Paper;
 
     /// <summary>
     /// Deserializes and validates a contribution. Trees that are malformed or violate the host's limits are rejected, never rendered.

@@ -14,7 +14,7 @@ public sealed class TestApp : Application
 
     public override void Initialize()
     {
-        RequestedThemeVariant = ThemeVariant.Dark;
+        RequestedThemeVariant = ThemeVariant.Light;
         Styles.Add(new StyleInclude(new Uri("avares://Blocker.UI.Controls"))
         {
             Source = new Uri("avares://Blocker.UI.Controls/Themes/Blocker.axaml"),

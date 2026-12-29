@@ -81,6 +81,8 @@ Blocker.UI.Sdk.UiCard.Icon.get -> Blocker.UI.Sdk.UiIcon?
 Blocker.UI.Sdk.UiCard.Icon.init -> void
 Blocker.UI.Sdk.UiCard.Subtitle.get -> string?
 Blocker.UI.Sdk.UiCard.Subtitle.init -> void
+Blocker.UI.Sdk.UiCard.Surface.get -> Blocker.UI.Sdk.UiSurface
+Blocker.UI.Sdk.UiCard.Surface.init -> void
 Blocker.UI.Sdk.UiCard.Title.get -> string?
 Blocker.UI.Sdk.UiCard.Title.init -> void
 Blocker.UI.Sdk.UiCard.UiCard(System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiNode!>! Children, string? Title = null, string? Subtitle = null, Blocker.UI.Sdk.UiIcon? Icon = null) -> void
@@ -471,6 +473,10 @@ Blocker.UI.Sdk.UiStatTile.Tone.init -> void
 Blocker.UI.Sdk.UiStatTile.UiStatTile(string! Label, string! Value, string? Caption = null, Blocker.UI.Sdk.UiTone Tone = Blocker.UI.Sdk.UiTone.Neutral, Blocker.UI.Sdk.UiIcon? Icon = null) -> void
 Blocker.UI.Sdk.UiStatTile.Value.get -> string!
 Blocker.UI.Sdk.UiStatTile.Value.init -> void
+Blocker.UI.Sdk.UiSurface
+Blocker.UI.Sdk.UiSurface.Ink = 1 -> Blocker.UI.Sdk.UiSurface
+Blocker.UI.Sdk.UiSurface.Mist = 2 -> Blocker.UI.Sdk.UiSurface
+Blocker.UI.Sdk.UiSurface.Paper = 0 -> Blocker.UI.Sdk.UiSurface
 Blocker.UI.Sdk.UiTable
 Blocker.UI.Sdk.UiTable.Columns.get -> System.Collections.Generic.IReadOnlyList<Blocker.UI.Sdk.UiTableColumn!>!
 Blocker.UI.Sdk.UiTable.Columns.init -> void

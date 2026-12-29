@@ -12,7 +12,7 @@ namespace Blocker.UI.Views;
 internal sealed class RailItem : ListBoxItem
 {
     private const double IconSlot = 20;
-    private const double IconGap = 10;
+    private const double IconGap = 12;
 
     /// <summary>Identifies the <see cref="Label"/> property.</summary>
     public static readonly StyledProperty<string?> LabelProperty = AvaloniaProperty.Register<RailItem, string?>(nameof(Label));
@@ -89,11 +89,12 @@ internal static class RailTheme
 internal sealed class NavigationRail : Grid
 {
     /// <summary>Width of the left pane.</summary>
-    public const double PaneWidth = 240;
+    public const double PaneWidth = 224;
 
     private readonly ListBox _menu;
     private readonly ListBox _footer;
     private readonly ContentControl _host = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+    private readonly ContentControl _banner = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private bool _syncing;
 
     /// <summary>Initializes a new instance of the <see cref="NavigationRail"/> class.</summary>
@@ -103,13 +104,14 @@ internal sealed class NavigationRail : Grid
         _menu = CreateList(MenuItems);
         _footer = CreateList(FooterItems);
         _footer.VerticalAlignment = VerticalAlignment.Bottom;
-        _footer.Padding = new Thickness(10, 6, 0, 12);
-        DockPanel pane = new() { LastChildFill = true, Children = { _footer, _menu } };
+        DockPanel pane = new() { LastChildFill = true, Margin = new Thickness(26, 80, 10, 22), Children = { _footer, _menu } };
         DockPanel.SetDock(_footer, Avalonia.Controls.Dock.Bottom);
         Children.Add(pane);
         ScrollViewer scroller = new() { Content = _host, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        SetColumn(scroller, 1);
-        Children.Add(scroller);
+        DockPanel.SetDock(_banner, Avalonia.Controls.Dock.Top);
+        DockPanel content = new() { LastChildFill = true, Children = { _banner, scroller } };
+        SetColumn(content, 1);
+        Children.Add(content);
         _menu.SelectionChanged += (_, e) => OnSelectionChanged(e, _menu);
         _footer.SelectionChanged += (_, e) => OnSelectionChanged(e, _footer);
     }
@@ -119,6 +121,13 @@ internal sealed class NavigationRail : Grid
 
     /// <summary>Gets the items of the lower list.</summary>
     public AvaloniaList<Control> FooterItems { get; } = [];
+
+    /// <summary>Gets or sets what is shown above the page, such as the update notice.</summary>
+    public object? Banner
+    {
+        get => _banner.Content;
+        set => _banner.Content = value;
+    }
 
     /// <summary>Gets or sets the factory of pages.</summary>
     public Func<Type, object?>? PageProvider { get; set; }
@@ -179,7 +188,7 @@ internal sealed class NavigationRail : Grid
         ItemsSource = items,
         Background = Avalonia.Media.Brushes.Transparent,
         BorderThickness = default,
-        Padding = new Thickness(10, 8, 0, 0),
+        Padding = default,
         SelectionMode = SelectionMode.Single,
     };
 

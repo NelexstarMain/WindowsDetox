@@ -34,6 +34,9 @@ internal sealed class TimeGridViewState
 
     /// <summary>Gets or sets the rolling hero values of the latest render per stat label, reused by the next render so a changed number rolls.</summary>
     public Dictionary<string, RollingText> Values { get; set; } = [];
+
+    /// <summary>Gets or sets the share the header ring showed in the latest render.</summary>
+    public double? RingShare { get; set; }
 }
 
 /// <summary>A toggle control kept across re-renders, so a state change animates and hover stays instead of starting over.</summary>
@@ -234,18 +237,18 @@ internal sealed class TimeGridElement : Grid
                 VerticalAlignment = VerticalAlignment.Center,
             };
             text.BindResource(Control.ThemeProperty, "Blocker.Text.Body");
-            var badge = new ShapeBadge
+            var badge = new Border
             {
                 Width = 28,
                 Height = 28,
                 Margin = new Thickness(0, 2, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Content = text,
-                Shape = day.IsToday ? ExpressiveShape.Cookie9 : ExpressiveShape.Circle,
+                Child = text,
+                CornerRadius = new CornerRadius(9),
             };
             if (day.IsToday)
             {
-                badge.BindResource(ShapeBadge.FillProperty, "Blocker.Accent");
+                badge.BindResource(Border.BackgroundProperty, "Blocker.Accent");
                 text.BindResource(TextBlock.ForegroundProperty, "Blocker.Text.OnAccent");
             }
             else

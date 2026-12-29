@@ -181,7 +181,7 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
             Ui.Text($"Goal: {GoalsFormat.Count(v.Goal, "task")}", UiTextStyle.Caption),
             new UiButton(GoalDownId, "Goal -1", UiButtonVariant.Secondary, IsEnabled: v.Goal > GoalsLimits.MinGoal, ShortLabel: "\u2212"),
             new UiButton(GoalUpId, "Goal +1", UiButtonVariant.Secondary, IsEnabled: v.Goal < GoalsLimits.MaxGoal, ShortLabel: "+"))));
-        return Ui.Column([.. body]);
+        return Ui.Card([.. body]);
     }
 
     private static UiNode HistorySection(GoalsView v)
@@ -192,15 +192,15 @@ public sealed class GoalsPage(GoalsStore store) : GoalsContribution(store), IUiP
                 null,
                 "done")
             : Ui.Text("No completed tasks yet", UiTextStyle.Caption);
-        return Ui.Column(Ui.Text("Completed, 7 days", UiTextStyle.Subtitle), body);
+        return Ui.Card("Completed, 7 days", body);
     }
 }
 
-/// <summary>Dashboard widget: today's progress bar and the next open tasks. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
+/// <summary>Dashboard widget: today's progress and tasks in list order; when they do not all fit, done ones give way to open ones. The host draws the surface, name, progress ring and tap-to-open. Requires "ui.dashboard".</summary>
 public sealed class GoalsWidget(GoalsStore store) : GoalsContribution(store), IDashboardWidgetPlugin
 {
-    /// <summary>Open tasks shown in the widget.</summary>
-    public const int VisibleTasks = 3;
+    /// <summary>Tasks shown in the widget.</summary>
+    public const int VisibleTasks = 6;
 
     /// <inheritdoc/>
     public UiWidgetSize Size => UiWidgetSize.Medium;
@@ -211,7 +211,8 @@ public sealed class GoalsWidget(GoalsStore store) : GoalsContribution(store), ID
         Remember(context);
         GoalsView v = Store.GetView();
         List<UiNode> body = [new UiProgress(Math.Min(v.Done, v.Goal), v.Goal, null, UiTone.Accent)];
-        body.AddRange(v.Tasks.Where(t => !t.Done).Take(VisibleTasks).Select(task => (UiNode)DoneToggle(task)));
+        TaskItem[] shown = [.. v.Tasks.OrderBy(t => t.Done).Take(VisibleTasks)];
+        body.AddRange(v.Tasks.Where(shown.Contains).Select(DoneToggle));
         return ValueTask.FromResult(Ui.Card([.. body]));
     }
 }

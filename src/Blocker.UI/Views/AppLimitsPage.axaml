@@ -109,14 +109,14 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:AppLimitItemViewModel">
                                     <Grid Background="Transparent" ToolTip.Tip="{Binding StatusText}" ColumnDefinitions="Auto,*,22">
-                                        <Border Width="24" Height="24" CornerRadius="8" VerticalAlignment="Center" Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                        <Border Width="24" Height="24" CornerRadius="8" VerticalAlignment="Center" Background="{DynamicResource Blocker.Fill}">
                                             <Image Width="16" Height="16" RenderOptions.BitmapInterpolationMode="HighQuality"
                                                    Source="{Binding App.IconPng, Converter={StaticResource PngToMutedIcon}}" />
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding App.DisplayName}" Theme="{StaticResource Blocker.Text.Body}" FontSize="13"
                                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                                            <ProgressBar Theme="{StaticResource App.Bar}" Minimum="0" Maximum="1" Height="8" Margin="0,5,0,0"
+                                            <ProgressBar Theme="{StaticResource Blocker.ProgressBar}" Minimum="0" Maximum="1" Margin="0,5,0,0"
                                                          Value="{Binding UsageFraction, Mode=OneWay}"
                                                          IsVisible="{Binding HasPool}" />
                                         </StackPanel>
@@ -240,7 +240,7 @@
                                            TextTrimming="CharacterEllipsis" Text="{Binding EditingSite.Domain}" />
                             </Border>
                             <Grid IsVisible="{Binding !IsWebsitesMode}" ColumnDefinitions="Auto,*,Auto">
-                                <Border Width="32" Height="32" CornerRadius="10" VerticalAlignment="Center" Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                <Border Width="32" Height="32" CornerRadius="10" VerticalAlignment="Center" Background="{DynamicResource Blocker.Fill}">
                                     <Image Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
                                            Source="{Binding Editing.App.IconPng, Converter={StaticResource PngToActiveIcon}}" />
                                 </Border>
@@ -386,7 +386,7 @@
                                 </StackPanel>
 
                                 <Grid Margin="0,20,0,0" Width="360" HorizontalAlignment="Left" IsVisible="{Binding HasUsage}" ColumnDefinitions="*,Auto">
-                                    <ProgressBar Theme="{StaticResource App.Bar}" Minimum="0" Maximum="1" Height="8" VerticalAlignment="Center"
+                                    <ProgressBar Theme="{StaticResource Blocker.ProgressBar}" Minimum="0" Maximum="1" VerticalAlignment="Center"
                                                  Value="{Binding UsageFraction, Mode=OneWay}" />
                                     <TextBlock Grid.Column="1" Margin="12,0,0,0" Theme="{StaticResource Blocker.Text.MonoSmall}" Text="{Binding UsageText}" />
                                 </Grid>

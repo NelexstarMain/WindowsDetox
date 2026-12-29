@@ -31,6 +31,7 @@ public sealed class InsightsPlugin : IBlockerPlugin
 
         context.Extensions.Add(new InsightsPage(store));
         context.Extensions.Add(new InsightsWidget(store));
+        context.Extensions.Add(new TopAppsWidget(store));
         context.Extensions.Add(new InsightsSettings(store));
     }
 
@@ -64,18 +65,21 @@ public static class InsightsLayout
     /// <summary>Charts, heatmap and table, in page order.</summary>
     public static List<UiNode> Body(InsightsView view, TimeZoneInfo zone) =>
     [
+        Figures(view),
         FocusChart(view),
         Ui.Grid(2, TopApps(view), Outcomes(view)),
         Heatmap(view),
         RecentSessions(view, zone),
     ];
 
-    /// <summary>One calm line with the key numbers of the last 7 days.</summary>
-    public static string Summary(InsightsView v) =>
-        $"{InsightsFormat.Compact(v.FocusSeconds7d / 60)} focus in 7 days, "
-        + (v.StreakCapped ? $"{v.Streak}+ days streak" : $"{InsightsFormat.Count(v.Streak, "day")} streak");
+    private static UiGrid Figures(InsightsView v) => Ui.Grid(
+        4,
+        new UiStatTile("Focus today", InsightsFormat.Hours(v.FocusSecondsToday / 60)),
+        new UiStatTile("Focus, 7 days", InsightsFormat.Hours(v.FocusSeconds7d / 60)),
+        new UiStatTile("Streak", InsightsFormat.Count(v.Streak, "day")),
+        new UiStatTile("Blocked, 7 days", InsightsFormat.Count(v.Blocked7d, "time")));
 
-    private static UiNode Section(string title, UiNode body) => Ui.Column(Ui.Text(title, UiTextStyle.Subtitle), body);
+    private static UiCard Section(string title, UiNode body) => Ui.Card(title, body);
 
     private static UiNode FocusChart(InsightsView v)
     {
@@ -84,13 +88,13 @@ public static class InsightsLayout
             .. v.DailySeconds14.Select((seconds, i) => Ui.Point(InsightsFormat.DayLabel(v.Today - 13 + i), Math.Round(seconds / 60.0))),
         ];
         var chart = new UiLineChart([new UiSeries("Focus minutes", points)], null, "min");
-        return Section("Focus, 14 days", chart);
+        return Section("Focus, 14 days", chart) with { Surface = UiSurface.Ink };
     }
 
     private static UiNode TopApps(InsightsView v)
     {
         UiNode body = v.TopApps.Count > 0
-            ? new UiBarChart([.. v.TopApps.Select(a => Ui.Point(a.App, a.Count))], null, null)
+            ? new UiBarChart([.. v.TopApps.Select(a => Ui.Point(InsightsFormat.AppLabel(a.App), a.Count))], null, null)
             : Ui.Text("No data", UiTextStyle.Caption);
         return Section("Top blocked apps", body);
     }
@@ -200,12 +204,10 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
         Remember(context);
         bool example = Volatile.Read(ref _showExample) == 1;
         List<UiNode> children = [];
-        string? subtitle = null;
         if (example)
         {
             children.Add(Ui.Row(Ui.Text(ExampleCaption, UiTextStyle.Caption), Ui.Button(HideExampleButtonId, "Hide example", UiButtonVariant.Secondary)));
             InsightsView sample = ExampleView();
-            subtitle = InsightsLayout.Summary(sample);
             children.AddRange(InsightsLayout.Body(sample, Store.LocalTimeZone));
         }
         else
@@ -213,7 +215,6 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
             InsightsView view = Store.GetView();
             if (view.HasData)
             {
-                subtitle = InsightsLayout.Summary(view);
                 children.AddRange(InsightsLayout.Body(view, Store.LocalTimeZone));
             }
             else
@@ -222,7 +223,7 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
             }
         }
 
-        return ValueTask.FromResult(new UiPage("Insights", subtitle, children));
+        return ValueTask.FromResult(new UiPage("Insights", null, children));
     }
 
     /// <inheritdoc/>
@@ -269,14 +270,14 @@ public sealed class InsightsPage(InsightsStore store) : InsightsContribution(sto
     private sealed record ExampleCache(int Day, TimeZoneInfo Zone, InsightsView View);
 }
 
-/// <summary>Small dashboard widget: a bar chart of the last 7 days of focus. The host draws the surface, icon, name and tap-to-open. Requires "ui.dashboard".</summary>
+/// <summary>Dashboard widget "Focus today": today's hours, the streak and the last 7 days as a line, on ink. Requires "ui.dashboard".</summary>
 public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(store), IDashboardWidgetPlugin
 {
     /// <summary>Days drawn by the widget chart.</summary>
     public const int ChartDays = 7;
 
     /// <inheritdoc/>
-    public UiWidgetSize Size => UiWidgetSize.Small;
+    public UiWidgetSize Size => UiWidgetSize.Medium;
 
     /// <inheritdoc/>
     public ValueTask<UiCard> RenderAsync(UiRenderContext context, CancellationToken cancellationToken)
@@ -287,10 +288,35 @@ public sealed class InsightsWidget(InsightsStore store) : InsightsContribution(s
         UiDataPoint[] points =
         [
             .. Enumerable.Range(0, ChartDays).Select(i => Ui.Point(
-                InsightsFormat.DayLabel(view.Today - ChartDays + 1 + i),
+                InsightsFormat.WeekdayLabel(view.Today - ChartDays + 1 + i),
                 i < seconds.Length ? Math.Round(seconds[i] / 60.0) : 0)),
         ];
-        return ValueTask.FromResult(Ui.Card(new UiBarChart(points, null, "min")));
+        return ValueTask.FromResult(Ui.Card(
+            new UiStatTile("Focus today", InsightsFormat.Hours(view.FocusSecondsToday / 60), InsightsFormat.Streak(view)),
+            new UiLineChart([new UiSeries("Focus minutes", points)], null, "min")) with { Surface = UiSurface.Ink });
+    }
+}
+
+/// <summary>Dashboard widget "Top blocked apps": the most blocked apps of the last 30 days as bars, on mist. Requires "ui.dashboard".</summary>
+public sealed class TopAppsWidget(InsightsStore store) : InsightsContribution(store), IDashboardWidgetPlugin
+{
+    /// <summary>Apps drawn by the widget.</summary>
+    public const int VisibleApps = 5;
+
+    private const string Title = "Top blocked apps";
+
+    /// <inheritdoc/>
+    public UiWidgetSize Size => UiWidgetSize.Medium;
+
+    /// <inheritdoc/>
+    public ValueTask<UiCard> RenderAsync(UiRenderContext context, CancellationToken cancellationToken)
+    {
+        Remember(context);
+        UiDataPoint[] apps = [.. Store.GetView().TopApps.Take(VisibleApps).Select(a => Ui.Point(InsightsFormat.AppLabel(a.App), a.Count))];
+        UiCard card = apps.Length > 0
+            ? Ui.Card(new UiBarChart(apps, Title))
+            : Ui.Card(Title, Ui.Text("Nothing blocked yet", UiTextStyle.Caption));
+        return ValueTask.FromResult(card with { Surface = UiSurface.Mist });
     }
 }
 

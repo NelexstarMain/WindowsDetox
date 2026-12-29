@@ -5,14 +5,15 @@
     <RootNamespace>Blocker.UI.Controls</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>Shared Avalonia controls: monochrome dark theme and the declarative UiNode renderer.</Description>
+    <Description>Shared Avalonia controls: frosted glass theme and the declarative UiNode renderer.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Blocker.UI.SDK\Blocker.UI.SDK.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Fonts\Ouroboros-Regular.otf" />
-    <None Include="Fonts\Ouroboros-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Fonts\*.ttf" />
+    <AvaloniaResource Include="Assets\*.jpg" />
+    <None Include="Fonts\Figtree-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

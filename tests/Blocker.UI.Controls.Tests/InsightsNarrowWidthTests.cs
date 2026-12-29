@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using System.Runtime.InteropServices;
 using Blocker.UI.Controls.Rendering;
@@ -57,7 +58,7 @@ public sealed class InsightsNarrowWidthTests
 
         await HeadlessUi.RunAsync(() =>
         {
-            Grid host = Show(FocusChartSection(), pageWidth);
+            Grid host = Show(FocusChartSection(), pageWidth, onPage: true);
             LineChartElement chart = host.GetVisualDescendants().OfType<LineChartElement>().Single();
             runs = InkRuns(host, chart, bandHeight: 16, maxGapInsideLabel: 6);
         });
@@ -139,10 +140,14 @@ public sealed class InsightsNarrowWidthTests
             Ui.Text("Outcomes", UiTextStyle.Subtitle),
             new UiDonutChart([Ui.Point("Completed", 21), Ui.Point("Ended early", 6), Ui.Point("Other", 2)], null, "29", "sessions"));
 
-    private static Grid Show(UiNode node, double width)
+    private static Grid Show(UiNode node, double width, bool onPage = false)
     {
         Grid slot = new() { Width = width, Height = 500, ClipToBounds = true };
-        slot.Children.Add(new UiNodeView { IsFlat = true, VerticalAlignment = VerticalAlignment.Top, Node = node });
+        slot.Children.Add(new ThemeVariantScope
+        {
+            RequestedThemeVariant = ThemeVariant.Dark,
+            Child = new UiNodeView { IsFlat = !onPage, VerticalAlignment = VerticalAlignment.Top, Node = node },
+        });
         HeadlessUi.Layout(slot, width, 500);
         return slot;
     }

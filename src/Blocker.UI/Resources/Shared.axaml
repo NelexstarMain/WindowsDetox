@@ -1,23 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:bc="using:Blocker.UI.Controls"
         xmlns:bh="using:Blocker.UI.Behaviors"
         xmlns:cv="using:Blocker.UI.Converters">
-    <Style Selector="ContentPresenter:nth-child(4n+2) bc|ShapeBadge.cycle">
-        <Setter Property="Shape" Value="Flower" />
-        <Setter Property="Fill" Value="{DynamicResource Blocker.Secondary.Container}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
-    </Style>
-    <Style Selector="ContentPresenter:nth-child(4n+3) bc|ShapeBadge.cycle">
-        <Setter Property="Shape" Value="SoftBurst" />
-        <Setter Property="Fill" Value="{DynamicResource Blocker.Tertiary.Container}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Tertiary.Container}" />
-    </Style>
-    <Style Selector="ContentPresenter:nth-child(4n+4) bc|ShapeBadge.cycle">
-        <Setter Property="Shape" Value="Cookie4" />
-        <Setter Property="Fill" Value="{DynamicResource Blocker.Neutral.Container}" />
-        <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Neutral.Container}" />
-    </Style>
     <Styles.Resources>
         <ResourceDictionary>
             <cv:PngBytesToThemedIconConverter x:Key="PngToMutedIcon" />
@@ -27,41 +11,10 @@
                 <Setter Property="Padding" Value="12,0" />
                 <Setter Property="MinHeight" Value="{StaticResource Blocker.Control.Height.Small}" />
                 <Setter Property="CornerRadius" Value="{StaticResource Blocker.Radius.Control}" />
-                <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
+                <Setter Property="Background" Value="{DynamicResource Blocker.Fill}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Margin" Value="0,0,8,8" />
             </ControlTheme>
-
-            <ControlTheme x:Key="App.Badge" TargetType="bc:ShapeBadge">
-                <Setter Property="Width" Value="32" />
-                <Setter Property="Height" Value="32" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Shape" Value="Cookie9" />
-                <Setter Property="Fill" Value="{DynamicResource Blocker.Primary.Container}" />
-                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Primary.Container}" />
-            </ControlTheme>
-
-            <ControlTheme x:Key="App.Badge.Olive" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}" />
-
-            <ControlTheme x:Key="App.Badge.Steel" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
-                <Setter Property="Shape" Value="Flower" />
-                <Setter Property="Fill" Value="{DynamicResource Blocker.Secondary.Container}" />
-                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
-            </ControlTheme>
-
-            <ControlTheme x:Key="App.Badge.Lavender" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
-                <Setter Property="Shape" Value="SoftBurst" />
-                <Setter Property="Fill" Value="{DynamicResource Blocker.Tertiary.Container}" />
-                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Tertiary.Container}" />
-            </ControlTheme>
-
-            <ControlTheme x:Key="App.Badge.Neutral" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}">
-                <Setter Property="Shape" Value="Cookie4" />
-                <Setter Property="Fill" Value="{DynamicResource Blocker.Neutral.Container}" />
-                <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Neutral.Container}" />
-            </ControlTheme>
-
-            <ControlTheme x:Key="App.Badge.Cycle" TargetType="bc:ShapeBadge" BasedOn="{StaticResource App.Badge}" />
 
             <ControlTheme x:Key="App.ChipText" TargetType="TextBlock" BasedOn="{StaticResource Blocker.Text.Caption}">
                 <Setter Property="TextWrapping" Value="NoWrap" />
@@ -79,7 +32,7 @@
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Grid>
-                            <Border x:Name="Face" Background="{DynamicResource Blocker.Glass.FillStrong}" CornerRadius="{StaticResource Blocker.Radius.Control}" IsHitTestVisible="False" />
+                            <Border x:Name="Face" Background="{DynamicResource Blocker.Fill}" CornerRadius="{StaticResource Blocker.Radius.Control}" IsHitTestVisible="False" />
                             <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0">
                                 <Border.Transitions>
                                     <Transitions>
@@ -87,7 +40,7 @@
                                     </Transitions>
                                 </Border.Transitions>
                             </Border>
-                            <Border x:Name="Selected" Background="{DynamicResource Blocker.Secondary.Container}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" IsHitTestVisible="False">
+                            <Border x:Name="Selected" Background="{DynamicResource Blocker.Primary.Container}" CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" IsHitTestVisible="False">
                                 <Border.Transitions>
                                     <Transitions>
                                         <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
@@ -95,16 +48,6 @@
                                 </Border.Transitions>
                             </Border>
                             <StackPanel x:Name="Content" Orientation="Horizontal" Margin="12,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Border x:Name="CheckHost" Width="0" Height="14" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left">
-                                    <Border.Transitions>
-                                        <Transitions>
-                                            <DoubleTransition Property="Width" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                        </Transitions>
-                                    </Border.Transitions>
-                                    <Path Data="M 2,7.5 L 5.5,11 L 12,3.5" Width="14" Height="14" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
-                                          StrokeLineCap="Round" StrokeJoin="Round" />
-                                </Border>
                                 <ContentPresenter x:Name="PART_ContentPresenter" VerticalAlignment="Center"
                                                   Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                                   Foreground="{TemplateBinding Foreground}">
@@ -116,7 +59,7 @@
                                 </ContentPresenter>
                             </StackPanel>
                             <Border x:Name="Focus" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
-                                    CornerRadius="13" Opacity="0" IsHitTestVisible="False">
+                                    CornerRadius="{StaticResource Blocker.Radius.Control}" Opacity="0" IsHitTestVisible="False">
                                 <Border.Transitions>
                                     <Transitions>
                                         <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
@@ -135,12 +78,8 @@
                 <Style Selector="^:selected /template/ Border#Selected">
                     <Setter Property="Opacity" Value="1" />
                 </Style>
-                <Style Selector="^:selected /template/ Border#CheckHost">
-                    <Setter Property="Width" Value="20" />
-                    <Setter Property="Opacity" Value="1" />
-                </Style>
                 <Style Selector="^:selected /template/ ContentPresenter#PART_ContentPresenter">
-                    <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Primary.Container}" />
                 </Style>
                 <Style Selector="^:focus-visible /template/ Border#Focus">
                     <Setter Property="Opacity" Value="1" />
@@ -158,7 +97,7 @@
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Grid>
-                            <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="16" Opacity="0">
+                            <Border x:Name="Hover" Background="{DynamicResource Blocker.Bg.Hover}" CornerRadius="9" Opacity="0">
                                 <Border.Transitions>
                                     <Transitions>
                                         <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
@@ -166,16 +105,6 @@
                                 </Border.Transitions>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Border x:Name="CheckHost" Width="0" Height="14" Opacity="0" ClipToBounds="True" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Border.Transitions>
-                                        <Transitions>
-                                            <DoubleTransition Property="Width" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                            <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Normal}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
-                                        </Transitions>
-                                    </Border.Transitions>
-                                    <Path Data="M 2,7.5 L 5.5,11 L 12,3.5" Width="14" Height="14" HorizontalAlignment="Left" Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
-                                          StrokeLineCap="Round" StrokeJoin="Round" />
-                                </Border>
                                 <ContentPresenter x:Name="PART_ContentPresenter" VerticalAlignment="Center"
                                                   Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                                   Foreground="{TemplateBinding Foreground}">
@@ -187,7 +116,7 @@
                                 </ContentPresenter>
                             </StackPanel>
                             <Border x:Name="Focus" Margin="0" BorderBrush="{DynamicResource Blocker.Focus.Ring}" BorderThickness="3"
-                                    CornerRadius="19" Opacity="0" IsHitTestVisible="False">
+                                    CornerRadius="9" Opacity="0" IsHitTestVisible="False">
                                 <Border.Transitions>
                                     <Transitions>
                                         <DoubleTransition Property="Opacity" Duration="{StaticResource Blocker.Motion.Fast}" Easing="{StaticResource Blocker.Motion.EaseOut}" />
@@ -203,12 +132,8 @@
                 <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
                     <Setter Property="Opacity" Value="0.38" />
                 </Style>
-                <Style Selector="^:selected /template/ Border#CheckHost">
-                    <Setter Property="Width" Value="20" />
-                    <Setter Property="Opacity" Value="1" />
-                </Style>
                 <Style Selector="^:selected /template/ ContentPresenter#PART_ContentPresenter">
-                    <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Primary.Container}" />
                 </Style>
                 <Style Selector="^:focus-visible /template/ Border#Focus">
                     <Setter Property="Opacity" Value="1" />
@@ -229,10 +154,10 @@
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Border Height="{StaticResource Blocker.Control.Height.Default}" Padding="4" CornerRadius="{StaticResource Blocker.Radius.Input}"
-                                Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                Background="{DynamicResource Blocker.Fill}">
                             <Grid>
-                                <Border x:Name="PART_SlideThumb" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource Blocker.Secondary.Container}"
-                                        CornerRadius="16" Opacity="0" IsHitTestVisible="False">
+                                <Border x:Name="PART_SlideThumb" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource Blocker.Primary.Container}"
+                                        CornerRadius="9" Opacity="0" IsHitTestVisible="False">
                                     <Border.RenderTransform>
                                         <TranslateTransform />
                                     </Border.RenderTransform>
@@ -283,20 +208,6 @@
                 </Style>
             </ControlTheme>
 
-            <ControlTheme x:Key="App.Bar" TargetType="ProgressBar">
-                <Setter Property="Background" Value="{DynamicResource Blocker.Glass.FillStrong}" />
-                <Setter Property="Foreground" Value="{DynamicResource Blocker.Accent.Bar}" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Height" Value="8" />
-                <Setter Property="Template">
-                    <ControlTemplate>
-                        <Border x:Name="PART_Track" CornerRadius="4" Background="{TemplateBinding Background}">
-                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4" Background="{TemplateBinding Foreground}" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter>
-            </ControlTheme>
-
             <ControlTheme x:Key="App.PillList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
@@ -315,7 +226,7 @@
                 <Setter Property="IsHitTestVisible" Value="False" />
                 <Setter Property="Template">
                     <ControlTemplate>
-                        <Border Height="1" Margin="0,8,10,8" Background="{DynamicResource Blocker.Border.Subtle}" />
+                        <Border Height="1" Margin="14,10,14,14" Background="{DynamicResource Blocker.Separator}" />
                     </ControlTemplate>
                 </Setter>
             </ControlTheme>

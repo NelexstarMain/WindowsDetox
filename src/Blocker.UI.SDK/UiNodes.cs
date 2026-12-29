@@ -52,7 +52,12 @@ public sealed record UiGrid(IReadOnlyList<UiNode> Children, int Columns) : UiNod
 /// <param name="Title">Optional header.</param>
 /// <param name="Subtitle">Optional secondary header.</param>
 /// <param name="Icon">Optional header icon.</param>
-public sealed record UiCard(IReadOnlyList<UiNode> Children, string? Title = null, string? Subtitle = null, UiIcon? Icon = null) : UiNode;
+public sealed record UiCard(IReadOnlyList<UiNode> Children, string? Title = null, string? Subtitle = null, UiIcon? Icon = null) : UiNode
+{
+    /// <summary>Gets the surface the card is drawn on; text, controls and charts inside follow it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public UiSurface Surface { get; init; }
+}
 
 /// <summary>A run of text.</summary>
 /// <param name="Text">Content; plain text only, never interpreted as markup.</param>

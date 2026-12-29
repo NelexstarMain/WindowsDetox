@@ -18,8 +18,9 @@ public sealed class DisplayFontTests
 
         foreach (char character in text.Where(c => !char.IsWhiteSpace(c)))
         {
-            Assert.True(FontManager.Current.TryMatchCharacter(character, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, family, null, out Typeface typeface));
-            Assert.Equal("Ouroboros", typeface.GlyphTypeface.FamilyName);
+            Assert.True(FontManager.Current.TryMatchCharacter(character, FontStyle.Normal, FontWeight.Light, FontStretch.Normal, family, null, out Typeface typeface));
+            Assert.StartsWith("Figtree", typeface.GlyphTypeface.FamilyName, StringComparison.Ordinal);
+            Assert.Equal(FontWeight.Light, typeface.GlyphTypeface.Weight);
         }
     });
 }

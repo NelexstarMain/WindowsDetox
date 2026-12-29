@@ -26,11 +26,18 @@ internal sealed class WidgetGridPanel : Panel
     public static readonly AttachedProperty<int> RowSpanProperty =
         AvaloniaProperty.RegisterAttached<WidgetGridPanel, Control, int>("RowSpan", 1);
 
+    /// <summary>Rows kept free at the top left for the session card.</summary>
+    public static readonly StyledProperty<int> LeadRowsProperty = AvaloniaProperty.Register<WidgetGridPanel, int>(nameof(LeadRows));
+
     private const int LiftedZ = 100;
     private const int SettlingZ = 50;
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
-    static WidgetGridPanel() => AffectsParentMeasure<WidgetGridPanel>(ColumnSpanProperty, RowSpanProperty);
+    static WidgetGridPanel()
+    {
+        AffectsParentMeasure<WidgetGridPanel>(ColumnSpanProperty, RowSpanProperty);
+        AffectsMeasure<WidgetGridPanel>(LeadRowsProperty);
+    }
 
     private readonly Dictionary<Control, Rect> _rects = [];
     private readonly ReflowAnimator<Control> _reflow = new(Motion.Normal, Motion.EaseOut);
@@ -48,6 +55,13 @@ internal sealed class WidgetGridPanel : Panel
 
     /// <summary>Gets the number of columns of the last layout.</summary>
     public int Columns { get; private set; } = 1;
+
+    /// <summary>Gets or sets the rows kept free at the top left for the session card.</summary>
+    public int LeadRows
+    {
+        get => GetValue(LeadRowsProperty);
+        set => SetValue(LeadRowsProperty, value);
+    }
 
     /// <summary>Gets the width of one column of the last layout.</summary>
     public double CellWidth { get; private set; }
@@ -125,7 +139,7 @@ internal sealed class WidgetGridPanel : Panel
 
         _raised.Remove(child);
         child.ZIndex = LiftedZ;
-        DropShadowEffect shadow = new() { BlurRadius = 24, OffsetX = 0, OffsetY = 6, Opacity = 0.45, Color = Colors.Black };
+        DropShadowEffect shadow = new() { BlurRadius = 24, OffsetX = 0, OffsetY = 6, Opacity = 0.22, Color = Color.Parse("#1B262B") };
         child.Effect = shadow;
         _ = Motion.Animate(shadow, DropShadowEffect.OpacityProperty, 0, shadow.Opacity, Motion.Fast);
         ScaleTransform scale = ScaleOf(child);
@@ -202,7 +216,7 @@ internal sealed class WidgetGridPanel : Panel
         }
 
         _arranged = _order is null ? natural : [.. _order.Where(natural.Contains), .. natural.Where(c => !_order.Contains(c))];
-        _slots = WidgetGridLayout.FillBottom(WidgetGridLayout.Pack([.. _arranged.Select(c => (GetColumnSpan(c), GetRowSpan(c)))], Columns));
+        _slots = WidgetGridLayout.PackAround([.. _arranged.Select(c => (GetColumnSpan(c), GetRowSpan(c)))], Columns, LeadRows);
         for (int i = 0; i < _arranged.Count; i++)
         {
             Rect slot = SlotRect(_slots[i]);
@@ -217,7 +231,7 @@ internal sealed class WidgetGridPanel : Panel
 
         _reflow.Prune(natural);
 
-        return new Size(width, WidgetGridLayout.Height(WidgetGridLayout.RowCount(_slots)));
+        return new Size(width, WidgetGridLayout.Height(Math.Max(LeadRows, WidgetGridLayout.RowCount(_slots))));
     }
 
     /// <inheritdoc />

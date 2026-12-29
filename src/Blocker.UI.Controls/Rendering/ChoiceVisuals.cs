@@ -48,16 +48,16 @@ internal static class ChoiceVisuals
             button.Padding = new Thickness(16, 0, 16, 0);
             if (selected)
             {
-                BindResource(button, TemplatedControl.BackgroundProperty, "Blocker.Bg.Selected");
+                BindResource(button, TemplatedControl.BackgroundProperty, "Blocker.Accent");
             }
 
-            BindResource(button, TemplatedControl.ForegroundProperty, selected ? "Blocker.Text.Primary" : "Blocker.Text.Secondary");
+            BindResource(button, TemplatedControl.ForegroundProperty, selected ? "Blocker.Text.OnAccent" : "Blocker.Text.Secondary");
             Wire(owner, button, node);
             segments.Children.Add(button);
         }
 
         var track = new Border { Child = segments, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(12) };
-        BindResource(track, Border.BackgroundProperty, "Blocker.Bg.Tonal");
+        BindResource(track, Border.BackgroundProperty, "Blocker.Fill");
         return track;
     }
 

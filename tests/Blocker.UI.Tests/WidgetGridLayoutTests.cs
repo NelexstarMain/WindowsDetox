@@ -147,9 +147,37 @@ public sealed class WidgetSpansTests
     [Fact]
     public void A_month_grid_is_taller_with_more_weeks_and_a_title()
     {
-        double bare4 = WidgetSpans.DefaultRows(Ui.Card(Ui.MonthGrid(Weekdays, Weeks(4), isCompact: true)));
-        double titled6 = WidgetSpans.DefaultRows(Ui.Card(Ui.MonthGrid(Weekdays, Weeks(6), "T", "p", "n")));
+        UiNode[] tasks = [Ui.Checkbox("a", "Reply", false), Ui.Checkbox("b", "Review", false)];
+        double bare4 = WidgetSpans.DefaultRows(Ui.Card([Ui.MonthGrid(Weekdays, Weeks(4)), .. tasks]));
+        double titled6 = WidgetSpans.DefaultRows(Ui.Card([Ui.MonthGrid(Weekdays, Weeks(6), "T", "p", "n"), .. tasks]));
 
         Assert.True(titled6 > bare4);
+    }
+
+    [Fact]
+    public void Widgets_flow_beside_and_below_the_session_card()
+    {
+        GridSlot[] slots = WidgetGridLayout.PackAround([(1, 2), (1, 2), (1, 2), (1, 2)], columns: 3, leadRows: 2);
+
+        Assert.Equal([(2, 0), (0, 2), (1, 2), (2, 2)], slots.Select(slot => (slot.Column, slot.Row)));
+    }
+
+    [Fact]
+    public void On_a_narrow_board_every_widget_is_below_the_session_card()
+    {
+        GridSlot[] slots = WidgetGridLayout.PackAround([(1, 1), (1, 1)], columns: 2, leadRows: 2);
+
+        Assert.All(slots, slot => Assert.True(slot.Row >= 2));
+    }
+
+    [Theory]
+    [InlineData(500, 1)]
+    [InlineData(700, 2)]
+    [InlineData(1000, 2)]
+    public void The_session_card_is_as_wide_as_the_columns_it_covers(double width, int columns)
+    {
+        double cell = WidgetGridLayout.CellWidth(width, WidgetGridLayout.ColumnCount(width));
+
+        Assert.Equal((columns * cell) + ((columns - 1) * WidgetSpans.Gap), WidgetGridLayout.LeadWidth(width), 6);
     }
 }

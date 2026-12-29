@@ -16,7 +16,7 @@ public sealed class WidgetFillsCardTests
     [InlineData(260, 140)]
     [InlineData(540, 300)]
     [InlineData(540, 460)]
-    public async Task The_insights_bar_chart_takes_the_height_of_its_card(double width, double height)
+    public async Task A_bar_chart_takes_the_height_of_its_card_up_to_its_largest_size(double width, double height)
     {
         Rect chart = default;
 
@@ -26,7 +26,7 @@ public sealed class WidgetFillsCardTests
             chart = BoundsIn(slot, slot.GetVisualDescendants().OfType<BarChartElement>().Single());
         });
 
-        Assert.InRange(chart.Height, height * 0.85, height + 0.5);
+        Assert.InRange(chart.Height, Math.Min(height, 320) * 0.85, Math.Min(height, 320) + 0.5);
         Assert.Equal(width, chart.Width, 1);
     }
 

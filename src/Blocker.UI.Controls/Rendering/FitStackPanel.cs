@@ -12,6 +12,7 @@ namespace Blocker.UI.Controls.Rendering;
 internal sealed class FitStackPanel : Panel
 {
     private const double FocusBleed = 6;
+    private const double HeaderBleed = 10;
 
     /// <summary>Marks a child that introduces the next one, so it is dropped when the next one does not fit.</summary>
     public static readonly AttachedProperty<bool> KeepWithNextProperty =
@@ -108,7 +109,7 @@ internal sealed class FitStackPanel : Panel
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size finalSize)
     {
-        Clip = new RectangleGeometry(new Rect(-FocusBleed, 0, finalSize.Width + (2 * FocusBleed), finalSize.Height));
+        Clip = new RectangleGeometry(new Rect(-FocusBleed, -HeaderBleed, finalSize.Width + (2 * FocusBleed), finalSize.Height + HeaderBleed));
         int visible = CountThatFit(finalSize.Height);
         double y = 0;
         for (int i = 0; i < Children.Count; i++)

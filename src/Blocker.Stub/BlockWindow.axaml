@@ -3,7 +3,6 @@
         x:DataType="local:BlockScreenViewModel"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:bc="using:Blocker.UI.Controls"
         xmlns:rd="clr-namespace:Blocker.UI.Controls.Rendering;assembly=Blocker.UI.Controls"
         xmlns:local="clr-namespace:Blocker.Stub"
         Title="Blocked by WindowsDetox" Width="400" Height="440"
@@ -11,7 +10,7 @@
         WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent"
         ShowInTaskbar="False" Topmost="True" ShowActivated="False" Opacity="0"
-        Foreground="{DynamicResource Blocker.Text.Primary}">
+        Foreground="{DynamicResource Blocker.Text.Primary}" FontFamily="{DynamicResource Blocker.Font.Ui}">
     <!--
         A strip in the bottom-right corner that never takes focus: a blocked launch must not interrupt what the user was doing. By default only
         the blocked app's icon in a thin round frame shows; while the pointer is over it a tab slides out to the left with the message.
@@ -19,10 +18,10 @@
         or resizes (no flicker); the empty transparent part lets clicks through.
     -->
     <StackPanel x:Name="Card" VerticalAlignment="Bottom" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,16,16">
-        <Border x:Name="Details" Margin="0,0,0,8" Width="340" HorizontalAlignment="Right" BorderThickness="1" CornerRadius="{StaticResource Blocker.Radius.Widget}"
-                BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Canvas.Blobs}" BoxShadow="{DynamicResource Blocker.Glass.Shadow}"
+        <Border x:Name="Details" Margin="0,0,0,8" Width="340" HorizontalAlignment="Right" CornerRadius="{StaticResource Blocker.Radius.Widget}"
+                Background="{DynamicResource Blocker.Bg.Card}" BoxShadow="{DynamicResource Blocker.Shadow.Float}"
                 IsVisible="{Binding IsExpanded}">
-            <Border Padding="24" Background="{DynamicResource Blocker.Glass.Fill}" CornerRadius="{StaticResource Blocker.Radius.Widget}">
+            <Border Padding="24">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -30,12 +29,11 @@
                     </Grid.RowDefinitions>
                     <ScrollViewer Grid.Row="0" Margin="0,0,0,16" MaxHeight="260" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <bc:ShapeBadge Width="56" Height="56" Shape="SoftBurst" HorizontalAlignment="Left"
-                                           Fill="{DynamicResource Blocker.Tertiary.Container}" Foreground="{DynamicResource Blocker.On.Tertiary.Container}">
+                            <ContentControl Theme="{StaticResource Blocker.Badge}" Width="44" Height="44" HorizontalAlignment="Left">
                                 <Path Width="24" Height="24" Stretch="Uniform" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"
-                                      Stroke="{Binding $parent[bc:ShapeBadge].Foreground}"
+                                      Stroke="{Binding $parent[ContentControl].Foreground}"
                                       Data="M8 11 V8 A4 4 0 0 1 16 8 V11 M7 11 H17 A1 1 0 0 1 18 12 V19 A1 1 0 0 1 17 20 H7 A1 1 0 0 1 6 19 V12 A1 1 0 0 1 7 11 Z" />
-                            </bc:ShapeBadge>
+                            </ContentControl>
                             <TextBlock Theme="{StaticResource Blocker.Text.Title}" Margin="0,16,0,8" Text="{Binding AppName}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}" Text="{Binding ReasonText}" TextWrapping="Wrap" />
 
@@ -90,11 +88,11 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Cursor="Hand" PointerReleased="OnHeaderClicked"
                     AutomationProperties.Name="Show details">
             <StackPanel.Effect>
-                <DropShadowEffect BlurRadius="16" OffsetX="0" OffsetY="4" Opacity="0.4" Color="#000000" />
+                <DropShadowEffect BlurRadius="16" OffsetX="0" OffsetY="4" Opacity="0.22" Color="#1B262B" />
             </StackPanel.Effect>
             <Border x:Name="TabClip" Width="300" Height="44" ClipToBounds="True" Margin="0,0,-20,0">
                 <Border x:Name="Tab" Width="300" Padding="20,0,28,0" BorderThickness="1" CornerRadius="22,0,0,22" IsVisible="False"
-                        BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Bg.Raised}"
+                        BorderBrush="{DynamicResource Blocker.Border.Subtle}" Background="{DynamicResource Blocker.Bg.Raised}"
                         HorizontalAlignment="Right" RenderTransformOrigin="100%,50%">
                     <Border.RenderTransform>
                         <TranslateTransform X="300" />
@@ -119,11 +117,11 @@
                 </Border>
             </Border>
             <Border Width="44" Height="44" CornerRadius="22" BorderThickness="1" ZIndex="1"
-                    BorderBrush="{DynamicResource Blocker.Glass.Stroke}" Background="{DynamicResource Blocker.Bg.Raised}">
+                    BorderBrush="{DynamicResource Blocker.Border.Subtle}" Background="{DynamicResource Blocker.Bg.Raised}">
                 <Grid>
                     <Path Data="{StaticResource Blocker.Logo.Geometry}" Fill="{DynamicResource Blocker.Logo.Brush}" Opacity="0.4"
                           Width="18" Height="18" Stretch="Uniform" />
-                    <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Blocker.Glass.FillStrong}">
+                    <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Blocker.Fill}">
                         <Image Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
                                Source="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" />
                     </Border>

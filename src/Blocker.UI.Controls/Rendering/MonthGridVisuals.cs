@@ -16,8 +16,9 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Month grids: header, day cells, markers and event chips.</summary>
 internal static class MonthGridVisuals
 {
-    private const double TodayTurn = 30;
+    private const double DayCornerShare = 0.34;
     private const double DayCircle = 32;
+    private const double CompactDayCircle = 30;
     private const double FlexibleCellMinHeight = 34;
     private const double EventDot = 4;
     private const double MonthCellChipsHeight = 98;
@@ -128,6 +129,16 @@ internal static class MonthGridVisuals
         return header;
     }
 
+    internal static StackPanel BuildMonthArrows(UiVisualBuilder owner, string previous, string next) => new()
+    {
+        Orientation = Orientation.Horizontal,
+        Children =
+        {
+            MonthNavButton(owner, ChevronLeft, "Previous month", previous, compact: true),
+            MonthNavButton(owner, ChevronRight, "Next month", next, compact: true),
+        },
+    };
+
     internal static Button MonthNavButton(UiVisualBuilder owner, Geometry icon, string name, string id, bool compact)
     {
         var button = new Button
@@ -146,7 +157,7 @@ internal static class MonthGridVisuals
     {
         bool chips = !compact && cell.Chips is { Count: > 0 };
         double height = compact ? 38 : tall ? MonthCellChipsHeight : 46;
-        double badge = chips ? 24 : DayCircle;
+        double badge = chips ? 24 : compact ? CompactDayCircle : DayCircle;
         var button = new Button
         {
             Height = height,
@@ -157,7 +168,7 @@ internal static class MonthGridVisuals
             FontWeight = FontWeight.Normal,
         };
         Styled(button, "Blocker.Button.Subtle");
-        button.Template = ChoiceVisuals.FaceTemplate(16, 0);
+        button.Template = ChoiceVisuals.FaceTemplate(12, 0);
 
         if (tall)
         {
@@ -165,11 +176,11 @@ internal static class MonthGridVisuals
             button.VerticalContentAlignment = VerticalAlignment.Stretch;
         }
 
-        var layout = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
-        layout.RowDefinitions.Add(new RowDefinition { Height = chips || tall ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
+        var layout = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = compact ? VerticalAlignment.Center : VerticalAlignment.Stretch };
+        layout.RowDefinitions.Add(new RowDefinition { Height = compact || chips || tall ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = chips || tall ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
-        Control face = BuildDayCircle(cell, badge, chips);
+        Control face = BuildDayFace(cell, badge, chips);
         if (tall)
         {
             face.VerticalAlignment = VerticalAlignment.Top;
@@ -186,7 +197,7 @@ internal static class MonthGridVisuals
             return FinishMonthCell(owner, button, layout, cell);
         }
 
-        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = EventDot, Margin = new Thickness(0, 0, 0, compact ? 2 : 4) };
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = EventDot, Margin = new Thickness(0, compact ? 2 : 0, 0, compact ? 0 : 4) };
         double dot = EventDot;
         for (int i = 0; i < Math.Min(cell.Markers, 3); i++)
         {
@@ -207,46 +218,43 @@ internal static class MonthGridVisuals
         return FinishMonthCell(owner, button, layout, cell);
     }
 
-    private static ShapeBadge BuildDayCircle(UiMonthCell cell, double size, bool small)
+    private static Border BuildDayFace(UiMonthCell cell, double size, bool small)
     {
         var number = new TextBlock { Text = cell.Day.ToString(CultureInfo.InvariantCulture), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         Styled(number, small ? "Blocker.Text.Caption" : "Blocker.Text.Body");
-        string foreground = cell.IsToday ? "Blocker.Text.OnAccent" : cell.IsSelected ? "Blocker.On.Primary.Container" : cell.IsOutside ? "Blocker.Text.Muted" : "Blocker.Text.Primary";
+        string foreground = cell.IsToday ? "Blocker.Text.OnAccent" : cell.IsOutside ? "Blocker.Text.Muted" : "Blocker.Text.Primary";
         Resource(number, TextBlock.ForegroundProperty, foreground);
 
-        var circle = new ShapeBadge
+        if (cell.IsToday)
+        {
+            number.FontWeight = FontWeight.Bold;
+        }
+
+        var face = new Border
         {
             Width = size,
             Height = size,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Shape = cell.IsToday ? ExpressiveShape.Cookie9 : ExpressiveShape.Circle,
-            MorphOnHover = false,
-            HoverTurn = cell.IsToday ? TodayTurn : 0,
-            Content = number,
+            CornerRadius = new CornerRadius(size * DayCornerShare),
+            Child = number,
             IsHitTestVisible = false,
         };
         if (cell.IsToday)
         {
-            Resource(circle, ShapeBadge.FillProperty, "Blocker.Accent");
+            Resource(face, Border.BackgroundProperty, "Blocker.Accent");
         }
         else if (cell.IsSelected)
         {
-            Resource(circle, ShapeBadge.FillProperty, "Blocker.Primary.Container");
+            Resource(face, Border.BackgroundProperty, "Blocker.Bg.Selected");
         }
 
-        return circle;
+        return face;
     }
 
     internal static Button FinishMonthCell(UiVisualBuilder owner, Button button, Grid layout, UiMonthCell cell)
     {
         button.Content = layout;
-        if (layout.Children.OfType<ShapeBadge>().FirstOrDefault(badge => badge.HoverTurn != 0) is { } today)
-        {
-            button.PointerEntered += (_, _) => today.IsHovered = true;
-            button.PointerExited += (_, _) => today.IsHovered = false;
-        }
-
         string name = cell.Description ?? cell.Day.ToString(CultureInfo.InvariantCulture);
         AutomationProperties.SetName(button, name);
         AutomationProperties.SetAutomationId(button, cell.Id);

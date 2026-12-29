@@ -9,7 +9,7 @@ using static Blocker.UI.Controls.Rendering.UiVisuals;
 
 namespace Blocker.UI.Controls.Rendering;
 
-/// <summary>The iOS grouped list used for plugin settings sections: one panel, one 52 px row per setting, inset separators.</summary>
+/// <summary>The iOS grouped list used for plugin settings sections: one 56 px row per setting, inset separators. The host draws the panel around it.</summary>
 internal static class GroupedVisuals
 {
     private const string ValueSeparator = ": ";
@@ -34,7 +34,7 @@ internal static class GroupedVisuals
             rows.Children.Add(Styled(new Border { Child = BuildRowContent(owner, child) }, "Blocker.GroupedRow"));
         }
 
-        return Styled(new Border { Child = rows }, "Blocker.GroupedList");
+        return rows;
     }
 
     private static Control BuildRowContent(UiVisualBuilder owner, UiNode node)
@@ -135,7 +135,7 @@ internal static class GroupedVisuals
         cells.Children.Add(rightButton);
 
         var track = new Border { Child = cells, CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Center };
-        BindResource(track, Border.BackgroundProperty, "Blocker.Bg.Tonal");
+        BindResource(track, Border.BackgroundProperty, "Blocker.Fill");
         return track;
     }
 

@@ -38,9 +38,6 @@ public sealed class SkeletonPlaceholder : Control
     private const double RowHeight = 40;
     private const double RowGap = 2;
     private static readonly double[] TitleShares = [0.72, 0.5, 0.86, 0.62];
-    private static readonly Color BoneColor = Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF);
-    private static readonly Color GlintColor = Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF);
-    private static readonly ISolidColorBrush BoneBrush = new ImmutableSolidColorBrush(BoneColor);
 
     private long? _shownAt;
     private bool _leaving;
@@ -106,7 +103,7 @@ public sealed class SkeletonPlaceholder : Control
     public override void Render(DrawingContext context)
     {
         Size size = Bounds.Size;
-        IBrush fill = Motion.Enabled ? Glint(size.Width) : BoneBrush;
+        IBrush fill = Motion.Enabled ? Glint(size.Width) : new ImmutableSolidColorBrush(Shade("Blocker.Skeleton.Bone"));
         foreach (Bone bone in Layout(Shape, size))
         {
             double fade = 1 - (0.75 * (bone.Bounds.Top / Math.Max(size.Height, 1)));
@@ -132,19 +129,22 @@ public sealed class SkeletonPlaceholder : Control
 
     private static double BandHalfWidth(double width) => Math.Max(width * 0.25, 60);
 
-    private static LinearGradientBrush GlintBrush(double center, double half) => new()
+    private static LinearGradientBrush GlintBrush(double center, double half, Color bone, Color glint) => new()
     {
         StartPoint = new RelativePoint(center - half, 0, RelativeUnit.Absolute),
         EndPoint = new RelativePoint(center + half, 0, RelativeUnit.Absolute),
         GradientStops =
         {
-            new GradientStop(BoneColor, 0),
-            new GradientStop(GlintColor, 0.5),
-            new GradientStop(BoneColor, 1),
+            new GradientStop(bone, 0),
+            new GradientStop(glint, 0.5),
+            new GradientStop(bone, 1),
         },
     };
 
-    private IBrush Glint(double width) => GlintBrush(BandCenter(_elapsed, width), BandHalfWidth(width));
+    private IBrush Glint(double width) => GlintBrush(BandCenter(_elapsed, width), BandHalfWidth(width), Shade("Blocker.Skeleton.Bone"), Shade("Blocker.Skeleton.Glint"));
+
+    private Color Shade(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out object? found) && found is ISolidColorBrush brush ? brush.Color : Colors.Transparent;
 
     private static List<Bone> TileBones(Size size)
     {

@@ -50,7 +50,7 @@ public sealed class SnackbarHost : StackPanel
         this.TryFindResource(key, ActualThemeVariant, out object? value) && value is CornerRadius radius ? radius : new CornerRadius(fallback);
 
     private BoxShadows Shadow() =>
-        this.TryFindResource("Blocker.Glass.Shadow", ActualThemeVariant, out object? value) && value is BoxShadows shadows ? shadows : default;
+        this.TryFindResource("Blocker.Shadow.Float", ActualThemeVariant, out object? value) && value is BoxShadows shadows ? shadows : default;
 
     private IBrush Brush(string key, string fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out object? value) && value is IBrush brush ? brush : Avalonia.Media.Brush.Parse(fallback);
@@ -102,7 +102,7 @@ public sealed class SnackbarHost : StackPanel
                 Padding = new Thickness(20, 14),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Background = host.Brush("Blocker.Bg.Raised", "#1C1C1F"),
-                BorderBrush = host.Brush("Blocker.Glass.Stroke", "#29FFFFFF"),
+                BorderBrush = host.Brush("Blocker.Border.Subtle", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = host.Radius("Blocker.Radius.Menu", 16),
                 BoxShadow = host.Shadow(),

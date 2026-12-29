@@ -70,13 +70,13 @@
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="Grid.chip.current > Border#Face">
-            <Setter Property="Background" Value="{DynamicResource Blocker.Secondary.Container}" />
+            <Setter Property="Background" Value="{DynamicResource Blocker.Primary.Container}" />
         </Style>
         <Style Selector="Grid.chip.current Path.check">
             <Setter Property="IsVisible" Value="True" />
         </Style>
-        <Style Selector="Grid.chip.current Button.apply">
-            <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Secondary.Container}" />
+        <Style Selector="Grid.chip.current Button">
+            <Setter Property="Foreground" Value="{DynamicResource Blocker.On.Primary.Container}" />
         </Style>
     </UserControl.Styles>
 
@@ -105,13 +105,13 @@
                         <ListBoxItem x:Name="AppsTab" AutomationProperties.Name="Apps">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Apps" />
-                                <TextBlock Margin="8,0,0,0" Text="{Binding SelectedCount}" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                <TextBlock Margin="8,0,0,0" Text="{Binding SelectedCount}" Opacity="0.75" />
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem x:Name="WebsitesTab" AutomationProperties.Name="Websites">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Websites" />
-                                <TextBlock Margin="8,0,0,0" Text="{Binding WebsitesBadge}" Foreground="{DynamicResource Blocker.Text.Muted}" />
+                                <TextBlock Margin="8,0,0,0" Text="{Binding WebsitesBadge}" Opacity="0.75" />
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>
@@ -170,10 +170,10 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:AppSetItemViewModel">
                                     <Grid Classes="chip" Classes.current="{Binding IsCurrent}" Height="32" Margin="0,0,8,8" ToolTip.Tip="{Binding Summary}">
-                                        <Border x:Name="Face" CornerRadius="{StaticResource Blocker.Radius.Control}" Background="{DynamicResource Blocker.Glass.FillStrong}" IsHitTestVisible="False" />
+                                        <Border x:Name="Face" CornerRadius="{StaticResource Blocker.Radius.Control}" Background="{DynamicResource Blocker.Fill}" IsHitTestVisible="False" />
                                         <StackPanel Orientation="Horizontal">
                                             <Path Classes="check" Data="M 1,5 L 5,9 L 13,1" Width="14" Height="10" Margin="12,0,-4,0" VerticalAlignment="Center"
-                                                  Stroke="{DynamicResource Blocker.On.Secondary.Container}" StrokeThickness="1.75"
+                                                  Stroke="{DynamicResource Blocker.On.Primary.Container}" StrokeThickness="1.75"
                                                   StrokeLineCap="Round" StrokeJoin="Round" />
                                             <Button Classes="apply" Theme="{StaticResource App.ChipButton}" Height="32" Padding="12,0" Content="{Binding Name}"
                                                     Command="{Binding $parent[ItemsControl].((vm:AppSetsViewModel)DataContext).ApplySetCommand}"
@@ -258,7 +258,7 @@
                                                  Fill="{DynamicResource Blocker.Text.Secondary}"
                                                  IsVisible="{Binding IsRunning}" />
                                         <StackPanel HorizontalAlignment="Center">
-                                            <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource Blocker.Glass.FillStrong}" HorizontalAlignment="Center">
+                                            <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource Blocker.Fill}" HorizontalAlignment="Center">
                                                 <Panel Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <Image Source="{Binding IconPng, Converter={StaticResource PngToMutedIcon}}" IsVisible="{Binding !IsSelected}"
                                                            RenderOptions.BitmapInterpolationMode="HighQuality" />
@@ -320,7 +320,7 @@
                             <ItemsControl ItemsSource="{Binding Domains}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:String">
-                                        <Border Margin="0,0,0,8" Padding="16,0,4,0" MinHeight="44" CornerRadius="{StaticResource Blocker.Radius.Input}" Background="{DynamicResource Blocker.Glass.FillStrong}">
+                                        <Border Margin="0,0,0,8" Padding="16,0,4,0" MinHeight="44" CornerRadius="{StaticResource Blocker.Radius.Input}" Background="{DynamicResource Blocker.Fill}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="{Binding}" Theme="{StaticResource Blocker.Text.Mono}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" />
@@ -413,19 +413,8 @@
                             <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="12,0,0,0" Text="{Binding EndsAtText, StringFormat='ends {0}'}" VerticalAlignment="Center"
                                        IsVisible="{Binding EndsAtText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <WrapPanel Margin="0,12,0,0">
-                            <Border Theme="{StaticResource App.Chip}" Margin="0,0,8,0" Padding="10,4" ToolTip.Tip="{Binding AppsText}">
-                                <TextBlock Theme="{StaticResource App.ChipText}" Text="{Binding #PickerHost.((vm:AllowlistViewModel)DataContext).SelectedCount}" />
-                            </Border>
-                            <Border Theme="{StaticResource App.Chip}" Margin="0,0,8,0" Padding="10,4" ToolTip.Tip="{Binding DomainsText}">
-                                <TextBlock Theme="{StaticResource App.ChipText}" Text="{Binding #PickerHost.((vm:AllowlistViewModel)DataContext).WebsitesBadge}" />
-                            </Border>
-                            <Border Theme="{StaticResource App.Chip}" Margin="0,0,8,0" Padding="10,4" ToolTip.Tip="{Binding PassesText}">
-                                <TextBlock Theme="{StaticResource App.ChipText}">
-                                    <Run Text="{Binding PassesPerDayValue, Mode=OneWay}" /><Run Text=" &#215; " /><Run Text="{Binding PassMinutesValue, Mode=OneWay}" /><Run Text=" min" />
-                                </TextBlock>
-                            </Border>
-                        </WrapPanel>
+                        <TextBlock Theme="{StaticResource Blocker.Text.Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding AllowedText}" />
+                        <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding PassesText}" />
 
                         <Button Margin="0,16,0,0" HorizontalAlignment="Stretch" Theme="{StaticResource Blocker.Button.Large}"
                                 Command="{Binding StartSessionCommand}" Content="Start session" ToolTip.Tip="Ctrl+Enter" />

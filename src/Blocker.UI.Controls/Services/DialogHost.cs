@@ -207,7 +207,7 @@ public sealed class DialogHost : Panel
             _host.TryFindResource(key, _host.ActualThemeVariant, out object? value) && value is CornerRadius radius ? radius : new CornerRadius(fallback);
 
         private BoxShadows Shadow() =>
-            _host.TryFindResource("Blocker.Glass.Shadow", _host.ActualThemeVariant, out object? value) && value is BoxShadows shadows ? shadows : default;
+            _host.TryFindResource("Blocker.Shadow.Float", _host.ActualThemeVariant, out object? value) && value is BoxShadows shadows ? shadows : default;
 
         private ControlTheme? Theme(string key) =>
             _host.TryFindResource(key, _host.ActualThemeVariant, out object? value) ? value as ControlTheme : null;
@@ -271,7 +271,7 @@ public sealed class DialogHost : Panel
                 MinWidth = 360,
                 MaxWidth = CardMaxWidth,
                 Background = Brush("Blocker.Bg.Raised", "#1C1C1F"),
-                BorderBrush = Brush("Blocker.Glass.Stroke", "#29FFFFFF"),
+                BorderBrush = Brush("Blocker.Border.Subtle", "#29FFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = Radius("Blocker.Radius.Dialog", 28),
                 BoxShadow = Shadow(),

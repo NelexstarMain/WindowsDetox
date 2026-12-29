@@ -43,6 +43,8 @@ internal sealed partial class DashboardPage : UserControl, IPageShortcuts
         _hoverTimer.Tick += OnHoverTick;
         PickerOverlay.DataContextChanged += (_, _) => Watch(PickerOverlay.DataContext as WidgetPickerViewModel);
         Watch(PickerOverlay.DataContext as WidgetPickerViewModel);
+        BoardArea.SizeChanged += (_, _) => FitSessionCard();
+        viewModel.Board.PropertyChanged += (_, _) => FitSessionCard();
 
         PickerOverlay.SizeChanged += (_, e) =>
         {
@@ -63,6 +65,13 @@ internal sealed partial class DashboardPage : UserControl, IPageShortcuts
         AppShortcutKind.Refresh => AppShortcuts.Execute(ViewModel.RefreshWidgetsCommand),
         _ => false,
     };
+
+    // The session card shares its row with a widget when the board is wide enough, and takes the full width when there is no board.
+    private void FitSessionCard()
+    {
+        double width = BoardArea.Bounds.Width;
+        SessionCard.Width = ViewModel.Board.HasAvailable ? WidgetGridLayout.LeadWidth(width) : width;
+    }
 
     private void Watch(WidgetPickerViewModel? picker)
     {

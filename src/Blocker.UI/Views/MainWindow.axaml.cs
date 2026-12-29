@@ -11,6 +11,8 @@ namespace Blocker.UI.Views;
 /// <summary>Main window: hosts the navigation rail, dialogs and snackbars. All behaviour lives in view models and services.</summary>
 internal sealed partial class MainWindow : Window
 {
+    private const double TitleBandHeight = 64;
+
     private readonly NavigationBinder _binder;
     private object? _currentPage;
 
@@ -43,8 +45,8 @@ internal sealed partial class MainWindow : Window
             }
         };
         AddHandler(KeyDownEvent, OnKeyDown);
-        DragArea.PointerPressed += OnDragAreaPressed;
-        DragArea.DoubleTapped += OnDragAreaDoubleTapped;
+        RootNavigation.PointerPressed += OnTitleBandPressed;
+        RootNavigation.DoubleTapped += OnTitleBandDoubleTapped;
 
         dialogs.SetHost(RootContentDialog);
         snackbars.SetPresenter(RootSnackbar);
@@ -84,14 +86,21 @@ internal sealed partial class MainWindow : Window
         };
     }
 
-    private void OnDragAreaPressed(object? sender, PointerPressedEventArgs e)
+    private void OnTitleBandPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (!e.Handled && InTitleBand(e.GetPosition(this)) && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             BeginMoveDrag(e);
         }
     }
 
-    private void OnDragAreaDoubleTapped(object? sender, TappedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void OnTitleBandDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (!e.Handled && InTitleBand(e.GetPosition(this)))
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+    }
+
+    private static bool InTitleBand(Point position) => position.Y < TitleBandHeight;
 }

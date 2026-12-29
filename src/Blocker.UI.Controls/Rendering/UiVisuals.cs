@@ -44,6 +44,18 @@ internal static class UiVisuals
         return glyph;
     }
 
+    /// <summary>Gives a card its surface: ink cards switch everything inside them to the dark palette.</summary>
+    internal static Control OnSurface(Border card, UiSurface surface)
+    {
+        if (surface != UiSurface.Paper)
+        {
+            Glass.SetMaterial(card, surface == UiSurface.Ink ? GlassMaterial.Ink : GlassMaterial.Mist);
+            BindResource(card, Border.BackgroundProperty, surface == UiSurface.Ink ? "Blocker.Paper" : "Blocker.Mist");
+        }
+
+        return surface == UiSurface.Ink ? new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Dark, Child = card } : card;
+    }
+
     internal static Grid LeftFrame(Control content, double maxWidth)
     {
         var frame = new Grid();

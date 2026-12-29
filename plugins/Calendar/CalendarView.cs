@@ -12,11 +12,6 @@ namespace CalendarPlanner;
 /// <param name="InProgress">Whether it has started already.</param>
 public sealed record NextSession(Occurrence Occurrence, DateTimeOffset StartUtc, DateTimeOffset EndUtc, bool InProgress);
 
-/// <summary>Progress of one day.</summary>
-/// <param name="Done">Ticked tasks plus started sessions.</param>
-/// <param name="Total">Everything planned that day.</param>
-public sealed record DayProgress(int Done, int Total);
-
 /// <summary>Everything a render needs, computed once from the store's snapshot.</summary>
 public sealed class CalendarView
 {
@@ -69,10 +64,6 @@ public sealed class CalendarView
     public SessionOutcome? OutcomeOf(Occurrence occurrence) =>
         occurrence.Entry.Kind == EntryKind.Session && _outcomes.TryGetValue(occurrence.Key, out SessionOutcome outcome) ? outcome : null;
 
-    /// <summary>Whether an occurrence counts as done: a ticked task or a started session.</summary>
-    public bool IsDone(Occurrence occurrence) =>
-        occurrence.Entry.Kind == EntryKind.Task ? occurrence.Done : OutcomeOf(occurrence) == SessionOutcome.Started;
-
     /// <summary>The next planned session that has not ended and was not missed, looking <paramref name="horizonDays"/> ahead.</summary>
     public NextSession? NextSession(int horizonDays = 120)
     {
@@ -88,13 +79,6 @@ public sealed class CalendarView
         }
 
         return null;
-    }
-
-    /// <summary>Done and total of a day.</summary>
-    public DayProgress ProgressOf(int day)
-    {
-        IReadOnlyList<Occurrence> items = Between(day, day);
-        return new DayProgress(items.Count(IsDone), items.Count);
     }
 
     /// <summary>Minutes of planned sessions in the week containing <paramref name="day"/>.</summary>

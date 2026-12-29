@@ -506,7 +506,7 @@ internal sealed class TimeGridSurface : Panel
             CornerRadius = new CornerRadius(10);
             bool tagged = ev.ColorSlot is >= 1 and <= UiTimeGridEvent.MaxColorSlot;
             this.BindResource(BackgroundProperty, tagged ? "Blocker.Event.Tag" + ev.ColorSlot.ToString(CultureInfo.InvariantCulture) : EventFillKey(ev.Tone));
-            string textKey = tagged || ev.Tone is UiTone.Neutral or UiTone.Accent ? "Blocker.Text.Primary" : "Blocker.Event.OnLight";
+            string textKey = tagged || ev.Tone == UiTone.Neutral ? "Blocker.Text.Primary" : "Blocker.Event.OnAccent";
 
             _title = CreateLabel(ev.Title, 12, FontWeight.SemiBold, textKey);
             _detail = CreateLabel(_time, 12, FontWeight.Normal, textKey);
@@ -540,7 +540,7 @@ internal sealed class TimeGridSurface : Panel
                 var ring = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), IsHitTestVisible = false };
                 ring.BindResource(BorderBrushProperty, "Blocker.Text.Primary");
                 content.Children.Add(ring);
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 3, Blur = 12, Color = Color.FromArgb(140, 0, 0, 0) });
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 3, Blur = 12, Color = Color.FromArgb(56, 16, 24, 28) });
                 ZIndex = 10;
             }
             else if (ev.IsPast)
@@ -658,9 +658,9 @@ internal sealed class TimeGridSurface : Panel
             fill.BindResource(Border.BackgroundProperty, "Blocker.Event.Accent");
             Children.Add(fill);
 
-            _title = CreateLabel(NoTitle, 12, FontWeight.SemiBold, "Blocker.Text.Primary");
-            _detail = CreateLabel(string.Empty, 12, FontWeight.Normal, "Blocker.Text.Primary");
-            _oneLine = CreateLabel(string.Empty, 12, FontWeight.SemiBold, "Blocker.Text.Primary");
+            _title = CreateLabel(NoTitle, 12, FontWeight.SemiBold, "Blocker.Event.OnAccent");
+            _detail = CreateLabel(string.Empty, 12, FontWeight.Normal, "Blocker.Event.OnAccent");
+            _oneLine = CreateLabel(string.Empty, 12, FontWeight.SemiBold, "Blocker.Event.OnAccent");
             _oneLine.Inlines = [new Run(NoTitle), _oneLineTime];
             _oneLine.IsVisible = false;
 
@@ -701,7 +701,7 @@ internal sealed class TimeGridSurface : Panel
 
         public override void Render(DrawingContext context)
         {
-            IBrush brush = this.FindBrush("Blocker.Accent.Bar", Brushes.YellowGreen);
+            IBrush brush = this.FindBrush("Blocker.Accent.Bar", Brushes.Black);
             double y = BandHeight / 2;
             context.DrawRectangle(brush, null, new Rect(0, y - 1, Bounds.Width, 2));
             context.DrawEllipse(brush, null, new Point(4, y), 4, 4);

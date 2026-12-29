@@ -2,7 +2,7 @@
              x:ClassModifier="internal"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             RequestedThemeVariant="Dark">
+             RequestedThemeVariant="Light">
     <Application.Styles>
         <StyleInclude Source="avares://Blocker.UI.Controls/Themes/Blocker.axaml" />
         <StyleInclude Source="avares://Blocker.UI/Resources/Shared.axaml" />

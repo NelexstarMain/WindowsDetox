@@ -122,7 +122,7 @@ public class CalendarPageTests
     private static readonly int Today = Kit.D(2026, 1, 1);
 
     [Fact]
-    public async Task The_empty_page_is_a_header_row_and_one_time_grid_and_nothing_else()
+    public async Task The_empty_page_is_one_card_with_a_header_row_and_a_time_grid()
     {
         var rig = await Rig.CreateAsync();
 
@@ -131,7 +131,7 @@ public class CalendarPageTests
         Assert.Equal("Calendar", page.Title);
         Assert.Equal("No session planned", page.Subtitle);
         Assert.Empty(Kit.Descendants(page).OfType<UiStatTile>());
-        Assert.Empty(Kit.Descendants(page).OfType<UiCard>());
+        Assert.Single(Kit.Descendants(page).OfType<UiCard>());
         Assert.Equal(
             [CalendarIds.Today, CalendarIds.Prev, CalendarIds.Next, CalendarIds.ViewPrefix + "day", CalendarIds.ViewPrefix + "week", CalendarIds.ViewPrefix + "month"],
             PageTree.ButtonIds(page));

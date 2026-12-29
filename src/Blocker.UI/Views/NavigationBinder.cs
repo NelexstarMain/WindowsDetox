@@ -50,7 +50,7 @@ internal sealed class NavigationBinder
     /// <returns><see langword="true"/> when the item exists.</returns>
     public bool OpenMenuItem(int index)
     {
-        List<RailItem> items = [.. _navigation.MenuItems.OfType<RailItem>()];
+        List<RailItem> items = [.. _navigation.MenuItems.Concat(_navigation.FooterItems).OfType<RailItem>()];
         return index < items.Count && _navigation.Select(items[index]);
     }
 
@@ -113,7 +113,6 @@ internal sealed class NavigationBinder
             });
         }
 
-        group.Add(new RailSeparator());
         foreach (Control item in group)
         {
             _pluginItems.Add(item);

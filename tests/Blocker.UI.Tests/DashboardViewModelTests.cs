@@ -17,7 +17,8 @@ public sealed class DashboardViewModelTests
     private readonly FakeTimeProvider _time = new();
     private readonly Navigator _navigator = new();
 
-    private DashboardViewModel Create() => new(_connection, _dialogs, _appDialogs, _snackbar, _navigator, _ticker, _time, new WidgetBoardViewModel(new InMemoryWidgetLayoutStore(), _navigator));
+    private DashboardViewModel Create() => new(_connection, _dialogs, _appDialogs, _snackbar, _navigator, _ticker, _time, new WidgetBoardViewModel(new InMemoryWidgetLayoutStore(), _navigator),
+        new SetupViewModel(_connection, new AllowlistViewModel(_connection, _snackbar), _dialogs, _appDialogs, _snackbar, _navigator, _ticker, _time));
 
     [Fact]
     public void Idle_shows_idle_chip_no_clock_and_disabled_emergency_exit()
@@ -45,6 +46,20 @@ public sealed class DashboardViewModelTests
         _ticker.Raise();
 
         Assert.Equal("01:58:59", vm.ClockText);
+    }
+
+    [Fact]
+    public void The_dial_shows_hours_and_minutes_with_the_seconds_underneath()
+    {
+        DashboardViewModel vm = Create();
+        _connection.Push(Snapshots.Active(TimeSpan.FromSeconds((3600 * 1) + (60 * 5) + 9)));
+
+        Assert.Equal(("1:05", "09 seconds"), (vm.FaceText, vm.FaceCaption));
+
+        _time.Advance(TimeSpan.FromMinutes(6));
+        _ticker.Raise();
+
+        Assert.Equal("0:59", vm.FaceText);
     }
 
     [Fact]

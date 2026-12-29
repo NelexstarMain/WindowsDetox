@@ -77,6 +77,19 @@ public enum UiButtonVariant
     Subtle,
 }
 
+/// <summary>The surface of a <see cref="UiCard"/>. Use ink and mist for at most one card each on a page; everything else stays paper.</summary>
+public enum UiSurface
+{
+    /// <summary>The plain light card.</summary>
+    Paper,
+
+    /// <summary>A dark card with light content, for the one figure that matters most.</summary>
+    Ink,
+
+    /// <summary>A pale teal to sand wash, for one quiet accent.</summary>
+    Mist,
+}
+
 /// <summary>How a <see cref="UiToggle"/> is drawn.</summary>
 public enum UiToggleStyle
 {

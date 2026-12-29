@@ -16,9 +16,9 @@ namespace Blocker.UI.Controls.Rendering;
 /// <summary>Bar, line, donut and heatmap charts with their shared title and summary wrapper.</summary>
 internal static class ChartVisuals
 {
-    internal static Control BuildBarChart(UiBarChart chart, bool animate = false)
+    internal static Control BuildBarChart(UiBarChart chart, bool animate = false, bool compact = false)
     {
-        var element = new BarChartElement(chart.Points, chart.ValueSuffix) { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var element = new BarChartElement(chart.Points, chart.ValueSuffix, compact) { HorizontalAlignment = HorizontalAlignment.Stretch };
         if (animate)
         {
             element.PlayReveal();
@@ -28,9 +28,9 @@ internal static class ChartVisuals
         return WithChartTitle(element, chart.Title, summary);
     }
 
-    internal static Control BuildLineChart(UiLineChart chart, bool animate = false)
+    internal static Control BuildLineChart(UiLineChart chart, bool animate = false, bool compact = false)
     {
-        var element = new LineChartElement(chart.Series, chart.ValueSuffix) { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var element = new LineChartElement(chart.Series, chart.ValueSuffix, compact) { HorizontalAlignment = HorizontalAlignment.Stretch };
         if (animate)
         {
             element.PlayReveal();
@@ -168,8 +168,8 @@ internal static class ChartVisuals
     internal static Control BuildHeatmap(UiHeatmap map, bool animate = false)
     {
         // Columns share the width of the card; cells are wide rather than square so the map reads as a band, not a thumbnail.
-        const double cell = 22;
-        const double gap = 2;
+        const double cell = 26;
+        const double gap = 4;
         double max = HeatmapMath.Max(map.Values);
         int rows = map.RowLabels.Count;
         int cols = map.ColumnLabels.Count;
@@ -232,7 +232,7 @@ internal static class ChartVisuals
         legend.Children.Add(less);
         foreach (double step in new[] { 0, 0.25, 0.5, 0.75, 1 })
         {
-            Border swatch = HeatCell(step, 12, 12);
+            Border swatch = HeatCell(step, 14, 14);
             swatch.Margin = new Thickness(0, 0, 3, 0);
             legend.Children.Add(swatch);
         }
@@ -253,19 +253,11 @@ internal static class ChartVisuals
 
     internal static Border HeatCell(double intensity, double width, double height)
     {
-        var box = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(4) };
-        if (intensity <= 0)
-        {
-            (byte r, byte g, byte b) = HeatmapMath.Blend(0);
-            box.Background = new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
-        }
-        else
-        {
-            (byte r, byte g, byte b) = HeatmapMath.Blend(HeatmapMath.Lift(intensity));
-            box.Background = new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
-        }
-
-        return box;
+        var corner = new CornerRadius(6);
+        var heat = new Border { CornerRadius = corner, Opacity = HeatmapMath.Lift(intensity) };
+        var box = new Border { Width = width, Height = height, CornerRadius = corner, Child = heat };
+        Resource(heat, Border.BackgroundProperty, "Blocker.Heat.High");
+        return Resource(box, Border.BackgroundProperty, "Blocker.Heat.Low");
     }
 
     internal static T Resource<T>(T element, AvaloniaProperty property, string key)

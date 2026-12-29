@@ -14,7 +14,8 @@
         chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
         Background="{DynamicResource Blocker.Bg.Base}"
         Foreground="{DynamicResource Blocker.Text.Primary}">
-    <Grid Background="{DynamicResource Blocker.Canvas.Blobs}" RowDefinitions="36,*">
+    <Grid RowDefinitions="36,*">
+        <bc:GlassLandscape Grid.RowSpan="2" />
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="{StaticResource Blocker.Thickness.Page}">
                 <TextBlock Theme="{StaticResource Blocker.Text.Display}" Text="Report a problem" Margin="0,0,0,24" />

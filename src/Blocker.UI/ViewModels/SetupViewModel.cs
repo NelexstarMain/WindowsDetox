@@ -62,6 +62,14 @@ internal sealed partial class SetupViewModel : ServiceViewModel
     [ObservableProperty]
     private string _durationText = string.Empty;
 
+    /// <summary>The planned length as shown on the clock face.</summary>
+    [ObservableProperty]
+    private string _plannedClockText = string.Empty;
+
+    /// <summary>What stays open during the session, in one phrase.</summary>
+    [ObservableProperty]
+    private string _allowedText = string.Empty;
+
     [ObservableProperty]
     private string _endsAtText = string.Empty;
 
@@ -269,7 +277,11 @@ internal sealed partial class SetupViewModel : ServiceViewModel
                 : null;
 
         DurationText = DurationError is null ? DurationFormat.Compact(duration) : "unset";
+        PlannedClockText = DurationError is null ? DurationFormat.Face(duration) : "\u2013";
         AppsText = AppCountText(_selection.SelectedCount);
+        AllowedText = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Counted(_selection.SelectedCount, "app")} and {(_selection.AllowAllWebsites ? "all websites" : Counted(_selection.Domains.Count, "website"))} allowed");
         DomainsText = _selection.AllowAllWebsites
             ? "All websites allowed"
             : string.Create(CultureInfo.InvariantCulture, $"{_selection.Domains.Count} web {(_selection.Domains.Count == 1 ? "domain" : "domains")} allowed");
@@ -294,6 +306,9 @@ internal sealed partial class SetupViewModel : ServiceViewModel
 
     partial void OnCarryOverUnusedPassesChanged(bool value) => Refresh();
 
+    private static string Counted(int count, string noun) =>
+        string.Create(CultureInfo.InvariantCulture, $"{count} {noun}{(count == 1 ? string.Empty : "s")}");
+
     private static string AppCountText(int count) =>
         string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? "app" : "apps")} allowed");
 
@@ -307,10 +322,7 @@ internal sealed partial class SetupViewModel : ServiceViewModel
 
         DateTimeOffset now = _time.GetLocalNow();
         DateTimeOffset end = now.AddMinutes(DurationMinutes);
-        EndsAtText = end.Date == now.Date
-            ? $"Today at {end:HH:mm}"
-            : end.Date == now.Date.AddDays(1)
-                ? $"Tomorrow at {end:HH:mm}"
-                : string.Create(CultureInfo.CurrentCulture, $"{end:ddd d MMM} at {end:HH:mm}");
+        string at = DurationFormat.At(end, now);
+        EndsAtText = char.ToUpper(at[0], CultureInfo.CurrentCulture) + at[1..];
     }
 }
