@@ -80,6 +80,13 @@ internal sealed class ScenarioRunner
                     continue;
                 }
 
+                if (NoticeShot.TryParse(shot, out NoticeShot notice))
+                {
+                    await RenderNoticeAsync(shot, notice);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
                 if (ReportProblemShot.TryParse(shot.Target, out string reportVariant))
                 {
                     await RenderReportProblemAsync(shell, shot, reportVariant);
@@ -365,6 +372,27 @@ internal sealed class ScenarioRunner
         await Interaction.SettleAsync(report);
         await SaveSettledAsync(report, shot.Name);
         report.Close();
+    }
+
+    private async Task RenderNoticeAsync(Scenario shot, NoticeShot notice)
+    {
+        notice.Window.Show();
+        await Interaction.SettleAsync(notice.Window);
+        notice.Arrive();
+        Func<Task>? save = shot.Animate ? StartFrames(notice.Window, shot.Name) : null;
+        Func<Task> frame = async () =>
+        {
+            notice.LetLifetimePass();
+            await (save?.Invoke() ?? Task.CompletedTask);
+        };
+        await frame();
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(notice.Window, step, frame);
+        }
+
+        await SaveSettledAsync(notice.Window, shot.Name);
+        notice.Window.Close();
     }
 
     private async Task RenderBlockNoticeAsync(Scenario shot)
