@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Blocker.UI.Controls;
 using Blocker.UI.Sdk;
 using Blocker.UI.ViewModels;
 
@@ -33,6 +34,11 @@ internal sealed partial class AppLimitsPage : UserControl, IPageShortcuts
             if (e.PropertyName == nameof(AppLimitsViewModel.IsWebsitesMode))
             {
                 EditorTabs.SelectedIndex = 0;
+            }
+
+            if (e.PropertyName is nameof(AppLimitsViewModel.Editing) or nameof(AppLimitsViewModel.EditingSite) && EditorBody.IsEffectivelyVisible)
+            {
+                Motion.Enter(EditorBody, Motion.FlyoutOffset, Motion.PageFloor);
             }
         };
         _statusTimer = new DispatcherTimer(StatusInterval, DispatcherPriority.Background, OnStatusTick);

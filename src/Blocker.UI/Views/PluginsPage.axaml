@@ -37,7 +37,7 @@
                        IsVisible="{Binding HasNoPlugins}" />
 
             <Border Theme="{StaticResource Blocker.GroupedList}" IsVisible="{Binding !HasNoPlugins}">
-                <ItemsControl ItemsSource="{Binding Plugins}" bc:Stagger.IsEnabled="True">
+                <ItemsControl ItemsSource="{Binding Plugins}">
                     <ItemsControl.Styles>
                         <Style Selector="ContentPresenter:nth-child(1) Border.separator">
                             <Setter Property="IsVisible" Value="False" />

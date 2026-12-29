@@ -1,24 +1,31 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Blocker.UI.Behaviors;
 using Blocker.UI.Controls;
 
 namespace Blocker.UI.Views;
 
 /// <summary>
-/// The single highlight behind the active rail item. It sits behind the rail items, ignores the pointer and slides to the newly active item
-/// over <see cref="Motion.Normal"/>, starting from where it shows now when a slide is interrupted. It snaps (no slide) when it first
-/// appears, when the rail is resized and when Windows has animations switched off. Each move gets a fresh transform, as
-/// <see cref="Motion.Enter"/> does, so the renderer always sees a new value.
+/// The single highlight behind the active rail item. It sits behind the rail items, ignores the pointer and flows to the newly active item
+/// like a drop of ink (<see cref="InkStretch"/>): it stretches and thins on the way, and the icons and labels it passes turn to its
+/// on-colour as it covers them. It snaps when it first appears, when the rail is resized and when Windows has animations switched off.
 /// </summary>
 internal sealed class NavigationIndicator
 {
     private const double MovementTolerance = 0.5;
+    private const double MaxThinning = 12;
+    private const double Thinning = 0.12;
+    private const double LongestInItems = 2.6;
+    private const double CornerRadius = 14;
 
     private readonly NavigationRail _navigation;
     private readonly Control _pill;
+    private readonly InkStretch _ink;
+    private readonly InkTint _tint = new();
     private RailItem? _shown;
     private Point _target;
     private Size _size;
@@ -31,10 +38,11 @@ internal sealed class NavigationIndicator
         _navigation = navigation;
         _pill = pill;
         _pill.Opacity = 0;
-        navigation.Navigated += (_, _) => Schedule(animate: true);
-        navigation.Loaded += (_, _) => Schedule(animate: false);
-        navigation.SizeChanged += (_, _) => Schedule(animate: false);
-        navigation.LayoutUpdated += (_, _) => Update(animate: false);
+        _ink = new InkStretch(Draw);
+        navigation.Navigated += (_, _) => Schedule();
+        navigation.Loaded += (_, _) => Schedule();
+        navigation.SizeChanged += (_, _) => Schedule();
+        navigation.LayoutUpdated += (_, _) => Update();
     }
 
     /// <summary>Gets whether the pill slides from <paramref name="shown"/> to <paramref name="target"/> instead of snapping.</summary>
@@ -48,9 +56,9 @@ internal sealed class NavigationIndicator
         animate && itemChanged && motionEnabled
         && (Math.Abs(shown.X - target.X) > MovementTolerance || Math.Abs(shown.Y - target.Y) > MovementTolerance);
 
-    private void Schedule(bool animate) => Dispatcher.UIThread.Post(() => Update(animate), DispatcherPriority.Loaded);
+    private void Schedule() => Dispatcher.UIThread.Post(Update, DispatcherPriority.Loaded);
 
-    private void Update(bool animate)
+    private void Update()
     {
         if (_navigation.SelectedItem is not { IsEffectivelyVisible: true, Bounds: { Width: > 0, Height: > 0 } } item
             || _pill.GetVisualParent() is not Visual parent
@@ -58,6 +66,7 @@ internal sealed class NavigationIndicator
         {
             _pill.Opacity = 0;
             _shown = null;
+            _tint.Clear();
             return;
         }
 
@@ -67,23 +76,64 @@ internal sealed class NavigationIndicator
             return;
         }
 
-        Point shown = _pill.RenderTransform is TranslateTransform current ? new Point(current.X, current.Y) : target;
-        bool slide = Slides(shown, target, animate, itemChanged, Motion.Enabled);
+        // A layout pass may report the new item before the posted navigation does, so another item is what makes it a navigation.
+        bool slide = Slides(new Point(_target.X, _ink.Start), target, animate: itemChanged, itemChanged, Motion.Enabled);
         _shown = item;
         _target = target;
         _size = item.Bounds.Size;
-        _pill.Width = item.Bounds.Width;
-        _pill.Height = item.Bounds.Height;
         _pill.Opacity = 1;
-        if (!slide)
+        _ink.Longest = item.Bounds.Height * LongestInItems;
+        if (slide)
         {
-            _pill.RenderTransform = new TranslateTransform(target.X, target.Y);
+            _ink.Glide(target.Y, target.Y + item.Bounds.Height);
+            Draw();
+        }
+        else
+        {
+            _ink.Snap(target.Y, target.Y + item.Bounds.Height);
+        }
+    }
+
+    private void Draw()
+    {
+        double stretch = Math.Max((_ink.End - _ink.Start) - _size.Height, 0);
+        double thinning = Math.Min(stretch * Thinning, MaxThinning);
+        if (_pill is Border drop)
+        {
+            drop.CornerRadius = new CornerRadius(CornerRadius + thinning);
+        }
+
+        _pill.Width = Math.Max(_size.Width - (2 * thinning), 0);
+        _pill.Height = Math.Max(_ink.End - _ink.Start, _size.Height * 0.7);
+        _pill.RenderTransform = new TranslateTransform(_target.X + thinning, _ink.Start);
+        Colour();
+    }
+
+    private void Colour()
+    {
+        if (!_ink.IsMoving || _pill.GetVisualParent() is not Visual parent
+            || Brush("Blocker.Nav.Muted") is not { } muted || Brush("Blocker.Nav.Active") is not { } active)
+        {
+            _tint.Clear();
             return;
         }
 
-        TranslateTransform glide = new(target.X, target.Y);
-        _pill.RenderTransform = glide;
-        _ = Motion.Sprung(glide, TranslateTransform.XProperty, shown.X, target.X, Motion.Entrance, hold: true);
-        _ = Motion.Sprung(glide, TranslateTransform.YProperty, shown.Y, target.Y, Motion.Entrance, hold: true);
+        foreach (RailItem item in _navigation.MenuItems.Concat(_navigation.FooterItems).OfType<RailItem>())
+        {
+            if (item.TranslatePoint(default, parent) is not { } origin)
+            {
+                continue;
+            }
+
+            double coverage = _ink.Coverage(origin.Y, origin.Y + item.Bounds.Height);
+            _tint.Set(item, TextElement.ForegroundProperty, InkTint.Mix(muted, active, coverage));
+            if (item.Icon is LineIcon icon)
+            {
+                _tint.Set(icon, LineIcon.FilledProperty, coverage > 0.5);
+            }
+        }
     }
+
+    private Color? Brush(string key) =>
+        _navigation.TryFindResource(key, _navigation.ActualThemeVariant, out object? value) && value is ISolidColorBrush brush ? brush.Color : null;
 }

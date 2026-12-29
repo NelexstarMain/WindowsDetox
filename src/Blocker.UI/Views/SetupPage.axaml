@@ -5,6 +5,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Blocker.UI.ViewModels"
              xmlns:bc="using:Blocker.UI.Controls"
+             xmlns:bh="using:Blocker.UI.Behaviors"
              Background="Transparent">
     <!-- DataContext is the SetupViewModel (length, passes, summary). The picker and the saved-set row take the allowlist and set view models in code-behind. -->
     <UserControl.Resources>
@@ -87,7 +88,7 @@
     <Grid RowDefinitions="Auto,*">
         <TextBlock Grid.Row="0" Margin="0,0,0,24" Theme="{StaticResource Blocker.Text.Display}" Text="Session setup" />
 
-        <Grid Grid.Row="1" bc:Stagger.IsEnabled="True">
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="320" />
                 <ColumnDefinition Width="24" />
@@ -97,7 +98,7 @@
             <Border Grid.Column="0" Theme="{StaticResource Blocker.Panel}" Padding="16">
             <Grid x:Name="PickerHost" x:DataType="vm:AllowlistViewModel" RowDefinitions="Auto,Auto,*">
                 <TextBlock Grid.Row="0" Margin="0,0,0,12" Theme="{StaticResource Blocker.Text.Body}" Foreground="{DynamicResource Blocker.Text.Secondary}"
-                           Text="{Binding LockMessage}" TextWrapping="Wrap" IsVisible="{Binding IsLocked}" />
+                           Text="{Binding LockMessage}" TextWrapping="Wrap" bh:Surfacing.IsShown="{Binding IsLocked}" bh:Surfacing.Sinks="False" />
 
                 <WrapPanel Grid.Row="1" Margin="0,0,0,12" Orientation="Horizontal">
                     <ListBox x:Name="PickerTabs" Margin="0,0,16,0" Theme="{StaticResource App.SegmentedList}" SelectedIndex="0"
@@ -135,7 +136,7 @@
                 </WrapPanel>
 
                 <!-- Apps -->
-                <Grid Grid.Row="2" x:Name="AppsView" IsVisible="{Binding #AppsTab.IsSelected}" RowDefinitions="Auto,Auto,*">
+                <Grid Grid.Row="2" x:Name="AppsView" bh:Surfacing.IsShown="{Binding #AppsTab.IsSelected}" bh:Surfacing.Sinks="False" RowDefinitions="Auto,Auto,*">
                     <Grid Grid.Row="0" Margin="0,0,0,12" RowDefinitions="Auto,Auto">
                         <TextBox x:Name="AppSearchBox" Grid.Row="0" PlaceholderText="Search apps by name or path"
                                  Text="{Binding SearchText}"
@@ -193,7 +194,7 @@
                                     Command="{Binding BeginSaveCommand}" Content="Save as set"
                                     IsVisible="{Binding !IsNaming}" />
                         </Grid>
-                        <StackPanel x:Name="SetNameRow" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8" Orientation="Horizontal" IsVisible="{Binding IsNaming}">
+                        <StackPanel x:Name="SetNameRow" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8" Orientation="Horizontal" bh:Surfacing.IsShown="{Binding IsNaming}">
                             <TextBox x:Name="SetNameBox" Width="170" MinHeight="{StaticResource Blocker.Control.Height.Small}" Height="{StaticResource Blocker.Control.Height.Small}" PlaceholderText="Set name" MaxLength="{x:Static vm:AppSetsViewModel.MaxNameLength}"
                                      Text="{Binding NewName}"
                                      AutomationProperties.Name="Set name">
@@ -294,13 +295,13 @@
                         </MultiBinding>
                     </TextBlock.IsVisible>
                 </TextBlock>
-                <Grid Grid.Row="2" x:Name="WebsitesView" RowDefinitions="Auto,Auto,*">
-                    <Grid.IsVisible>
+                <Grid Grid.Row="2" x:Name="WebsitesView" bh:Surfacing.Sinks="False" RowDefinitions="Auto,Auto,*">
+                    <bh:Surfacing.IsShown>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding Path="#WebsitesTab.IsSelected" />
                             <Binding Path="!AllowAllWebsites" />
                         </MultiBinding>
-                    </Grid.IsVisible>
+                    </bh:Surfacing.IsShown>
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                         <TextBox PlaceholderText="example.com or *.example.com"
                                  Text="{Binding NewDomain}"
@@ -357,7 +358,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <Grid Margin="0,4,0,0" ColumnDefinitions="*,12,*" IsVisible="{Binding IsCustomDuration}">
+                            <Grid Margin="0,4,0,0" ColumnDefinitions="*,12,*" bh:Surfacing.IsShown="{Binding IsCustomDuration}" bh:Surfacing.Sinks="False">
                                 <StackPanel>
                                     <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
                                     <NumericUpDown Minimum="0" Maximum="720" Increment="1" FormatString="0"
@@ -371,7 +372,7 @@
                             </Grid>
                             <TextBlock Margin="0,8,0,0" Theme="{StaticResource Blocker.Text.Caption}"
                                        Foreground="{DynamicResource Blocker.Text.Primary}" Text="{Binding DurationError}"
-                                       IsVisible="{Binding DurationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                       bh:Surfacing.IsShown="{Binding DurationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
                                 <TextBlock Theme="{StaticResource Blocker.Text.Section}" Text="Emergency passes" VerticalAlignment="Center" />
@@ -402,7 +403,7 @@
                             </Grid>
                             <TextBlock Theme="{StaticResource Blocker.Text.Caption}"
                                        Foreground="{DynamicResource Blocker.Text.Primary}" Text="{Binding PassError}"
-                                       IsVisible="{Binding PassError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                       bh:Surfacing.IsShown="{Binding PassError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -419,7 +420,7 @@
                         <Button Margin="0,16,0,0" HorizontalAlignment="Stretch" Theme="{StaticResource Blocker.Button.Large}"
                                 Command="{Binding StartSessionCommand}" Content="Start session" ToolTip.Tip="Ctrl+Enter" />
                         <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Margin="0,8,0,0" Text="{Binding StartBlockedReason}"
-                                   IsVisible="{Binding StartBlockedReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                   bh:Surfacing.IsShown="{Binding StartBlockedReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding StartErrors}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">

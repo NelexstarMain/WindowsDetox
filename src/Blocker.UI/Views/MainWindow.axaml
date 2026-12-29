@@ -6,6 +6,7 @@
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:vm="using:Blocker.UI.ViewModels"
         xmlns:views="using:Blocker.UI.Views"
+        xmlns:bh="using:Blocker.UI.Behaviors"
         xmlns:bc="using:Blocker.UI.Controls"
         xmlns:svc="using:Blocker.UI.Controls.Services"
         Title="WindowsDetox" Width="1100" Height="700" MinWidth="900" MinHeight="600"
@@ -31,7 +32,7 @@
                 <StackPanel>
                     <Border Margin="24,16,160,0" Padding="16,6" HorizontalAlignment="Left" CornerRadius="{StaticResource Blocker.Radius.Pill}"
                             Background="{DynamicResource Blocker.Fill}" BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="1"
-                            IsVisible="{Binding IsDisconnected}">
+                            bh:Surfacing.IsShown="{Binding IsDisconnected}">
                         <StackPanel Orientation="Horizontal">
                             <PathIcon Width="14" Height="14" Foreground="{DynamicResource Blocker.Warning}" Margin="0,0,8,0" VerticalAlignment="Center"
                                       Data="M16 7V3h-2v4h-4V3H8v4H7c-1.1 0-2 .9-2 2v5.5L8.5 18v3h7v-3l3.5-3.5V9c0-1.1-.9-2-2-2h-1z" />
@@ -41,21 +42,21 @@
                     </Border>
 
                     <StackPanel x:Name="UpdateBanner" x:DataType="vm:UpdatesViewModel" Margin="24,16,160,0" HorizontalAlignment="Left" Orientation="Horizontal"
-                                IsVisible="{Binding IsBannerVisible}">
+                                bh:Surfacing.IsShown="{Binding IsBannerVisible}">
                         <Border Margin="0,0,8,0" Padding="16,4,4,4" MinHeight="{StaticResource Blocker.Control.Height.Small}" CornerRadius="{StaticResource Blocker.Radius.Pill}"
                                 Background="{DynamicResource Blocker.Fill}" BorderBrush="{DynamicResource Blocker.Border.Subtle}" BorderThickness="1" VerticalAlignment="Center"
-                                IsVisible="{Binding ShowNote}">
+                                bh:Surfacing.IsShown="{Binding ShowNote}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Theme="{StaticResource Blocker.Text.Caption}"
                                            MaxWidth="480" TextWrapping="Wrap" Text="{Binding NoteText}" VerticalAlignment="Center" />
                                 <Button Theme="{StaticResource Blocker.Button.SubtleCompact}" Content="Try again" Margin="8,0,0,0"
                                         AutomationProperties.Name="Check for updates again" Command="{Binding CheckCommand}"
-                                        IsVisible="{Binding ShowRetry}" />
+                                        bh:Surfacing.IsShown="{Binding ShowRetry}" />
                             </StackPanel>
                         </Border>
                         <Button Theme="{StaticResource Blocker.Button.SecondaryCompact}" Content="{Binding ActionLabel}"
                                 VerticalAlignment="Center" AutomationProperties.Name="Install update" Command="{Binding InstallCommand}"
-                                IsEnabled="{Binding CanInstall}" IsVisible="{Binding ShowInstall}"
+                                IsEnabled="{Binding CanInstall}" bh:Surfacing.IsShown="{Binding ShowInstall}"
                                 ToolTip.Tip="{Binding Notes}" ToolTip.ShowDelay="400">
                             <Button.Styles>
                                 <Style Selector="ToolTip">

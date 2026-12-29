@@ -15,6 +15,7 @@ internal sealed partial class MainWindow : Window
 
     private readonly NavigationBinder _binder;
     private object? _currentPage;
+    private int _currentPlace;
 
     /// <summary>Creates the window.</summary>
     /// <param name="viewModel">Shell view model.</param>
@@ -41,7 +42,11 @@ internal sealed partial class MainWindow : Window
             _currentPage = page;
             if (page is Control control)
             {
-                Blocker.UI.Controls.Motion.EnterPage(control);
+                int place = RootNavigation.MenuItems.Concat(RootNavigation.FooterItems).ToList().IndexOf(RootNavigation.SelectedItem!);
+                bool up = place >= 0 && place < _currentPlace;
+                _currentPlace = place;
+                UpdateLayout();
+                PageTransition.Arrive(control, up);
             }
         };
         AddHandler(KeyDownEvent, OnKeyDown);

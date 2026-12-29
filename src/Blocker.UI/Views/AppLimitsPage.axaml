@@ -75,7 +75,7 @@
         <Grid RowDefinitions="Auto,*">
             <TextBlock Grid.Row="0" Margin="0,0,0,24" Theme="{StaticResource Blocker.Text.Display}" Text="App limits" />
 
-            <Grid Grid.Row="1" RowDefinitions="Auto,*" bc:Stagger.IsEnabled="True">
+            <Grid Grid.Row="1" RowDefinitions="Auto,*">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" MaxWidth="300" />
                     <ColumnDefinition Width="24" />
@@ -89,7 +89,7 @@
                 </ListBox>
 
                 <!-- Apps: the ones with limits first; an icon on the right shows what decides about each right now. -->
-                <Grid Grid.Column="0" Grid.Row="1" Margin="12,0,12,12" IsVisible="{Binding !IsWebsitesMode}" RowDefinitions="Auto,*">
+                <Grid Grid.Column="0" Grid.Row="1" Margin="12,0,12,12" bh:Surfacing.IsShown="{Binding !IsWebsitesMode}" bh:Surfacing.Sinks="False" RowDefinitions="Auto,*">
                     <TextBox Grid.Row="0" PlaceholderText="Search apps" Text="{Binding SearchText}"
                              AutomationProperties.Name="Search apps">
                         <TextBox.InnerLeftContent>
@@ -144,7 +144,7 @@
                 </Grid>
 
                 <!-- Websites: one row per domain; a new one is blocked all week once it is saved. -->
-                <Grid Grid.Column="0" Grid.Row="1" Margin="12,0,12,12" IsVisible="{Binding IsWebsitesMode}" RowDefinitions="Auto,Auto,*">
+                <Grid Grid.Column="0" Grid.Row="1" Margin="12,0,12,12" bh:Surfacing.IsShown="{Binding IsWebsitesMode}" bh:Surfacing.Sinks="False" RowDefinitions="Auto,Auto,*">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                         <TextBox PlaceholderText="Add website" Text="{Binding SiteText}"
                                  AutomationProperties.Name="Add website">
@@ -157,7 +157,7 @@
                     </Grid>
                     <TextBlock Grid.Row="1" Margin="2,8,0,0" Theme="{StaticResource Blocker.Text.Caption}" Foreground="{DynamicResource Blocker.Warning}"
                                TextWrapping="Wrap" Text="{Binding SiteMessage}"
-                               IsVisible="{Binding SiteMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                               bh:Surfacing.IsShown="{Binding SiteMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <Grid Grid.Row="2" Margin="0,12,0,0">
                         <ListBox x:Name="SiteList" ItemsSource="{Binding SiteItems}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
                                  Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -194,8 +194,8 @@
                 <Border Grid.Column="2" Grid.RowSpan="2" Theme="{StaticResource Blocker.Panel}" />
                 <PathIcon Grid.Column="2" Grid.RowSpan="2" Data="{StaticResource Icon.Hourglass}" Width="44" Height="44" Opacity="0.25" Foreground="{DynamicResource Blocker.Text.Muted}"
                           VerticalAlignment="Center" HorizontalAlignment="Center"
-                          IsVisible="{Binding HasNoEditing}" />
-                <Grid Grid.Column="2" Grid.RowSpan="2" Margin="20" IsVisible="{Binding HasEditing}" RowDefinitions="*,Auto"
+                          bh:Surfacing.IsShown="{Binding HasNoEditing}" bh:Surfacing.Sinks="False" />
+                <Grid Grid.Column="2" Grid.RowSpan="2" Margin="20" bh:Surfacing.IsShown="{Binding HasEditing}" RowDefinitions="*,Auto"
                       Container.Name="Editor" Container.Sizing="Width">
                     <Grid.Styles>
                         <Style Selector="ScrollViewer.scheduleScroll">
@@ -233,7 +233,7 @@
                             </Style>
                         </ContainerQuery>
                     </Grid.Styles>
-                    <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="-6,0,0,0" Padding="6,0,12,0">
+                    <ScrollViewer x:Name="EditorBody" Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="-6,0,0,0" Padding="6,0,12,0">
                         <StackPanel>
                             <Border Height="36" IsVisible="{Binding IsWebsitesMode}">
                                 <TextBlock VerticalAlignment="Center" Theme="{StaticResource Blocker.Text.CardTitle}" FontSize="20"
@@ -298,7 +298,7 @@
                                             IsVisible="{Binding !#PoolTab.IsSelected}">
                                     <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Theme="{StaticResource Blocker.Text.MonoSmall}"
                                                Text="{Binding SelectedBlockText}"
-                                               IsVisible="{Binding SelectedBlockText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                               bh:Surfacing.IsShown="{Binding SelectedBlockText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <Button Theme="{StaticResource Blocker.Button.Tonal}" Content="Remove block"
                                             Command="{Binding RemoveSelectedBlockCommand}" ToolTip.Tip="Delete" />
                                 </StackPanel>
@@ -306,10 +306,10 @@
 
                             <TextBlock Margin="0,16,0,0" Theme="{StaticResource Blocker.Text.Body}" Text="{Binding ErrorMessage}"
                                        Foreground="{DynamicResource Blocker.Warning}" TextWrapping="Wrap"
-                                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                       bh:Surfacing.IsShown="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                             <!-- Scheduled block -->
-                            <StackPanel Margin="0,16,0,0" IsVisible="{Binding !#PoolTab.IsSelected}">
+                            <StackPanel Margin="0,16,0,0" bh:Surfacing.IsShown="{Binding !#PoolTab.IsSelected}" bh:Surfacing.Sinks="False">
                                 <WrapPanel Margin="0,0,0,12" LineSpacing="8">
                                     <Button Margin="0,0,8,0" Theme="{StaticResource App.ChipButton}" Content="Work hours (Mon–Fri 9–17)"
                                             Command="{Binding ApplyPresetCommand}" CommandParameter="work" />
@@ -328,7 +328,7 @@
                             </StackPanel>
 
                             <!-- Time pool -->
-                            <StackPanel Margin="0,16,0,0" IsVisible="{Binding #PoolTab.IsSelected}">
+                            <StackPanel Margin="0,16,0,0" bh:Surfacing.IsShown="{Binding #PoolTab.IsSelected}" bh:Surfacing.Sinks="False">
                                 <ListBox Classes="poolMode" Theme="{StaticResource App.SegmentedList}" SelectedIndex="{Binding BudgetModeIndex, Mode=TwoWay}"
                                          AutomationProperties.Name="Time pool mode">
                                     <ListBoxItem Content="Off" />
@@ -337,7 +337,7 @@
                                     <ListBoxItem Content="Per week" />
                                 </ListBox>
 
-                                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" IsVisible="{Binding IsDailyMode}">
+                                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" bh:Surfacing.IsShown="{Binding IsDailyMode}" bh:Surfacing.Sinks="False">
                                     <StackPanel>
                                         <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
                                         <NumericUpDown Width="144" Minimum="0" Maximum="24" Increment="1" FormatString="0"
@@ -350,7 +350,7 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" IsVisible="{Binding IsWeeklyMode}">
+                                <StackPanel Margin="0,16,0,0" Orientation="Horizontal" bh:Surfacing.IsShown="{Binding IsWeeklyMode}" bh:Surfacing.Sinks="False">
                                     <StackPanel>
                                         <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Hours" Margin="0,0,0,4" />
                                         <NumericUpDown Width="144" Minimum="0" Maximum="168" Increment="1" FormatString="0"
@@ -363,7 +363,7 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Margin="0,16,0,0" IsVisible="{Binding IsPerWeekdayMode}">
+                                <StackPanel Margin="0,16,0,0" bh:Surfacing.IsShown="{Binding IsPerWeekdayMode}" bh:Surfacing.Sinks="False">
                                     <TextBlock Theme="{StaticResource Blocker.Text.Caption}" Text="Minutes" Margin="0,0,0,4" />
                                     <ItemsControl ItemsSource="{Binding WeekdayBudgets}">
                                         <ItemsControl.ItemsPanel>
@@ -399,7 +399,7 @@
                             <Button Theme="{StaticResource Blocker.Button.Filled}" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" ToolTip.Tip="Ctrl+S" />
                             <Button Margin="8,0,0,0" Theme="{StaticResource Blocker.Button.Text}" Content="Remove rule" Command="{Binding RemoveRuleCommand}" />
                             <Ellipse Margin="16,0,0,0" Width="8" Height="8" Fill="{DynamicResource Blocker.Accent.Text}" ToolTip.Tip="Unsaved changes"
-                                     IsVisible="{Binding IsDirty}" />
+                                     bh:Surfacing.IsShown="{Binding IsDirty}" />
                         </StackPanel>
                     </Border>
                 </Grid>
