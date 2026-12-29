@@ -77,7 +77,7 @@ public sealed class NoticeCard : Decorator
         TextBlock title = UiVisuals.Styled(new TextBlock { Text = notice.Title, FontWeight = FontWeight.SemiBold }, "Blocker.Text.Body");
         TextBlock message = UiVisuals.Styled(new TextBlock { Text = notice.Message, Margin = new Thickness(0, 2, 0, 0), IsVisible = notice.Message.Length > 0 }, "Blocker.Text.Subtitle");
         _text = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, RenderTransform = _textShift, Children = { title, message } };
-        Button close = UiVisuals.Styled(new Button { Margin = new Thickness(10, -2, -2, 0), VerticalAlignment = VerticalAlignment.Top }, "Blocker.Snackbar.CloseButton");
+        Button close = UiVisuals.Styled(new Button { Focusable = true, Margin = new Thickness(10, -2, -2, 0), VerticalAlignment = VerticalAlignment.Top }, "Blocker.Snackbar.CloseButton");
         AutomationProperties.SetName(close, "Dismiss");
         close.Click += (_, _) => Dismiss();
 
@@ -155,6 +155,15 @@ public sealed class NoticeCard : Decorator
         return Task.WhenAll(text, light, halo);
     }
 
+    // Starts the lifetime without an arrival, for a card that takes the place of an identical one.
+    internal void Rest()
+    {
+        if (_countdown is null && !_finished && _leaving is null)
+        {
+            Live();
+        }
+    }
+
     /// <summary>Plays its departure, also when it is still arriving; the owner removes it afterwards.</summary>
     /// <returns>A task that completes when it can no longer be seen.</returns>
     public Task LeaveAsync() => _leaving ??= SinkAsync();
@@ -206,7 +215,8 @@ public sealed class NoticeCard : Decorator
     {
         if (_countdown is { } countdown && !_finished)
         {
-            countdown.Paused = IsHeld || IsPointerOver || IsKeyboardFocusWithin;
+            // A countdown tells the real time left, so nothing holds it.
+            countdown.Paused = !Notice.ShowsCountdown && (IsHeld || IsPointerOver || IsKeyboardFocusWithin);
             Wane();
         }
     }

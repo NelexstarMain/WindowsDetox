@@ -55,38 +55,4 @@ public sealed class FormattingTests
 
         Assert.Equal(TimeSpan.FromMinutes(6), timeline.Remaining);
     }
-
-    [Fact]
-    public void Toast_countdown_shows_minutes_and_seconds_and_expires_one_second_after_zero()
-    {
-        FakeTimeProvider time = new();
-        ToastViewModel toast = new(new Blocker.Contracts.NotificationDto("Pass ending", "Save your work", Blocker.Contracts.NotificationLevel.Warning), TimeSpan.FromSeconds(60), time);
-        Assert.Equal("1:00", toast.CountdownText);
-        Assert.True(toast.HasCountdown);
-        Assert.True(toast.IsWarning);
-
-        time.Advance(TimeSpan.FromSeconds(18));
-        toast.Refresh();
-        Assert.Equal("0:42", toast.CountdownText);
-        Assert.False(toast.IsExpired);
-
-        time.Advance(TimeSpan.FromSeconds(43));
-        toast.Refresh();
-        Assert.Equal("0:00", toast.CountdownText);
-        Assert.True(toast.IsExpired);
-    }
-
-    [Fact]
-    public void Plain_toast_has_no_countdown_and_expires_after_its_default_lifetime()
-    {
-        FakeTimeProvider time = new();
-        ToastViewModel toast = new(new Blocker.Contracts.NotificationDto("Hello", "World", Blocker.Contracts.NotificationLevel.Info), null, time);
-        Assert.False(toast.HasCountdown);
-        Assert.False(toast.IsWarning);
-
-        time.Advance(ToastViewModel.DefaultLifetime);
-        toast.Refresh();
-
-        Assert.True(toast.IsExpired);
-    }
 }

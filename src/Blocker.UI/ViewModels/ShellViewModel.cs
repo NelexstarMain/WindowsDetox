@@ -21,6 +21,8 @@ internal sealed partial class ShellViewModel : ServiceViewModel
     private static readonly TimeSpan BundledPluginUpgradePollInterval = TimeSpan.FromSeconds(30);
 
     private readonly TimeProvider _time;
+    private readonly IServiceConnection _connection;
+    private readonly Func<bool> _isActive;
     private int _loadGeneration;
     private bool _renderRefreshing;
 
@@ -35,10 +37,13 @@ internal sealed partial class ShellViewModel : ServiceViewModel
     /// <param name="plugins">Plugins page, whose changes reload plugin pages.</param>
     /// <param name="snackbar">Snackbars.</param>
     /// <param name="time">Time source for the retry delays.</param>
-    public ShellViewModel(IServiceConnection connection, PluginsViewModel plugins, ISnackbarService snackbar, TimeProvider time)
+    /// <param name="isActive">Whether this window is the one in front; asks Windows when <see langword="null"/>.</param>
+    public ShellViewModel(IServiceConnection connection, PluginsViewModel plugins, ISnackbarService snackbar, TimeProvider time, Func<bool>? isActive = null)
         : base(connection, snackbar)
     {
         _time = time;
+        _connection = connection;
+        _isActive = isActive ?? ServiceNotices.OwnWindowIsForeground;
         IsDisconnected = !connection.IsConnected;
         connection.ConnectionChanged += OnConnectionChanged;
         connection.NotificationReceived += OnNotification;
@@ -153,15 +158,13 @@ internal sealed partial class ShellViewModel : ServiceViewModel
         }
     }
 
+    // While another window is in front the agent shows the same news on the desktop instead.
     private void OnNotification(object? sender, NotificationEventArgs e)
     {
-        NotificationDto notification = e.Notification;
-        NotificationSeverity tone = notification.Level switch
+        if (_isActive())
         {
-            NotificationLevel.Warning => NotificationSeverity.Warning,
-            NotificationLevel.Error => NotificationSeverity.Error,
-            _ => NotificationSeverity.Info,
-        };
-        Snackbar.Show(notification.Title, notification.Message, tone);
+            TimeSpan lifetime = TimeSpan.FromSeconds(e.Notification.Level == NotificationLevel.Error ? 8 : 4);
+            Snackbar.Show(ServiceNotices.From(e.Notification, _connection.Session, lifetime));
+        }
     }
 }

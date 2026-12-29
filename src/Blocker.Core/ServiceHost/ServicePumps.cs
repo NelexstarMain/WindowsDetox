@@ -98,15 +98,15 @@ internal sealed partial class NotificationPump : IAsyncDisposable
     public static NotificationDto Map(EnforcementNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
-        (string title, NotificationLevel level) = notification.Kind switch
+        (string title, NotificationLevel level, NotificationTopic topic) = notification.Kind switch
         {
-            EnforcementNotificationKind.PassEndingSoon => ("Emergency pass ending", NotificationLevel.Warning),
-            EnforcementNotificationKind.PassEnded => ("Emergency pass ended", NotificationLevel.Info),
-            EnforcementNotificationKind.SessionEnded => ("Session ended", NotificationLevel.Info),
-            _ => ("Protection degraded", NotificationLevel.Warning),
+            EnforcementNotificationKind.PassEndingSoon => ("Emergency pass ending", NotificationLevel.Warning, NotificationTopic.PassEnding),
+            EnforcementNotificationKind.PassEnded => ("Emergency pass ended", NotificationLevel.Info, NotificationTopic.PassEnded),
+            EnforcementNotificationKind.SessionEnded => ("Session ended", NotificationLevel.Info, NotificationTopic.SessionEnded),
+            _ => ("Protection degraded", NotificationLevel.Warning, NotificationTopic.Protection),
         };
         string text = notification.Text.Length <= MaxMessageLength ? notification.Text : notification.Text[..MaxMessageLength];
-        return new NotificationDto(title, text, level);
+        return new NotificationDto(title, text, level, topic);
     }
 
     public void Enqueue(EnforcementNotification notification) => _ = _queue.Writer.TryWrite(Map(notification));

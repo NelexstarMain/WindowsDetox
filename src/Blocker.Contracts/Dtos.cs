@@ -459,11 +459,31 @@ public enum NotificationLevel
     Error,
 }
 
+/// <summary>What a notification is about.</summary>
+public enum NotificationTopic
+{
+    /// <summary>Anything else, for example a plugin's notice; only the agent receives these.</summary>
+    General,
+
+    /// <summary>An emergency pass is about to end.</summary>
+    PassEnding,
+
+    /// <summary>An emergency pass has ended.</summary>
+    PassEnded,
+
+    /// <summary>The focus session has ended.</summary>
+    SessionEnded,
+
+    /// <summary>Protection is degraded.</summary>
+    Protection,
+}
+
 /// <summary>A toast (<see cref="IpcMethods.AgentNotify"/>) or pushed notification (<see cref="IpcMethods.EventNotification"/>).</summary>
 /// <param name="Title">Short title.</param>
 /// <param name="Message">Body text, plain text only.</param>
 /// <param name="Level">Severity.</param>
-public sealed record NotificationDto(string Title, string Message, NotificationLevel Level);
+/// <param name="Topic">What happened; a peer that does not send it means <see cref="NotificationTopic.General"/>.</param>
+public sealed record NotificationDto(string Title, string Message, NotificationLevel Level, NotificationTopic Topic = NotificationTopic.General);
 
 // ---- stub / plugin host / events ----
 

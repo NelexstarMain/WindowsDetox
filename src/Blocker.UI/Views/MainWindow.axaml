@@ -8,6 +8,7 @@
         xmlns:views="using:Blocker.UI.Views"
         xmlns:bc="using:Blocker.UI.Controls"
         xmlns:svc="using:Blocker.UI.Controls.Services"
+        xmlns:notices="clr-namespace:Blocker.UI.Controls.Notices;assembly=Blocker.UI.Controls"
         Title="WindowsDetox" Width="1100" Height="700" MinWidth="900" MinHeight="600"
         Icon="avares://Blocker.UI/Assets/app.ico"
         WindowStartupLocation="CenterScreen"
@@ -104,6 +105,6 @@
         </StackPanel>
 
         <svc:DialogHost x:Name="RootContentDialog" />
-        <svc:SnackbarHost x:Name="RootSnackbar" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" />
+        <notices:NoticeDeck x:Name="RootSnackbar" Margin="16" />
     </Grid>
 </Window>

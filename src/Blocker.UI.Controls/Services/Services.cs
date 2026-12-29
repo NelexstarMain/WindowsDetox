@@ -1,8 +1,9 @@
 using Avalonia.Threading;
+using Blocker.UI.Controls.Notices;
 
 namespace Blocker.UI.Controls.Services;
 
-/// <summary>Severity of a snackbar notification.</summary>
+/// <summary>Severity of a notice.</summary>
 public enum NotificationSeverity
 {
     /// <summary>Neutral information.</summary>
@@ -55,16 +56,20 @@ public interface IDialogService
 /// <summary>Transient notifications.</summary>
 public interface ISnackbarService
 {
-    /// <summary>Sets the host that shows snackbars, usually at the bottom right of the main window.</summary>
-    /// <param name="presenter">The host.</param>
-    void SetPresenter(SnackbarHost presenter);
+    /// <summary>Sets the deck that shows the notices, usually at the bottom right of the main window.</summary>
+    /// <param name="presenter">The deck.</param>
+    void SetPresenter(NoticeDeck presenter);
 
     /// <summary>Shows a notification.</summary>
     /// <param name="title">Title.</param>
     /// <param name="message">Message text.</param>
     /// <param name="severity">Severity.</param>
-    /// <param name="timeout">Display time; <see langword="null"/> uses four seconds.</param>
+    /// <param name="timeout">Display time; <see langword="null"/> uses four seconds, eight for errors.</param>
     void Show(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, TimeSpan? timeout = null);
+
+    /// <summary>Shows a notice.</summary>
+    /// <param name="notice">The notice.</param>
+    void Show(Notice notice);
 }
 
 /// <summary>Shows dialogs in the <see cref="DialogHost"/> of the main window.</summary>
@@ -93,33 +98,37 @@ public sealed class BlockerDialogService : IDialogService
     }
 }
 
-/// <summary>Shows notifications in the <see cref="SnackbarHost"/> of the main window; each one counts down on its own and holds while it is being read.</summary>
+/// <summary>Shows notifications in the <see cref="NoticeDeck"/> of the main window.</summary>
 public sealed class BlockerSnackbarService : ISnackbarService
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan ErrorTimeout = TimeSpan.FromSeconds(8);
 
     private readonly TimeProvider _time;
-    private SnackbarHost? _host;
+    private NoticeDeck? _deck;
 
     /// <summary>Initializes a new instance of the <see cref="BlockerSnackbarService"/> class.</summary>
     /// <param name="time">Clock of the countdowns; the system clock when <see langword="null"/>.</param>
     public BlockerSnackbarService(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
 
     /// <inheritdoc />
-    public void SetPresenter(SnackbarHost presenter) => _host = presenter;
+    public void SetPresenter(NoticeDeck presenter) => _deck = presenter;
 
     /// <inheritdoc />
-    public void Show(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, TimeSpan? timeout = null)
+    public void Show(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, TimeSpan? timeout = null) =>
+        Show(new Notice(title, message, severity, timeout ?? (severity == NotificationSeverity.Error ? ErrorTimeout : DefaultTimeout)));
+
+    /// <inheritdoc />
+    public void Show(Notice notice)
     {
-        SnackbarHost host = _host ?? throw new InvalidOperationException("The SnackbarHost was never set");
-        TimeSpan duration = timeout ?? DefaultTimeout;
+        NoticeDeck deck = _deck ?? throw new InvalidOperationException("The NoticeDeck was never set");
         if (Dispatcher.UIThread.CheckAccess())
         {
-            host.Show(title, message, severity, duration, _time);
+            _ = deck.Show(notice, _time);
         }
         else
         {
-            Dispatcher.UIThread.Post(() => host.Show(title, message, severity, duration, _time));
+            Dispatcher.UIThread.Post(() => deck.Show(notice, _time));
         }
     }
 }

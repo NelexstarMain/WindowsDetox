@@ -1,33 +1,11 @@
 <Window x:Class="Blocker.UI.Agent.ToastWindow"
         x:ClassModifier="internal"
-        x:DataType="vm:ToastViewModel"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:Blocker.UI.ViewModels"
-        Title="WindowsDetox" Width="380" SizeToContent="Height" CanResize="False"
+        xmlns:notices="clr-namespace:Blocker.UI.Controls.Notices;assembly=Blocker.UI.Controls"
+        Title="WindowsDetox" Width="460" Height="720" CanResize="False"
         WindowDecorations="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
         Background="Transparent" TransparencyLevelHint="Transparent"
         Foreground="{DynamicResource Blocker.Text.Primary}" FontFamily="{DynamicResource Blocker.Font.Ui}">
-    <Border Margin="16" Padding="20,16" CornerRadius="{StaticResource Blocker.Radius.Menu}" BorderThickness="1" Background="{StaticResource Blocker.Glass.Paper}"
-            BoxShadow="{DynamicResource Blocker.Shadow.Float}" Classes.warning="{Binding IsWarning}">
-        <Border.Styles>
-            <Style Selector="Border">
-                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Glass.Rim}" />
-            </Style>
-            <Style Selector="Border.warning">
-                <Setter Property="BorderBrush" Value="{DynamicResource Blocker.Border.Strong}" />
-            </Style>
-        </Border.Styles>
-        <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
-                <TextBlock Theme="{StaticResource Blocker.Text.CardTitle}" Text="{Binding Title}" TextWrapping="Wrap" />
-                <TextBlock Theme="{StaticResource Blocker.Text.Body}" Margin="0,4,0,0" Text="{Binding Message}" />
-            </StackPanel>
-            <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center"
-                       Theme="{StaticResource Blocker.Text.Code}"
-                       Foreground="{DynamicResource Blocker.Text.Secondary}" Text="{Binding CountdownText}"
-                       IsVisible="{Binding HasCountdown}"
-                       AutomationProperties.Name="Time until blocking resumes" />
-        </Grid>
-    </Border>
+    <notices:NoticeDeck x:Name="Deck" Margin="40,12,40,56" />
 </Window>

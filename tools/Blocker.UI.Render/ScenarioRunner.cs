@@ -6,7 +6,9 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Blocker.Core.Feedback;
+using Blocker.UI.Agent;
 using Blocker.UI.Controls;
+using Blocker.UI.Controls.Notices;
 using Blocker.UI.Controls.Services;
 using Blocker.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +29,7 @@ internal sealed class ScenarioRunner
     private LayoutAudit? _audit;
     private IDisposable? _held;
     private StubServiceConnection? _connection;
+    private NoticeDeck? _deck;
 
     public ScenarioRunner(RunOptions options) => _options = options;
 
@@ -103,6 +106,13 @@ internal sealed class ScenarioRunner
                 if (shot.Target.StartsWith("snackbar:", StringComparison.Ordinal))
                 {
                     await RenderSnackbarAsync(shell, shot, shot.Target["snackbar:".Length..]);
+                    log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
+                    continue;
+                }
+
+                if (shot.Target.StartsWith("toast:", StringComparison.Ordinal))
+                {
+                    await RenderToastAsync(shot, shot.Target["toast:".Length..]);
                     log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
                     continue;
                 }
@@ -304,26 +314,80 @@ internal sealed class ScenarioRunner
     {
         SizeWindow(shell.Window, shot.Size);
         await NavigateAsync(shell, "main:dashboard");
-        ISnackbarService snackbar = shell.Services.GetRequiredService<ISnackbarService>();
-        TimeSpan lifetime = TimeSpan.FromMinutes(1);
-        switch (variant)
+        await Interaction.HoverAsync(shell.Window, 1, 1);
+        _deck = shell.Window.FindControl<NoticeDeck>("RootSnackbar")!;
+        await RenderDeckAsync(shell.Window, shot, variant);
+        foreach (NoticeCard card in _deck.Cards)
         {
-            case "success":
-                snackbar.Show("Session completed", "Nice work. 25 minutes of focus are on today's streak.", NotificationSeverity.Success, lifetime);
-                break;
-            case "error":
-                snackbar.Show("Could not save the setting", "The Blocker service did not answer in time. Try again in a moment.", NotificationSeverity.Error, lifetime);
-                break;
-            default:
-                throw new InvalidOperationException($"Unknown snackbar '{variant}'.");
+            card.Dismiss();
         }
 
+        await Interaction.HoverAsync(shell.Window, 1, 1);
+        await Task.Delay(Motion.Turn);
         await Interaction.SettleAsync(shell.Window);
-        await Task.Delay(600);
-        await Interaction.SettleAsync(shell.Window);
-        await SaveSettledAsync(shell.Window, shot.Name);
-        RenderShell.SnackbarClock.Advance(lifetime + TimeSpan.FromSeconds(1));
-        await Interaction.SettleAsync(shell.Window);
+    }
+
+    // The desktop toasts, over a plain light or dark backdrop that stands in for whatever is behind the transparent window.
+    private async Task RenderToastAsync(Scenario shot, string variant)
+    {
+        string[] parts = variant.Split(':');
+        var toast = new ToastWindow { Position = new PixelPoint(0, 0) };
+        toast.Background = new SolidColorBrush(parts is [_, "dark"] ? Color.FromRgb(0x16, 0x1B, 0x22) : Color.FromRgb(0xE9, 0xEC, 0xEF));
+        if (shot.Size is { Length: 2 })
+        {
+            (toast.Width, toast.Height) = (shot.Size[0], shot.Size[1]);
+        }
+
+        toast.Show();
+        await Interaction.SettleAsync(toast);
+        _deck = toast.Deck;
+        await RenderDeckAsync(toast, shot, parts[0]);
+        toast.Close();
+    }
+
+    private async Task RenderDeckAsync(Window window, Scenario shot, string variant)
+    {
+        Func<Task>? frame = shot.Animate ? StartFrames(window, shot.Name) : null;
+        await (frame?.Invoke() ?? Task.CompletedTask);
+        foreach (string name in variant switch
+        {
+            "stack" => ["plugin", "protection", "saved", "error", "session"],
+            "mixed" => ["error", "countdown", "saved"],
+            "duplicate" => ["saved", "plugin"],
+            "single" => ["session"],
+            _ => new[] { variant },
+        })
+        {
+            ShowSample(name);
+        }
+
+        await Interaction.SettleAsync(window);
+        await (frame?.Invoke() ?? Task.CompletedTask);
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            await ExecuteAsync(window, step, frame);
+            await (frame?.Invoke() ?? Task.CompletedTask);
+        }
+
+        await Interaction.SettleAsync(window);
+        await SaveSettledAsync(window, shot.Name);
+    }
+
+    private void ShowSample(string name)
+    {
+        TimeSpan lifetime = TimeSpan.FromMinutes(1);
+        Notice notice = name switch
+        {
+            "success" => new("Session completed", "Nice work. 25 minutes of focus are on today's streak.", NotificationSeverity.Success, lifetime),
+            "error" => new("Could not save the setting", "The Blocker service did not answer in time. Try again in a moment.", NotificationSeverity.Error, lifetime),
+            "saved" => new("Saved", "Your allowlist was updated.", NotificationSeverity.Success, lifetime),
+            "plugin" => new("Calendar", "Deep work starts in 5 minutes.", NotificationSeverity.Info, lifetime),
+            "protection" => new("Protection degraded", "The website filter is restarting.", NotificationSeverity.Warning, lifetime),
+            "session" => new("Session ended", "Everything is unblocked again.", NotificationSeverity.Info, lifetime) { IsMilestone = true },
+            "countdown" => new("Emergency pass ending", "Save your work.", NotificationSeverity.Warning, TimeSpan.FromSeconds(42)) { ShowsCountdown = true, IsMilestone = true },
+            _ => throw new InvalidOperationException($"Unknown notice '{name}'."),
+        };
+        _ = _deck!.Show(notice, RenderShell.SnackbarClock);
     }
 
     private async Task RenderReportProblemAsync(RenderShell shell, Scenario shot, string variant)
@@ -434,7 +498,17 @@ internal sealed class ScenarioRunner
 
     private async Task ExecuteAsync(Window window, ScenarioStep step, Func<Task>? frame)
     {
-        if (step.Action is not null)
+        if (step.Action?.Split(':') is ["notice", var sample])
+        {
+            ShowSample(sample);
+            await Interaction.SettleAsync(window);
+        }
+        else if (step.Action?.Split(':') is ["dismiss", var index])
+        {
+            _deck!.Cards[int.Parse(index, System.Globalization.CultureInfo.InvariantCulture)].Dismiss();
+            await Interaction.SettleAsync(window);
+        }
+        else if (step.Action is not null)
         {
             await Interaction.InvokeActionAsync(window, step);
         }

@@ -1,42 +1,54 @@
+using Avalonia;
 using Avalonia.Threading;
-using Blocker.UI.ViewModels;
+using Blocker.UI.Controls.Notices;
 
 namespace Blocker.UI.Agent;
 
 /// <summary>Shows agent toasts on the UI thread.</summary>
 internal interface IToastPresenter
 {
-    /// <summary>Shows a toast; a newer toast replaces the one on screen.</summary>
-    /// <param name="toast">Toast content and clock.</param>
-    void Show(ToastViewModel toast);
+    /// <summary>Shows a notice on the desktop.</summary>
+    /// <param name="notice">The notice.</param>
+    void Show(Notice notice);
 }
 
-/// <summary>Shows one <see cref="ToastWindow"/> at a time and closes it when its view model expires.</summary>
-internal sealed class ToastPresenter : IToastPresenter
+/// <summary>
+/// Keeps one <see cref="ToastWindow"/> for all toasts on screen: it opens for the first and closes after the last has left. While it is
+/// open, the pointer position is checked so that clicks on its empty parts reach the windows behind it.
+/// </summary>
+internal sealed class ToastPresenter(TimeProvider time) : IToastPresenter
 {
+    private static readonly TimeSpan PointerCheck = TimeSpan.FromMilliseconds(30);
+
     private ToastWindow? _window;
     private DispatcherTimer? _timer;
 
     /// <inheritdoc />
-    public void Show(ToastViewModel toast)
+    public void Show(Notice notice)
     {
-        Close();
-        ToastWindow window = new(toast);
+        ToastWindow window = _window ?? Open();
+        _ = window.Deck.Show(notice, time);
+    }
+
+    private ToastWindow Open()
+    {
+        ToastWindow window = new();
         _window = window;
+        window.PlaceBottomRight();
         window.Show();
         window.PlaceBottomRight();
+        window.PassClicksThrough();
 
-        DispatcherTimer timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+        DispatcherTimer timer = new(DispatcherPriority.Background) { Interval = PointerCheck };
         timer.Tick += (_, _) =>
         {
-            toast.Refresh();
-            if (toast.IsExpired)
-            {
-                Close();
-            }
+            window.PlaceBottomRight();
+            window.PassClicksThrough();
         };
         _timer = timer;
         timer.Start();
+        window.Deck.Emptied += (_, _) => Close();
+        return window;
     }
 
     private void Close()

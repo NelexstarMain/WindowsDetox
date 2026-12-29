@@ -22,7 +22,7 @@ internal sealed record Scenario(string Name, string Target, int[]? Size, string?
 /// </summary>
 internal sealed record ScenarioStep
 {
-    /// <summary>Gets the UI action element id.</summary>
+    /// <summary>Gets the UI action element id; in deck shots also <c>notice:&lt;sample&gt;</c> and <c>dismiss:&lt;index, oldest first&gt;</c>.</summary>
     public string? Action { get; init; }
 
     /// <summary><c>click</c>, <c>toggle</c> or <c>submit</c>; inferred when absent (submit when <see cref="Args"/> is set, else click).</summary>
