@@ -85,7 +85,11 @@
 
             <!-- ============================== Surfaces ============================== -->
             <!-- Frosted glass for windows without a landscape of their own. -->
-            <ImageBrush x:Key="Blocker.Glass.Paper" Source="avares://Blocker.UI.Controls/Assets/frost-paper.jpg" Stretch="UniformToFill" />
+            <LinearGradientBrush x:Key="Blocker.Glass.Paper" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Offset="0" Color="#F3F8F8" />
+                <GradientStop Offset="0.55" Color="#E6ECED" />
+                <GradientStop Offset="1" Color="#F4EFEA" />
+            </LinearGradientBrush>
 
             <ControlTheme x:Key="Blocker.CardBorder" TargetType="Border">
                 <Setter Property="Background" Value="Transparent" />
