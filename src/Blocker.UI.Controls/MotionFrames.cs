@@ -21,9 +21,6 @@ public static class MotionFrames
     /// <summary>Gets the time of the clock; only differences between two readings have a meaning.</summary>
     public static TimeSpan Now => _held ?? Stopwatch.GetElapsedTime(0);
 
-    /// <summary>Gets whether any animation is running.</summary>
-    public static bool IsActive => Steps.Count > 0;
-
     /// <summary>Stops real time: animations move only when <see cref="Advance"/> is called, until the result is disposed.</summary>
     /// <returns>Lets time run again when disposed.</returns>
     public static IDisposable Hold()

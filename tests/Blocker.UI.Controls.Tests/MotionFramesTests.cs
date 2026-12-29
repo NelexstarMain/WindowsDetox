@@ -19,7 +19,6 @@ public sealed class MotionFramesTests
         Advance(10);
         Assert.Equal(100, shift.X);
         Assert.True(done.IsCompleted);
-        Assert.False(MotionFrames.IsActive);
     });
 
     [Fact]
