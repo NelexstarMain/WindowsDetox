@@ -171,7 +171,27 @@ internal static class TextVisuals
             return;
         }
 
-        ChartReveal.WhenAttached(bar, () => _ = Motion.Animate(bar, ProgressBar.ValueProperty, 0, target, Motion.Emphasis, hold: true));
+        bar.Value = 0;
+        ChartReveal.WhenAttached(bar, () => TurnProgress(bar, 0, target));
+    }
+
+    /// <summary>Lets a bar run from <paramref name="from"/> to <paramref name="to"/>; reaching the end makes it swell once.</summary>
+    internal static void TurnProgress(ProgressBar bar, double from, double to)
+    {
+        if (!Motion.Enabled || from == to)
+        {
+            return;
+        }
+
+        Motion.Stop(bar, ProgressBar.ValueProperty);
+        bar.Value = from;
+        _ = Motion.Follow(bar, ProgressBar.ValueProperty, to, MotionSpring.Fluid);
+        if (to >= 100 && from < 100)
+        {
+            var swell = new ScaleTransform(1, 1);
+            bar.RenderTransform = swell;
+            _ = Motion.Tween(swell, ScaleTransform.ScaleYProperty, 1, 1.8, TimeSpan.FromMilliseconds(360), t => Math.Sin(Math.PI * t) * (1 - (t / 3)), delay: TimeSpan.FromMilliseconds(220));
+        }
     }
 
     internal static Control BuildGlyph(UiGlyph glyph)

@@ -20,9 +20,20 @@ internal abstract class ChartElementBase : Control
     internal static readonly StyledProperty<double> RevealProperty =
         AvaloniaProperty.Register<ChartElementBase, double>(nameof(Reveal), 1d);
 
+    internal static readonly StyledProperty<double> BlendProperty =
+        AvaloniaProperty.Register<ChartElementBase, double>(nameof(Blend), 1d);
+
+    internal static readonly StyledProperty<double> HoverAtProperty =
+        AvaloniaProperty.Register<ChartElementBase, double>(nameof(HoverAt));
+
+    internal static readonly StyledProperty<double> HoverShownProperty =
+        AvaloniaProperty.Register<ChartElementBase, double>(nameof(HoverShown));
+
+    private static readonly TimeSpan GlideDuration = TimeSpan.FromMilliseconds(420);
+
     static ChartElementBase()
     {
-        AffectsRender<ChartElementBase>(RevealProperty);
+        AffectsRender<ChartElementBase>(RevealProperty, BlendProperty, HoverAtProperty, HoverShownProperty);
     }
 
     protected ChartElementBase()
@@ -36,19 +47,81 @@ internal abstract class ChartElementBase : Control
         set => SetValue(RevealProperty, value);
     }
 
+    /// <summary>Gets how far the drawn values have travelled from those of the previous render to this one; 1 at rest.</summary>
+    internal double Blend
+    {
+        get => GetValue(BlendProperty);
+        private set => SetValue(BlendProperty, value);
+    }
+
+    /// <summary>Gets the point, as a fractional index, the hover highlight is drawn at.</summary>
+    internal double HoverAt => GetValue(HoverAtProperty);
+
+    /// <summary>Gets how visible the hover highlight is, 0 to 1.</summary>
+    internal double HoverShown => GetValue(HoverShownProperty);
+
     protected abstract double PreferredHeight { get; }
 
     internal bool FillsAvailableHeight { get; set; }
 
-    internal void PlayReveal()
+    protected abstract TimeSpan RevealDuration { get; }
+
+    internal void PlayReveal() => RevealFrom(0);
+
+    /// <summary>
+    /// Takes over from the chart the previous render showed: an arrival that was still running carries on and changed values glide
+    /// from where that chart drew them.
+    /// </summary>
+    /// <param name="previous">The chart being replaced.</param>
+    internal void Continue(ChartElementBase previous)
+    {
+        if (previous.Reveal is > 0 and < 1)
+        {
+            RevealFrom(previous.Reveal);
+        }
+
+        if (Motion.Enabled && GlideFrom(previous))
+        {
+            _ = Motion.Tween(this, BlendProperty, 0, 1, GlideDuration, Motion.Spring, hold: true);
+        }
+    }
+
+    /// <summary>Remembers the levels of <paramref name="previous"/>; answers whether any of them differs from its own.</summary>
+    protected abstract bool GlideFrom(ChartElementBase previous);
+
+    protected static double Mix(double from, double to, double t) => from + ((to - from) * t);
+
+    private void RevealFrom(double start)
     {
         if (!Motion.Enabled)
         {
             return;
         }
 
-        Reveal = 0;
-        ChartReveal.WhenAttached(this, () => ChartReveal.Play(this, Motion.Emphasis, progress => Reveal = progress));
+        Reveal = start;
+        ChartReveal.WhenAttached(this, () => _ = Motion.Tween(this, RevealProperty, start, 1, RevealDuration * (1 - start), t => t, hold: true));
+    }
+
+    protected void Hover(int index)
+    {
+        if (index >= 0)
+        {
+            if (HoverShown <= 0 || !Motion.Enabled)
+            {
+                Motion.Stop(this, HoverAtProperty);
+                SetValue(HoverAtProperty, index);
+            }
+            else
+            {
+                _ = Motion.Follow(this, HoverAtProperty, index, MotionSpring.Snappy);
+            }
+        }
+
+        double shown = index >= 0 ? 1 : 0;
+        if (HoverShown != shown)
+        {
+            _ = Motion.Animate(this, HoverShownProperty, HoverShown, shown, Motion.Fast, hold: true);
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
@@ -81,17 +154,6 @@ internal abstract class ChartElementBase : Control
 
     protected Pen HairPen() => new(ThemeBrush("Blocker.Separator", Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)), 1);
 
-    protected void SetHover(ref int field, int value)
-    {
-        if (field == value)
-        {
-            return;
-        }
-
-        field = value;
-        InvalidateVisual();
-    }
-
     /// <summary>Rounds to a half pixel so 1 px lines render crisply.</summary>
     protected static double Crisp(double v) => Math.Floor(v) + 0.5;
 
@@ -115,9 +177,12 @@ internal sealed class BarChartElement : ChartElementBase
 
     protected override double PreferredHeight => 200;
 
-    // Left edge of the first slot, remembered by the last render so the tooltip can map the pointer to a bar.
+    protected override TimeSpan RevealDuration => ChartReveal.BarsDuration(_points.Count);
+
+    // Left edge of the first slot, remembered by the last render so the hover can map the pointer to a bar.
     private double _plotLeft;
     private int _hover = -1;
+    private Dictionary<string, double> _from = [];
 
     private const double BarCorner = 10;
     private const double WideColumn = 56;
@@ -133,14 +198,44 @@ internal sealed class BarChartElement : ChartElementBase
         double slot = (Bounds.Width - _plotLeft) / Math.Max(1, _points.Count);
         int index = (int)Math.Floor((e.GetPosition(this).X - _plotLeft) / slot);
         bool inside = index >= 0 && index < _points.Count;
-        ToolTip.SetTip(this, inside ? _points[index].Label + ": " + ChartScale.FormatValue(_points[index].Value, _suffix) : null);
-        SetHover(ref _hover, inside ? index : -1);
+        _hover = inside ? index : _hover;
+        Hover(inside ? index : -1);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
-        SetHover(ref _hover, -1);
+        Hover(-1);
+    }
+
+    /// <summary>The share of the plot's height the bar at <paramref name="index"/> is drawn at.</summary>
+    internal double LevelAt(int index)
+    {
+        double target = Target(_points[index].Value);
+        return Blend >= 1 ? target : Mix(_from.GetValueOrDefault(_points[index].Label, Target(0)), target, Blend);
+    }
+
+    private double Target(double value)
+    {
+        double min = _points.Min(p => p.Value);
+        double max = _points.Max(p => p.Value);
+        return _compact && min >= 0 && max > 0 ? value / max : ChartScale.Nice(min, max).Normalize(value);
+    }
+
+    protected override bool GlideFrom(ChartElementBase previous)
+    {
+        if (previous is not BarChartElement old)
+        {
+            return false;
+        }
+
+        _from = [];
+        for (int i = 0; i < old._points.Count; i++)
+        {
+            _from.TryAdd(old._points[i].Label, old.LevelAt(i));
+        }
+
+        return Enumerable.Range(0, _points.Count).Any(i => !_from.TryGetValue(_points[i].Label, out double was) || Math.Abs(was - Target(_points[i].Value)) > 0.001);
     }
 
     public override void Render(DrawingContext dc)
@@ -177,7 +272,7 @@ internal sealed class BarChartElement : ChartElementBase
             return;
         }
 
-        double Y(double value) => bottom - ((_compact && min >= 0 && max > 0 ? value / max : axis.Normalize(value)) * plotHeight);
+        double Y(double value) => bottom - (Target(value) * plotHeight);
 
         foreach (double tick in _compact ? [] : axis.Ticks)
         {
@@ -192,24 +287,35 @@ internal sealed class BarChartElement : ChartElementBase
         double zero = Y(0);
         int labelEvery = Math.Max(1, (int)Math.Ceiling(34 / slot));
 
+        if (HoverShown > 0)
+        {
+            using (dc.PushOpacity(HoverShown))
+            {
+                dc.DrawRectangle(ThemeBrush("Blocker.Bg.Selected", Color.FromArgb(0x1A, 0, 0, 0)), null, new Rect(left + (HoverAt * slot) + 1, top - 2, Math.Max(0, slot - 2), plotHeight + 2), 10, 10);
+            }
+        }
+
         for (int i = 0; i < _points.Count; i++)
         {
             UiDataPoint point = _points[i];
+            double local = ChartReveal.Stagger(Reveal, i, _points.Count);
             double x = left + (i * slot) + ((slot - barWidth) / 2);
-            double y = ChartReveal.Rise(zero, Y(point.Value), Reveal);
+            double y = zero + ((bottom - (LevelAt(i) * plotHeight) - zero) * Motion.Spring(local));
             double barTop = Math.Min(y, zero);
             double barHeight = Math.Max(Math.Abs(zero - y), 1);
             bool highlighted = i == HighlightedIndex;
             double corner = Math.Min(BarCorner, Math.Min(barWidth, barHeight) / 2);
             dc.DrawRectangle(highlighted ? accent : neutral, null, new Rect(x, barTop, barWidth, barHeight), corner, corner);
 
-            if (highlighted || i == _hover || (_compact && point.Value > 0))
+            double landed = ChartReveal.Phase(local, 0.65, 1);
+            bool hovered = HoverShown > 0 && i == _hover;
+            if (landed > 0 && !hovered && (highlighted || (_compact && point.Value > 0)))
             {
                 FormattedText value = Text(ChartScale.FormatValue(point.Value, _compact ? null : _suffix), mono, primary, size: ValueFontSize);
                 double vy = point.Value >= 0 ? barTop - value.Height - 4 : barTop + barHeight + 4;
-                using (dc.PushOpacity(Reveal))
+                using (dc.PushOpacity(landed))
                 {
-                    dc.DrawText(value, new Point(Math.Clamp(left + (i * slot) + ((slot - value.Width) / 2), 0, Math.Max(0, width - value.Width)), Math.Max(0, vy)));
+                    dc.DrawText(value, new Point(Math.Clamp(left + (i * slot) + ((slot - value.Width) / 2), 0, Math.Max(0, width - value.Width)), Math.Max(0, vy - (4 * (1 - landed)))));
                 }
             }
 
@@ -219,6 +325,24 @@ internal sealed class BarChartElement : ChartElementBase
                 FormattedText category = Text(AxisLabels.Fit(point.Label, room, text => Text(text, ui, muted).Width), ui, secondary, room);
                 dc.DrawText(category, new Point(left + (i * slot) + ((slot - category.Width) / 2), bottom + 6));
             }
+        }
+
+        if (HoverShown > 0 && _hover >= 0 && _hover < _points.Count)
+        {
+            DrawBubble(dc, _points[_hover].Label + ": " + ChartScale.FormatValue(_points[_hover].Value, _suffix), left + ((HoverAt + 0.5) * slot), mono);
+        }
+    }
+
+    private void DrawBubble(DrawingContext dc, string text, double centre, Typeface face)
+    {
+        FormattedText label = Text(text, face, ThemeBrush("Blocker.Text.OnAccent", Colors.White), size: AxisFontSize);
+        double width = label.Width + 16;
+        double x = Math.Clamp(centre - (width / 2), 0, Math.Max(0, Bounds.Width - width));
+        using (dc.PushOpacity(HoverShown))
+        {
+            double y = 3 * (1 - HoverShown);
+            dc.DrawRectangle(ThemeBrush("Blocker.Accent", Colors.Black), null, new Rect(x, y, width, 20), 10, 10);
+            dc.DrawText(label, new Point(x + 8, y + 10 - (label.Height / 2)));
         }
     }
 }
@@ -239,11 +363,15 @@ internal sealed class LineChartElement : ChartElementBase
         _compact = compact;
     }
 
+    private const double LineEnd = 0.62;
+
     protected override double PreferredHeight => _series.Count > 1 ? 232 : 208;
+
+    protected override TimeSpan RevealDuration => TimeSpan.FromMilliseconds(700);
 
     private double _plotLeft;
     private double _plotRight;
-    private int _hover = -1;
+    private Dictionary<(int Series, string Label), double> _from = [];
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
@@ -251,13 +379,48 @@ internal sealed class LineChartElement : ChartElementBase
         int count = _series.Count == 0 ? 0 : _series.Max(s => s.Points.Count);
         double span = _plotRight - _plotLeft;
         int index = count <= 1 || span <= 0 ? -1 : (int)Math.Round((e.GetPosition(this).X - _plotLeft) / span * (count - 1));
-        SetHover(ref _hover, index >= 0 && index < count ? index : -1);
+        Hover(index >= 0 && index < count ? index : -1);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
-        SetHover(ref _hover, -1);
+        Hover(-1);
+    }
+
+    /// <summary>The share of the plot's height the point at <paramref name="index"/> of a series is drawn at.</summary>
+    internal double LevelAt(int series, int index)
+    {
+        UiDataPoint point = _series[series].Points[index];
+        double target = Axis().Normalize(point.Value);
+        return Blend >= 1 ? target : Mix(_from.GetValueOrDefault((series, point.Label), 0), target, Blend);
+    }
+
+    private AxisScale Axis()
+    {
+        double min = _series.Min(s => s.Points.Count == 0 ? 0 : s.Points.Min(p => p.Value));
+        double max = _series.Max(s => s.Points.Count == 0 ? 0 : s.Points.Max(p => p.Value));
+        return ChartScale.Nice(min, max, includeZero: min >= 0 && min < max * 0.6);
+    }
+
+    protected override bool GlideFrom(ChartElementBase previous)
+    {
+        if (previous is not LineChartElement old)
+        {
+            return false;
+        }
+
+        _from = [];
+        for (int s = 0; s < old._series.Count; s++)
+        {
+            for (int i = 0; i < old._series[s].Points.Count; i++)
+            {
+                _from.TryAdd((s, old._series[s].Points[i].Label), old.LevelAt(s, i));
+            }
+        }
+
+        AxisScale axis = Axis();
+        return _series.Select((series, s) => series.Points.Any(p => !_from.TryGetValue((s, p.Label), out double was) || Math.Abs(was - axis.Normalize(p.Value)) > 0.001)).Any(changed => changed);
     }
 
     public override void Render(DrawingContext dc)
@@ -278,9 +441,7 @@ internal sealed class LineChartElement : ChartElementBase
         Typeface ui = UiFace();
         Pen grid = HairPen();
 
-        double min = _series.Min(s => s.Points.Count == 0 ? 0 : s.Points.Min(p => p.Value));
-        double max = _series.Max(s => s.Points.Count == 0 ? 0 : s.Points.Max(p => p.Value));
-        AxisScale axis = ChartScale.Nice(min, max, includeZero: min >= 0 && min < max * 0.6);
+        AxisScale axis = Axis();
 
         double left = _compact ? CompactEdge : axis.Ticks.Max(t => Text(ChartScale.FormatValue(t), mono, muted).Width) + PlotGap;
         double legendHeight = _series.Count > 1 ? 22 : 0;
@@ -296,7 +457,6 @@ internal sealed class LineChartElement : ChartElementBase
         _plotLeft = left;
         _plotRight = left + plotWidth;
         double Y(double value) => bottom - (axis.Normalize(value) * plotHeight);
-        double RevealedY(double value) => ChartReveal.Rise(bottom, Y(value), Reveal);
         double X(int index) => pointCount == 1 ? left + (plotWidth / 2) : left + (index * plotWidth / (pointCount - 1));
 
         foreach (double tick in _compact ? [] : axis.Ticks)
@@ -333,35 +493,79 @@ internal sealed class LineChartElement : ChartElementBase
             }
 
             IBrush stroke = ThemeBrush(UiMetrics.SeriesKey(s), Color.FromRgb(0x5F, 0x6F, 0x2E));
-            Point[] points = [.. series.Points.Select((p, i) => new Point(X(i), RevealedY(p.Value)))];
-            if (_series.Count == 1 && points.Length > 1)
-            {
-                dc.DrawGeometry(ThemeBrush("Blocker.Chart.Area", Colors.Transparent), null, Curve(points, bottom));
-            }
-
-            StreamGeometry line = Curve(points, null);
+            Point[] points = [.. series.Points.Select((p, i) => new Point(X(i), bottom - (LevelAt(s, i) * plotHeight)))];
+            double drawn = Motion.EaseInOut(ChartReveal.Phase(Reveal, 0, LineEnd));
+            double front = drawn >= 1 ? width : left + ((points[^1].X - left) * drawn);
             var pen = new Pen(stroke, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-            dc.DrawGeometry(null, pen, line);
-
-            int last = series.Points.Count - 1;
-            foreach (int i in new[] { last, _hover }.Distinct())
+            StreamGeometry line = Curve(points, null);
+            if (Reveal < 1)
             {
-                if (i < 0 || i > last)
+                using (dc.PushClip(new Rect(0, 0, front, height)))
                 {
-                    continue;
+                    if (_series.Count == 1 && points.Length > 1)
+                    {
+                        using (dc.PushGeometryClip(Water(left, width, bottom, points.Min(p => p.Y), ChartReveal.Phase(Reveal, 0.1, 0.9))))
+                        {
+                            dc.DrawGeometry(ThemeBrush("Blocker.Chart.Area", Colors.Transparent), null, Curve(points, bottom));
+                        }
+                    }
+
+                    dc.DrawGeometry(null, pen, line);
+                }
+            }
+            else
+            {
+                if (_series.Count == 1 && points.Length > 1)
+                {
+                    dc.DrawGeometry(ThemeBrush("Blocker.Chart.Area", Colors.Transparent), null, Curve(points, bottom));
                 }
 
-                dc.DrawEllipse(stroke, null, new Point(X(i), RevealedY(series.Points[i].Value)), i == last ? 5 : 4, i == last ? 5 : 4);
+                dc.DrawGeometry(null, pen, line);
             }
 
-            if (_series.Count == 1 && (!_compact || (_hover >= 0 && _hover <= last)))
+            int last = series.Points.Count - 1;
+            double arrival = ChartReveal.Phase(Reveal, LineEnd - 0.04, LineEnd + 0.14);
+            double ripple = ChartReveal.Phase(Reveal, LineEnd + 0.04, 1);
+            if (ripple is > 0 and < 1)
             {
-                int shown = _hover >= 0 && _hover <= last ? _hover : last;
-                FormattedText value = Text(ChartScale.FormatValue(series.Points[shown].Value, _suffix), mono, primary, size: ValueFontSize);
-                double vx = Math.Clamp(X(shown) - (value.Width / 2), 0, Math.Max(0, width - value.Width));
-                using (dc.PushOpacity(Reveal))
+                using (dc.PushOpacity(0.55 * (1 - ripple)))
                 {
-                    dc.DrawText(value, new Point(vx, Math.Max(0, RevealedY(series.Points[shown].Value) - value.Height - 8)));
+                    double radius = 5 + (13 * Motion.EaseOut(ripple));
+                    dc.DrawEllipse(null, new Pen(stroke, 1.5), points[last], radius, radius);
+                }
+            }
+
+            if (arrival > 0)
+            {
+                double radius = 5 * Motion.Spring(arrival);
+                dc.DrawEllipse(stroke, null, points[last], radius, radius);
+            }
+
+            double at = Math.Clamp(HoverAt, 0, last);
+            Point hovered = OnCurve(points, at);
+            if (HoverShown > 0)
+            {
+                using (dc.PushOpacity(HoverShown))
+                {
+                    if (s == 0)
+                    {
+                        dc.DrawLine(grid, new Point(Crisp(hovered.X), top), new Point(Crisp(hovered.X), bottom));
+                    }
+
+                    dc.DrawEllipse(stroke, null, hovered, 4, 4);
+                }
+            }
+
+            double labelOpacity = _compact ? HoverShown : ChartReveal.Phase(Reveal, LineEnd, LineEnd + 0.2);
+            if (_series.Count == 1 && labelOpacity > 0)
+            {
+                double position = _compact ? at : last + ((at - last) * HoverShown);
+                Point anchor = OnCurve(points, position);
+                FormattedText value = Text(ChartScale.FormatValue(series.Points[(int)Math.Round(position)].Value, _suffix), mono, primary, size: ValueFontSize);
+                double vx = Math.Clamp(anchor.X - (value.Width / 2), 0, Math.Max(0, width - value.Width));
+                using (dc.PushOpacity(labelOpacity))
+                {
+                    dc.DrawText(value, new Point(vx, Math.Max(0, anchor.Y - value.Height - 8)));
                 }
             }
         }
@@ -384,6 +588,45 @@ internal sealed class LineChartElement : ChartElementBase
                 x += 14 + name.Width + 16;
             }
         }
+    }
+
+    /// <summary>The point of the drawn curve at a fractional index.</summary>
+    internal static Point OnCurve(Point[] points, double index)
+    {
+        int from = Math.Clamp((int)Math.Floor(index), 0, points.Length - 1);
+        int to = Math.Min(from + 1, points.Length - 1);
+        double share = Math.Clamp(index - from, 0, 1);
+        double low = 0;
+        double high = 1;
+        for (int i = 0; i < 20; i++)
+        {
+            double middle = (low + high) / 2;
+            double reached = (1.5 * middle) - (1.5 * middle * middle) + (middle * middle * middle);
+            (low, high) = reached < share ? (middle, high) : (low, middle);
+        }
+
+        return new Point(
+            points[from].X + ((points[to].X - points[from].X) * share),
+            points[from].Y + ((points[to].Y - points[from].Y) * low * low * (3 - (2 * low))));
+    }
+
+    private static StreamGeometry Water(double left, double right, double bottom, double highest, double fill)
+    {
+        const double Swell = 7;
+        double eased = Motion.EaseInOut(fill);
+        double level = bottom - ((bottom - highest + Swell) * eased);
+        double height = Swell * (1 - eased);
+        var water = new StreamGeometry();
+        using StreamGeometryContext context = water.Open();
+        context.BeginFigure(new Point(left, bottom), true);
+        for (double x = left; x < right + 8; x += 8)
+        {
+            context.LineTo(new Point(x, level + (height * Math.Sin((x / 22) + (fill * 9)))));
+        }
+
+        context.LineTo(new Point(right + 8, bottom));
+        context.EndFigure(true);
+        return water;
     }
 
     private static Typeface Emphasized(Typeface face) => new(face.FontFamily, FontStyle.Normal, FontWeight.Bold);

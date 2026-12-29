@@ -15,13 +15,24 @@ internal sealed class ProgressRing : Control
 
     internal static readonly StyledProperty<double> ShareProperty = AvaloniaProperty.Register<ProgressRing, double>(nameof(Share));
 
-    static ProgressRing() => AffectsRender<ProgressRing>(ShareProperty);
+    internal static readonly StyledProperty<double> PulseProperty = AvaloniaProperty.Register<ProgressRing, double>(nameof(Pulse));
+
+    private static readonly TimeSpan PulseDuration = TimeSpan.FromMilliseconds(520);
+    private static readonly TimeSpan PulseDelay = TimeSpan.FromMilliseconds(220);
+
+    static ProgressRing() => AffectsRender<ProgressRing>(ShareProperty, PulseProperty);
 
     internal double Share
     {
         get => GetValue(ShareProperty);
         set => SetValue(ShareProperty, value);
     }
+
+    /// <summary>Gets the progress of the one ripple that marks reaching a full ring; 0 and 1 draw nothing.</summary>
+    internal double Pulse => GetValue(PulseProperty);
+
+    /// <summary>Gets the share the ring is turning towards.</summary>
+    internal double Target { get; private set; }
 
     internal string Text { get; init; } = string.Empty;
 
@@ -40,10 +51,19 @@ internal sealed class ProgressRing : Control
     public void TurnTo(double from, double to)
     {
         AutomationProperties.SetName(this, "Progress " + Text);
+        Target = to;
+        Motion.Stop(this, ShareProperty);
         Share = Motion.Enabled ? from : to;
         if (Motion.Enabled && from != to)
         {
-            ChartReveal.WhenAttached(this, () => ChartReveal.Play(this, Motion.Emphasis, progress => Share = from + ((to - from) * progress)));
+            ChartReveal.WhenAttached(this, () =>
+            {
+                _ = Motion.Follow(this, ShareProperty, to, MotionSpring.Fluid);
+                if (to >= 1 && from < 1)
+                {
+                    _ = Motion.Animate(this, PulseProperty, 0, 1, PulseDuration, delay: PulseDelay);
+                }
+            });
         }
     }
 
@@ -54,9 +74,19 @@ internal sealed class ProgressRing : Control
         double radius = (Diameter - Stroke) / 2;
         context.DrawEllipse(null, new Pen(Brush("Blocker.Bg.Selected"), Stroke), centre, radius, radius);
         IBrush ink = Brush("Blocker.Accent");
+        if (Pulse is > 0 and < 1)
+        {
+            using (context.PushOpacity(0.6 * (1 - Pulse)))
+            {
+                double reach = radius + 2 + (10 * Motion.EaseOut(Pulse));
+                context.DrawEllipse(null, new Pen(ink, 2), centre, reach, reach);
+            }
+        }
+
         if (Share >= 1)
         {
-            context.DrawEllipse(null, new Pen(ink, Stroke), centre, radius, radius);
+            double swell = Pulse is > 0 and < 1 ? 2 * Math.Sin(Math.PI * Pulse) : 0;
+            context.DrawEllipse(null, new Pen(ink, Stroke + swell), centre, radius, radius);
         }
         else if (Share > 0)
         {

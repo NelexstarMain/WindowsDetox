@@ -10,13 +10,14 @@ using Avalonia.Styling;
 namespace Blocker.UI.Controls;
 
 /// <summary>
-/// Text for numbers that change: when the text is replaced by one of the same length, each digit that differs slides up by
-/// <see cref="RollDistance"/> while it cross-fades with its replacement; digits that stay do not move. Every character is a text block
+/// Text for numbers that change: each digit that differs slides by about a quarter of its height (at least <see cref="RollDistance"/>) while it cross-fades with its
+/// replacement, up when the number grows and down when it shrinks, the rightmost first; digits that stay do not move and characters are
+/// matched from the right. A value that changes about once a second ticks over half the distance. Every character is a text block
 /// drawn with <see cref="TextStyle"/>. Long text is shown as one trimmed text block. Without animations, or while not shown, the text just changes.
 /// </summary>
 public sealed class RollingText : Decorator
 {
-    /// <summary>How far a changed digit travels, in DIPs.</summary>
+    /// <summary>The least a changed digit travels, in DIPs.</summary>
     public const double RollDistance = 8;
 
     /// <summary>Longest text that is split into rolling characters.</summary>
@@ -30,10 +31,15 @@ public sealed class RollingText : Decorator
     public static readonly StyledProperty<ControlTheme?> TextStyleProperty =
         AvaloniaProperty.Register<RollingText, ControlTheme?>(nameof(TextStyle));
 
+    private static readonly TimeSpan Stagger = TimeSpan.FromMilliseconds(35);
+    private static readonly TimeSpan TickingWithin = TimeSpan.FromSeconds(1.5);
+
     private readonly StackPanel _row = new() { Orientation = Orientation.Horizontal };
 
     private string _shown = string.Empty;
     private string? _queued;
+    private TimeSpan? _rolledAt;
+    private int _direction = 1;
 
     /// <summary>Initializes a new instance of the <see cref="RollingText"/> class.</summary>
     public RollingText()
@@ -73,6 +79,20 @@ public sealed class RollingText : Decorator
         return previous.Length != current.Length
             ? []
             : [.. Enumerable.Range(0, current.Length).Where(i => previous[i] != current[i] && (char.IsDigit(previous[i]) || char.IsDigit(current[i])))];
+    }
+
+    /// <summary>Which way the digits travel: 1 when the number in the text grows, -1 when it shrinks.</summary>
+    /// <param name="previous">The text that was shown.</param>
+    /// <param name="current">The text that replaces it.</param>
+    /// <returns>1 or -1.</returns>
+    public static int Direction(string previous, string current)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(current);
+        string before = new([.. previous.Where(char.IsDigit)]);
+        string after = new([.. current.Where(char.IsDigit)]);
+        int width = Math.Max(before.Length, after.Length);
+        return string.CompareOrdinal(after.PadLeft(width, '0'), before.PadLeft(width, '0')) < 0 ? -1 : 1;
     }
 
     /// <inheritdoc />
@@ -130,47 +150,75 @@ public sealed class RollingText : Decorator
 
     private void Roll(string text)
     {
-        IReadOnlyList<int> changed = ChangedDigits(_shown, text);
-        if (!Motion.Enabled || changed.Count == 0 || _row.Children.Count != text.Length)
+        if (!Motion.Enabled || text.Length > LongestRolling || _shown.Length > LongestRolling || _shown.Length == 0 || _row.Children.Count != _shown.Length
+            || !_shown.Any(char.IsDigit) || !text.Any(char.IsDigit))
         {
             Rebuild(text);
             return;
         }
 
-        for (int i = 0; i < text.Length; i++)
+        bool ticking = _rolledAt is { } before && MotionFrames.Now - before < TickingWithin;
+        _rolledAt = MotionFrames.Now;
+
+        int direction = Direction(_shown, text);
+        _direction = ticking && _shown.Length == 2 && Math.Abs(Number(text) - Number(_shown)) > 30 ? _direction : direction;
+
+        int added = text.Length - _shown.Length;
+        for (; added < 0; added++)
+        {
+            _row.Children.RemoveAt(0);
+        }
+
+        for (int i = 0; i < added; i++)
+        {
+            Grid empty = new();
+            empty.Children.Add(NewBlock(string.Empty));
+            _row.Children.Insert(i, empty);
+        }
+
+        int order = 0;
+        for (int i = text.Length - 1; i >= 0; i--)
         {
             Grid cell = (Grid)_row.Children[i];
-            Snap(cell);
-            TextBlock outgoing = (TextBlock)cell.Children[0];
-            if (outgoing.Text == text[i].ToString())
+            TextBlock shown = (TextBlock)cell.Children[^1];
+            string glyph = text[i].ToString();
+            if (shown.Text == glyph)
             {
                 continue;
             }
 
-            if (changed.Contains(i))
+            (double offset, double opacity) = ((shown.RenderTransform as TranslateTransform)?.Y ?? 0, shown.Opacity);
+            Snap(cell);
+            if (char.IsDigit(text[i]) || (shown.Text is [var old] && char.IsDigit(old)))
             {
-                Swap(cell, outgoing, text[i].ToString());
+                Swap(cell, shown, glyph, offset, opacity, ticking, ticking ? TimeSpan.Zero : Stagger * order++);
             }
             else
             {
-                outgoing.Text = text[i].ToString();
+                shown.Text = glyph;
             }
         }
 
         _shown = text;
     }
 
-    private void Swap(Grid cell, TextBlock outgoing, string glyph)
+    private static int Number(string text) => int.TryParse(text, out int number) ? number : 0;
+
+    private void Swap(Grid cell, TextBlock outgoing, string glyph, double offset, double opacity, bool ticking, TimeSpan delay)
     {
+        double travel = Math.Max(RollDistance, outgoing.FontSize * 0.24);
+        double distance = _direction * (ticking ? travel / 2 : travel);
+        Func<double, double> ease = ticking ? Motion.EaseOut : Motion.Spring;
+        TimeSpan duration = ticking ? Motion.Normal : Motion.Emphasis;
         TextBlock incoming = NewBlock(glyph);
-        TranslateTransform rise = new(0, RollDistance);
-        TranslateTransform leave = new();
-        incoming.RenderTransform = rise;
+        TranslateTransform arrive = new(0, distance);
+        TranslateTransform leave = new(0, offset);
+        incoming.RenderTransform = arrive;
         incoming.Opacity = 0;
         outgoing.RenderTransform = leave;
         cell.Children.Add(incoming);
 
-        Task fadeOut = Motion.Animate(outgoing, Visual.OpacityProperty, 1, 0, Motion.Normal, hold: true);
+        Task fadeOut = Motion.Animate(outgoing, Visual.OpacityProperty, opacity, 0, Motion.Fast, hold: true, delay: delay);
         _ = fadeOut.ContinueWith(
             _ =>
             {
@@ -180,9 +228,9 @@ public sealed class RollingText : Decorator
                 }
             },
             TaskScheduler.FromCurrentSynchronizationContext());
-        _ = Motion.Sprung(leave, TranslateTransform.YProperty, 0, -RollDistance, Motion.Normal, hold: true);
-        _ = Motion.Animate(incoming, Visual.OpacityProperty, 0, 1, Motion.Normal, hold: true);
-        _ = Motion.Sprung(rise, TranslateTransform.YProperty, RollDistance, 0, Motion.Normal, hold: true);
+        _ = Motion.Tween(leave, TranslateTransform.YProperty, offset, -distance, duration, ease, hold: true, delay: delay);
+        _ = Motion.Animate(incoming, Visual.OpacityProperty, 0, 1, Motion.Normal, hold: true, delay: delay);
+        _ = Motion.Tween(arrive, TranslateTransform.YProperty, distance, 0, duration, ease, hold: true, delay: delay);
     }
 
     private void Rebuild(string text)

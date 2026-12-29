@@ -174,7 +174,7 @@ internal static class ChartVisuals
         int rows = map.RowLabels.Count;
         int cols = map.ColumnLabels.Count;
 
-        var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var grid = new HeatmapGrid { HorizontalAlignment = HorizontalAlignment.Stretch };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         for (int c = 0; c < cols; c++)
         {
@@ -221,6 +221,7 @@ internal static class ChartVisuals
                 Grid.SetRow(box, r + 1);
                 Grid.SetColumn(box, c + 1);
                 grid.Children.Add(box);
+                grid.Add(box, r, c);
             }
         }
 
@@ -243,7 +244,11 @@ internal static class ChartVisuals
         more.VerticalAlignment = VerticalAlignment.Center;
         legend.Children.Add(more);
 
-        ChartReveal.FadeIn(grid, animate);
+        if (animate)
+        {
+            grid.PlayWave();
+        }
+
         var stack = new StackPanel();
         stack.Children.Add(grid);
         stack.Children.Add(legend);

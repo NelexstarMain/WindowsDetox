@@ -33,6 +33,8 @@ public sealed class UiNodeView : ContentControl
     private readonly TimeGridViewState _timeGridState = new();
 
     private string? _shownPage;
+    private CalendarTurn? _calendar;
+    private string? _lastAction;
     private bool _rebuildPending;
     private bool _pointerHeld;
 
@@ -50,6 +52,7 @@ public sealed class UiNodeView : ContentControl
         Focusable = false;
         ClipToBounds = false;
         BlockerTheme.EnsureApplied();
+        StrikeSweep.EnsureApplied();
         AddHandler(PointerPressedEvent, (_, _) => _pointerHeld = true, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, (_, _) => ReleasePointer(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerCaptureLostEvent, (_, _) => ReleasePointer(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
@@ -140,7 +143,19 @@ public sealed class UiNodeView : ContentControl
         }
 
         bool arriving = Content is null;
-        var builder = new UiVisualBuilder(action => ActionInvoked?.Invoke(this, action), IsFlat, HostTitle, _timeGridState, arriving);
+        RenderMemory memory = RenderMemory.Of(Content);
+        CalendarTurn? previousCalendar = _calendar;
+        _calendar = CalendarTurn.Of(node);
+        var builder = new UiVisualBuilder(
+            action =>
+            {
+                _lastAction = action.ElementId;
+                ActionInvoked?.Invoke(this, action);
+            },
+            IsFlat,
+            HostTitle,
+            _timeGridState,
+            arriving);
         Control visual = IsGrouped && node is not UiPage ? builder.BuildGrouped(node) : builder.Build(node);
         string? previousPage = _shownPage;
         _shownPage = (node as UiPage)?.Title;
@@ -150,6 +165,7 @@ public sealed class UiNodeView : ContentControl
             kept.Content = visual;
             kept.UpdateLayout();
             kept.Offset = offset;
+            Carry(memory, visual, previousCalendar);
             return;
         }
 
@@ -164,6 +180,11 @@ public sealed class UiNodeView : ContentControl
             }
             : visual;
         Content = content;
+        if (!arriving && (node is not UiPage || (node as UiPage)?.Title == previousPage))
+        {
+            Carry(memory, visual, previousCalendar);
+        }
+
         if (arriving)
         {
             double rise = IsFlat ? Motion.FlyoutOffset : Motion.ContentOffset;
@@ -175,6 +196,15 @@ public sealed class UiNodeView : ContentControl
             {
                 Motion.Enter(content, rise);
             }
+        }
+    }
+
+    private void Carry(RenderMemory memory, Control visual, CalendarTurn? previousCalendar)
+    {
+        memory.CarryInto(visual);
+        if (_calendar is not null && previousCalendar is not null)
+        {
+            _calendar.Play(visual, _calendar.Direction(previousCalendar, _lastAction));
         }
     }
 }

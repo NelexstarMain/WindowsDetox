@@ -43,6 +43,8 @@ internal sealed class TimeGridSurface : Panel
     private bool _dragGhostVisible;
     private DispatcherTimer? _revertTimer;
     private FormattedText[]? _hourLabels;
+    private readonly Dictionary<Control, Point> _placed = [];
+    private double _placedWidth;
 
     /// <summary>Initializes a new instance of the <see cref="TimeGridSurface"/> class.</summary>
     /// <param name="grid">The node to draw.</param>
@@ -120,6 +122,41 @@ internal sealed class TimeGridSurface : Panel
         return null;
     }
 
+    /// <summary>
+    /// Takes over from the surface the previous render showed for the same days: a block that moved glides from where it was drawn and
+    /// a block that was not there surfaces.
+    /// </summary>
+    /// <param name="previous">The surface being replaced.</param>
+    public void Continue(TimeGridSurface previous)
+    {
+        if (!Motion.Enabled || previous._placedWidth <= 0 || !_grid.Days.Select(d => d.Id).SequenceEqual(previous._grid.Days.Select(d => d.Id)))
+        {
+            return;
+        }
+
+        _placedWidth = previous._placedWidth;
+        for (int i = 0; i < _blocks.Length; i++)
+        {
+            int old = previous._grid.Events.ToList().FindIndex(e => e.Id == _grid.Events[i].Id);
+            if (old >= 0 && previous._placed.TryGetValue(previous._blocks[old], out Point was))
+            {
+                Vector shift = previous._blocks[old].RenderTransform is TranslateTransform moving ? new Vector(moving.X, moving.Y) : default;
+                _placed[_blocks[i]] = was + shift;
+            }
+            else
+            {
+                Motion.Enter(_blocks[i], Motion.FlyoutOffset);
+            }
+        }
+
+        if (_pendingSlot is not null && previous._pendingSlot is null)
+        {
+            Motion.Enter(_pendingGhost, Motion.FlyoutOffset);
+        }
+
+        InvalidateArrange();
+    }
+
     /// <summary>Cancels a running drag (Escape) and restores the layout.</summary>
     /// <returns><see langword="true"/> when a gesture was running.</returns>
     public bool CancelDrag()
@@ -159,9 +196,15 @@ internal sealed class TimeGridSurface : Panel
     {
         UpdateGeometry(finalSize.Width);
         _ruler.Arrange(new Rect(finalSize));
+        if (_placedWidth != finalSize.Width)
+        {
+            _placed.Clear();
+            _placedWidth = finalSize.Width;
+        }
+
         for (int i = 0; i < _blocks.Length; i++)
         {
-            _blocks[i].Arrange(ToRect(RectFor(i)));
+            Place(_blocks[i], ToRect(RectFor(i)));
         }
 
         if (_pendingSlot is { } pending)
@@ -169,7 +212,16 @@ internal sealed class TimeGridSurface : Panel
             _pendingGhost.Arrange(ToRect(TimeGridMath.BlockRect(_geometry, pending, 0, 1)));
         }
 
-        _dragGhost.Arrange(ToRect(_dragGhostRect));
+        if (_dragGhostVisible)
+        {
+            Place(_dragGhost, ToRect(_dragGhostRect));
+        }
+        else
+        {
+            _placed.Remove(_dragGhost);
+            _dragGhost.Arrange(ToRect(_dragGhostRect));
+        }
+
         if (_todayColumn >= 0 && _grid.NowMinute is { } now)
         {
             double y = _geometry.YOf(now) - (NowLineVisual.BandHeight / 2);
@@ -177,6 +229,27 @@ internal sealed class TimeGridSurface : Panel
         }
 
         return finalSize;
+    }
+
+    private void Place(Control element, Rect rect)
+    {
+        element.Arrange(rect);
+        if (_placed.TryGetValue(element, out Point was) && was != rect.Position && Motion.Enabled)
+        {
+            if (element.RenderTransform is not TranslateTransform shift)
+            {
+                element.RenderTransform = shift = new TranslateTransform();
+            }
+
+            Motion.Stop(shift, TranslateTransform.XProperty);
+            Motion.Stop(shift, TranslateTransform.YProperty);
+            shift.X += was.X - rect.X;
+            shift.Y += was.Y - rect.Y;
+            _ = Motion.Follow(shift, TranslateTransform.XProperty, 0, MotionSpring.Snappy);
+            _ = Motion.Follow(shift, TranslateTransform.YProperty, 0, MotionSpring.Snappy);
+        }
+
+        _placed[element] = rect.Position;
     }
 
     private void DrawRuler(DrawingContext context)
