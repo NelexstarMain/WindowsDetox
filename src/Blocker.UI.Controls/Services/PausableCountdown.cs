@@ -58,6 +58,19 @@ internal sealed class PausableCountdown : IDisposable
         }
     }
 
+    /// <summary>Gets the time left; it stands still while paused and is zero at the end.</summary>
+    public TimeSpan Remaining
+    {
+        get
+        {
+            lock (_gate)
+            {
+                TimeSpan left = _paused ? _remaining : _remaining - _time.GetElapsedTime(_startedAt);
+                return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+            }
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
