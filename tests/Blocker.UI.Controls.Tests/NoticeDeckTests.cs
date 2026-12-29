@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Blocker.UI.Controls.Notices;
@@ -136,6 +137,48 @@ public sealed class NoticeDeckTests
     });
 
     [Fact]
+    public Task The_card_that_replaces_an_identical_one_starts_a_new_lifetime() => Still(stage =>
+    {
+        _ = stage.Show("one");
+        stage.Pass(TimeSpan.FromSeconds(3));
+        _ = stage.Show("one");
+
+        stage.Pass(TimeSpan.FromSeconds(3));
+        _ = Assert.Single(stage.Deck.Cards);
+        stage.Pass(TimeSpan.FromSeconds(2));
+        Assert.Empty(stage.Deck.Cards);
+    });
+
+    [Fact]
+    public Task A_countdown_under_the_pointer_still_tells_the_real_time() => Still(stage =>
+    {
+        NoticeCard countdown = stage.Show(new Notice("pass", "ends", NotificationSeverity.Warning, Life) { ShowsCountdown = true });
+        stage.PointAt(stage.Of(countdown).Center);
+
+        stage.Pass(Life + TimeSpan.FromSeconds(1));
+
+        Assert.Empty(stage.Deck.Cards);
+    });
+
+    [Fact]
+    public Task Keyboard_focus_fans_the_deck_and_dismisses() => Still(stage =>
+    {
+        NoticeCard[] cards = stage.Show("one", "two");
+        Button close = cards[0].GetVisualDescendants().OfType<Button>().Single();
+
+        Assert.True(close.Focus(NavigationMethod.Tab));
+        stage.Settle();
+
+        Assert.All(cards, card => Assert.True(card.IsHeld));
+        Assert.Equal(stage.Of(cards[1]).Top - 8, stage.Of(cards[0]).Bottom, 0.5);
+
+        stage.Press(Key.Space);
+
+        Assert.Equal([cards[1]], stage.Deck.Cards);
+        Assert.False(cards[1].IsHeld);
+    });
+
+    [Fact]
     public Task A_newcomer_makes_the_older_card_move_back_and_not_jump() => HeadlessUi.RunAsync(() =>
     {
         Motion.Override = true;
@@ -207,6 +250,19 @@ public sealed class NoticeDeckTests
         public void PointAt(Point point)
         {
             _window.MouseMove(point);
+            Settle();
+        }
+
+        public void Pass(TimeSpan time)
+        {
+            _time.Advance(time);
+            Settle();
+        }
+
+        public void Press(Key key)
+        {
+            _window.KeyPressQwerty(key == Key.Space ? PhysicalKey.Space : PhysicalKey.Enter, RawInputModifiers.None);
+            _window.KeyReleaseQwerty(key == Key.Space ? PhysicalKey.Space : PhysicalKey.Enter, RawInputModifiers.None);
             Settle();
         }
 

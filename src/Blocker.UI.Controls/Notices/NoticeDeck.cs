@@ -14,7 +14,7 @@ namespace Blocker.UI.Controls.Notices;
 public sealed class NoticeDeck : Panel
 {
     /// <summary>Width of every notice.</summary>
-    public const double CardWidth = 360;
+    public const double CardWidth = NoticeCard.WidestCard;
 
     private const int PileDepth = 3;
     private const int Capacity = 8;
@@ -60,6 +60,7 @@ public sealed class NoticeDeck : Panel
         {
             same.Card.Finished -= OnFinished;
             same.Child = card;
+            card.Rest();
             Update();
             same.Nudge();
             Ripple(same);
@@ -156,7 +157,6 @@ public sealed class NoticeDeck : Panel
         Slot? front = Staying().LastOrDefault();
         foreach (Slot slot in Staying())
         {
-            // A countdown tells the real time left, so it is never held.
             slot.Card.IsHeld = !slot.Card.Notice.ShowsCountdown && (fanned || slot != front);
             slot.Card.IsHitTestVisible = fanned || slot == front;
         }
@@ -244,6 +244,7 @@ public sealed class NoticeDeck : Panel
         public void MoveTo(Place place)
         {
             IsHitTestVisible = place.Opacity > 0;
+            KeyboardNavigation.SetTabNavigation(this, place.Opacity > 0 ? KeyboardNavigationMode.Continue : KeyboardNavigationMode.None);
             double y = DesiredSize.Height - place.Top;
             if (!_placed)
             {

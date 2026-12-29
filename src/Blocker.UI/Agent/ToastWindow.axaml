@@ -3,9 +3,9 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:notices="clr-namespace:Blocker.UI.Controls.Notices;assembly=Blocker.UI.Controls"
-        Title="WindowsDetox" Width="456" Height="720" CanResize="False"
+        Title="WindowsDetox" Width="460" Height="720" CanResize="False"
         WindowDecorations="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
         Background="Transparent" TransparencyLevelHint="Transparent"
         Foreground="{DynamicResource Blocker.Text.Primary}" FontFamily="{DynamicResource Blocker.Font.Ui}">
-    <notices:NoticeDeck x:Name="Deck" Margin="48" />
+    <notices:NoticeDeck x:Name="Deck" Margin="40,12,40,56" />
 </Window>
