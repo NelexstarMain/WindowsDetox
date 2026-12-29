@@ -91,11 +91,11 @@ public sealed class ServiceNoticesTests
     [Theory]
     [InlineData(1.0, 1464, 320, 720)]
     [InlineData(1.5, 1236, 0, 693.33)]
-    public void The_toast_window_sits_in_the_corner_of_the_work_area_and_fits_into_it(double scaling, int x, int y, double height)
+    public Task The_toast_window_sits_in_the_corner_of_the_work_area_and_fits_into_it(double scaling, int x, int y, double height) => HeadlessUi.RunAsync(() =>
     {
         (PixelPoint position, double fitted) = ToastWindow.Place(new PixelRect(0, 0, 1920, 1040), scaling, 456, 720);
 
         Assert.Equal(new PixelPoint(x, y), position);
         Assert.Equal(height, fitted, 0.01);
-    }
+    });
 }

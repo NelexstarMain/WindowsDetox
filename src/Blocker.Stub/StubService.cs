@@ -3,7 +3,6 @@ using Avalonia.Threading;
 using Blocker.Contracts;
 using Blocker.Core.Ipc;
 using Blocker.Sdk.Session;
-using Blocker.UI.Sdk;
 using Microsoft.Extensions.Logging;
 
 namespace Blocker.Stub;
@@ -24,19 +23,6 @@ internal interface IStubService
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The outcome and the new state.</returns>
     ValueTask<EmergencyPassResponse> UseEmergencyPassAsync(CancellationToken cancellationToken);
-
-    /// <summary>Fetches the plugin block-screen contributions.</summary>
-    /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>The contributions.</returns>
-    ValueTask<GetContributionsResponse> GetContributionsAsync(CancellationToken cancellationToken);
-
-    /// <summary>Forwards an interaction to a plugin contribution.</summary>
-    /// <param name="pluginId">Owning plugin.</param>
-    /// <param name="contributionId">Contribution id.</param>
-    /// <param name="action">The interaction.</param>
-    /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>A task that completes when the plugin handled it.</returns>
-    ValueTask SendActionAsync(string pluginId, string contributionId, UiAction action, CancellationToken cancellationToken);
 }
 
 /// <summary>A steady tick on the UI thread.</summary>
@@ -93,14 +79,6 @@ internal sealed partial class IpcStubService : IStubService, IAsyncDisposable
     /// <inheritdoc />
     public ValueTask<EmergencyPassResponse> UseEmergencyPassAsync(CancellationToken cancellationToken) =>
         _client.InvokeAsync<EmergencyPassResponse>(IpcMethods.SessionUseEmergencyPass, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<GetContributionsResponse> GetContributionsAsync(CancellationToken cancellationToken) =>
-        _client.InvokeAsync<GetContributionsRequest, GetContributionsResponse>(IpcMethods.UiGetContributions, new GetContributionsRequest(UiSlot.BlockScreen), cancellationToken);
-
-    /// <inheritdoc />
-    public async ValueTask SendActionAsync(string pluginId, string contributionId, UiAction action, CancellationToken cancellationToken) =>
-        _ = await _client.InvokeAsync<SendActionRequest, EmptyDto>(IpcMethods.UiSendAction, new SendActionRequest(pluginId, contributionId, action), cancellationToken);
 
     /// <inheritdoc />
     public ValueTask DisposeAsync()

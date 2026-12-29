@@ -1,20 +1,28 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Blocker.UI.Controls;
 
 namespace Blocker.Stub;
 
-/// <summary>The block notice window: placement, the fade-in and the slide of the message tab; all behaviour lives in <see cref="BlockScreenViewModel"/>.</summary>
+/// <summary>The block notice window: placement and movement (the eclipse, the drawer, folding away); all behaviour lives in <see cref="BlockScreenViewModel"/>.</summary>
 internal sealed partial class BlockWindow : Window
 {
-    private const double ScreenMargin = 16;
-    private const double TabWidth = 300;
+    private const double Depth = 26;
+
+    private static readonly MotionSpring SlideOut = new(0.5, 0.82);
+    private static readonly MotionSpring FoldBack = new(0.3, 1);
+    private static readonly TimeSpan Surfacing = TimeSpan.FromMilliseconds(420);
+    private static readonly TimeSpan SinkDelay = TimeSpan.FromMilliseconds(70);
+    private static readonly TimeSpan Sinking = TimeSpan.FromMilliseconds(140);
+    private static readonly TimeSpan LongestFold = TimeSpan.FromSeconds(2);
 
     private readonly BlockScreenViewModel _viewModel;
+    private bool _leaving;
+    private bool _folded;
 
     /// <summary>Creates the window.</summary>
     /// <param name="viewModel">Its view model.</param>
@@ -23,23 +31,37 @@ internal sealed partial class BlockWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
+        Drawer.Parts = [Words, ExitButton, CloseButton, ConfirmButton, CancelButton];
+        Drawer.PropertyChanged += OnDrawerPropertyChanged;
         viewModel.CloseRequested += (_, _) => Close();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Opened += (_, _) =>
         {
             PlaceInCorner();
-            _ = Motion.Animate(this, OpacityProperty, 0, 1, Motion.Normal, hold: true);
-            Motion.Enter(Card);
+            _ = ArriveAsync();
         };
-        Details.PropertyChanged += (_, e) =>
+        Strip.PointerEntered += (_, _) => viewModel.IsPointerOver = true;
+        Strip.PointerExited += (_, _) => viewModel.IsPointerOver = false;
+    }
+
+    private TranslateTransform Lift => (TranslateTransform)Strip.RenderTransform!;
+
+    /// <inheritdoc />
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        bool mustObey = e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown;
+        if (e.Cancel || _folded || mustObey || !Motion.Enabled)
         {
-            if (e.Property == IsVisibleProperty && e.NewValue is true)
-            {
-                Motion.Enter(Details, Motion.FlyoutOffset);
-            }
-        };
-        Card.PointerEntered += (_, _) => viewModel.IsPointerOver = true;
-        Card.PointerExited += (_, _) => viewModel.IsPointerOver = false;
+            return;
+        }
+
+        e.Cancel = true;
+        if (!_leaving)
+        {
+            _leaving = true;
+            _ = FoldAwayAsync();
+        }
     }
 
     private void PlaceInCorner()
@@ -53,52 +75,79 @@ internal sealed partial class BlockWindow : Window
         PixelRect area = screen.WorkingArea;
         double scaling = screen.Scaling;
         Position = new PixelPoint(
-            area.Right - (int)Math.Round((Width + ScreenMargin) * scaling),
-            area.Bottom - (int)Math.Round((Height + ScreenMargin) * scaling));
+            area.Right - (int)Math.Round(Width * scaling),
+            area.Bottom - (int)Math.Round(Height * scaling));
+    }
+
+    private async Task ArriveAsync()
+    {
+        _ = Motion.Animate(Strip, OpacityProperty, 0, 1, Motion.Normal, hold: true);
+        _ = Motion.Sprung(Lift, TranslateTransform.YProperty, Depth, 0, Surfacing, hold: true);
+        await Disc.EclipseAsync();
+        if (!_leaving)
+        {
+            _viewModel.Announce();
+        }
+    }
+
+    private async Task FoldAwayAsync()
+    {
+        Strip.IsHitTestVisible = false;
+        _ = Motion.Animate(Drawer, GlassDrawer.OpenProperty, Drawer.Open, 0, Motion.Exit, leaving: true, hold: true);
+        Disc.Cover(Motion.Exit);
+        _ = Motion.Animate(Lift, TranslateTransform.YProperty, Lift.Y, Depth, Sinking, leaving: true, hold: true, delay: SinkDelay);
+        _ = DispatcherTimer.RunOnce(Leave, LongestFold);
+        await Motion.Animate(Strip, OpacityProperty, Strip.Opacity, 0, Sinking, leaving: true, hold: true, delay: SinkDelay);
+        Leave();
+    }
+
+    private void Leave()
+    {
+        if (!_folded)
+        {
+            _folded = true;
+            Close();
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(BlockScreenViewModel.IsRevealed))
-        {
-            Slide(_viewModel.IsRevealed ? TabWidth : 0);
-        }
-    }
-
-    private void Slide(double revealed)
-    {
-        bool leaving = revealed == 0;
-        TimeSpan duration = leaving ? Motion.Exit : Motion.Emphasis;
-        var shift = (TranslateTransform)Tab.RenderTransform!;
-        if (!leaving)
-        {
-            Tab.IsVisible = true;
-        }
-
-        Task slide = Motion.Animate(shift, TranslateTransform.XProperty, shift.X, TabWidth - revealed, duration, leaving, hold: true);
-        if (leaving)
-        {
-            _ = HideTabWhenGone(slide);
-        }
-    }
-
-    private async Task HideTabWhenGone(Task slide)
-    {
-        await slide;
-        if (!_viewModel.IsRevealed)
-        {
-            Tab.IsVisible = false;
-        }
-    }
-
-    private void OnHeaderClicked(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.InitialPressMouseButton != MouseButton.Left || _viewModel.IsExpanded)
+        if (_leaving)
         {
             return;
         }
 
-        _viewModel.ExpandCommand.Execute(null);
-        Activate();
+        switch (e.PropertyName)
+        {
+            case nameof(BlockScreenViewModel.IsRevealed):
+                _ = Motion.Follow(Drawer, GlassDrawer.OpenProperty, _viewModel.IsRevealed ? 1 : 0, _viewModel.IsRevealed ? SlideOut : FoldBack);
+                Disc.Look(_viewModel.IsPointerOver || _viewModel.IsConfirming);
+                break;
+            case nameof(BlockScreenViewModel.IsConfirming):
+                _ = _viewModel.IsConfirming ? CrossFadeAsync(Question, Face) : CrossFadeAsync(Face, Question);
+                break;
+        }
+    }
+
+    private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsPointerOverProperty || e.Property == IsKeyboardFocusWithinProperty)
+        {
+            double shown = Drawer.IsPointerOver || Drawer.IsKeyboardFocusWithin ? 1 : 0;
+            _ = Motion.Animate(Actions, OpacityProperty, Actions.Opacity, shown, Motion.Normal, hold: true);
+        }
+    }
+
+    private static async Task CrossFadeAsync(Control show, Control hide)
+    {
+        show.IsVisible = true;
+        show.IsHitTestVisible = true;
+        hide.IsHitTestVisible = false;
+        _ = Motion.Animate(show, OpacityProperty, show.Opacity, 1, Motion.Emphasis, hold: true);
+        await Motion.Animate(hide, OpacityProperty, hide.Opacity, 0, Motion.Fast, hold: true);
+        if (!hide.IsHitTestVisible)
+        {
+            hide.IsVisible = false;
+        }
     }
 }

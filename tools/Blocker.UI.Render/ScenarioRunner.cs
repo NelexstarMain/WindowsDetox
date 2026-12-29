@@ -75,7 +75,7 @@ internal sealed class ScenarioRunner
                 connection.ScanDelay = TimeSpan.FromMilliseconds(shot.ScanDelay);
                 await shell.RefreshPluginsAsync();
                 _held = shot.Filmed ? MotionFrames.Hold() : null;
-                if (shot.Target == BlockNoticeShot.Target)
+                if (shot.Target.StartsWith(BlockNoticeShot.Target, StringComparison.Ordinal))
                 {
                     await RenderBlockNoticeAsync(shot);
                     log($"{shot.Name,-24} {watch.ElapsedMilliseconds,5} ms");
@@ -420,24 +420,50 @@ internal sealed class ScenarioRunner
         notice.Window.Close();
     }
 
+    // Unless its arrival is filmed, the notice first passes through arrival and announcement, so the steps start from its rest.
     private async Task RenderBlockNoticeAsync(Scenario shot)
     {
-        Window notice = BlockNoticeShot.Create();
-        notice.Show();
-        await Interaction.SettleAsync(notice);
-        Motion.Stop(notice, Visual.OpacityProperty);
-        notice.Opacity = 1;
-        Func<Task>? frame = shot.Animate ? StartFrames(notice, shot.Name) : null;
-        await (frame?.Invoke() ?? Task.CompletedTask);
-        foreach (ScenarioStep step in shot.Steps ?? [])
+        BlockNoticeShot notice = BlockNoticeShot.Create(shot.Target);
+        Window window = notice.Window;
+        window.Show();
+        await Interaction.SettleAsync(window);
+        if (!shot.Filmed)
         {
-            await ExecuteAsync(notice, step, frame);
-            await (frame?.Invoke() ?? Task.CompletedTask);
+            using IDisposable held = MotionFrames.Hold();
+            for (int i = 0; i < 90; i++)
+            {
+                MotionFrames.Advance(TimeSpan.FromMilliseconds(50));
+                notice.Pass(TimeSpan.FromMilliseconds(50));
+                await Interaction.SettleAsync(window);
+            }
         }
 
-        await Interaction.SettleAsync(notice);
-        await SaveSettledAsync(notice, shot.Name);
-        notice.Close();
+        Func<Task>? save = shot.Animate ? StartFrames(window, shot.Name) : null;
+        TimeSpan last = MotionFrames.Now;
+        Func<Task> frame = async () =>
+        {
+            notice.Pass(MotionFrames.Now - last);
+            last = MotionFrames.Now;
+            await Interaction.SettleAsync(window);
+            await (window.IsVisible && save is not null ? save() : Task.CompletedTask);
+        };
+        await frame();
+        foreach (ScenarioStep step in shot.Steps ?? [])
+        {
+            if (window.IsVisible)
+            {
+                await ExecuteAsync(window, step, frame);
+                await frame();
+            }
+        }
+
+        if (window.IsVisible)
+        {
+            await Interaction.SettleAsync(window);
+            await SaveSettledAsync(window, shot.Name);
+            Motion.Override = false;
+            window.Close();
+        }
     }
 
     private async Task NavigateAsync(RenderShell shell, string target)

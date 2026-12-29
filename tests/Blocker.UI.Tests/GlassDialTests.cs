@@ -11,6 +11,6 @@ public sealed class GlassDialTests
     [InlineData(1, 270)]
     [InlineData(1.4, 270)]
     [InlineData(-1, -90)]
-    public void The_arc_starts_at_twelve_and_runs_clockwise(double share, double degrees) =>
-        Assert.Equal(degrees, GlassDial.AngleOf(share) * 180 / Math.PI, 6);
+    public Task The_arc_starts_at_twelve_and_runs_clockwise(double share, double degrees) =>
+        HeadlessUi.RunAsync(() => Assert.Equal(degrees, GlassDial.AngleOf(share) * 180 / Math.PI, 6));
 }
