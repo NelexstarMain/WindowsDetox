@@ -538,4 +538,40 @@ public sealed class AppRuleEngineTests
 
         Assert.Equal(1, raised);
     }
+
+    [Fact]
+    public async Task Scheduled_block_spans_from_its_first_blocked_minute_to_its_last_across_midnight()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        _ = await SetAsync(engine, Rule(null, Range(0, 1320, 1440), Range(1, 0, 360)));
+
+        SetLocal(At(1, 4));
+
+        Assert.Equal(new BlockSpan(TimeSpan.FromHours(2), TimeSpan.FromHours(8)), engine.SpanOf(GamePath.ToUpperInvariant(), sessionRunning: false));
+        Assert.Null(engine.SpanOf(ChatPath, sessionRunning: false));
+        Assert.Null(engine.SpanOf(GamePath, sessionRunning: true));
+        Assert.Null(engine.SpanOf(string.Empty, sessionRunning: false));
+    }
+
+    [Theory]
+    [InlineData(false, 6, 24)]
+    [InlineData(true, 102, 168)]
+    public async Task Used_up_pool_spans_its_whole_day_or_week(bool weekly, int remainingHours, int totalHours)
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        SetLocal(At(2, 18));
+
+        _ = await SetAsync(engine, Rule(weekly ? Weekly(0) : Daily(0)));
+
+        Assert.Equal(new BlockSpan(TimeSpan.FromHours(remainingHours), TimeSpan.FromHours(totalHours)), engine.SpanOf(GamePath, sessionRunning: false));
+    }
+
+    [Fact]
+    public async Task Block_all_week_long_has_no_end_to_show()
+    {
+        AppRuleEngine engine = await LoadedEngineAsync();
+        _ = await SetAsync(engine, Rule(null, AllWeek));
+
+        Assert.Null(engine.SpanOf(GamePath, sessionRunning: false));
+    }
 }

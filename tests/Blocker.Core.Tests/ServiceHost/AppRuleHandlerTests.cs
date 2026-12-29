@@ -277,4 +277,21 @@ public sealed class AppRuleHandlerTests
         Assert.True(response.Accepted);
         return agent;
     }
+
+    [Fact]
+    public async Task The_block_screen_learns_how_far_the_session_is()
+    {
+        await using ServiceHostHarness h = await ServiceHostHarness.StartAsync();
+        IpcClient stub = await h.ConnectAsync(IpcCallerRole.Stub);
+        IpcClient client = await h.ConnectAsync(IpcCallerRole.User);
+        BlockInfoResponse before = await stub.InvokeAsync<BlockInfoRequest, BlockInfoResponse>(IpcMethods.StubGetBlockInfo, new BlockInfoRequest(UnrelatedPath), Ct);
+        Assert.True((await client.InvokeAsync<StartSessionRequest, StartSessionResponse>(IpcMethods.SessionStart, ServiceHostHarness.Request(), Ct)).Success);
+
+        BlockInfoResponse during = await stub.InvokeAsync<BlockInfoRequest, BlockInfoResponse>(IpcMethods.StubGetBlockInfo, new BlockInfoRequest(UnrelatedPath), Ct);
+
+        Assert.Null(before.RemainingSeconds);
+        Assert.Null(before.TotalSeconds);
+        Assert.Equal(during.Status.RemainingSeconds, during.RemainingSeconds);
+        Assert.Equal(ServiceHostHarness.Request().DurationMinutes * 60d, during.TotalSeconds);
+    }
 }

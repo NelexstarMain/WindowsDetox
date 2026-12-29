@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Threading.Channels;
 using Blocker.Core.Abstractions;
+using Blocker.Core.AppRules;
 using Blocker.Core.Journal;
 using Blocker.Core.Policy;
 using Blocker.Core.Ports;
@@ -66,6 +67,10 @@ public sealed partial class EnforcementCoordinator(
 
     /// <summary>Gets the latest session snapshot.</summary>
     public SessionSnapshot Snapshot => session.Snapshot;
+
+    /// <summary>Gets how far the running session is; <see langword="null"/> when none runs.</summary>
+    public BlockSpan? SessionSpan =>
+        session.Snapshot.Remaining is { } remaining && session.PlannedDuration is { } total ? new BlockSpan(remaining, total) : null;
 
     /// <summary>Gets whether a session is running (including during an emergency pass).</summary>
     public bool IsSessionActive => session.Snapshot.IsSessionRunning;

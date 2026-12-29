@@ -76,8 +76,8 @@ time the notice has left, and its symbol tells success, warning and error apart,
 - **Several at once** (`Notices/NoticeDeck`) lie in one deck; pointing at it, or moving the keyboard into it, spreads them. The same notice twice
   is one card. In the app and on the desktop the deck is the same control.
 - **One place per message:** `NotificationTopic` decides whether the app window or the agent's desktop toast shows it, never both.
-- **Block screen:** the app's icon, eclipsed, and a drawer with the app's name, the emergency exit and close. The drawer slides out once by itself
-  and on hover. Nothing opens above it, nothing expands, and no sentence repeats that the app is blocked.
+- **Block screen:** only the app's icon, eclipsed, in a small disc (44 px). While the pointer is over it, a ring around it shows the time the block has
+  left, full at the start like the dial. No text, no buttons, nothing slides out or expands; a click closes it.
 
 ## Motion
 Concept: moon over the lake. Things surface from water, settle and stay still. Everything runs on one frame clock (`MotionFrames`).

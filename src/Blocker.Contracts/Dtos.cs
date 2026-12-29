@@ -495,7 +495,9 @@ public sealed record BlockInfoRequest(string BlockId);
 /// <param name="Subject">What was blocked (application or domain).</param>
 /// <param name="Status">Session state.</param>
 /// <param name="ShowNotice">Whether the user wants the block notice; when false the block screen closes without showing anything.</param>
-public sealed record BlockInfoResponse(string Subject, SessionStatusDto Status, bool ShowNotice = true);
+/// <param name="RemainingSeconds">Time until this block ends; <see langword="null"/> when nothing blocks the application any more.</param>
+/// <param name="TotalSeconds">Length of the whole block, from its start to its end.</param>
+public sealed record BlockInfoResponse(string Subject, SessionStatusDto Status, bool ShowNotice = true, double? RemainingSeconds = null, double? TotalSeconds = null);
 
 /// <summary>Parameters of <see cref="IpcMethods.PluginHostRegister"/>.</summary>
 /// <param name="ProtocolVersion">Protocol version the host speaks.</param>

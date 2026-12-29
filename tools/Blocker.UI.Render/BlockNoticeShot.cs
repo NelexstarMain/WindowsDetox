@@ -13,8 +13,8 @@ namespace Blocker.UI.Render;
 
 /// <summary>
 /// The real block notice window of the stub over a fake service. The target <c>stub:blockNotice</c> takes options, for example
-/// <c>stub:blockNotice:icon,light,x150</c>: <c>icon</c> gives the app an icon, <c>long</c> a very long name,
-/// <c>unreachable</c> a service that does not answer, <c>light</c> and <c>dark</c>
+/// <c>stub:blockNotice:icon,light,x150</c>: <c>icon</c> gives the app an icon,
+/// <c>ending</c> leaves a tenth of the block, <c>light</c> and <c>dark</c>
 /// put a desktop behind the transparent window, <c>x150</c> and <c>x2</c> render at 150 % and 200 % scale.
 /// </summary>
 /// <param name="Window">The window, not shown yet.</param>
@@ -30,10 +30,9 @@ internal sealed record BlockNoticeShot(Window Window, Action<TimeSpan> Pass)
         Application.Current.Resources["HasText"] = new HasTextToVisibilityConverter();
         var time = new FakeTimeProvider(ScenarioRunner.Now);
         var ticker = new FakeStubTicker();
-        string file = options.Contains("long") ? "Extraordinarily Long Application Name Community Edition 2026.exe" : "pycharm64.exe";
         var viewModel = new BlockScreenViewModel(
-            new FakeStubService(options.Contains("unreachable")),
-            new StubArguments($@"C:\Program Files\JetBrains\PyCharm\bin\{file}", "AppScheduledBlock", "render"),
+            new FakeStubService(options.Contains("ending") ? 0.2 : 1.4),
+            new StubArguments(@"C:\Program Files\JetBrains\PyCharm\bin\pycharm64.exe", "AppScheduledBlock", "render"),
             ticker,
             time);
         _ = viewModel.InitializeCommand.ExecuteAsync(null);
@@ -65,22 +64,9 @@ internal sealed record BlockNoticeShot(Window Window, Action<TimeSpan> Pass)
         public void Raise() => Tick?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class FakeStubService(bool unreachable) : IStubService
+    private sealed class FakeStubService(double hoursLeft) : IStubService
     {
-        private static readonly SessionStatusDto Status = new(SessionPhase.Active, Guid.NewGuid(), 4320, null, 2, 2, 600);
-
-        public event EventHandler<SessionSnapshot>? SessionChanged
-        {
-            add { }
-            remove { }
-        }
-
         public ValueTask<BlockInfoResponse> GetBlockInfoAsync(string blockId, CancellationToken cancellationToken) =>
-            unreachable
-                ? ValueTask.FromException<BlockInfoResponse>(new TimeoutException())
-                : ValueTask.FromResult(new BlockInfoResponse("pycharm64.exe", Status));
-
-        public ValueTask<EmergencyPassResponse> UseEmergencyPassAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new EmergencyPassResponse(EmergencyPassOutcome.Started, new SessionStatusDto(SessionPhase.EmergencyPass, Status.SessionId, 4320, 300, 1, 2, 600)));
+            ValueTask.FromResult(new BlockInfoResponse("pycharm64.exe", new SessionStatusDto(SessionPhase.Active, Guid.NewGuid(), hoursLeft * 3600, null, 2, 2, 600), true, hoursLeft * 3600, 7200));
     }
 }

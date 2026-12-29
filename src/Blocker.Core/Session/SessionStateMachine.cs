@@ -73,6 +73,9 @@ public sealed class SessionStateMachine(
     /// <summary>Gets the latest snapshot (refreshed by every operation; never blocks).</summary>
     public SessionSnapshot Snapshot => _snapshot;
 
+    /// <summary>Gets the planned length of the running session; <see langword="null"/> when none runs.</summary>
+    public TimeSpan? PlannedDuration => Volatile.Read(ref _session)?.Config.Duration;
+
     /// <inheritdoc/>
     SessionSnapshot ISessionInfo.Current => _snapshot;
 

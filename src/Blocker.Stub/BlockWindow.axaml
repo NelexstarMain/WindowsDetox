@@ -4,65 +4,23 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Blocker.Stub"
-        Title="Blocked by WindowsDetox" Width="468" Height="120"
+        Title="Blocked by WindowsDetox" Width="104" Height="104"
         Icon="avares://Blocker.Stub/Assets/app.ico"
         WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent"
-        ShowInTaskbar="False" Topmost="True" ShowActivated="False"
-        Foreground="{DynamicResource Blocker.Text.Primary}" FontFamily="{DynamicResource Blocker.Font.Ui}">
+        ShowInTaskbar="False" Topmost="True" ShowActivated="False">
     <!--
-        A notice in the bottom-right corner that never takes focus: a blocked launch must not interrupt what the user was doing. The blocked
-        app's icon sits in a round glass and is eclipsed by a moon, which says that it is blocked; a drawer of smoked glass with its name
-        slides out from behind it, once by itself and while the pointer is over it. Nothing ever changes its height. Only the drawn glass
-        can be hit, so the empty transparent part lets clicks through; it is as large as the shadows and the corona need, otherwise the
-        window would cut them.
+        A small notice in the bottom-right corner that never takes focus. The blocked app's icon is eclipsed by a moon, which says that it is
+        blocked; while the pointer is over it, a ring shows the time the block has left. A click closes it. The window is as large as the
+        shadow and the corona need.
     -->
-    <Window.Resources>
-        <BoxShadows x:Key="DiscShadow">0 8 24 -6 #731B2E36, 0 1 5 0 #4D0D1417, inset 0 1 1 0 #A6FFFFFF</BoxShadows>
-        <BoxShadows x:Key="DrawerShadow">0 10 24 -8 #8C0D1417, 0 0 14 0 #2EB9CDD6, inset 0 1 1 0 #33FFFFFF</BoxShadows>
-        <LinearGradientBrush x:Key="SmokedGlass" StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Color="#37525F" Offset="0" />
-            <GradientStop Color="#1E323C" Offset="0.55" />
-            <GradientStop Color="#14232C" Offset="1" />
-        </LinearGradientBrush>
-    </Window.Resources>
-    <Panel x:Name="Strip" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,32,32" Opacity="0">
-        <Panel.RenderTransform>
+    <local:EclipseDisc x:Name="Disc" Width="104" Height="104" Opacity="0" Cursor="Hand" RenderOptions.BitmapInterpolationMode="HighQuality"
+                       AutomationProperties.Name="{Binding Summary}" ShareLeft="{Binding ShareLeft, TargetNullValue=0}"
+                       Icon="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" Glass="{DynamicResource Blocker.Paper}"
+                       Rim="{DynamicResource Blocker.Glass.Rim}" Ink="{DynamicResource Blocker.Accent.Bar}"
+                       BoxShadow="0 6 18 -4 #731B2E36, 0 1 4 0 #4D0D1417, inset 0 1 1 0 #A6FFFFFF">
+        <local:EclipseDisc.RenderTransform>
             <TranslateTransform />
-        </Panel.RenderTransform>
-        <ThemeVariantScope RequestedThemeVariant="Dark">
-            <local:GlassDrawer x:Name="Drawer" Width="380" Height="52" Margin="0,0,32,0" Covered="32" Background="{StaticResource SmokedGlass}"
-                               Rim="{DynamicResource Blocker.Glass.Rim}" BoxShadow="{StaticResource DrawerShadow}">
-                <Panel Margin="28,0,46,0">
-                    <Grid x:Name="Face" ColumnDefinitions="*,Auto">
-                        <Panel x:Name="Words" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent"
-                               AutomationProperties.Name="{Binding Summary}">
-                            <TextBlock FontSize="19" FontWeight="Light" Foreground="{DynamicResource Blocker.Text.Primary}" TextTrimming="CharacterEllipsis"
-                                       Text="{Binding AppName}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                            <TextBlock Theme="{StaticResource Blocker.Text.Caption}" FontSize="13" Foreground="{DynamicResource Blocker.Text.Primary}" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                       Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </Panel>
-                        <StackPanel x:Name="Actions" Grid.Column="1" Margin="12,0,0,0" Orientation="Horizontal" Spacing="4" Opacity="0">
-                            <Button x:Name="ExitButton" VerticalAlignment="Center" Height="30" Padding="13,0" FontSize="12" FontWeight="Medium" Theme="{StaticResource Blocker.Button.Tonal}"
-                                    Command="{Binding UseEmergencyExitCommand}" IsVisible="{Binding CanUseEmergencyExit}" Content="Emergency exit"
-                                    AutomationProperties.Name="{Binding EmergencyLabel}" />
-                            <Button x:Name="CloseButton" Width="26" Height="26" FontSize="12" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.IconSmall}"
-                                    Command="{Binding CloseCommand}" Content="&#x2715;" AutomationProperties.Name="Close" />
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- Inline confirmation instead of a dialog: it takes the place of the name without changing the size of anything. -->
-                    <Grid x:Name="Question" Margin="-14,0,0,0" ColumnDefinitions="*,8,*" IsVisible="False" Opacity="0">
-                        <Button x:Name="ConfirmButton" HorizontalAlignment="Stretch" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.Filled}"
-                                Height="{StaticResource Blocker.Control.Height.Small}" Padding="0" FontSize="13" Command="{Binding ConfirmEmergencyExitCommand}" Content="Use pass" />
-                        <Button x:Name="CancelButton" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Theme="{StaticResource Blocker.Button.Tonal}"
-                                Height="{StaticResource Blocker.Control.Height.Small}" Padding="0" FontSize="13" Command="{Binding CancelEmergencyExitCommand}" Content="Keep blocking" />
-                    </Grid>
-                </Panel>
-            </local:GlassDrawer>
-        </ThemeVariantScope>
-        <local:EclipseDisc x:Name="Disc" Width="64" Height="64" HorizontalAlignment="Right" RenderOptions.BitmapInterpolationMode="HighQuality"
-                           Icon="{Binding BlockedPath, Converter={StaticResource ExeIcon}}" Glass="{DynamicResource Blocker.Paper}"
-                           Rim="{DynamicResource Blocker.Glass.Rim}" Ink="{DynamicResource Blocker.Accent.Bar}" BoxShadow="{StaticResource DiscShadow}" />
-    </Panel>
+        </local:EclipseDisc.RenderTransform>
+    </local:EclipseDisc>
 </Window>

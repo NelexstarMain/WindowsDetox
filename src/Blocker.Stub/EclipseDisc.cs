@@ -10,6 +10,7 @@ namespace Blocker.Stub;
 /// The round glass of the block notice: the icon of the blocked app is the sun and an ink moon eclipses it. The moon travels from the
 /// lower left to the upper right, the way the crescent of the app mark opens, covers the icon for an instant while a corona and one
 /// glint flare up, and rests so that a crescent of the icon stays visible. Without an icon the lit crescent itself is the app mark.
+/// A ring around it, shown on request, holds the time the block has left: full at its start, and it shrinks towards twelve o'clock.
 /// </summary>
 internal sealed class EclipseDisc : Control, ICustomHitTest
 {
@@ -21,6 +22,12 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
 
     /// <summary>Identifies the <see cref="Flare"/> property.</summary>
     public static readonly StyledProperty<double> FlareProperty = AvaloniaProperty.Register<EclipseDisc, double>(nameof(Flare));
+
+    /// <summary>Identifies the <see cref="Ring"/> property.</summary>
+    public static readonly StyledProperty<double> RingProperty = AvaloniaProperty.Register<EclipseDisc, double>(nameof(Ring));
+
+    /// <summary>Identifies the <see cref="ShareLeft"/> property.</summary>
+    public static readonly StyledProperty<double> ShareLeftProperty = AvaloniaProperty.Register<EclipseDisc, double>(nameof(ShareLeft));
 
     /// <summary>Identifies the <see cref="Glass"/> property.</summary>
     public static readonly StyledProperty<IBrush?> GlassProperty = AvaloniaProperty.Register<EclipseDisc, IBrush?>(nameof(Glass));
@@ -35,10 +42,10 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
     public static readonly StyledProperty<BoxShadows> BoxShadowProperty = Border.BoxShadowProperty.AddOwner<EclipseDisc>();
 
     /// <summary>Diameter of the disc.</summary>
-    public const double Diameter = 64;
+    public const double Diameter = 44;
 
     /// <summary>Position of the moon just outside the lower left edge.</summary>
-    public const double Rising = -64;
+    public const double Rising = -44;
 
     /// <summary>How long the whole eclipse takes, from the first contact until the moon rests.</summary>
     public static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(700);
@@ -47,21 +54,26 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
     public static readonly TimeSpan FirstContact = TimeSpan.FromMilliseconds(140);
 
     private const double Radius = Diameter / 2;
-    private const double MoonRadius = 28.5;
-    private const double IconSize = 34;
-    private const double CoronaRadius = Radius + 20;
+    private const double MoonRadius = 19.6;
+    private const double IconSize = 24;
+    private const double CoronaRadius = Radius + 14;
     private const double Totality = 0.5;
     private const double Emergence = 0.62;
-    private const double Creep = 0.7;
+    private const double Creep = 0.5;
     private const double FlareStart = 0.4;
+    private const double RingGap = 6.5;
+    private const double RingWidth = 5;
+    private const double TimeWidth = 3;
 
     private static readonly Vector Path = new(0.836, -0.549);
-    private static readonly IBrush Dusk = Ring(Color.FromArgb(0x47, 0x10, 0x18, 0x1C), 1);
-    private static readonly IBrush Corona = Ring(Colors.White, 0.8);
+    private static readonly IBrush Dusk = Halo(Color.FromArgb(0x47, 0x10, 0x18, 0x1C), 1);
+    private static readonly IBrush Corona = Halo(Colors.White, 0.8);
     private static readonly IBrush Spark = Glow();
+    private static readonly IPen Track = new Pen(new SolidColorBrush(Color.FromArgb(0xE0, 0x1B, 0x2C, 0x35)), RingWidth).ToImmutable();
+    private static readonly IPen Time = new Pen(Brushes.White, TimeWidth, lineCap: PenLineCap.Round).ToImmutable();
     private static readonly StreamGeometry Star = CreateStar();
 
-    static EclipseDisc() => AffectsRender<EclipseDisc>(IconProperty, MoonProperty, FlareProperty, GlassProperty, RimProperty, InkProperty, BoxShadowProperty);
+    static EclipseDisc() => AffectsRender<EclipseDisc>(IconProperty, MoonProperty, FlareProperty, RingProperty, ShareLeftProperty, GlassProperty, RimProperty, InkProperty, BoxShadowProperty);
 
     /// <summary>Gets or sets the icon of the blocked app; the app mark takes its place when there is none.</summary>
     public IImage? Icon
@@ -82,6 +94,20 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
     {
         get => GetValue(FlareProperty);
         set => SetValue(FlareProperty, value);
+    }
+
+    /// <summary>Gets or sets how far the ring is out: 0 is hidden behind the disc, 1 is around it.</summary>
+    public double Ring
+    {
+        get => GetValue(RingProperty);
+        set => SetValue(RingProperty, value);
+    }
+
+    /// <summary>Gets or sets the part of the block that is still ahead, from 0 to 1.</summary>
+    public double ShareLeft
+    {
+        get => GetValue(ShareLeftProperty);
+        set => SetValue(ShareLeftProperty, value);
     }
 
     /// <summary>Gets or sets the glass of the disc.</summary>
@@ -113,10 +139,7 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
     }
 
     /// <summary>Gets where the moon rests by itself.</summary>
-    public double Settled => Icon is null ? 14 : 29;
-
-    /// <summary>Gets where the moon waits while the user looks at the notice.</summary>
-    public double Aside => Icon is null ? 19 : 48;
+    public double Settled => Icon is null ? 9.6 : 20;
 
     /// <summary>Lets the eclipse happen once.</summary>
     /// <returns>A task that completes when the moon rests or was sent elsewhere.</returns>
@@ -127,9 +150,9 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
         return Motion.Tween(this, MoonProperty, Rising, settled, Duration, t => (MoonAt(t, settled) - Rising) / (settled - Rising), hold: true, delay: FirstContact);
     }
 
-    /// <summary>Moves the moon out of the way or back.</summary>
-    /// <param name="clear">Whether the icon should be clear.</param>
-    public void Look(bool clear) => _ = Motion.Follow(this, MoonProperty, clear ? Aside : Settled, MotionSpring.Fluid);
+    /// <summary>Lets the ring come out from behind the disc or go back.</summary>
+    /// <param name="shown">Whether it should be out.</param>
+    public void ShowRing(bool shown) => _ = Motion.Follow(this, RingProperty, shown ? 1 : 0, shown ? MotionSpring.Fluid : MotionSpring.Snappy);
 
     /// <summary>Covers the disc again while the notice leaves.</summary>
     /// <param name="duration">How long it takes.</param>
@@ -153,19 +176,24 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
     }
 
     /// <inheritdoc />
-    public bool HitTest(Point point) => ((Vector)(point - Bounds.WithX(0).WithY(0).Center)).Length <= Radius;
+    public bool HitTest(Point point) => ((Vector)(point - Bounds.WithX(0).WithY(0).Center)).Length <= Radius + (Ring > 0 ? RingGap + (RingWidth / 2) : 0);
 
     /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
         Point center = new(Bounds.Width / 2, Bounds.Height / 2);
-        double near = 1 - Math.Clamp((Math.Abs(Moon) - 4) / 14, 0, 1);
+        double near = 1 - Math.Clamp((Math.Abs(Moon) - 3) / 10, 0, 1);
         double corona = near * Math.Min(Smooth(Flare / 0.25), Smooth((1 - Flare) / 0.7));
         double glint = near * Smooth(1 - (Math.Abs(Flare - 0.45) / 0.3));
         if (corona > 0)
         {
             using DrawingContext.PushedState dusk = context.PushOpacity(corona);
             context.DrawEllipse(Dusk, null, center, CoronaRadius, CoronaRadius);
+        }
+
+        if (Ring > 0)
+        {
+            DrawRing(context, center);
         }
 
         Rect disc = new(center.X - Radius, center.Y - Radius, Diameter, Diameter);
@@ -195,8 +223,33 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
             Point edge = center - (Path * (Radius - 1.5));
             using DrawingContext.PushedState light = context.PushOpacity(Math.Min(glint * 1.5, 1));
             using DrawingContext.PushedState place = context.PushTransform(Matrix.CreateScale(glint, glint) * Matrix.CreateTranslation(edge.X, edge.Y));
-            context.DrawEllipse(Spark, null, default, 13, 13);
+            context.DrawEllipse(Spark, null, default, 9, 9);
             context.DrawGeometry(Brushes.White, null, Star);
+        }
+    }
+
+    private void DrawRing(DrawingContext context, Point center)
+    {
+        double radius = Radius + (RingGap * Ring);
+        double share = Math.Clamp(ShareLeft * Ring, 0, 1);
+        using DrawingContext.PushedState fade = context.PushOpacity(Math.Min(Ring * 2, 1));
+        context.DrawEllipse(null, Track, center, radius, radius);
+        if (share >= 0.999)
+        {
+            context.DrawEllipse(null, Time, center, radius, radius);
+        }
+        else if (share > 0)
+        {
+            StreamGeometry arc = new();
+            using (StreamGeometryContext draw = arc.Open())
+            {
+                (double sin, double cos) = Math.SinCos(Math.Tau * share);
+                draw.BeginFigure(center - new Vector(0, radius), isFilled: false);
+                draw.ArcTo(center + new Vector(radius * sin, -radius * cos), new Size(radius, radius), 0, share > 0.5, SweepDirection.Clockwise);
+                draw.EndFigure(isClosed: false);
+            }
+
+            context.DrawGeometry(null, Time, arc);
         }
     }
 
@@ -206,7 +259,7 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
         return clamped * clamped * (3 - (2 * clamped));
     }
 
-    private static IBrush Ring(Color color, double reach)
+    private static IBrush Halo(Color color, double reach)
     {
         const double Edge = (Radius - 1.5) / CoronaRadius;
         Color none = new(0, color.R, color.G, color.B);
@@ -238,8 +291,8 @@ internal sealed class EclipseDisc : Control, ICustomHitTest
 
     private static StreamGeometry CreateStar()
     {
-        const double Long = 18;
-        const double Waist = 1.3;
+        const double Long = 12;
+        const double Waist = 0.9;
         StreamGeometry star = new();
         using StreamGeometryContext draw = star.Open();
         for (int i = 0; i < 8; i++)

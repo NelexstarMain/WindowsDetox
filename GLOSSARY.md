@@ -54,7 +54,7 @@ _Avoid_: site limit, URL rule
 ## Enforcement
 
 **Block screen**:
-The stub window shown in the user's session when a process is blocked: the app's icon, eclipsed, in the bottom-right corner, with a drawer that carries its name and the emergency exit.
+The stub window shown in the user's session when a process is blocked: the app's icon, eclipsed, in the bottom-right corner, with a ring on hover that shows the time the block has left.
 _Avoid_: stub (in UI text), overlay, popup
 
 **Block notice**:

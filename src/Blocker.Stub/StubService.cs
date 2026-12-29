@@ -1,28 +1,17 @@
-using System.Text.Json;
 using Avalonia.Threading;
 using Blocker.Contracts;
 using Blocker.Core.Ipc;
-using Blocker.Sdk.Session;
-using Microsoft.Extensions.Logging;
 
 namespace Blocker.Stub;
 
 /// <summary>The stub's view of the Blocker service.</summary>
 internal interface IStubService
 {
-    /// <summary>Raised on the UI thread when the service pushes a new session state.</summary>
-    event EventHandler<SessionSnapshot>? SessionChanged;
-
-    /// <summary>Asks why the block screen was shown and subscribes to session updates.</summary>
+    /// <summary>Asks what was blocked and how far the block is.</summary>
     /// <param name="blockId">Identifier of the block.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>What was blocked and the current session state.</returns>
+    /// <returns>What was blocked and when the block ends.</returns>
     ValueTask<BlockInfoResponse> GetBlockInfoAsync(string blockId, CancellationToken cancellationToken);
-
-    /// <summary>Starts an emergency pass.</summary>
-    /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>The outcome and the new state.</returns>
-    ValueTask<EmergencyPassResponse> UseEmergencyPassAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>A steady tick on the UI thread.</summary>
@@ -50,61 +39,13 @@ internal sealed class DispatcherStubTicker : IStubTicker
 }
 
 /// <summary><see cref="IStubService"/> over the service pipe. Short-lived: one connection for the life of the window.</summary>
-internal sealed partial class IpcStubService : IStubService, IAsyncDisposable
+/// <param name="client">Client of the service pipe.</param>
+internal sealed class IpcStubService(IpcClient client) : IStubService, IAsyncDisposable
 {
-    private readonly IpcClient _client;
-    private readonly ILogger<IpcStubService> _logger;
-
-    /// <summary>Creates the service.</summary>
-    /// <param name="client">Client of the service pipe.</param>
-    /// <param name="logger">Logger.</param>
-    public IpcStubService(IpcClient client, ILogger<IpcStubService> logger)
-    {
-        _client = client;
-        _logger = logger;
-        _client.NotificationReceived += OnNotification;
-    }
+    /// <inheritdoc />
+    public ValueTask<BlockInfoResponse> GetBlockInfoAsync(string blockId, CancellationToken cancellationToken) =>
+        client.InvokeAsync<BlockInfoRequest, BlockInfoResponse>(IpcMethods.StubGetBlockInfo, new BlockInfoRequest(blockId), cancellationToken);
 
     /// <inheritdoc />
-    public event EventHandler<SessionSnapshot>? SessionChanged;
-
-    /// <inheritdoc />
-    public async ValueTask<BlockInfoResponse> GetBlockInfoAsync(string blockId, CancellationToken cancellationToken)
-    {
-        BlockInfoResponse info = await _client.InvokeAsync<BlockInfoRequest, BlockInfoResponse>(IpcMethods.StubGetBlockInfo, new BlockInfoRequest(blockId), cancellationToken);
-        _ = await _client.InvokeAsync<SubscribeResponse>(IpcMethods.EventsSubscribe, cancellationToken);
-        return info;
-    }
-
-    /// <inheritdoc />
-    public ValueTask<EmergencyPassResponse> UseEmergencyPassAsync(CancellationToken cancellationToken) =>
-        _client.InvokeAsync<EmergencyPassResponse>(IpcMethods.SessionUseEmergencyPass, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask DisposeAsync()
-    {
-        _client.NotificationReceived -= OnNotification;
-        return _client.DisposeAsync();
-    }
-
-    private void OnNotification(object? sender, IpcNotificationEventArgs e)
-    {
-        if (e.Method != IpcMethods.EventSessionChanged)
-        {
-            return;
-        }
-
-        try
-        {
-            SessionSnapshot snapshot = IpcJson.FromElement<SessionStatusDto>(e.Parameters).ToSnapshot();
-            Dispatcher.UIThread.Post(() => SessionChanged?.Invoke(this, snapshot));
-        }
-        catch (JsonException ex)
-        {
-            LogBadNotification(_logger, ex);
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Session notification had an unexpected shape.")]
-    private static partial void LogBadNotification(ILogger logger, Exception exception);
+    public ValueTask DisposeAsync() => client.DisposeAsync();
 }

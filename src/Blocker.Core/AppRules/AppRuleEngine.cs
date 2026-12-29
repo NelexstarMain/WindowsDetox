@@ -4,6 +4,11 @@ using Blocker.Core.Session;
 
 namespace Blocker.Core.AppRules;
 
+/// <summary>How far a block is.</summary>
+/// <param name="Remaining">Time until it ends.</param>
+/// <param name="Total">Its whole length, from its start to its end.</param>
+public readonly record struct BlockSpan(TimeSpan Remaining, TimeSpan Total);
+
 /// <summary>A rule that blocks its app at this moment.</summary>
 /// <param name="Key">Ledger key of the rule.</param>
 /// <param name="Rule">The rule.</param>
@@ -153,6 +158,33 @@ internal sealed class AppRuleEngine(AppRulesStore rulesStore, AppUsageStore usag
         {
             return [.. BlocksOf(snapshot, local, sessionRunning)];
         }
+    }
+
+    /// <summary>Returns how far the block of an application by its own rule is.</summary>
+    /// <param name="imagePath">Path of the application.</param>
+    /// <param name="sessionRunning">Whether a session (including an emergency pass) runs.</param>
+    /// <returns>The block that ends last, or <see langword="null"/> when no rule blocks the application right now.</returns>
+    public BlockSpan? SpanOf(string imagePath, bool sessionRunning)
+    {
+        Snapshot snapshot = Volatile.Read(ref _snapshot);
+        IReadOnlyList<string> matched = snapshot.Matcher.Match(imagePath, null, null);
+        DateTime local = ToLocal(utcNow(), snapshot.Zone);
+        BlockSpan? longest = null;
+        lock (_ledgerGate)
+        {
+            foreach (AppRuleDto rule in snapshot.Rules.Rules)
+            {
+                string key = AppRuleIdentity.LedgerKey(rule.App);
+                if ((matched.Contains(key) || string.Equals(rule.App.ExecutablePath, imagePath, StringComparison.OrdinalIgnoreCase))
+                    && AppRuleEvaluator.Span(rule, Evaluate(rule, key, local, sessionRunning), local) is { } span
+                    && (longest is null || span.Remaining > longest.Value.Remaining))
+                {
+                    longest = span;
+                }
+            }
+        }
+
+        return longest;
     }
 
     /// <summary>Returns the domains whose website rule blocks them right now.</summary>

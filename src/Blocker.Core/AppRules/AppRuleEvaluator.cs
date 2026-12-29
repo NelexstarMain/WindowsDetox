@@ -76,8 +76,50 @@ public static class AppRuleEvaluator
         };
     }
 
+    /// <summary>Gets how far a block is.</summary>
+    /// <param name="rule">The normalized rule.</param>
+    /// <param name="now">What <see cref="Evaluate"/> decided at <paramref name="localNow"/>.</param>
+    /// <param name="localNow">Local wall-clock time in the zone the rules were frozen in.</param>
+    /// <returns>The block, or <see langword="null"/> when the rule does not block or its block never ends.</returns>
+    public static BlockSpan? Span(AppRuleDto rule, AppRuleEvaluation now, DateTime localNow)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        if (now.BlockedUntil is not { } end || end - localNow > FullyBlockedCap - TimeSpan.FromMinutes(1))
+        {
+            return null;
+        }
+
+        DateTime start = now.State == AppRuleState.ScheduledBlock
+            ? ScheduledBlockStart(rule.BlockedRanges, localNow)
+            : end.AddDays(UsesWeeklyPeriod(rule.Budget) ? -7 : -1);
+        return new BlockSpan(end - localNow, end - start);
+    }
+
     /// <summary>Weekday of <paramref name="time"/>, 0 = Monday through 6 = Sunday.</summary>
     internal static int DayIndex(DateTime time) => ((int)time.DayOfWeek + 6) % 7;
+
+    /// <summary>Start of the contiguous blocked span that contains <paramref name="localNow"/>, followed back across midnight for at most a week.</summary>
+    private static DateTime ScheduledBlockStart(IReadOnlyList<WeeklyRangeDto> ranges, DateTime localNow)
+    {
+        DateTime start = localNow;
+        for (int pass = 0; pass <= 7; pass++)
+        {
+            DateTime last = pass == 0 ? localNow : start.AddMinutes(-1);
+            int minute = (last.Hour * 60) + last.Minute;
+            if (ranges.FirstOrDefault(r => r.Day == DayIndex(last) && r.StartMinute <= minute && minute < r.EndMinute) is not { } containing)
+            {
+                break;
+            }
+
+            start = last.Date.AddMinutes(containing.StartMinute);
+            if (containing.StartMinute > 0)
+            {
+                break;
+            }
+        }
+
+        return start;
+    }
 
     /// <summary>
     /// End of the contiguous blocked span that contains <paramref name="localNow"/>, following it across midnight and from Sunday to Monday;
