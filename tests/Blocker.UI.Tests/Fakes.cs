@@ -111,12 +111,20 @@ internal sealed class FakeSnackbarService : Blocker.UI.Controls.Services.ISnackb
 {
     public List<(string Title, string Message, NotificationSeverity Severity)> Shown { get; } = [];
 
-    public void SetPresenter(SnackbarHost presenter)
+    public void SetPresenter(Blocker.UI.Controls.Notices.NoticeDeck presenter)
     {
     }
 
     public void Show(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, TimeSpan? timeout = null) =>
         Shown.Add((title, message, severity));
+
+    public List<Blocker.UI.Controls.Notices.Notice> Notices { get; } = [];
+
+    public void Show(Blocker.UI.Controls.Notices.Notice notice)
+    {
+        Notices.Add(notice);
+        Shown.Add((notice.Title, notice.Message, notice.Severity));
+    }
 }
 
 internal sealed class FakeAppDialogs : IAppDialogs

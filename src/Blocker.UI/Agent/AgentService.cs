@@ -25,12 +25,11 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
     public static readonly TimeSpan IdleThreshold = TimeSpan.FromMinutes(2);
 
     private static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan EmergencyWarning = TimeSpan.FromSeconds(65);
+    private static readonly TimeSpan ToastLifetime = TimeSpan.FromSeconds(8);
 
     private readonly ServiceConnection _connection;
     private readonly IUiDispatcher _dispatcher;
     private readonly IToastPresenter _toasts;
-    private readonly TimeProvider _time;
     private readonly ILogger<AgentService> _logger;
     private readonly List<IDisposable> _registrations = [];
     private DispatcherTimer? _idleTimer;
@@ -42,14 +41,12 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
     /// <param name="connection">Connection to the service.</param>
     /// <param name="dispatcher">UI-thread marshalling.</param>
     /// <param name="toasts">Toast presenter.</param>
-    /// <param name="time">Time source.</param>
     /// <param name="logger">Logger.</param>
-    public AgentService(ServiceConnection connection, IUiDispatcher dispatcher, IToastPresenter toasts, TimeProvider time, ILogger<AgentService> logger)
+    public AgentService(ServiceConnection connection, IUiDispatcher dispatcher, IToastPresenter toasts, ILogger<AgentService> logger)
     {
         _connection = connection;
         _dispatcher = dispatcher;
         _toasts = toasts;
-        _time = time;
         _logger = logger;
     }
 
@@ -130,15 +127,10 @@ internal sealed partial class AgentService : IHostedService, IConnectionInitiali
         NotificationDto notification = ParseOrThrow<NotificationDto>(parameters);
         _dispatcher.Post(() =>
         {
-            SessionSnapshot session = _connection.Session;
-            // The emergency-pass warning carries no number on the wire; the live countdown comes from the pushed session state.
-            TimeSpan? countdown = notification.Level == NotificationLevel.Warning
-                && session.Phase == SessionPhase.EmergencyPass
-                && session.EmergencyPassRemaining is { } left
-                && left <= EmergencyWarning
-                    ? left
-                    : null;
-            _toasts.Show(new ToastViewModel(notification, countdown, _time));
+            if (ServiceNotices.AgentShows(notification.Topic, ServiceNotices.AppWindowIsForeground()))
+            {
+                _toasts.Show(ServiceNotices.From(notification, _connection.Session, ToastLifetime));
+            }
         });
         return ValueTask.FromResult(IpcJson.ToElement(new EmptyDto()));
     }

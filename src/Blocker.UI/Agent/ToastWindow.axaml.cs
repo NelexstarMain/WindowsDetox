@@ -1,23 +1,31 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
-using Blocker.UI.ViewModels;
 
 namespace Blocker.UI.Agent;
 
-/// <summary>A small always-on-top toast; bound to a <see cref="ToastViewModel"/>.</summary>
+/// <summary>
+/// The transparent always-on-top window that holds every toast. It has a fixed size, so nothing jumps while the deck fans out, and never
+/// takes the focus. Windows gives a transparent window all clicks inside its rectangle, so it lets them through while the pointer is not
+/// over the deck.
+/// </summary>
 internal sealed partial class ToastWindow : Window
 {
-    private const int ScreenGap = 0;
+    private const int ExtendedStyle = -20;
+    private const nint Transparent = 0x20;
+    private const nint Layered = 0x80000;
+    private const nint NoActivate = 0x8000000;
 
-    /// <summary>Creates the toast.</summary>
-    /// <param name="viewModel">Its content and countdown.</param>
-    public ToastWindow(ToastViewModel viewModel)
+    private readonly double _fullHeight;
+
+    /// <summary>Creates the window.</summary>
+    public ToastWindow()
     {
-        DataContext = viewModel;
         InitializeComponent();
+        _fullHeight = Height;
     }
 
-    /// <summary>Moves the toast to the bottom-right corner of the primary work area.</summary>
+    /// <summary>Puts the window into the bottom-right corner of the primary work area; call again when that may have changed.</summary>
     public void PlaceBottomRight()
     {
         if (Screens.Primary is not { } screen)
@@ -25,8 +33,68 @@ internal sealed partial class ToastWindow : Window
             return;
         }
 
-        PixelRect area = screen.WorkingArea;
-        PixelSize size = PixelSize.FromSize(FrameSize ?? Bounds.Size, screen.Scaling);
-        Position = new PixelPoint(area.Right - size.Width - ScreenGap, area.Bottom - size.Height - ScreenGap);
+        (PixelPoint position, double height) = Place(screen.WorkingArea, screen.Scaling, Width, _fullHeight);
+        if (Height != height)
+        {
+            Height = height;
+        }
+
+        if (Position != position)
+        {
+            Position = position;
+        }
+    }
+
+    /// <summary>Lets clicks reach the windows behind unless the pointer is over the deck.</summary>
+    public void PassClicksThrough()
+    {
+        if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle || !GetCursorPos(out Point32 cursor))
+        {
+            return;
+        }
+
+        bool overDeck = new PixelRect(Deck.PointToScreen(default), Deck.PointToScreen(new Avalonia.Point(Deck.Bounds.Width, Deck.Bounds.Height)))
+            .Contains(new PixelPoint(cursor.X, cursor.Y));
+        nint style = GetWindowLongPtr(handle.Handle, ExtendedStyle);
+        nint wanted = (style | Layered | NoActivate) & ~Transparent;
+        if (!overDeck)
+        {
+            wanted |= Transparent;
+        }
+
+        if (wanted != style)
+        {
+            _ = SetWindowLongPtr(handle.Handle, ExtendedStyle, wanted);
+        }
+    }
+
+    /// <summary>Where the window goes: flush with the bottom-right corner of the work area and no taller than it.</summary>
+    /// <param name="workArea">Work area in physical pixels.</param>
+    /// <param name="scaling">Physical pixels per device-independent pixel.</param>
+    /// <param name="width">Window width in device-independent pixels.</param>
+    /// <param name="height">Wanted height in device-independent pixels.</param>
+    /// <returns>Position in physical pixels and height in device-independent pixels.</returns>
+    public static (PixelPoint Position, double Height) Place(PixelRect workArea, double scaling, double width, double height)
+    {
+        double fitted = Math.Min(height, workArea.Height / scaling);
+        PixelSize size = PixelSize.FromSize(new Size(width, fitted), scaling);
+        return (new PixelPoint(workArea.Right - size.Width, workArea.Bottom - size.Height), fitted);
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static partial nint GetWindowLongPtr(nint window, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial nint SetWindowLongPtr(nint window, int index, nint value);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out Point32 point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point32
+    {
+        public int X;
+        public int Y;
     }
 }
