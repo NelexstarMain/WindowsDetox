@@ -9,7 +9,7 @@ description: >-
 # Plugin Authoring, Testing & Bundling
 
 ## 1. Layout & Package Limits
-- **Bundled plugin (`plugins/<PascalName>/`):** keep files flat (no subfolders — `eng/build-installer.sh` zips top-level `.cs`, `.json`, `.md` files automatically into `bundled-plugins/<id>.zip`):
+- **Bundled plugin (`plugins/<PascalName>/`):** keep files flat (no subfolders — `eng/build-installer.sh` zips top-level `.cs`, `.json`, `.md` files into `bundled-plugins/<id>.zip`, except folders in `NOT_BUNDLED` of `eng/bundle-plugins/bundle_plugins.py`):
   - `plugin.json` — manifest
   - `<X>Plugin.cs` — `IBlockerPlugin` entry + page/widget/settings classes + shared `abstract class XContribution : IUiContribution` storing `IUiSurface` and re-rendering on `store.Changed`
   - `<X>Store.cs` — bounded persisted records, in-memory cache, write-through persistence
@@ -47,11 +47,11 @@ Required: `id`, `name`, `version`, `author`, `sdkVersion`, `entryType`, `capabil
 - Cover: missing capability (`PluginCapabilityException`), registration list, storage round-trip & corrupt data sanitization, all valid/invalid actions, empty & limit states, day rollover, UI tree validation.
 
 ## 6. Bundling & CI Verification
-1. Update `tests/Blocker.Core.Tests/Plugins/BundledPluginTests.cs`:
+1. Add the new id to the shipped list in `eng/bundle-plugins/test_bundle_plugins.py`, then update `tests/Blocker.Core.Tests/Plugins/BundledPluginTests.cs`:
    - Extend `Assert.Equal(["Calendar", "FocusForest", "FocusInsights", "GoalsTasks"], folders)` in ordinal order.
    - Add `<Name>_passes_every_install_stage_and_all_of_its_tests` verifying `Ready` stage, exact capabilities, unique valid icon, and minimum passed test count (`Calendar >= 330`, `FocusForest >= 60`, `GoalsTasks >= 25`, `FocusInsights >= 20` as baselines).
    - Note: on first service start, `InstallBundledPluginsAsync` records installed zip filenames in `%ProgramData%\WindowsDetox\bundled-plugins.txt` and never reinstalls an already-recorded zip filename.
-2. Add a CI screenshot in `eng/screenshots.ps1` (`-Phase app`, before `Stop-Process $ui`; next free number after `23-forest` is `24-<slug>`):
+2. Add a CI screenshot in `eng/screenshots.ps1` (`-Phase app`, before `Stop-Process $ui`; use the next number not yet used in `docs/screenshots`, currently `24-<slug>`):
    ```powershell
    if (Click-Named $main '<Navigation.Title>') { Start-Sleep -Seconds 3; Shot $main '24-<slug>' }
    ```

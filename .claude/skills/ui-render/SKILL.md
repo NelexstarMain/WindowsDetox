@@ -8,7 +8,7 @@ description: >-
 
 # UI Render Harness (`eng/render.sh`, Linux, Avalonia.Headless)
 
-`tools/Blocker.UI.Render` runs the real `MainWindow`, pages, and view models on `StubServiceConnection` with the 4 bundled plugins (`Calendar`, `FocusForest`, `FocusInsights`, `GoalsTasks`) and a frozen clock (`Monday 2026-11-23 10:30`), rendering scenarios at 96 DPI with Avalonia.Headless + Skia (no Wine, no display server): input is injected with the headless `MouseDown/MouseMove/MouseUp/MouseWheel` extensions and frames are taken with `CaptureRenderedFrame()`. The tool targets `net10.0-windows10.0.19041.0` (it references the UI executables) but runs framework-dependent on Linux through `dotnet` (`BlockerHostTool` in its csproj switches off the win-x64 self-contained defaults).
+`tools/Blocker.UI.Render` runs the real `MainWindow`, pages, and view models on `StubServiceConnection` with the 4 plugins from `plugins/` (`Calendar`, `FocusForest`, `FocusInsights`, `GoalsTasks`) and a frozen clock (`Monday 2026-11-23 10:30`), rendering scenarios at 96 DPI with Avalonia.Headless + Skia (no Wine, no display server): input is injected with the headless `MouseDown/MouseMove/MouseUp/MouseWheel` extensions and frames are taken with `CaptureRenderedFrame()`. The tool targets `net10.0-windows10.0.19041.0` (it references the UI executables) but runs framework-dependent on Linux through `dotnet` (`BlockerHostTool` in its csproj switches off the win-x64 self-contained defaults).
 
 ## 1. Run
 ```bash

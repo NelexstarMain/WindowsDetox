@@ -100,7 +100,7 @@ A ZIP of C# sources and `plugin.json`, compiled by the **Plugin host** against t
 _Avoid_: extension, add-on, module (for plugins)
 
 **Bundled plugin**:
-A **Plugin** shipped with the app (`plugins/`): Calendar, Forest, Insights, Goals.
+A **Plugin** from `plugins/` that the installer ships with the app: Calendar, Insights, Goals. Forest is kept there too but is installed by hand.
 
 **Capability**:
 A permission a **Plugin** declares in `plugin.json`; the API-policy analysis refuses code that needs more.
@@ -114,7 +114,7 @@ A small **UiNode tree** a **Plugin** contributes to the session dashboard.
 _Avoid_: tile, card (for the contribution)
 
 **Forest keeper**:
-The character who lives in the Forest **Bundled plugin**'s scene from the first start and works, rests and sleeps by local time.
+The character who lives in the Forest **Plugin**'s scene from the first start and works, rests and sleeps by local time.
 _Avoid_: player, avatar, NPC
 
 **Creature**:

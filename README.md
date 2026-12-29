@@ -9,8 +9,8 @@ Website: <https://nelexstarmain.github.io/WindowsDetox/>
 | Session | Session setup |
 | --- | --- |
 | ![Session](docs/screenshots/19-session-widgets-in-use.png) | ![Session setup](docs/screenshots/04-session-setup.png) |
-| **Insights** | **Focus Forest** |
-| ![Insights](docs/screenshots/09-insights.png) | ![Focus Forest](docs/screenshots/23-forest.png) |
+| **Insights** | **Calendar** |
+| ![Insights](docs/screenshots/09-insights.png) | ![Calendar](docs/screenshots/21-calendar-in-use.png) |
 
 Screenshots are taken from the real installed app by CI and refreshed on every commit.
 
@@ -51,3 +51,5 @@ dotnet test --solution WindowsDetox.slnx
 - [Architecture and security decisions](docs/ARCHITECTURE.md)
 - [Safe testing in a VM](docs/VM_TESTING.md)
 - Plugin authoring: download the starter template from the **Plugins** page.
+- [Focus Forest](plugins/FocusForest/README.md) is not included in the installer. To add it, zip the files inside
+  `plugins/FocusForest` (not the folder itself) and install that ZIP on the **Plugins** page.

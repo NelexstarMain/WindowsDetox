@@ -9,7 +9,7 @@ description: >-
 
 # WindowsDetox Plugin Engineering
 
-Source of truth is the code (`src/Blocker.SDK`, `src/Blocker.UI.SDK`, `src/Blocker.Plugin.Testing`) and `templates/PluginStarter/AGENT_INSTRUCTIONS.md` + `STYLE_GUIDE.md`. Reference bundled plugins: `plugins/GoalsTasks` (small), `plugins/FocusInsights` (events + charts), `plugins/Calendar` (tick + notify + month grid), `plugins/FocusForest` (session state + custom visuals).
+Source of truth is the code (`src/Blocker.SDK`, `src/Blocker.UI.SDK`, `src/Blocker.Plugin.Testing`) and `templates/PluginStarter/AGENT_INSTRUCTIONS.md` + `STYLE_GUIDE.md`. Reference plugins: `plugins/GoalsTasks` (small), `plugins/FocusInsights` (events + charts), `plugins/Calendar` (tick + notify + month grid), `plugins/FocusForest` (session state + custom visuals).
 
 Load ONLY the subskill(s) matching the task:
 

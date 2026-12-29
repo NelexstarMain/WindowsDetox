@@ -5,7 +5,7 @@
     python3 eng/site-images.py --in-use   # prefer 18-goals-in-use and 19-session-widgets-in-use once CI has made them
     python3 eng/site-images.py --out DIR  # write somewhere else (a dry run that leaves site/assets/img alone)
 
-Needs Pillow and ffmpeg. The plugin pictures need eng/render.sh --only insights,goals,calendar-week,forest first. Every capture has a 1 px window-edge line (the focus border), which is cropped off here.
+Needs Pillow and ffmpeg. The plugin pictures need eng/render.sh --only insights,goals,calendar-week first. Every capture has a 1 px window-edge line (the focus border), which is cropped off here.
 
 The loops (picker, drag, resize) are made from the frame sequences in docs/screenshots/anim/<name>/NN.png, which
 eng/screenshots.ps1 records at full window size (1000 x 660), about 15 per second, up to 48 frames per clip:
@@ -131,18 +131,17 @@ save(Image.open(shot("03-allowlist")).convert("RGB").crop((215, 1, 999, 659)), "
 save(Image.open(shot("04-session-setup")).convert("RGB").crop((215, 1, 999, 659)), "step-setup.webp")
 
 # Plugin pictures come from eng/render.sh (fake data at 1280 px), because the CI captures of a fresh install show them empty:
-#   eng/render.sh --only insights,goals,calendar-week,forest
+#   eng/render.sh --only insights,goals,calendar-week
 RENDERS = os.path.join(ROOT, "artifacts", "renders")
 for render, out_name, box in (("insights", "plugin-insights.webp", (240, 150, 1260, 640)),
                               ("goals", "plugin-goals.webp", (245, 220, 1255, 445)),
-                              ("calendar-week", "plugin-calendar.webp", (250, 690, 1260, 990)),
-                              ("forest", "plugin-forest.webp", (380, 250, 1100, 720))):
+                              ("calendar-week", "plugin-calendar.webp", (250, 690, 1260, 990))):
     path = os.path.join(RENDERS, render + ".png")
     if os.path.exists(path):
         im = Image.open(path).convert("RGB").crop(box)
         save(im.resize((686, round(im.height * 686 / im.width)), Image.LANCZOS), out_name)
     else:
-        print("no render for", out_name, "(run eng/render.sh --only insights,goals,calendar-week,forest)")
+        print("no render for", out_name, "(run eng/render.sh --only insights,goals,calendar-week)")
 
 # --- Loops ------------------------------------------------------------------------------------------------------------
 FPS = 15                # what eng/screenshots.ps1 records at

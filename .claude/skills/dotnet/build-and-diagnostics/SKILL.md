@@ -11,7 +11,7 @@ description: >-
 - **Solution & props:** `WindowsDetox.slnx`, `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props` (Central Package Management — **never** add inline `Version="..."` to `.csproj` `PackageReference` items).
 - **Unified artifacts:** `ArtifactsPath` routes all `bin/`/`obj/` outputs to `$(MSBuildThisFileDirectory)artifacts/`. Never override `OutputPath` or `BaseIntermediateOutputPath` in individual `.csproj` files.
 - **Cross-OS build:** `<EnableWindowsTargeting>true</EnableWindowsTargeting>` lets Linux CI compile `net10.0-windows` projects.
-- **Installer packaging:** `eng/build-installer.sh Release` builds `out/WindowsDetox-Setup.exe` and zips `plugins/*/` containing `plugin.json` into `bundled-plugins/<id>.zip`.
+- **Installer packaging:** `eng/build-installer.sh Release` builds `out/WindowsDetox-Setup.exe` and zips `plugins/*/` containing `plugin.json` into `bundled-plugins/<id>.zip`, except `NOT_BUNDLED` in `eng/bundle-plugins/bundle_plugins.py` (Focus Forest).
 
 ## 2. Test Execution & MTP Filter Syntax
 `global.json` configures **Microsoft.Testing.Platform (MTP)** (`"runner": "Microsoft.Testing.Platform"`), NOT legacy VSTest (`--filter` VSTest flags differ!).

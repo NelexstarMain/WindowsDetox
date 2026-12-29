@@ -150,7 +150,7 @@ public sealed class BundledPluginTests
     }
 
     [Fact]
-    public void Every_bundled_plugin_folder_has_a_unique_id_and_icon_and_is_covered_by_these_tests()
+    public void Every_plugin_folder_has_a_unique_id_and_icon_and_is_covered_by_these_tests()
     {
         string[] folders = [.. Directory.EnumerateDirectories(Path.Combine(RepositoryRoot(), "plugins")).Select(d => Path.GetFileName(d)!).Order(StringComparer.Ordinal)];
         Assert.Equal(["Calendar", "FocusForest", "FocusInsights", "GoalsTasks"], folders);
