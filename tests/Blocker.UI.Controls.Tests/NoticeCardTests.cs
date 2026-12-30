@@ -170,10 +170,12 @@ public sealed class NoticeCardTests
         Assert.InRange(turn - PaneTop(card), rise * 0.2, rise * 1.2);
 
         Film(200);
-        await Done(arrival);
         await Done(departure);
         Assert.Equal(0, Scene(card).Opacity);
         Assert.Same(departure, card.LeaveAsync());
+        Film(200);
+        await Done(arrival);
+        Assert.Equal(0, Scene(card).Opacity);
     });
 
     [Fact]

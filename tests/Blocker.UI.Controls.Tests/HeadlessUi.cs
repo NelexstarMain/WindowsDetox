@@ -36,7 +36,11 @@ internal static class HeadlessUi
         Session.Dispatch(func, TestContext.Current.CancellationToken);
 
     public static Task RunAsync(Func<Task> action) =>
-        Session.Dispatch(action, TestContext.Current.CancellationToken);
+        RunAsync(async () =>
+        {
+            await action();
+            return true;
+        });
 
     public static void Layout(Control view, double width = 600, double height = 400)
     {

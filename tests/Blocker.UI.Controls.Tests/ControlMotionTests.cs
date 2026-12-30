@@ -115,7 +115,7 @@ public sealed class ControlMotionTests
     }
 
     [Fact]
-    public Task A_dialog_closed_while_surfacing_leaves_with_its_answer() => Held(() =>
+    public Task A_dialog_closed_while_surfacing_leaves_with_its_answer() => Held(async () =>
     {
         DialogHost host = Shown(new DialogHost());
         Task<DialogResult> shown = host.ShowAsync("Body", "Title", closeText: "Close");
@@ -124,8 +124,7 @@ public sealed class ControlMotionTests
         host.Close(DialogResult.Close);
         Advance(600);
 
-        Assert.True(shown.IsCompletedSuccessfully);
-        Assert.Equal(DialogResult.Close, shown.Result);
+        Assert.Equal(DialogResult.Close, await shown.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
         Assert.Empty(host.Children);
     });
 
@@ -185,13 +184,19 @@ public sealed class ControlMotionTests
         }
     }
 
-    private static Task Held(Action test) => HeadlessUi.RunAsync(() =>
+    private static Task Held(Action test) => Held(() =>
+    {
+        test();
+        return Task.CompletedTask;
+    });
+
+    private static Task Held(Func<Task> test) => HeadlessUi.RunAsync(async () =>
     {
         Motion.Override = true;
         using IDisposable held = MotionFrames.Hold();
         try
         {
-            test();
+            await test();
         }
         finally
         {

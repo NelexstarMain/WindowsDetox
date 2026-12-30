@@ -257,7 +257,7 @@ public sealed class BlockWindowTests
 
         public OpenNotice(bool unreachable, bool endless)
         {
-            ViewModel = new BlockScreenViewModel(new FakeStubService(unreachable, endless), new StubArguments(@"C:\Apps\game.exe", "AppScheduledBlock", "test"), _ticker, _time);
+            ViewModel = new BlockScreenViewModel(new FakeStubService(unreachable, endless), new StubArguments(Path.Combine("Apps", "game.exe"), "AppScheduledBlock", "test"), _ticker, _time);
             ViewModel.InitializeCommand.Execute(null);
             Window = new BlockWindow(ViewModel);
             Window.Show();

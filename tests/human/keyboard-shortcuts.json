@@ -14,7 +14,7 @@
     { "expect": "Show when an app is blocked", "timeoutSeconds": 30 },
     { "expectGone": "Search apps", "timeoutSeconds": 30 },
     { "key": "^1" },
-    { "expect": "Widgets", "timeoutSeconds": 30 },
+    { "expect": "Add widgets", "timeoutSeconds": 30 },
     { "screenshot": "keyboard-shortcuts" }
   ]
 }
